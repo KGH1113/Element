@@ -116,8 +116,6 @@ cp .env.example .env        # ADOFAI_DIR 등 내 PC에 맞게 수정
 | 크기 조절 | <kbd>+</kbd> / <kbd>-</kbd> | 동일 |
 | 저장하고 나가기 | <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 또는 <kbd>Esc</kbd> (취소 버튼만 저장하지 않음) | <kbd>⌘</kbd> + <kbd>Enter</kbd> 또는 <kbd>Esc</kbd> |
 | 요소 삭제 | <kbd>Ctrl</kbd> + <kbd>Delete</kbd> | <kbd>⌘</kbd> + <kbd>Delete</kbd> |
-| 묶기 / 묶음 풀기 | <kbd>Ctrl</kbd> + <kbd>G</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> | <kbd>⌘</kbd> + <kbd>G</kbd> / <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> |
-| 앞으로 / 뒤로 (<kbd>Shift</kbd>: 맨 앞 / 맨 뒤) | <kbd>Ctrl</kbd> + <kbd>]</kbd> / <kbd>Ctrl</kbd> + <kbd>[</kbd> | <kbd>⌘</kbd> + <kbd>]</kbd> / <kbd>⌘</kbd> + <kbd>[</kbd> |
 | 텍스트 편집 | 텍스트 더블클릭 또는 <kbd>Enter</kbd> | 동일 |
 | 실행 취소 / 다시 실행 | <kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | <kbd>⌘</kbd> + <kbd>Z</kbd> / <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> |
 | 묶기 / 풀기 | <kbd>Ctrl</kbd> + <kbd>G</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> | <kbd>⌘</kbd> + <kbd>G</kbd> / <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> |

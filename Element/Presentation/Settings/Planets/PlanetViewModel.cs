@@ -7,7 +7,7 @@ namespace Element.Presentation.Settings.Planets;
 /// <summary>One planet on the Planets page: whether its own colors apply, and its body, trail and ring.</summary>
 internal sealed class PlanetViewModel : ViewModel
 {
-  /// <summary>The planet as the game numbers it: 0 fire, 1 ice, 2 the third planet.</summary>
+  /// <summary>The planet as the game numbers it: 0 fire, 1 ice, 2 wind.</summary>
   public readonly int Index;
 
   public readonly PlanetAppearanceProfile Profile;

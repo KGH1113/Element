@@ -351,7 +351,7 @@ namespace Element.Editor
 
     private static Pressable[] Tabs(SettingsCheck check)
     {
-      string[] names = { L("불", "Fire"), L("얼음", "Ice"), L("세 번째 공", "Third planet") };
+      string[] names = { L("불", "Fire"), L("얼음", "Ice"), L("바람", "Wind") };
       Pressable[] all = Active<Pressable>(check);
       return names.Select(name => all.Single(button => button.name == "Option " + name)).ToArray();
     }

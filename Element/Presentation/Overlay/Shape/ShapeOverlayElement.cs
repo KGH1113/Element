@@ -3,6 +3,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
+using Element.Domain.Overlay.Images;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
@@ -72,16 +73,11 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
 
   public OverlayShapeSettings Shape => Settings?.Shape;
 
-  /// <summary>Filled with an image: its own, or ones its conditions give.</summary>
-  public bool IsImage => HoldsImages(Shape?.Fill);
+  /// <summary>Filled with an image: its own, or ones its conditions give; as last applied.</summary>
+  public bool IsImage => _usesImages;
 
   /// <summary>Whether <paramref name="fill"/> is an image, or has conditions that give images.</summary>
-  public static bool HoldsImages(OverlayColorSettings fill) =>
-    fill != null
-    && (
-      fill.IsImage
-      || (!string.IsNullOrEmpty(fill.Formula) && fill.Formula.IndexOf("img(", System.StringComparison.Ordinal) >= 0)
-    );
+  public static bool HoldsImages(OverlayColorSettings fill) => OverlayImageUse.Holds(fill);
 
   // An image element is called by its picture's name, without the file's ending.
   private static string ImageName(OverlayColorSettings fill) =>
@@ -170,12 +166,14 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
       Rect.sizeDelta = size;
     _formulas.ResolvePaints(_resolved, source, UiTheme.Accent);
     _imagesVersion = _images?.Version ?? 0;
-    OverlayImage image = _images?.Get(_formulas.FillImage(_resolved, source));
+    // An image fill without a picture yet shows nothing.
+    string picture = _formulas.FillImage(_resolved, source);
+    OverlayImage image = picture != null ? _images?.Get(picture) : null;
     _graphic.SetShape(
       _resolved,
-      image != null
-        ? _formulas.ImageTint(_resolved, source, UiTheme.Accent)
-        : _formulas.FillColor(_resolved, source, UiTheme.Accent),
+      picture == null ? _formulas.FillColor(_resolved, source, UiTheme.Accent)
+        : image != null ? _formulas.ImageTint(_resolved, source, UiTheme.Accent)
+        : Color.clear,
       _formulas.StrokeColor(_resolved, source, UiTheme.Accent),
       _formulas.FillGradient,
       _formulas.StrokeGradient,

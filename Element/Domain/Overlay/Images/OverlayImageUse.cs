@@ -12,6 +12,33 @@ namespace Element.Domain.Overlay.Images;
 /// </summary>
 internal static class OverlayImageUse
 {
+  /// <summary>Whether <paramref name="fill"/> is an image: its own, one its conditions give, or one yet to be picked.</summary>
+  public static bool Holds(OverlayColorSettings fill)
+  {
+    if (fill == null)
+      return false;
+    if (fill.IsImage)
+      return true;
+    if (string.IsNullOrEmpty(fill.Formula) || fill.Formula.IndexOf("img(", StringComparison.Ordinal) < 0)
+      return false;
+    return HasImagePiece(OverlayVariable.Parse(fill.Formula), 0);
+  }
+
+  private static bool HasImagePiece(OverlayVariable variable, int depth)
+  {
+    if (variable == null || depth > 16)
+      return false;
+    for (int i = 0; i < variable.Count; i++)
+    {
+      if (variable[i].Kind == OverlayPieceKind.Image)
+        return true;
+      foreach (OverlayVariable slot in variable[i].Slots)
+        if (HasImagePiece(slot, depth + 1))
+          return true;
+    }
+    return false;
+  }
+
   /// <summary>Adds every image <paramref name="layouts"/> name to <paramref name="names"/>.</summary>
   public static void Collect(IEnumerable<OverlayLayoutSettings> layouts, ISet<string> names)
   {

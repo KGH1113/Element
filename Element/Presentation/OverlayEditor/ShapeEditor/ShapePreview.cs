@@ -40,6 +40,9 @@ internal sealed class ShapePreview
   /// <summary>The image the fill shows now, with the examples; null while it shows a color.</summary>
   public OverlayImage Image { get; private set; }
 
+  /// <summary>The picture's name the fill shows now: empty for an image yet to be picked, null for a color.</summary>
+  public string Picture { get; private set; }
+
   /// <summary>The shape as drawn: its formulas worked out.</summary>
   public OverlayShapeSettings Resolved => _resolved;
 
@@ -112,11 +115,13 @@ internal sealed class ShapePreview
     _shapeRect.localScale = new Vector3(pixels, pixels, 1);
     IOverlayNumberSource samples = _values.WithSamples;
     _resolver.ResolvePaints(_resolved, samples, UiTheme.Accent);
-    Image = _images?.Get(_resolver.FillImage(_resolved, samples));
+    string picture = _resolver.FillImage(_resolved, samples);
+    Picture = picture;
+    Image = picture != null ? _images?.Get(picture) : null;
     FillShown =
-      Image != null
-        ? _resolver.ImageTint(_resolved, samples, UiTheme.Accent)
-        : _resolver.FillColor(_resolved, samples, UiTheme.Accent);
+      picture == null ? _resolver.FillColor(_resolved, samples, UiTheme.Accent)
+      : Image != null ? _resolver.ImageTint(_resolved, samples, UiTheme.Accent)
+      : Color.clear;
     StrokeShown = _resolver.StrokeColor(_resolved, samples, UiTheme.Accent);
     _graphic.SetShape(
       _resolved,

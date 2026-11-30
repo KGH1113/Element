@@ -618,6 +618,16 @@ internal sealed class FormulaEditing : Observable
     Commit();
   }
 
+  /// <summary>The picked image becomes the one named <paramref name="name"/>.</summary>
+  public void SetImage(string name)
+  {
+    OverlayPiece piece = SelectedPiece;
+    if (piece == null || piece.Kind != OverlayPieceKind.Image || piece.Text == (name ?? ""))
+      return;
+    piece.Text = name ?? "";
+    Commit();
+  }
+
   /// <summary>The picked color becomes <paramref name="color"/>: one picked by hand, or the highlight color.</summary>
   public void SetColor(OverlayPiece color)
   {
@@ -680,6 +690,8 @@ internal sealed class FormulaEditing : Observable
     if (slot == null)
       return false;
     OverlayValueType type = OverlayVariableTypes.TypeOf(value);
+    if (type == OverlayValueType.Image)
+      return slot.Type == OverlayValueType.Image || slot.Type == OverlayValueType.Paint;
     // Numbers also go into a condition's comparison, wherever it is.
     return OverlayVariableTypes.Fits(slot.Type, type) || type == OverlayValueType.Number;
   }
@@ -689,7 +701,10 @@ internal sealed class FormulaEditing : Observable
   {
     // A gradient is a whole color of its own: only a color field itself takes one.
     if (value.Id == OverlayValueId.MakeGradient)
-      return Active && _path.Count == 1 && Kind == OverlayValueType.Color;
+      return Active
+        && _path.Count == 1
+        && (Kind == OverlayValueType.Color || Kind == OverlayValueType.Paint)
+        && (Slot?.TakesGradient ?? true);
     if (!Active)
       return false;
     OverlayPiece piece = PieceFor(value);
@@ -699,6 +714,9 @@ internal sealed class FormulaEditing : Observable
     bool own = needed == OverlayValueType.Compare || needed == OverlayValueType.Point;
     if (own)
       return found == needed || piece.Kind == OverlayPieceKind.Condition;
+    // An image only fills a shape: it goes nowhere else, not even where anything goes.
+    if (found == OverlayValueType.Image)
+      return needed == OverlayValueType.Image || needed == OverlayValueType.Paint;
     return OverlayVariableTypes.Fits(needed, found)
       && found != OverlayValueType.Compare
       && found != OverlayValueType.Point;
@@ -734,6 +752,7 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.MakeCompare => OverlayPiece.ComparePiece('≥'),
       OverlayValueId.MakePoint => OverlayPiece.PointPiece(OverlayGrowth.Auto),
       OverlayValueId.CustomColor => OverlayPiece.ColorPiece("#FFFFFF"),
+      OverlayValueId.MakeImage => OverlayPiece.ImagePiece(""),
       _ => OverlayPiece.ValuePiece(value.Id),
     };
 

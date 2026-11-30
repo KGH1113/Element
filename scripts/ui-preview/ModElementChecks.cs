@@ -257,9 +257,9 @@ namespace Element.Editor
         RectTransform menu = AddMenu(editor);
         Settle();
         Pressable[] rows = Rows(menu);
-        Assert(rows.Length == 4 && rows[3].name == "Add Extension" && rows[3].IsInteractable(), "Add Element gains More once a mod declares an element");
+        Assert(rows.Length == 5 && rows[4].name == "Add Extension" && rows[4].IsInteractable(), "Add Element gains More once a mod declares an element");
         Assert(warnings.Count == 0, "the preview elements are found without problems: " + string.Join(" | ", warnings));
-        Press(rows[3]);
+        Press(rows[4]);
         RectTransform list = Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root;
         Assert(list != null && Rows(list).Select(button => button.name).SequenceEqual(new[] { "Add Preview/card", "Add Preview/meter" }),
           "More lists each element other mods declare");
@@ -496,7 +496,7 @@ namespace Element.Editor
       Select(editor, -1);
       Call(editor, "ToggleAddMenu");
       Settle();
-      Press(Rows(AddMenu(editor))[3]);
+      Press(Rows(AddMenu(editor)).Single(row => row.name == "Add Extension"));
       Press(Rows(Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root).First(row => row.name == "Add Preview/meter"));
       ModOverlayElement meter = host.LayoutTargets.OfType<ModOverlayElement>().Last();
       Assert(mods.IsOpen && mods.View != null && meter.Class.Info.Key == "meter",

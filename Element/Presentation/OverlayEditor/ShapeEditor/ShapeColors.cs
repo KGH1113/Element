@@ -18,10 +18,12 @@ using static Element.Presentation.Ui.Theme.UiLocale;
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
 /// <summary>
-/// The fill's and the border's colors: their bar buttons with a swatch, and
-/// the color picker right above the keypad, which carries the color's
-/// opacity as a number like W and H. While the picker is open the dock
-/// points at the color's cases (<see cref="ColorCases"/>).
+/// The fill's and the border's colors, and an image fill's tint: their rows
+/// with a swatch, and the color picker right above the keypad, which carries
+/// the color's opacity as a number like W and H. While the picker is open the
+/// dock points at the color's cases (<see cref="ColorCases"/>). The fill is
+/// paint: a color or an image; an image picked there has the image list in
+/// the picker's place.
 /// </summary>
 internal sealed class ShapeColors
 {
@@ -32,8 +34,9 @@ internal sealed class ShapeColors
   private PropertyButtonViewModel _fillOpacity,
     _strokeOpacity;
   private PropertyButtonViewModel _fillButton,
-    _strokeButton;
-  private bool _pickerForStroke;
+    _strokeButton,
+    _tintButton;
+  private ShapeColorTarget _target;
 
   public ShapeColors(
     IShapeEditorActions editor,
@@ -58,7 +61,14 @@ internal sealed class ShapeColors
       _editor.Render
     );
     _history = history;
-    Cases = new ColorCases(_picker, () => Picked, WriteColor, _editor.Render);
+    Cases = new ColorCases(
+      _picker,
+      () => Picked,
+      WriteColor,
+      _editor.Render,
+      () => _target == ShapeColorTarget.Fill ? OverlayValueType.Paint : OverlayValueType.Color,
+      () => _target != ShapeColorTarget.Tint
+    );
   }
 
   private readonly EditorHistory<OverlayShapeSettings> _history;
@@ -83,30 +93,53 @@ internal sealed class ShapeColors
 
   public OpacityFieldView Opacity => _picker.Opacity;
 
-  /// <summary>The color the picker shows: the fill's or the border's.</summary>
+  /// <summary>The color the picker shows: the fill's, the border's, or the image's tint.</summary>
   public OverlayColorSettings Picked
   {
-    get => _pickerForStroke ? _context.Shape.Stroke : _context.Shape.Fill;
+    get =>
+      _target switch
+      {
+        ShapeColorTarget.Stroke => _context.Shape.Stroke,
+        ShapeColorTarget.Tint => _context.Shape.Fill?.Tint(),
+        _ => _context.Shape.Fill,
+      };
     set
     {
-      if (_pickerForStroke)
-        _context.Shape.Stroke = value;
-      else
-        _context.Shape.Fill = value;
+      switch (_target)
+      {
+        case ShapeColorTarget.Stroke:
+          _context.Shape.Stroke = value;
+          break;
+        case ShapeColorTarget.Tint:
+          _context.Shape.Fill.SetTint(value);
+          break;
+        default:
+          _context.Shape.Fill = value;
+          break;
+      }
     }
   }
 
   /// <summary>Whether the picker shows the border's color.</summary>
-  public bool ForStroke => _pickerForStroke;
+  public bool ForStroke => _target == ShapeColorTarget.Stroke;
+
+  /// <summary>Whether the picker shows an image's tint.</summary>
+  public bool ForTint => _target == ShapeColorTarget.Tint;
 
   /// <summary>What the open picker colors, as the column's back row names it.</summary>
   public string Title => Cases.OnCase ? ColorCases.CaseTitle : OwnTitle;
 
   /// <summary>The color the picker belongs to, as the dock names it: the fill or the border.</summary>
-  public string OwnTitle => _pickerForStroke ? L("테두리 색", "Border color") : L("채우기 색", "Fill color");
+  public string OwnTitle =>
+    _target switch
+    {
+      ShapeColorTarget.Stroke => L("테두리 색", "Border color"),
+      ShapeColorTarget.Tint => L("색 입히기", "Tint"),
+      _ => L("채우기", "Fill"),
+    };
 
-  /// <summary>The picker's opacity edits the color it shows.</summary>
-  public string OpacityKey => _pickerForStroke ? StrokeOpacity : FillOpacity;
+  /// <summary>The picker's opacity edits the color it shows; a tint's is the fill's own.</summary>
+  public string OpacityKey => _target == ShapeColorTarget.Stroke ? StrokeOpacity : FillOpacity;
 
   private const string FillOpacity = "fill-opacity",
     StrokeOpacity = "stroke-opacity";
@@ -117,25 +150,38 @@ internal sealed class ShapeColors
   /// <summary>The column's Border row; made by <see cref="BuildStroke"/>.</summary>
   public PropertyButtonViewModel StrokeButton => _strokeButton;
 
+  /// <summary>The column's tint row, there while the fill is an image; made by <see cref="BuildTint"/>.</summary>
+  public PropertyButtonViewModel TintButton => _tintButton;
+
   /// <summary>The column's fill opacity row; made by <see cref="BuildFillOpacity"/>.</summary>
   public PropertyButtonViewModel FillOpacityButton => _fillOpacity;
 
   /// <summary>The column's border opacity row; made by <see cref="BuildStrokeOpacity"/>.</summary>
   public PropertyButtonViewModel StrokeOpacityButton => _strokeOpacity;
 
-  // The fill's group: its color, then its opacity.
+  // The fill's group: its paint (a color or an image), an image's fit and tint, then its opacity.
   public PropertyButtonViewModel BuildFill()
   {
     _fillButton = new PropertyButtonViewModel(
       "Shape fill",
-      L("색", "Color"),
-      () => Open(false),
+      L("색·이미지", "Color or image"),
+      () => Open(ShapeColorTarget.Fill),
       opens: true,
-      field: OverlayValueType.Color
+      field: OverlayValueType.Paint
     );
     _fillButton.Section.Value = L("채우기", "Fill");
     return _fillButton;
   }
+
+  /// <summary>The color an image fill is tinted with: white leaves it as it is.</summary>
+  public PropertyButtonViewModel BuildTint() =>
+    _tintButton = new PropertyButtonViewModel(
+      "Image tint",
+      L("색 입히기", "Tint"),
+      () => Open(ShapeColorTarget.Tint),
+      opens: true,
+      field: OverlayValueType.Color
+    );
 
   public PropertyButtonViewModel BuildFillOpacity() =>
     _fillOpacity = new PropertyButtonViewModel(
@@ -151,7 +197,7 @@ internal sealed class ShapeColors
     _strokeButton = new PropertyButtonViewModel(
       "Shape border",
       L("색", "Color"),
-      () => Open(true),
+      () => Open(ShapeColorTarget.Stroke),
       opens: true,
       field: OverlayValueType.Color
     );
@@ -178,17 +224,25 @@ internal sealed class ShapeColors
 
   public void DisposePicker() => _picker.Dispose();
 
-  // The same button closes its picker; the other one moves it over.
-  private void Open(bool stroke)
+  /// <summary>Opens the fill as a click on its row does: its paint in the dock, with its input method.</summary>
+  public void OpenFill()
+  {
+    if (Picker.Visible && _target == ShapeColorTarget.Fill)
+      return;
+    Open(ShapeColorTarget.Fill);
+  }
+
+  // The same button closes its picker; another one moves it over.
+  private void Open(ShapeColorTarget target)
   {
     _editor.CloseOpen();
-    if (Picker.Visible && _pickerForStroke == stroke)
+    if (Picker.Visible && _target == target)
     {
       Picker.Hide();
       _editor.Render();
       return;
     }
-    _pickerForStroke = stroke;
+    _target = target;
     _picker.NewSession();
     Show();
     _editor.Render();
@@ -201,13 +255,21 @@ internal sealed class ShapeColors
   public void Show(bool keepStop = false)
   {
     Cases.ShowingOwn();
-    bool stroke = _pickerForStroke;
+    ShapeColorTarget target = _target;
+    bool stroke = target == ShapeColorTarget.Stroke;
     Picker.ShowSource(
       Title,
-      stroke ? _context.Shape.Stroke : _context.Shape.Fill,
+      Picked,
       picked =>
       {
         OverlayShapeSettings shape = _context.Shape;
+        if (target == ShapeColorTarget.Tint)
+        {
+          // A tint keeps only its color: the image's opacity is the fill's.
+          shape.Fill.SetTint(_picker.Changed(shape.Fill.Tint(), picked, false, _numbers.Editing));
+          _editor.Render();
+          return;
+        }
         OverlayColorSettings color = _picker.Changed(
           stroke ? shape.Stroke : shape.Fill,
           picked,
@@ -225,7 +287,8 @@ internal sealed class ShapeColors
           shape.Fill = color;
         _editor.Render();
       },
-      keepStop
+      keepStop,
+      target != ShapeColorTarget.Tint
     );
   }
 
@@ -244,12 +307,21 @@ internal sealed class ShapeColors
     ShowOpacity(_strokeOpacity, StrokeOpacity, _context.Shape.Stroke);
     _fillButton.ShowField(
       FieldChips.Of(_context.Shape.Fill, preview.FillShown, preview.FillGradient),
-      Picker.Visible && !_pickerForStroke
+      Picker.Visible && _target == ShapeColorTarget.Fill
     );
     _strokeButton.ShowField(
       FieldChips.Of(_context.Shape.Stroke, preview.StrokeShown, preview.StrokeGradient),
-      Picker.Visible && _pickerForStroke
+      Picker.Visible && _target == ShapeColorTarget.Stroke
     );
+    if (_tintButton != null)
+    {
+      OverlayColorSettings tint = _context.Shape.Fill?.Tint();
+      Color shown =
+        tint == null ? Color.white
+        : tint.Highlight ? UiTheme.Accent
+        : OverlayTextComposer.ParseHex(tint.Hex);
+      _tintButton.ShowField(FieldChips.Of(tint, shown, null), Picker.Visible && _target == ShapeColorTarget.Tint);
+    }
   }
 
   // An opacity row: what it holds, and what that works out to in percent.
@@ -270,7 +342,7 @@ internal sealed class ShapeColors
       return;
     string key = OpacityKey;
     OverlayVariable formula = _numbers.Shown(key);
-    OverlayColorSettings color = _pickerForStroke ? _context.Shape.Stroke : _context.Shape.Fill;
+    OverlayColorSettings color = ForStroke ? _context.Shape.Stroke : _context.Shape.Fill;
     Opacity.Show(
       formula,
       _numbers.Result(formula, (color?.Alpha ?? 1) * 100),

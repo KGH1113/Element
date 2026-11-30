@@ -48,14 +48,14 @@ namespace Element.Editor
       bool reduceMotion = preferences.ReduceUiMotion;
       preferences.ReduceUiMotion = false;
       Rect resting = ScreenRectOf(ShapeRect(shapes));
-      Call(ShapeColorsOf(shapes), "Open", false);
+      Call(ShapeColorsOf(shapes), "Open", ShapeColorTarget.Fill);
       EditorGlide glide = Field<EditorGlide>(Field<EditorPreviewSpace>(shapes, "_space"), "_glide");
       Assert(glide.Moving && ScreenRectOf(ShapeRect(shapes)) == resting,
         "opening the picker starts the shape gliding from where it was, without a jump");
-      Call(ShapeColorsOf(shapes), "Open", false);
+      Call(ShapeColorsOf(shapes), "Open", ShapeColorTarget.Fill);
       // The checks below measure where things land, so they settle at once.
       preferences.ReduceUiMotion = true;
-      Call(ShapeColorsOf(shapes), "Open", false);
+      Call(ShapeColorsOf(shapes), "Open", ShapeColorTarget.Fill);
       UiColorPicker picker = ShapeColorsOf(shapes).Picker;
       GradientHandles handles = ShapeGradientOf(shapes).Handles;
       Assert(picker.Visible && picker.InCompactPlace && !picker.Gradient.IsGradient && !handles.Visible,

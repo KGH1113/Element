@@ -26,7 +26,7 @@ internal abstract class ContentElementKind<T> : IElementKind
 
   public IContentEditor Editor => _editor;
 
-  public bool Owns(IOverlayLayoutTarget target) => target is T;
+  public virtual bool Owns(IOverlayLayoutTarget target) => target is T;
 
   public abstract string Label(IOverlayLayoutTarget target);
 

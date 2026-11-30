@@ -113,4 +113,9 @@ internal enum UiIconKind
 
   /// <summary>Two small boxes set apart: take a group apart.</summary>
   Ungroup,
+  Image,
+  Link,
+  Unlink,
+  Folder,
+  FlipDown,
 }

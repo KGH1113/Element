@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Images;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
@@ -20,6 +21,7 @@ internal sealed class OverlayShapeResolver
     _stroke,
     _rotation,
     _tintCases;
+  private bool _holdsImages;
   private readonly List<OverlayVariable> _radius = new(4);
   private readonly OverlayGradientFormulas _fillGradient = new(),
     _strokeGradient = new();
@@ -49,6 +51,7 @@ internal sealed class OverlayShapeResolver
     _stroke = Parse(shape.StrokeWidthFormula);
     _rotation = Parse(shape.RotationFormula);
     _tintCases = OverlayFormulaText.Compile(shape.Fill?.TintFormula);
+    _holdsImages = OverlayImageUse.Holds(shape.Fill);
     FillAlpha = Parse(shape.Fill?.AlphaFormula);
     StrokeAlpha = Parse(shape.Stroke?.AlphaFormula);
     FillCases = OverlayTextComposer.Cases(shape.Fill);
@@ -135,7 +138,8 @@ internal sealed class OverlayShapeResolver
 
   /// <summary>
   /// The image the fill shows now, by name: the one a case gives while it
-  /// holds, otherwise the fill's own; null while it shows a color.
+  /// holds, otherwise the fill's own; empty for an image yet to be picked,
+  /// null while it shows a color.
   /// </summary>
   public string FillImage(OverlayShapeSettings resolved, IOverlayNumberSource source)
   {
@@ -144,7 +148,9 @@ internal sealed class OverlayShapeResolver
       return null;
     if (FillCases != null && FillCases.TryPaint(source, out OverlayPiece paint))
       return paint.Kind == OverlayPieceKind.Image ? paint.Text : null;
-    return fill.IsImage ? fill.Image : null;
+    if (fill.IsImage)
+      return fill.Image;
+    return _holdsImages ? string.Empty : null;
   }
 
   /// <summary>An image fill's color: its tint (white for none), as opaque as the tint and the fill's opacity together.</summary>

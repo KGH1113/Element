@@ -2,9 +2,11 @@ using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts.Dock.Condition;
 using Element.Presentation.OverlayEditor.Parts.Dock.Digits;
+using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
 using Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
@@ -177,6 +179,22 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>The picked value's own number at each count of decimals.</summary>
   public readonly DigitsViewModel Digits;
 
+  /// <summary>The pictures an image can be; null in an editor without images.</summary>
+  public ImageLibraryViewModel Images { get; private set; }
+
+  /// <summary>An image's fit as three keys; null in an editor without images.</summary>
+  public ImageFitViewModel Fit { get; private set; }
+
+  /// <summary>Gives the dock an image's input methods: the pictures to pick from, and the fit.</summary>
+  public void UseImages(OverlayImages images, IImageLibraryActions actions, System.Action<OverlayImageFit> fit)
+  {
+    Images = Own(new ImageLibraryViewModel(images, actions));
+    Fit = Own(new ImageFitViewModel(fit));
+  }
+
+  // The image list was showing when last shown: it reads the folder again only as it opens.
+  private bool _imagesShown;
+
   // ---- What the view reads ----
 
   /// <summary>Something is open in the dock and the keypad has it.</summary>
@@ -217,6 +235,10 @@ internal sealed class InputDockViewModel : ViewModel
       Points.Show(picked.Point, Anchor9.Center);
     else if (picked != null && picked.Kind == OverlayPieceKind.Value && OverlayValueCatalog.Get(picked.Value).HasDigits)
       Digits.Show(picked, _samples);
+    bool images = picked != null && picked.Kind == OverlayPieceKind.Image && Images != null;
+    if (images)
+      Images.Show(picked.Text, !_imagesShown);
+    _imagesShown = images;
     OverlayPiece around = owner != null && _editing.Active ? _editing.Around : null;
     int slot = around != null ? _editing.AroundSlot : -1;
     if (around != null)
@@ -322,6 +344,7 @@ internal sealed class InputDockViewModel : ViewModel
     Owner.Value = null;
     Choice.Value = method;
     Values.Closed.Value = true;
+    _imagesShown = false;
     Folded.Value = false;
     Fold.In.Value = -1;
     _shownOwner = null;
@@ -358,7 +381,8 @@ internal sealed class InputDockViewModel : ViewModel
     if (piece == null)
       return editing.Kind switch
       {
-        OverlayValueType.Color => DockMethod.Color,
+        OverlayValueType.Color or OverlayValueType.Paint => DockMethod.Color,
+        OverlayValueType.Image => DockMethod.Images,
         OverlayValueType.Bool => DockMethod.Switch,
         OverlayValueType.Compare => DockMethod.Compare,
         OverlayValueType.Point => DockMethod.Points,
@@ -371,6 +395,7 @@ internal sealed class InputDockViewModel : ViewModel
       OverlayPieceKind.Compare => DockMethod.Compare,
       OverlayPieceKind.Point => DockMethod.Points,
       OverlayPieceKind.Condition => DockMethod.Condition,
+      OverlayPieceKind.Image => DockMethod.Images,
       OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeGradient => DockMethod.Gradient,
       // A value with decimals is its own number, read at so many of them.
       OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).HasDigits => DockMethod.Digits,

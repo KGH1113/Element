@@ -25,6 +25,9 @@ internal sealed class ShapeKind : ContentElementKind<ShapeOverlayElement>
     context.AddMenu.AddSubmenu(_menu);
   }
 
+  // A shape filled with an image is an image (ImageKind).
+  public override bool Owns(IOverlayLayoutTarget target) => target is ShapeOverlayElement shape && !shape.IsImage;
+
   public override string Label(IOverlayLayoutTarget target) => ((ShapeOverlayElement)target).Label;
 
   public override string KindName(IOverlayLayoutTarget target) => L("도형", "Shape");

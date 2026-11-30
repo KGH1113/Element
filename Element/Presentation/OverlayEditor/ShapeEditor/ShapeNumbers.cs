@@ -90,6 +90,9 @@ internal sealed class ShapeNumbers
   {
     if (key == GrowFrom.Key)
       return _grow.Slot;
+    // The fit is picked from its own keys: nothing is typed for it.
+    if (key == ShapeImage.FitKey)
+      return null;
     if (_slot == null || _slot.Key != key)
       _slot = new FormulaSlot(key, OverlayValueType.Number, () => Read(key), formula => Write(key, formula));
     return _slot;
@@ -108,6 +111,7 @@ internal sealed class ShapeNumbers
       ShapeMeasures.WidthKey => shape.Width * scale,
       ShapeMeasures.HeightKey => shape.Height * scale,
       StrokeKey => shape.StrokeWidth * scale,
+      ShapeTurn.RotationKey => shape.Rotation,
       "fill-opacity" => (shape.Fill?.Alpha ?? 1) * 100,
       "stroke-opacity" => (shape.Stroke?.Alpha ?? 1) * 100,
       "radius" when index >= 0 && index < shape.Points.Count => shape.Points[index].Radius * scale,
@@ -119,7 +123,7 @@ internal sealed class ShapeNumbers
   {
     string kind = Kind(key, out _);
     return kind.EndsWith("opacity") || kind.EndsWith("position") ? "%"
-      : kind.EndsWith("angle") ? "°"
+      : kind.EndsWith("angle") || kind == ShapeTurn.RotationKey ? "°"
       : " px";
   }
 
@@ -140,6 +144,8 @@ internal sealed class ShapeNumbers
         return Number(shape.HeightFormula, shape.Height * scale);
       case StrokeKey:
         return Number(shape.StrokeWidthFormula, shape.StrokeWidth * scale);
+      case ShapeTurn.RotationKey:
+        return Number(shape.RotationFormula, shape.Rotation);
       case "fill-opacity":
         return OpacityFieldView.Read(shape.Fill);
       case "stroke-opacity":
@@ -171,18 +177,40 @@ internal sealed class ShapeNumbers
     {
       case ShapeMeasures.WidthKey:
         if (plain)
+        {
+          float ratio = Ratio(shape);
           shape.Width = Mathf.Clamp(number, 1, MaximumSize) / scale;
+          // Kept in ratio, the height goes with it.
+          if (shape.KeepRatio)
+            shape.Height = Mathf.Max(1 / scale, shape.Width * ratio);
+        }
         shape.WidthFormula = text;
         break;
       case ShapeMeasures.HeightKey:
+        // Kept in ratio, a typed height sets the width that gives it; a height of its own lets go of the ratio.
+        if (shape.KeepRatio && !plain)
+          shape.KeepRatio = false;
         if (plain)
+        {
+          float ratio = Ratio(shape);
           shape.Height = Mathf.Clamp(number, 1, MaximumSize) / scale;
+          if (shape.KeepRatio)
+          {
+            shape.Width = Mathf.Max(1 / scale, shape.Height / ratio);
+            shape.WidthFormula = string.Empty;
+          }
+        }
         shape.HeightFormula = text;
         break;
       case StrokeKey:
         if (plain)
           shape.StrokeWidth = Mathf.Clamp(number, 0, MaximumStroke) / scale;
         shape.StrokeWidthFormula = text;
+        break;
+      case ShapeTurn.RotationKey:
+        if (plain)
+          shape.Rotation = Mathf.Clamp(number, -3600, 3600);
+        shape.RotationFormula = text;
         break;
       case "fill-opacity":
         shape.Fill = OpacityFieldView.Write(shape.Fill, formula);
@@ -200,6 +228,19 @@ internal sealed class ShapeNumbers
         shape.Points[index].RadiusFormula = text;
         break;
     }
+  }
+
+  // Height over width, as the plain numbers have it.
+  private static float Ratio(OverlayShapeSettings shape) => shape.Width > 0 ? shape.Height / shape.Width : 1;
+
+  /// <summary>The link between W and H: the height keeps the ratio it has now, or lets go of it; a step to undo.</summary>
+  public void ToggleRatio()
+  {
+    _history.Break();
+    _history.Remember((string)null);
+    _context.Shape.KeepRatio = !_context.Shape.KeepRatio;
+    _history.Break();
+    _editor.Render();
   }
 
   /// <summary>What a key edits, before its colon; a corner's index after it.</summary>
@@ -319,6 +360,7 @@ internal sealed class ShapeNumbers
           ShapeMeasures.WidthKey => L("너비", "Width"),
           ShapeMeasures.HeightKey => L("높이", "Height"),
           StrokeKey => L("테두리 두께", "Border width"),
+          ShapeTurn.RotationKey => L("회전", "Rotation"),
           "fill-opacity" => L("채우기 불투명도", "Fill opacity"),
           "stroke-opacity" => L("테두리 불투명도", "Border opacity"),
           _ => L("꼭짓점 ", "Corner ") + (index + 1) + L(" 둥글기", " rounding"),

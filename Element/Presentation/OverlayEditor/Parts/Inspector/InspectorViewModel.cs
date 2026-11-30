@@ -21,6 +21,25 @@ internal sealed class InspectorViewModel : ViewModel
     Rows = rows;
     Back = Command(back);
     ToolOpen = Computed(() => Open.Value.Length > 0);
+    ShownRows = Computed(() => ShownOf(Rows));
+  }
+
+  /// <summary>The rows in the column now: those not stepped out.</summary>
+  public readonly Computed<PropertyButtonViewModel[]> ShownRows;
+
+  [Pure]
+  private static PropertyButtonViewModel[] ShownOf(IReadOnlyList<PropertyButtonViewModel> rows)
+  {
+    int count = 0;
+    foreach (PropertyButtonViewModel row in rows)
+      if (row.Shown.Value)
+        count++;
+    PropertyButtonViewModel[] shown = new PropertyButtonViewModel[count];
+    int at = 0;
+    foreach (PropertyButtonViewModel row in rows)
+      if (row.Shown.Value)
+        shown[at++] = row;
+    return shown;
   }
 
   /// <summary>Over the rows, such as "Text".</summary>

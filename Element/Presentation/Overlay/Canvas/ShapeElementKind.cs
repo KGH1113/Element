@@ -15,7 +15,7 @@ internal sealed class ShapeElementKind : OverlayElementKind<ShapeOverlayElement>
 
   public override bool Owns(string templateId) => templateId == OverlayElementKinds.Shape;
 
-  protected override ShapeOverlayElement Make() => new(Layer, _host.Values);
+  protected override ShapeOverlayElement Make() => new(Layer, _host.Values, _host.Images);
 
   // Placed again: redrawn at the new size, edges kept one screen pixel soft.
   public override void Applied()

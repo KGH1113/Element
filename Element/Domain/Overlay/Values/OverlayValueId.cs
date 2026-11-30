@@ -34,6 +34,7 @@ internal enum OverlayValueId
   HighlightColor,
   CustomColor,
   MakeGradient,
+  MakeImage,
   MakeNumber,
   MakeText,
   MakeBool,

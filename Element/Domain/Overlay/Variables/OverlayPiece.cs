@@ -24,7 +24,7 @@ internal sealed class OverlayPiece
 
   public OverlayPieceKind Kind { get; }
 
-  /// <summary>A number as typed, words, or a color's #RRGGBB.</summary>
+  /// <summary>A number as typed, words, a color's #RRGGBB, or an image's file name.</summary>
   public string Text { get; set; } = string.Empty;
 
   public OverlayValueId Value { get; set; }
@@ -54,6 +54,9 @@ internal sealed class OverlayPiece
 
   public static OverlayPiece ColorPiece(string hex) =>
     new(OverlayPieceKind.Color) { Text = (hex ?? "#FFFFFF").ToUpperInvariant() };
+
+  /// <summary>An image by its file name in the Images folder; empty while none is picked yet.</summary>
+  public static OverlayPiece ImagePiece(string name) => new(OverlayPieceKind.Image) { Text = name ?? string.Empty };
 
   public static OverlayPiece BoolPiece(bool value) => new(OverlayPieceKind.Bool) { Bool = value };
 

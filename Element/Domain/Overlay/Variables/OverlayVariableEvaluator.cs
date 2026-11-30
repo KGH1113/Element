@@ -32,6 +32,13 @@ internal static class OverlayVariableEvaluator
   public static bool TryColor(OverlayVariable variable, IOverlayNumberSource source, out OverlayPiece color) =>
     TrySingle(variable, source, 0, OverlayValueType.Color, out color);
 
+  /// <summary>
+  /// What fills a shape as the variable gives it: a color piece, a color
+  /// value such as the highlight color, or an image piece.
+  /// </summary>
+  public static bool TryPaint(OverlayVariable variable, IOverlayNumberSource source, out OverlayPiece paint) =>
+    TrySingle(variable, source, 0, OverlayValueType.Paint, out paint);
+
   /// <summary>True or false, as the variable gives it.</summary>
   public static bool TryBool(OverlayVariable variable, IOverlayNumberSource source, out bool value)
   {
@@ -138,13 +145,16 @@ internal static class OverlayVariableEvaluator
     OverlayPiece only = variable[0];
     switch (only.Kind)
     {
-      case OverlayPieceKind.Color when type == OverlayValueType.Color:
+      case OverlayPieceKind.Color when type == OverlayValueType.Color || type == OverlayValueType.Paint:
+      case OverlayPieceKind.Image when type == OverlayValueType.Paint && only.Text.Length > 0:
       case OverlayPieceKind.Bool when type == OverlayValueType.Bool:
       case OverlayPieceKind.Compare when type == OverlayValueType.Compare:
       case OverlayPieceKind.Point when type == OverlayValueType.Point:
         piece = only;
         return true;
-      case OverlayPieceKind.Value when type == OverlayValueType.Color && OverlayValueCatalog.Get(only.Value).IsColor:
+      case OverlayPieceKind.Value
+        when (type == OverlayValueType.Color || type == OverlayValueType.Paint)
+          && OverlayValueCatalog.Get(only.Value).IsColor:
         piece = only;
         return true;
       case OverlayPieceKind.Condition:

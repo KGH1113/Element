@@ -1783,7 +1783,7 @@ namespace Element.Editor
     private static string L(string korean, string english) => RDString.language == SystemLanguage.Korean ? korean : english;
 
     // The system dialog can't open in batch mode; this one picks a fixed file.
-    private sealed class PreviewFontPicker : IFontFilePicker
+    private sealed class PreviewFontPicker : IFilePicker
     {
       private readonly string _path;
       public PreviewFontPicker(string path) { _path = path; }

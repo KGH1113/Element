@@ -21,6 +21,9 @@ internal enum OverlayPieceKind
   /// <summary>One of the nine points of an element's box, or Auto.</summary>
   Point,
 
+  /// <summary>A picture of the Images folder, by its file name; empty until one is picked.</summary>
+  Image,
+
   /// <summary>+ − × ÷ between two numbers.</summary>
   Operator,
 

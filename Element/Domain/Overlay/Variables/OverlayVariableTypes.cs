@@ -28,9 +28,15 @@ internal static class OverlayVariableTypes
   public static OverlayTypeProblem Check(OverlayVariable variable, OverlayValueType needed, bool mayBeEmpty = false) =>
     Check(variable, needed, mayBeEmpty, null, -1, 0);
 
-  /// <summary>Whether a value of <paramref name="found"/> can go where <paramref name="needed"/> is.</summary>
+  /// <summary>
+  /// Whether a value of <paramref name="found"/> can go where <paramref name="needed"/>
+  /// is. What fills a shape (paint) is a color or an image.
+  /// </summary>
   public static bool Fits(OverlayValueType needed, OverlayValueType found) =>
-    needed == OverlayValueType.Any || found == OverlayValueType.Any || needed == found;
+    needed == OverlayValueType.Any
+    || found == OverlayValueType.Any
+    || needed == found
+    || (needed == OverlayValueType.Paint && (found == OverlayValueType.Color || found == OverlayValueType.Image));
 
   /// <summary>The type a catalog value gives.</summary>
   public static OverlayValueType TypeOf(OverlayValueDefinition value) =>
@@ -42,6 +48,7 @@ internal static class OverlayVariableTypes
       OverlayValueKind.Any => OverlayValueType.Any,
       OverlayValueKind.Compare => OverlayValueType.Compare,
       OverlayValueKind.Point => OverlayValueType.Point,
+      OverlayValueKind.Image => OverlayValueType.Image,
       _ => OverlayValueType.Text,
     };
 
@@ -80,6 +87,8 @@ internal static class OverlayVariableTypes
         return OverlayValueType.Compare;
       case OverlayPieceKind.Point:
         return OverlayValueType.Point;
+      case OverlayPieceKind.Image:
+        return OverlayValueType.Image;
       case OverlayPieceKind.Value:
         return TypeOf(OverlayValueCatalog.Get(piece.Value));
       case OverlayPieceKind.Condition:
@@ -179,8 +188,12 @@ internal static class OverlayVariableTypes
           );
         if (!calculation && !Fits(needed, found))
           return new OverlayTypeProblem(OverlayTypeProblemKind.WrongType, piece, needed, found, slot, condition);
-        // A comparison or a point only goes where one is needed: a text shows neither.
-        if ((found == OverlayValueType.Compare || found == OverlayValueType.Point) && needed != found)
+        // A comparison, a point or an image only goes where one is needed: a text shows none of them.
+        if (
+          (found == OverlayValueType.Compare || found == OverlayValueType.Point || found == OverlayValueType.Image)
+          && needed != found
+          && !(found == OverlayValueType.Image && needed == OverlayValueType.Paint)
+        )
           return new OverlayTypeProblem(OverlayTypeProblemKind.WrongType, piece, needed, found, slot, condition);
       }
       start = end;
@@ -224,6 +237,9 @@ internal static class OverlayVariableTypes
           ?? Check(piece.Slots[OverlayPiece.Default], needed, any, piece, OverlayPiece.Default, depth + 1);
       case OverlayPieceKind.Group:
         return Check(piece.Slots[0], needed, false, null, -1, depth + 1);
+      // An image is there once one is picked.
+      case OverlayPieceKind.Image when string.IsNullOrEmpty(piece.Text):
+        return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Image, -1, null);
       default:
         return null;
     }

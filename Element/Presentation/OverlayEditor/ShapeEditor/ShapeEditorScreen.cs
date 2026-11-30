@@ -6,6 +6,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts;
@@ -46,6 +47,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly TMP_FontAsset _font;
   private readonly Func<bool> _reduceMotion;
   private readonly OverlayValues _values;
+  private readonly OverlayImages _images;
   private readonly EditorLiveValues _live;
   private readonly EditorPreviewSpace _space = new();
   private readonly PreviewZoom _zoom = new();
@@ -70,15 +72,22 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private OverlayShapeSettings _opening;
   private float _elementScale = 1;
 
-  public ShapeEditorScreen(Transform parent, TMP_FontAsset font, Func<bool> reduceMotion, OverlayValues values)
+  public ShapeEditorScreen(
+    Transform parent,
+    TMP_FontAsset font,
+    Func<bool> reduceMotion,
+    OverlayValues values,
+    OverlayImages images
+  )
   {
+    _images = images;
     _parent = parent;
     _font = font;
     _reduceMotion = reduceMotion;
     _values = values;
     _live = new EditorLiveValues(values);
     _history = new EditorHistory<OverlayShapeSettings>(() => _shape.Clone(), Restore);
-    _preview = new ShapePreview(values);
+    _preview = new ShapePreview(values, images);
     // Each part gets this screen twice: as what it reads (the context) and as
     // what it asks of it (the actions).
     _numbers = new ShapeNumbers(this, this, values, _history);

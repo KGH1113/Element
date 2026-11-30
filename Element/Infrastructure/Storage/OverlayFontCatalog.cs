@@ -29,7 +29,7 @@ internal sealed class OverlayFontCatalog : IOverlayFontSource, IOverlayFontLibra
   private readonly OverlayFontFolder _folder;
   private readonly InstalledFontList _installed;
 
-  public OverlayFontCatalog(string folder, IFontFilePicker picker, Action<string> warn, Action<string, Exception> error)
+  public OverlayFontCatalog(string folder, IFilePicker picker, Action<string> warn, Action<string, Exception> error)
   {
     _error = error;
     _folder = new OverlayFontFolder(folder, picker, warn, error);

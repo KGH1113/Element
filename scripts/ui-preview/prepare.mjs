@@ -50,7 +50,7 @@ const files = [
   'Element/Presentation/Notices/UpdateStatusText.cs',
   ...['OverlayFontCatalog', 'OverlayFontFolder', 'InstalledFontList', 'OverlayFontFiles', 'OverlayFontFaces', 'OverlayFontSampling', 'ProfileFileStore']
     .map(name => `Element/Infrastructure/Storage/${name}.cs`),
-  ...['IFontFilePicker', 'FontFilePickers', 'MacFontFilePicker', 'WindowsFontFilePicker']
+  ...['IFilePicker', 'FilePickers', 'MacFilePicker', 'WindowsFilePicker']
     .map(name => `Element/Infrastructure/Platform/${name}.cs`),
   'Element/Infrastructure/Mods/ElementClasses.cs',
   ...['INativeViewerLayoutHost', 'INativeViewerHost', 'NativeViewerLayoutTarget', 'NativeViewerSamplePreview']

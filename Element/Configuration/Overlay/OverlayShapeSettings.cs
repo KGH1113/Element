@@ -4,7 +4,10 @@ using System.Collections.Generic;
 namespace Element.Configuration.Overlay;
 
 // Width, Height and StrokeWidth are reference units (1920x1080) before the
-// element's Scale, which grows the whole shape uniformly.
+// element's Scale, which grows the whole shape uniformly. Rotation (degrees,
+// clockwise) and the flips turn what is drawn around the box's middle; the
+// box itself, where the element sits, stays as it is. With KeepRatio the
+// height follows the width as Height / Width says.
 [Serializable]
 [CopiedInPlace]
 public sealed class OverlayShapeSettings
@@ -19,6 +22,11 @@ public sealed class OverlayShapeSettings
   public string WidthFormula = string.Empty;
   public string HeightFormula = string.Empty;
   public string StrokeWidthFormula = string.Empty;
+  public float Rotation;
+  public string RotationFormula = string.Empty;
+  public bool FlipX;
+  public bool FlipY;
+  public bool KeepRatio;
 
   public OverlayShapeSettings Clone()
   {
@@ -33,6 +41,11 @@ public sealed class OverlayShapeSettings
       WidthFormula = WidthFormula ?? string.Empty,
       HeightFormula = HeightFormula ?? string.Empty,
       StrokeWidthFormula = StrokeWidthFormula ?? string.Empty,
+      Rotation = Rotation,
+      RotationFormula = RotationFormula ?? string.Empty,
+      FlipX = FlipX,
+      FlipY = FlipY,
+      KeepRatio = KeepRatio,
     };
     if (Points != null)
       foreach (OverlayShapePoint point in Points)
@@ -49,6 +62,11 @@ public sealed class OverlayShapeSettings
       || Width != other.Width
       || Height != other.Height
       || StrokeWidth != other.StrokeWidth
+      || Rotation != other.Rotation
+      || FlipX != other.FlipX
+      || FlipY != other.FlipY
+      || KeepRatio != other.KeepRatio
+      || !OverlayColorSettings.SameFormula(RotationFormula, other.RotationFormula)
       || !OverlayColorSettings.SameFormula(WidthFormula, other.WidthFormula)
       || !OverlayColorSettings.SameFormula(HeightFormula, other.HeightFormula)
       || !OverlayColorSettings.SameFormula(StrokeWidthFormula, other.StrokeWidthFormula)

@@ -3,6 +3,7 @@ using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Elements;
+using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.Overlay.Values;
@@ -24,15 +25,20 @@ namespace Element.Presentation.OverlayEditor.ShapeEditor;
 internal sealed class ShapePreview
 {
   private readonly OverlayValues _values;
+  private readonly OverlayImages _images;
   private readonly OverlayShapeResolver _resolver = new();
   private readonly OverlayShapeSettings _resolved = new();
   private RectTransform _shapeRect;
   private ShapeGraphic _graphic;
 
-  public ShapePreview(OverlayValues values)
+  public ShapePreview(OverlayValues values, OverlayImages images)
   {
     _values = values;
+    _images = images;
   }
+
+  /// <summary>The image the fill shows now, with the examples; null while it shows a color.</summary>
+  public OverlayImage Image { get; private set; }
 
   /// <summary>The shape as drawn: its formulas worked out.</summary>
   public OverlayShapeSettings Resolved => _resolved;
@@ -106,9 +112,21 @@ internal sealed class ShapePreview
     _shapeRect.localScale = new Vector3(pixels, pixels, 1);
     IOverlayNumberSource samples = _values.WithSamples;
     _resolver.ResolvePaints(_resolved, samples, UiTheme.Accent);
-    FillShown = _resolver.FillColor(_resolved, samples, UiTheme.Accent);
+    Image = _images?.Get(_resolver.FillImage(_resolved, samples));
+    FillShown =
+      Image != null
+        ? _resolver.ImageTint(_resolved, samples, UiTheme.Accent)
+        : _resolver.FillColor(_resolved, samples, UiTheme.Accent);
     StrokeShown = _resolver.StrokeColor(_resolved, samples, UiTheme.Accent);
-    _graphic.SetShape(_resolved, FillShown, StrokeShown, _resolver.FillGradient, _resolver.StrokeGradient);
+    _graphic.SetShape(
+      _resolved,
+      FillShown,
+      StrokeShown,
+      _resolver.FillGradient,
+      _resolver.StrokeGradient,
+      Image,
+      _resolved.Fill?.ImageFit ?? OverlayImageFit.Fit
+    );
     _graphic.SetPixelsPerUnit(pixels);
   }
 

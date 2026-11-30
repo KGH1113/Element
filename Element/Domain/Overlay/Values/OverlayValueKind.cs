@@ -21,4 +21,7 @@ internal enum OverlayValueKind
 
   /// <summary>A point of an element's box, or Auto.</summary>
   Point,
+
+  /// <summary>A picture: it can only fill a shape.</summary>
+  Image,
 }

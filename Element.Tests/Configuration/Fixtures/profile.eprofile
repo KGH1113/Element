@@ -160,6 +160,11 @@
                   <WidthY>0.5</WidthY>
                   <AngleFormula>AngleFormula</AngleFormula>
                 </Gradient>
+                <Image>Image</Image>
+                <ImageFit>Stretch</ImageFit>
+                <TintHighlight>true</TintHighlight>
+                <TintHex>TintHex</TintHex>
+                <TintFormula>TintFormula</TintFormula>
                 <ValueColor>
                   <Value>Value</Value>
                   <Mode>Step</Mode>
@@ -217,6 +222,11 @@
               <WidthY>0.5</WidthY>
               <AngleFormula>AngleFormula</AngleFormula>
             </Gradient>
+            <Image>Image</Image>
+            <ImageFit>Stretch</ImageFit>
+            <TintHighlight>true</TintHighlight>
+            <TintHex>TintHex</TintHex>
+            <TintFormula>TintFormula</TintFormula>
             <ValueColor>
               <Value>Value</Value>
               <Mode>Step</Mode>
@@ -255,6 +265,11 @@
               <WidthY>0.5</WidthY>
               <AngleFormula>AngleFormula</AngleFormula>
             </Gradient>
+            <Image>Image</Image>
+            <ImageFit>Stretch</ImageFit>
+            <TintHighlight>true</TintHighlight>
+            <TintHex>TintHex</TintHex>
+            <TintFormula>TintFormula</TintFormula>
             <ValueColor>
               <Value>Value</Value>
               <Mode>Step</Mode>
@@ -272,6 +287,11 @@
           <WidthFormula>WidthFormula</WidthFormula>
           <HeightFormula>HeightFormula</HeightFormula>
           <StrokeWidthFormula>StrokeWidthFormula</StrokeWidthFormula>
+          <Rotation>0.5</Rotation>
+          <RotationFormula>RotationFormula</RotationFormula>
+          <FlipX>true</FlipX>
+          <FlipY>true</FlipY>
+          <KeepRatio>true</KeepRatio>
         </Shape>
         <Mod>
           <Data>Data</Data>
@@ -284,4 +304,5 @@
     </OverlayLayouts>
   </Content>
   <KeyViewers>KeyViewers</KeyViewers>
+  <Images />
 </ElementProfile>

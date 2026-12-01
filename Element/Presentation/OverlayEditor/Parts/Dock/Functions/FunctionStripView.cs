@@ -52,12 +52,14 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
   /// <summary>
   /// Where slot <paramref name="slot"/> of <paramref name="count"/> stands
   /// on the strip, from its left edge to the slot's middle: what is in the
-  /// slot grows out of there.
+  /// slot grows out of there. A condition's answer (<paramref name="marked"/>)
+  /// stands after its mark.
   /// </summary>
-  public static float CenterOf(int slot, int count)
+  public static float CenterOf(int slot, int count, bool marked = false)
   {
     float cell = CellWidth(count);
-    return Pad + Key + KeyAfter + Between + slot * (cell + Between) + cell / 2;
+    float left = Pad + Key + KeyAfter + Between + slot * (cell + Between);
+    return marked ? left + MarkSize + MarkGap + (cell - MarkSize - MarkGap) / 2 : left + cell / 2;
   }
 
   public override View Body =>
@@ -90,10 +92,23 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
       .Frame(width: Key, height: Key)
       .Padding(new Insets(0, 0, 0, KeyAfter));
 
-  // One slot on the strip: lit while it is the one being filled, a click away otherwise.
+  // One slot on the strip: lit while it is the one being filled, a click away otherwise. A condition's
+  // answers have their ✓ or ✕ just before them, outside the cell, as on the unfolded fork.
   private View Cell(FunctionSlotViewModel slot, float width) =>
+    Switch(
+      () => VM.Key.Value == OverlayFunctions.If && slot.Slot != OverlayFunctions.Test,
+      marked =>
+        marked
+          ? HStack(spacing: MarkGap, Mark(slot), Slot(slot, width - MarkSize - MarkGap)).Frame(width: width, height: Key)
+          : Slot(slot, width)
+    );
+
+  private const float MarkSize = 9,
+    MarkGap = 2;
+
+  private View Slot(FunctionSlotViewModel slot, float width) =>
     Button(
-        HStack(spacing: 2, Mark(slot), Held(slot, width))
+        Held(slot, width)
           .Opacity(() => VM.In.Value == slot.Slot ? 1f : Quiet)
           .Frame(width: width, height: Key),
         () => slot.Enter,
@@ -108,15 +123,10 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
       .Named("Function strip slot " + slot.Slot)
       .Frame(width: width, height: Key);
 
-  // A condition's answers have their ✓ and ✕ just before them, as on the unfolded fork.
-  private View Mark(FunctionSlotViewModel slot) =>
-    If(
-      () => VM.Key.Value == OverlayFunctions.If && slot.Slot != OverlayFunctions.Test,
-      () =>
-        Image(ElementIcons.Of(slot.Slot == OverlayFunctions.Then ? UiIconKind.Check : UiIconKind.Close), 9)
-          .Foreground(Colors.Foreground)
-          .Named(slot.Slot == OverlayFunctions.Then ? "Condition strip mark true" : "Condition strip mark false")
-    );
+  private static View Mark(FunctionSlotViewModel slot) =>
+    Image(ElementIcons.Of(slot.Slot == OverlayFunctions.Then ? UiIconKind.Check : UiIconKind.Close), MarkSize)
+      .Foreground(Colors.Foreground)
+      .Named(slot.Slot == OverlayFunctions.Then ? "Condition strip mark true" : "Condition strip mark false");
 
   // What a slot holds in the room a strip has: its color, a short word, or the mark of what it holds.
   private View Held(FunctionSlotViewModel slot, float width) =>

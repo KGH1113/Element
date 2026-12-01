@@ -52,9 +52,9 @@ internal sealed class ListView : View<FunctionFormViewModel>
       () =>
         HStack(
             spacing: 6,
-            Side(slot, () => slot.EnterLeft, () => slot.LeftBrief.Value, () => slot.LeftType.Value, () => slot.LeftFunction.Value, height, false),
+            Side(slot, false, height),
             Sign(slot, height),
-            Side(slot, () => slot.EnterRight, () => slot.RightBrief.Value, () => slot.RightType.Value, () => slot.RightFunction.Value, height, true)
+            Side(slot, true, height)
           )
           .Padding(new Insets(0, 6, 0, 6))
           .Frame(width: Width, height: height)
@@ -65,26 +65,22 @@ internal sealed class ListView : View<FunctionFormViewModel>
     );
 
   // What a row compares, or what it compares with: its mark and a word or two, a click into it.
-  private static View Side(
-    FunctionSlotViewModel slot,
-    System.Linq.Expressions.Expression<System.Func<Command>> enter,
-    System.Linq.Expressions.Expression<System.Func<string>> brief,
-    System.Linq.Expressions.Expression<System.Func<OverlayValueType>> type,
-    System.Linq.Expressions.Expression<System.Func<bool>> function,
-    float height,
-    bool right
-  ) =>
+  private static View Side(FunctionSlotViewModel slot, bool right, float height) =>
     Button(
         HStack(
             spacing: 5,
             Spacer(),
-            TypeMarks.Mark(type, function, 16),
-            Text(brief).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104),
+            right
+              ? TypeMarks.Mark(() => slot.RightType.Value, () => slot.RightFunction.Value, 16)
+              : TypeMarks.Mark(() => slot.LeftType.Value, () => slot.LeftFunction.Value, 16),
+            right
+              ? If(() => slot.RightBrief.Value.Length > 0, () => Text(() => slot.RightBrief.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104))
+              : If(() => slot.LeftBrief.Value.Length > 0, () => Text(() => slot.LeftBrief.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104)),
             Spacer()
           )
           .Padding(new Insets(0, 4, 0, 4))
           .Frame(maxWidth: float.PositiveInfinity, height: height - 8),
-        enter,
+        right ? () => slot.EnterRight : () => slot.EnterLeft,
         ButtonStyle.Plain
       )
       .ButtonStyle(new ButtonSurfaceStyle(NoEdge, 8, hovered: Hover))

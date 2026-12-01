@@ -69,7 +69,10 @@ internal static class FunctionParts
               Text(() => slot.Big.Value)
                 .Font(Font.Body.Sized(bigSize > 0 ? bigSize : size).Bolded())
                 .LineLimit(1)
+                .TextAlignment(TextAlign.Center)
                 .Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity)
+                // Large digits sit high in their line: a little lower puts their middle on the card's.
+                .Offset(y: Mathf.Round((bigSize > 0 ? bigSize : size) * .1f))
           ),
           SlotLook.Chips => HStack(
             spacing: 4,

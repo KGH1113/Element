@@ -357,7 +357,8 @@ internal sealed class InputDockViewModel : ViewModel
     {
       bool inward = folded && depth >= _shownDepth;
       bool across = inward && _shownFolded && depth == _shownDepth;
-      _fromX = inward ? FunctionStripView.CenterOf(slot, Fold.Slots.Value.Length) - KeypadView.Width / 2 : 0;
+      bool marked = Fold.Key.Value == Domain.Overlay.Functions.OverlayFunctions.If && slot != Domain.Overlay.Functions.OverlayFunctions.Test;
+      _fromX = inward ? FunctionStripView.CenterOf(slot, Fold.Slots.Value.Length, marked) - KeypadView.Width / 2 : 0;
       _fromY = inward ? -(FunctionStripView.Height / 2 + FunctionStripView.Gap + InputMethodView.FoldedHeight / 2) : 0;
       _fromScale = inward ? .2f : 1.08f;
       _folding = folded && !_shownFolded;

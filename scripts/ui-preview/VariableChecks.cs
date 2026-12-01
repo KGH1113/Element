@@ -80,7 +80,8 @@ namespace Element.Editor
       Press(DockSlot(dock, OverlayFunctions.Test));
       Settle();
       Assert(formulas.Editing.Path.Count == 2 && formulas.Editing.Kind == OverlayValueType.Bool
-        && dock.Vm.Line.Name == L("참·거짓", "True or false") && dock.Vm.Line.Whose == "",
+        && dock.Vm.Line.Name == L("참·거짓", "True or false") && dock.Vm.Line.Whose == ""
+        && dock.Vm.Method.Value == DockMethod.ListStart,
         "its test is gone into: a true-or-false input space, named on the line: " + dock.Vm.Line.Name);
       CheckStrip(dock, OverlayFunctions.Test, "the size's condition");
       Assert(dock.Vm.Arrival.Asked == glides + 1 && dock.Vm.Line.Slide.Asked > 0, "going in, the input method and the line arrive once");
@@ -175,8 +176,8 @@ namespace Element.Editor
       Press(ForkSlot(dock, OverlayFunctions.Test));
       Settle();
       Assert(formulas.Editing.Depth == 2 && dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayFunctions.Test
-        && dock.Vm.Fold.Slot(OverlayFunctions.Test).Look.Value == SlotLook.Empty && dock.Vm.Method.Value == DockMethod.Switch,
-        "inside the inner condition the strip is the inner one's, the nearest");
+        && dock.Vm.Fold.Slot(OverlayFunctions.Test).Look.Value == SlotLook.Empty && dock.Vm.Method.Value == DockMethod.ListStart,
+        "inside the inner condition the strip is the inner one's, the nearest; its empty test starts a comparison list");
       Press(StripBack(dock));
       Settle();
       Assert(formulas.Editing.Depth == 1 && dock.Vm.Fold.In.Value == OverlayFunctions.Otherwise && dock.Vm.Method.Value == DockMethod.Function,
@@ -334,7 +335,7 @@ namespace Element.Editor
         Settle();
         Press(DockChip(dock, "Value " + maker));
         Settle();
-        if (key == OverlayFunctions.Map || key == OverlayFunctions.Clamp || key == OverlayFunctions.Round || key == OverlayFunctions.Abs || key == OverlayFunctions.Mod)
+        if (key == OverlayFunctions.Map || key == OverlayFunctions.Clamp || key == OverlayFunctions.Round || key == OverlayFunctions.Abs)
         {
           // Its value: the combo.
           formulas.Editing.Enter(0);
@@ -470,12 +471,15 @@ namespace Element.Editor
       if (dock.Vm.Fold.Key.Value == OverlayFunctions.If)
       {
         RectTransform stripYes = ByName<RectTransform>(strip, "Condition strip mark true"), stripNo = ByName<RectTransform>(strip, "Condition strip mark false");
-        Assert(stripYes != null && stripNo != null && slots[OverlayFunctions.Then].Contains(ScreenRectOf(stripYes).center)
-          && slots[OverlayFunctions.Otherwise].Contains(ScreenRectOf(stripNo).center),
-          what + ": the strip's answers carry ✓ and ✕, as on the fork");
+        Rect yesMark = ScreenRectOf(stripYes), noMark = ScreenRectOf(stripNo);
+        Assert(yesMark.xMax <= slots[OverlayFunctions.Then].xMin + .5f && yesMark.xMin >= slots[OverlayFunctions.Test].xMax
+          && noMark.xMax <= slots[OverlayFunctions.Otherwise].xMin + .5f && noMark.xMin >= slots[OverlayFunctions.Then].xMax
+          && Mathf.Abs(yesMark.center.y - slots[OverlayFunctions.Then].center.y) < 1,
+          what + ": the strip's answers carry ✓ and ✕ just before them, as on the fork: " + yesMark + " / " + slots[OverlayFunctions.Then]);
       }
-      Assert(Mathf.Abs(bar.xMin + FunctionStripView.CenterOf(slot, count) * unit - slots[slot].center.x) < 1.5f,
-        what + ": the slot's input method comes from where the slot stands: " + slots[slot] + " / " + (bar.xMin + FunctionStripView.CenterOf(slot, count) * unit));
+      bool marked = dock.Vm.Fold.Key.Value == OverlayFunctions.If && slot != OverlayFunctions.Test;
+      Assert(Mathf.Abs(bar.xMin + FunctionStripView.CenterOf(slot, count, marked) * unit - slots[slot].center.x) < 1.5f,
+        what + ": the slot's input method comes from where the slot stands: " + slots[slot] + " / " + (bar.xMin + FunctionStripView.CenterOf(slot, count, marked) * unit));
       foreach (Pressable key in dock.MethodRoot.GetComponentsInChildren<Pressable>(false))
       {
         if (key.name.StartsWith("Function strip") || key.name == "Function back")

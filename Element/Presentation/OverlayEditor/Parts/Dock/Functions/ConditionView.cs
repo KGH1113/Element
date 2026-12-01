@@ -119,7 +119,7 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
       .AllowsHitTesting(false);
 
   private View Side(FunctionSlotViewModel slot) =>
-    Button(Held(slot, 84).Frame(maxWidth: float.PositiveInfinity, height: _side), () => slot.Enter, ButtonStyle.Plain)
+    Button(Held(slot, Width - 80).Frame(maxWidth: float.PositiveInfinity, height: _side), () => slot.Enter, ButtonStyle.Plain)
       .ButtonStyle(new ButtonSurfaceStyle(_noEdge, 12, hovered: _hover))
       .Overlay(
         RoundedRectangle(12).Stroke(() => slot.Bad.Value ? _bad : _noEdge, FieldLook.Edge).AllowsHitTesting(false)

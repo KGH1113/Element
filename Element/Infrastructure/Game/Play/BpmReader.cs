@@ -5,19 +5,31 @@ namespace Element.Infrastructure.Game.Play;
 
 internal sealed class BpmReader : IBpmSource
 {
-  public BpmSnapshot Read()
+  private readonly LevelTileTimings _tiles = new();
+
+  public BpmReading Read()
   {
     scrController controller = scrController.instance;
     scrConductor conductor = scrConductor.instance;
     if (controller == null || conductor == null || conductor.song == null)
-      return BpmSnapshot.Empty;
+      return default;
 
     scrFloor floor = controller.currFloor ?? controller.firstFloor;
     if (floor == null)
-      return BpmSnapshot.Empty;
+      return default;
 
     double? nextEntryTime = floor.nextfloor == null ? null : floor.nextfloor.entryTime;
     double planetSpeed = controller.playerOne.planetarySystem.speed;
-    return BpmCalculator.Calculate(conductor.bpm, conductor.song.pitch, planetSpeed, floor.entryTime, nextEntryTime);
+    // Like JipperResourcePack, pseudo chords are looked for only where scnGame plays: custom levels and the editor.
+    ITileTimings tiles = scnGame.instance != null && _tiles.Use(scrLevelMaker.instance) ? _tiles : null;
+    return new BpmReading(
+      floor.seqID,
+      conductor.bpm,
+      conductor.song.pitch,
+      planetSpeed,
+      floor.entryTime,
+      nextEntryTime,
+      tiles
+    );
   }
 }

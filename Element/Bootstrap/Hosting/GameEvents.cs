@@ -31,6 +31,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
   private readonly Action<scrMarginTracker> _afterDeath;
   private readonly Action _refreshAccuracy;
   private readonly Action _refreshFloor;
+  private readonly Action _refreshBpm;
   private readonly Action<int> _refreshTime;
   private readonly Action _reapplyRecordingUi;
   private readonly Action _hideErrorMeter;
@@ -75,6 +76,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
       attempts?.MarkPlayed();
       overlay.RefreshFloor();
     };
+    _refreshBpm = overlay.RefreshBpm;
     _refreshTime = overlay.RefreshTime;
     _reapplyRecordingUi = recording.ReapplyCurrentScene;
     _hideErrorMeter = recording.HideErrorMeter;
@@ -115,7 +117,9 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
 
   public void OnAccuracyChanged() => _guard.Run("Update XAccuracy", _refreshAccuracy);
 
-  public void OnFloorChanged() => _guard.Run("Update progress, BPM and timing scale", _refreshFloor);
+  public void OnFloorChanged() => _guard.Run("Update progress and timing scale", _refreshFloor);
+
+  public void OnPlayerHit() => _guard.Run("Update BPM", _refreshBpm);
 
   public bool ShouldShowHitText(HitMargin hitMargin) =>
     JudgementVisualPolicy.ShouldShow(_settings().Gameplay.Judgement, _recording.IsActive, (int)hitMargin);

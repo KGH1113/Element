@@ -53,6 +53,7 @@ A value is something the game knows, kept live. It behaves as one character: the
 
 - **Units are words you type.** Values carry no units, so write `%` after progress or accuracy yourself.
 - **Composite values are built from parts.** Values that combined others are gone. The old progress `0%-48%` is now start, `%-`, current and `%`. The old time `1:27~3:48` is elapsed, `~` and total.
+- **Speed is the tile you are on.** Tile BPM, current BPM and KPS change together the moment you land on a tile. In custom levels from 200 BPM, a pseudo chord (keys so close together they are pressed as one) reads as one beat: current BPM is the chord's, KPS counts its keys, and both stay until the chord is played. A stream of equally short tiles keeps its first reading the same way. Tiles are grouped the way JipperResourcePack groups them.
 - **Adding a value.** Under the preview, both editors list the values that can go where the dock is now: one section per category, then one per mod that adds values, a mod's values in a row per group. In a text, clicking a value adds it at the caret; while a field or a piece is picked, it goes there. Values are only picked, never dragged.
 - **Only what fits.** Only values that can go there are listed, under the mark of the type that goes there. Where none can go (a shape with nothing picked, a font being picked) the list is clear.
 - **What a value reads now.** Each value in the dock shows its current reading after its name, as the overlay would show it, while the game has one.

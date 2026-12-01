@@ -142,6 +142,8 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 
   public void RefreshFloor() => _coordinator?.RefreshFloor();
 
+  public void RefreshBpm() => _coordinator?.RefreshBpm();
+
   public void RefreshTime(int framesPerSecond) => _coordinator?.RefreshTime(framesPerSecond);
 
   /// <summary>Frees glyphs pulled in for song titles. Only while the overlay is hidden.</summary>

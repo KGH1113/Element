@@ -23,4 +23,10 @@ internal enum OverlayValueType
 
   /// <summary>A point of an element's box, or Auto: where the element grows from.</summary>
   Point,
+
+  /// <summary>A picture of the Images folder.</summary>
+  Image,
+
+  /// <summary>What fills a shape: a color, or an image.</summary>
+  Paint,
 }

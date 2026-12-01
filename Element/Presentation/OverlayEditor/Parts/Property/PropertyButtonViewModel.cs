@@ -157,6 +157,9 @@ internal sealed class PropertyButtonViewModel : ViewModel
   /// <summary>Whether there is anything for the switch to act on.</summary>
   public readonly State<bool> Available = new(true);
 
+  /// <summary>Whether its row is in the column: a field only some elements have (an image's fit) steps out for the rest.</summary>
+  public readonly State<bool> Shown = new(true);
+
   public Command Click { get; }
 
   /// <summary>What it shows after its name; for a field, what it works out to, or its chips' words.</summary>

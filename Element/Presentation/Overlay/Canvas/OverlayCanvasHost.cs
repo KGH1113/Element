@@ -8,6 +8,7 @@ using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
+using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Migration;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.Ui.Widgets;
@@ -50,6 +51,9 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   /// <summary>The fonts texts draw with; null when the bundled font could not load.</summary>
   public OverlayFonts Fonts => _fonts;
+
+  /// <summary>The images shapes are filled with; they draw nothing until it has the Images folder.</summary>
+  public OverlayImages Images { get; } = new();
 
   /// <summary>The converted built-ins: kept hidden when deleted, so Reset all can bring them back.</summary>
   public IReadOnlyCollection<string> DefaultIds => _defaultIds;
@@ -123,6 +127,8 @@ internal sealed class OverlayCanvasHost : IDisposable
     }
     ApplyOrder();
     _comboFit.Pending = true;
+    // Every image the layouts can show is read now, not when a condition first gives it during play.
+    Images.Retain(_layoutSettings);
   }
 
   /// <summary>
@@ -204,6 +210,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     }
     // Fonts tried in the editor and no longer used go with them; other mods' elements keep theirs.
     _fonts?.Retain(_layoutSettings, _mods.UsedFonts());
+    Images.Retain(_layoutSettings);
   }
 
   public void SetLayoutPreview(bool preview)
@@ -229,6 +236,7 @@ internal sealed class OverlayCanvasHost : IDisposable
   internal void Tick()
   {
     _fonts?.Tick();
+    Images.Tick();
     Feed?.Pump(Values);
     OverlayValueMask changes = Values.TakeChanges();
     bool settle = _settles != Values.Settles;
@@ -285,6 +293,7 @@ internal sealed class OverlayCanvasHost : IDisposable
       element.Dispose();
     }
     _elements.Clear();
+    Images.Dispose();
     foreach (OverlayElementKind kind in _kinds)
       kind.Clear();
     UiFactory.Destroy(Root);

@@ -6,6 +6,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts;
@@ -46,6 +47,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly TMP_FontAsset _font;
   private readonly Func<bool> _reduceMotion;
   private readonly OverlayValues _values;
+  private readonly OverlayImages _images;
   private readonly EditorLiveValues _live;
   private readonly EditorPreviewSpace _space = new();
   private readonly PreviewZoom _zoom = new();
@@ -55,7 +57,9 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly ShapeNumbers _numbers;
   private readonly ShapeColors _colors;
   private readonly ShapeGradient _gradient;
+  private readonly ShapeImage _image;
   private readonly GrowFrom _grow;
+  private int _imagesSeen = -1;
 
   // The grow-from point; Esc and a press elsewhere close it.
   private readonly PopoverStack _popovers = new();
@@ -70,22 +74,31 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private OverlayShapeSettings _opening;
   private float _elementScale = 1;
 
-  public ShapeEditorScreen(Transform parent, TMP_FontAsset font, Func<bool> reduceMotion, OverlayValues values)
+  public ShapeEditorScreen(
+    Transform parent,
+    TMP_FontAsset font,
+    Func<bool> reduceMotion,
+    OverlayValues values,
+    OverlayImages images
+  )
   {
+    _images = images;
     _parent = parent;
     _font = font;
     _reduceMotion = reduceMotion;
     _values = values;
     _live = new EditorLiveValues(values);
     _history = new EditorHistory<OverlayShapeSettings>(() => _shape.Clone(), Restore);
-    _preview = new ShapePreview(values);
+    _preview = new ShapePreview(values, images);
     // Each part gets this screen twice: as what it reads (the context) and as
     // what it asks of it (the actions).
     _numbers = new ShapeNumbers(this, this, values, _history);
     _colors = new ShapeColors(this, this, _numbers, _history, font, reduceMotion);
     _gradient = new ShapeGradient(this, values, _colors, _preview, _history, StopSelected);
     _grow = new GrowFrom();
-    _numbers.Use(_gradient, _grow);
+    _image = new ShapeImage(this, this, _numbers.Editing, images, _history, _colors);
+    _colors.UsePicture(() => _preview.Picture);
+    _numbers.Use(_gradient, _grow, _image);
     ShapeFieldList fields = new(_measures, _colors, _gradient);
     _input = new ShapeInput(this, this, _numbers, _colors, _gradient, _measures, fields, _history);
   }
@@ -160,9 +173,24 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   // Enter: on a color it puts the picker away; on a number it finishes it, refused while it doesn't fit.
   public void Finish()
   {
+    // One of the image's switches, done: back to the image, unless it can't be finished yet.
+    if (ShapeImage.Owns(_numbers.Field))
+    {
+      if (_numbers.Editing.Active && _numbers.Editing.Problem != null)
+      {
+        _numbers.FinishEditing();
+        return;
+      }
+      BackToImage();
+      return;
+    }
     if (_numbers.Field == null && _colors.Picker.Visible && _numbers.Editing.Problem == null)
     {
-      _colors.Picker.Hide();
+      // The tint was opened from the image: done with it, the image's input method comes back.
+      if (_colors.ForTint)
+        _colors.OpenFill();
+      else
+        _colors.Picker.Hide();
       Render();
       return;
     }
@@ -230,7 +258,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _parent,
       _font,
       _reduceMotion,
-      L("도형 편집", "Edit shape"),
+      _image.Holds ? L("이미지 편집", "Edit image") : L("도형 편집", "Edit shape"),
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
@@ -241,6 +269,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _measures.Build(_frame, _shape.Kind, Activate, _reduceMotion());
     _gradient.BuildHandles(_frame, _reduceMotion());
     _dock = new InputDockViewModel(_values, _numbers.Editing, this, _reduceMotion());
+    _dock.UseImages(_images, _image, _image.BuildFields());
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     BuildInspector();
     _colors.BuildPicker(_frame, _dockPanel);
@@ -250,8 +279,9 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   }
 
   // A field per property in the column above the keypad, in groups: the
-  // fill (color, opacity), the border (color, width, opacity) and the
-  // element (grow point). Width, height and rounding stay on the shape.
+  // fill (a color, a gradient or an image, then opacity), the border
+  // (color, width, opacity) and the element (grow point). What shapes the
+  // box stays on the shape: width, height, rounding, rotation and flips.
   private void BuildInspector() =>
     _inspector = new InspectorPanel(
       _frame,
@@ -317,6 +347,12 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     if (_frame == null)
       return;
     FollowLiveValues();
+    // A picture read in the background shows on the shape and in the list as soon as it is ready.
+    if (_images != null && _images.Version != _imagesSeen)
+    {
+      _imagesSeen = _images.Version;
+      RenderKeepingBlink();
+    }
     // The shape glides aside as the picker opens, and back as it closes.
     if (_space.Moving || _zoom.Moving)
       RenderKeepingBlink();
@@ -352,7 +388,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _elementScale,
       _frame,
       _dockPanel,
-      EditorFramePanel.TopBar + 48,
+      EditorFramePanel.TopBar + 48 + ShapeMeasures.TurnRoom,
       left,
       right,
       _zoom,
@@ -381,9 +417,23 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
         : cases ? _colors.OwnTitle
         : "",
       field != null ? _numbers.ResultText(field)
-        : cases ? _colors.Cases.Result(_values.WithSamples)
+        : cases ? CasesResult()
+        : null,
+      // The image's style fields: the line says they are the image's.
+      (cases && _colors.ForTint) || ShapeImage.Owns(field)
+        ? ShapeImage.Whose
         : null
     );
+    _image.ShowLook(_dock, field);
+  }
+
+  // What the open color gives: its color, or for a fill the picture it shows by name (nothing before one is picked).
+  private string CasesResult()
+  {
+    string picture = _colors.ForStroke || _colors.ForTint ? null : _preview.Picture;
+    if (picture == null)
+      return _colors.Cases.Result(_values.WithSamples);
+    return picture.Length > 0 ? picture : null;
   }
 
   // The column's rows show the fill, the border, its width and the grow
@@ -454,6 +504,14 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _popovers.CloseAll();
   }
 
+  // An image's style field closed: the image's input method comes back where it was.
+  private void BackToImage()
+  {
+    CloseOpen();
+    _colors.OpenFill();
+    Render();
+  }
+
   /// <summary>
   /// Esc steps back out of a condition's slot first, then closes what is
   /// open; with nothing open it finishes like Done. Only Cancel leaves without saving.
@@ -464,7 +522,15 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // Out of a condition's slot first, one step.
     if (_numbers.LeaveSlot())
       return;
-    if (picker.Visible)
+    // Out of one of the image's switches, or its tint, back to the image.
+    if (ShapeImage.Owns(_numbers.Field))
+    {
+      BackToImage();
+      return;
+    }
+    if (picker.Visible && _colors.ForTint)
+      _colors.OpenFill();
+    else if (picker.Visible)
       picker.Hide();
     else if (AnyOpen)
       CloseOpen();

@@ -431,6 +431,64 @@ internal sealed class UiIcon : UiVectorGraphic
         Box(mesh, 3, 3, 11, 11);
         Box(mesh, 13, 13, 21, 21);
         break;
+      case UiIconKind.Image:
+        // A picture: its frame, a sun and two hills.
+        Box(mesh, 3, 4, 21, 20);
+        Arc(mesh, 9, 9.5f, 2, 0, 360);
+        BeginPath();
+        PathPoint(3.5f, 18);
+        PathPoint(9, 13);
+        PathPoint(12.5f, 16);
+        PathPoint(16, 12);
+        PathPoint(20.5f, 16.5f);
+        Stroke(mesh);
+        break;
+      case UiIconKind.Link:
+        // Two links of a chain held together.
+        // Each open toward the other, a bar between them.
+        Arc(mesh, 8.5f, 15.5f, 4.5f, 0, 270);
+        Arc(mesh, 15.5f, 8.5f, 4.5f, 180, 450);
+        Line(mesh, 9.5f, 14.5f, 14.5f, 9.5f);
+        break;
+      case UiIconKind.Unlink:
+        // The same links, apart.
+        Arc(mesh, 7, 17, 4.5f, 0, 270);
+        Arc(mesh, 17, 7, 4.5f, 180, 450);
+        break;
+      case UiIconKind.FlipDown:
+        // Two arrows passing each other, up and down.
+        Line(mesh, 8.5f, 4, 8.5f, 19);
+        Line(mesh, 5, 15.5f, 8.5f, 19);
+        Line(mesh, 12, 15.5f, 8.5f, 19);
+        Line(mesh, 15.5f, 20, 15.5f, 5);
+        Line(mesh, 12, 8.5f, 15.5f, 5);
+        Line(mesh, 19, 8.5f, 15.5f, 5);
+        break;
+      case UiIconKind.Upload:
+        // An arrow rising into a tray: a file brought in.
+        Line(mesh, 12, 15, 12, 4);
+        BeginPath();
+        PathPoint(7.5f, 8.5f);
+        PathPoint(12, 4);
+        PathPoint(16.5f, 8.5f);
+        Stroke(mesh);
+        BeginPath();
+        PathPoint(4, 14);
+        PathPoint(4, 20);
+        PathPoint(20, 20);
+        PathPoint(20, 14);
+        Stroke(mesh);
+        break;
+      case UiIconKind.Folder:
+        BeginPath();
+        PathPoint(3, 6);
+        PathPoint(9.5f, 6);
+        PathPoint(11.5f, 8.5f);
+        PathPoint(21, 8.5f);
+        PathPoint(21, 19);
+        PathPoint(3, 19);
+        Stroke(mesh, 2, true);
+        break;
       case UiIconKind.Duplicate:
         BeginPath();
         PathPoint(4, 8);

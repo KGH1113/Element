@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Element.Application.Files;
+using Element.Application.Images;
 using Element.Configuration.Profiles;
 
 namespace Element.Application.Profiles;
@@ -26,11 +27,13 @@ internal sealed class ProfileService : IProfiles
   private readonly string _modVersion;
   private readonly Action<string, Exception> _logError;
   private readonly ProfileKeyViewers _keyViewers;
+  private readonly IOverlayImageLibrary _images;
 
   /// <param name="files">Reads and writes the picked files. Without it or <paramref name="dialogs"/>, import and export are hidden.</param>
   /// <param name="settingsReplaced">Applies the live settings after a switch changed them.</param>
   /// <param name="backup">Copies the current settings aside before an import or a delete.</param>
   /// <param name="keyViewers">Each profile's ElementNote key viewers; null leaves ElementNote alone.</param>
+  /// <param name="images">The Images folder, whose pictures files carry; null leaves them out.</param>
   public ProfileService(
     ProfileLibrary library,
     IFileDialogs dialogs,
@@ -40,7 +43,8 @@ internal sealed class ProfileService : IProfiles
     Action backup,
     string modVersion,
     Action<string, Exception> logError,
-    ProfileKeyViewers keyViewers = null
+    ProfileKeyViewers keyViewers = null,
+    IOverlayImageLibrary images = null
   )
   {
     _library = library ?? throw new ArgumentNullException(nameof(library));
@@ -52,6 +56,7 @@ internal sealed class ProfileService : IProfiles
     _modVersion = modVersion ?? "";
     _logError = logError ?? ((_, _) => { });
     _keyViewers = keyViewers;
+    _images = images;
   }
 
   public IReadOnlyList<ElementProfile> Profiles => _library.Profiles;
@@ -175,6 +180,8 @@ internal sealed class ProfileService : IProfiles
     ElementProfile profile;
     try
     {
+      // Its images first, so the layouts name them as the folder has them.
+      ProfileImages.Unpack(read.File, _images);
       profile = _library.Import(read.File);
     }
     catch (Exception exception)
@@ -212,6 +219,7 @@ internal sealed class ProfileService : IProfiles
     {
       // The settings as they are now, before anything else can change them.
       file = _library.Export(id, _modVersion);
+      ProfileImages.Pack(file, _images);
     }
     catch (Exception exception)
     {

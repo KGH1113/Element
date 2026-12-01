@@ -19,6 +19,7 @@ const folders = [
   'Element/Application/Effects',
   'Element/Application/Input',
   'Element/Application/Fonts',
+  'Element/Application/Images',
   'Element/Application/Layout',
   'Element/Application/KeyViewer',
   'Element/Application/Mods',
@@ -31,6 +32,7 @@ const folders = [
   'Element/Presentation/Overlay/Shape',
   'Element/Presentation/Overlay/Mods',
   'Element/Presentation/Overlay/Fonts',
+  'Element/Presentation/Overlay/Images',
   'Element/Presentation/Overlay/Migration',
 ];
 
@@ -48,9 +50,9 @@ const files = [
   'Element/Presentation/Overlay/Values/OverlayLabels.cs',
   'Element/Presentation/Overlay/Values/OverlayLocalization.cs',
   'Element/Presentation/Notices/UpdateStatusText.cs',
-  ...['OverlayFontCatalog', 'OverlayFontFolder', 'InstalledFontList', 'OverlayFontFiles', 'OverlayFontFaces', 'OverlayFontSampling', 'ProfileFileStore']
+  ...['OverlayFontCatalog', 'OverlayFontFolder', 'InstalledFontList', 'OverlayFontFiles', 'OverlayFontFaces', 'OverlayFontSampling', 'ProfileFileStore', 'OverlayImageFolder']
     .map(name => `Element/Infrastructure/Storage/${name}.cs`),
-  ...['IFontFilePicker', 'FontFilePickers', 'MacFontFilePicker', 'WindowsFontFilePicker']
+  ...['IFilePicker', 'FilePickers', 'MacFilePicker', 'WindowsFilePicker']
     .map(name => `Element/Infrastructure/Platform/${name}.cs`),
   'Element/Infrastructure/Mods/ElementClasses.cs',
   ...['INativeViewerLayoutHost', 'INativeViewerHost', 'NativeViewerLayoutTarget', 'NativeViewerSamplePreview']

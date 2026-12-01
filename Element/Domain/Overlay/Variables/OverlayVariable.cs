@@ -128,6 +128,9 @@ internal sealed class OverlayVariable
   public bool TryColor(IOverlayNumberSource source, out OverlayPiece color) =>
     OverlayVariableEvaluator.TryColor(this, source, out color);
 
+  public bool TryPaint(IOverlayNumberSource source, out OverlayPiece paint) =>
+    OverlayVariableEvaluator.TryPaint(this, source, out paint);
+
   public bool TryBool(IOverlayNumberSource source, out bool value) =>
     OverlayVariableEvaluator.TryBool(this, source, out value);
 

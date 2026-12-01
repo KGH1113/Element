@@ -496,7 +496,7 @@ namespace Element.Editor
       Select(editor, -1);
       Call(editor, "ToggleAddMenu");
       Settle();
-      Press(Rows(AddMenu(editor))[3]);
+      Press(Rows(AddMenu(editor)).Single(row => row.name == "Add Extension"));
       Press(Rows(Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root).First(row => row.name == "Add Preview/meter"));
       ModOverlayElement meter = host.LayoutTargets.OfType<ModOverlayElement>().Last();
       Assert(mods.IsOpen && mods.View != null && meter.Class.Info.Key == "meter",

@@ -35,18 +35,22 @@ internal sealed class ColorCases
 
   /// <param name="color">The color edited: the selection's, the fill or the border.</param>
   /// <param name="write">Stores a new color; the owner keeps the change for undo.</param>
+  /// <param name="type">What the color edited must give now: a fill also takes images (paint); a plain color by default.</param>
+  /// <param name="gradients">Whether the color edited can be a gradient now; always by default.</param>
   public ColorCases(
     ColorPickerPanel picker,
     Func<OverlayColorSettings> color,
     Action<OverlayColorSettings> write,
-    Action render
+    Action render,
+    Func<OverlayValueType> type = null,
+    Func<bool> gradients = null
   )
   {
     _picker = picker;
     _color = color;
     _write = write;
     _render = render;
-    Slot = new FormulaSlot(Key, OverlayValueType.Color, Read, Write);
+    Slot = new FormulaSlot(Key, type ?? (() => OverlayValueType.Color), Read, Write, gradients);
   }
 
   /// <summary>How the dock reads and writes the color.</summary>
@@ -167,6 +171,8 @@ internal sealed class ColorCases
       return new OverlayVariable();
     if (!string.IsNullOrEmpty(color.Formula))
       return OverlayVariable.Parse(color.Formula);
+    if (color.IsImage)
+      return new OverlayVariable(OverlayPiece.ImagePiece(color.Image));
     if (color.IsGradient)
       return new OverlayVariable(OverlayPiece.ValuePiece(OverlayValueId.MakeGradient));
     return new OverlayVariable(
@@ -189,9 +195,17 @@ internal sealed class ColorCases
     {
       color.Formula = string.Empty;
       color.Gradient = null;
+      color.Image = string.Empty;
       color.Highlight = variable[0].Kind == OverlayPieceKind.Value;
       if (!color.Highlight)
         color.Hex = variable[0].Text;
+    }
+    // One image picked is the fill's own image.
+    else if (variable.Count == 1 && variable[0].Kind == OverlayPieceKind.Image && variable[0].Text.Length > 0)
+    {
+      color.Formula = string.Empty;
+      color.Gradient = null;
+      color.Image = variable[0].Text;
     }
     else
       color.Formula = variable.Serialize();

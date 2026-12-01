@@ -46,7 +46,7 @@ internal static class TypeMarks
       OverlayValueType.Number => "#",
       OverlayValueType.Text => "T",
       OverlayValueType.Bool => "◐",
-      OverlayValueType.Color => "●",
+      OverlayValueType.Color or OverlayValueType.Paint => "●",
       OverlayValueType.Compare => "<>",
       _ => "*",
     };
@@ -62,6 +62,7 @@ internal static class TypeMarks
       ? Drawn(UiIconKind.AnyType, InkColor(type), size)
     : type == OverlayValueType.Compare ? Drawn(UiIconKind.CompareType, InkColor(type), size)
     : type == OverlayValueType.Point ? Drawn(UiIconKind.PlaceType, InkColor(type), size)
+    : type == OverlayValueType.Image ? Drawn(UiIconKind.Image, InkColor(type), size)
     : Letters(Glyph(type), InkColor(type), size);
 
   /// <summary>A mark for something that is no value type: "Aa" for a font.</summary>
@@ -102,7 +103,8 @@ internal static class TypeMarks
       One(OverlayValueType.Number),
       One(OverlayValueType.Text),
       One(OverlayValueType.Bool),
-      One(OverlayValueType.Color),
+      One(OverlayValueType.Color, OverlayValueType.Paint),
+      One(OverlayValueType.Image),
       One(OverlayValueType.Any),
       One(OverlayValueType.Compare),
       One(OverlayValueType.Point)

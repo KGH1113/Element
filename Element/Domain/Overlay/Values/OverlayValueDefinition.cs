@@ -69,6 +69,9 @@ internal sealed class OverlayValueDefinition
   /// <summary>A color, such as the highlight color: it can only be what a color is.</summary>
   public bool IsColor => Kind == OverlayValueKind.Color;
 
+  /// <summary>An image: it can only fill a shape.</summary>
+  public bool IsImage => Kind == OverlayValueKind.Image;
+
   public bool IsExtension => Category == OverlayValueCategory.Extension;
 
   /// <summary>Made on the spot rather than read: a number, words, a condition, a custom color.</summary>

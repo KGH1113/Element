@@ -8,8 +8,12 @@ namespace Element.Infrastructure.Platform;
 
 // NSOpenPanel through the Objective-C runtime, so no native library is needed.
 // runModal keeps the panel in front of the game, also in full screen.
-internal sealed class MacFontFilePicker : IFontFilePicker
+internal sealed class MacFilePicker : IFilePicker
 {
+  private readonly string[] _extensions;
+
+  public MacFilePicker(string[] extensions) => _extensions = extensions ?? Array.Empty<string>();
+
   private const string ObjC = "/usr/lib/libobjc.A.dylib";
   private const long ModalResponseOk = 1;
 
@@ -53,7 +57,7 @@ internal sealed class MacFontFilePicker : IFontFilePicker
       SendBool(panel, Selector("setAllowsMultipleSelection:"), true);
       Send(panel, Selector("setMessage:"), Text(title));
       IntPtr types = Send(objc_getClass("NSMutableArray"), Selector("array"));
-      foreach (string extension in FontFilePickers.Extensions)
+      foreach (string extension in _extensions)
         Send(types, Selector("addObject:"), Text(extension));
       // Deprecated since macOS 12 but still honored, and it needs no UTType lookup.
       Send(panel, Selector("setAllowedFileTypes:"), types);

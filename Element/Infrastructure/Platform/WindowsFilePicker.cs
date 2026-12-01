@@ -8,8 +8,17 @@ namespace Element.Infrastructure.Platform;
 
 // The classic common dialog: owned by the game window so it stays in front,
 // and its own message loop keeps the window responsive while it is open.
-internal sealed class WindowsFontFilePicker : IFontFilePicker
+internal sealed class WindowsFilePicker : IFilePicker
 {
+  private readonly string _typeName;
+  private readonly string[] _extensions;
+
+  public WindowsFilePicker(string typeName, string[] extensions)
+  {
+    _typeName = typeName ?? "Files";
+    _extensions = extensions ?? Array.Empty<string>();
+  }
+
   private const int BufferCharacters = 32768;
   private const int Flags =
     0x00080000 // OFN_EXPLORER
@@ -56,7 +65,7 @@ internal sealed class WindowsFontFilePicker : IFontFilePicker
   public IReadOnlyList<string> Pick(string title)
   {
     List<string> paths = new();
-    string patterns = "*." + string.Join(";*.", FontFilePickers.Extensions);
+    string patterns = "*." + string.Join(";*.", _extensions);
     IntPtr buffer = Marshal.AllocHGlobal(BufferCharacters * 2);
     try
     {
@@ -65,7 +74,7 @@ internal sealed class WindowsFontFilePicker : IFontFilePicker
       {
         lStructSize = Marshal.SizeOf<OpenFileName>(),
         hwndOwner = GetActiveWindow(),
-        lpstrFilter = "Fonts (" + patterns + ")\0" + patterns + "\0\0",
+        lpstrFilter = _typeName + " (" + patterns + ")\0" + patterns + "\0\0",
         nFilterIndex = 1,
         lpstrFile = buffer,
         nMaxFile = BufferCharacters,

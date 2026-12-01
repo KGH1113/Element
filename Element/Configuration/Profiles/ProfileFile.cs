@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Xml.Serialization;
 
 namespace Element.Configuration.Profiles;
@@ -27,4 +28,10 @@ public sealed class ProfileFile
   /// versions before this field skip it.
   /// </summary>
   public string KeyViewers;
+
+  /// <summary>
+  /// The images the profile's layouts use, each once; empty when they use
+  /// none. Element versions before this field skip it.
+  /// </summary>
+  public List<ProfileImage> Images = new();
 }

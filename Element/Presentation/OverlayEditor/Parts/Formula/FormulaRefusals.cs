@@ -18,6 +18,8 @@ internal static class FormulaRefusals
       OverlayValueType.Bool => L("참·거짓", "true or false"),
       OverlayValueType.Compare => L("비교 기호", "a comparison"),
       OverlayValueType.Point => L("자리", "a point"),
+      OverlayValueType.Image => L("이미지", "an image"),
+      OverlayValueType.Paint => L("색·이미지", "a color or an image"),
       _ => L("아무거나", "anything"),
     };
 

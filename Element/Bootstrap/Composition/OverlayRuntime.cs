@@ -9,6 +9,7 @@ using Element.Application.Overlay;
 using Element.Application.Rendering;
 using Element.Application.Status;
 using Element.Domain.Judgement;
+using Element.Domain.Overlay.Images;
 using Element.Infrastructure.Game.Play;
 using Element.Infrastructure.Platform;
 using Element.Infrastructure.Storage;
@@ -45,6 +46,14 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       Canvas.Feed = new ModValues(main.LogWarning);
       // Element types other mods add; their elements draw without the font too, minus words.
       Canvas.ModElements = new ModElements(new Infrastructure.Mods.UmmModAssemblies(), main.LogWarning);
+      // Images live in the mod root like fonts, so updates keep them; shapes draw them without the font too.
+      Canvas.Images.Use(
+        new OverlayImageFolder(
+          Path.Combine(main.Path, ImagesFolder),
+          FilePickers.ForPlatform("Images", OverlayImageFiles.Extensions),
+          main.LogException
+        )
+      );
       _fontLoader = new FontBundleLoader(main.RuntimePath, main.Log, main.LogWarning, main.LogException);
       if (!_fontLoader.Load())
       {
@@ -59,7 +68,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       // Chosen fonts live in the mod root, so updates keep them.
       OverlayFontCatalog catalog = new(
         Path.Combine(main.Path, FontsFolder),
-        FontFilePickers.ForPlatform(),
+        FilePickers.ForPlatform("Fonts", OverlayFontFiles.Extensions),
         main.LogWarning,
         main.LogException
       );
@@ -87,6 +96,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   }
 
   public const string FontsFolder = "Fonts";
+  public const string ImagesFolder = "Images";
 
   public OverlayCanvasHost Canvas { get; private set; }
   public bool Available => _coordinator != null;

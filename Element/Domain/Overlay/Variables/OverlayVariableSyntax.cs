@@ -10,7 +10,8 @@ namespace Element.Domain.Overlay.Variables;
 /// How a variable is written and saved. One value alone saves as its key, so
 /// texts from 1.1 read unchanged; otherwise values go in braces
 /// (<c>{combo}*2</c>), words in quotes (<c>"FC"</c>), colors as #RRGGBB,
-/// true or false as such, a point as <c>at(TopLeft)</c>, a condition as
+/// true or false as such, a point as <c>at(TopLeft)</c>, an image as
+/// <c>img("badge.png")</c>, a condition as
 /// <c>if(left;compare;right;result;default)</c> and a group in parentheses.
 /// Pieces side by side are kept apart by a space.
 /// </summary>
@@ -87,14 +88,12 @@ internal static class OverlayVariableSyntax
           builder.Append(piece.Text);
           break;
         case OverlayPieceKind.Text:
-          builder.Append('"');
-          foreach (char c in piece.Text)
-          {
-            if (c == '"' || c == '\\')
-              builder.Append('\\');
-            builder.Append(c);
-          }
-          builder.Append('"');
+          AppendQuoted(builder, piece.Text);
+          break;
+        case OverlayPieceKind.Image:
+          builder.Append("img(");
+          AppendQuoted(builder, piece.Text);
+          builder.Append(')');
           break;
         case OverlayPieceKind.Color:
           builder.Append(piece.Text);
@@ -135,6 +134,18 @@ internal static class OverlayVariableSyntax
           break;
       }
     }
+  }
+
+  private static void AppendQuoted(StringBuilder builder, string text)
+  {
+    builder.Append('"');
+    foreach (char c in text)
+    {
+      if (c == '"' || c == '\\')
+        builder.Append('\\');
+      builder.Append(c);
+    }
+    builder.Append('"');
   }
 
   private static string CompareText(char op) =>
@@ -182,17 +193,17 @@ internal static class OverlayVariableSyntax
       }
       if (c == '"')
       {
-        StringBuilder words = new();
-        at++;
-        while (at < text.Length && text[at] != '"')
-        {
-          if (text[at] == '\\' && at + 1 < text.Length)
-            at++;
-          words.Append(text[at]);
+        variable.Add(OverlayPiece.TextPiece(ReadQuoted(text, ref at)));
+        continue;
+      }
+      if (Word(text, at, "img("))
+      {
+        at += 4;
+        while (at < text.Length && char.IsWhiteSpace(text[at]))
           at++;
-        }
-        at++;
-        variable.Add(OverlayPiece.TextPiece(words.ToString()));
+        string name = at < text.Length && text[at] == '"' ? ReadQuoted(text, ref at) : string.Empty;
+        Close(text, ref at);
+        variable.Add(OverlayPiece.ImagePiece(name));
         continue;
       }
       if (c == '#')
@@ -275,6 +286,22 @@ internal static class OverlayVariableSyntax
     }
     Tidy(variable);
     return variable;
+  }
+
+  // Words in quotes from the opening quote at <paramref name="at"/>, a backslash keeping the next character.
+  private static string ReadQuoted(string text, ref int at)
+  {
+    StringBuilder words = new();
+    at++;
+    while (at < text.Length && text[at] != '"')
+    {
+      if (text[at] == '\\' && at + 1 < text.Length)
+        at++;
+      words.Append(text[at]);
+      at++;
+    }
+    at++;
+    return words.ToString();
   }
 
   private static void Close(string text, ref int at)
@@ -384,6 +411,9 @@ internal static class OverlayVariableSyntax
           break;
         case OverlayPieceKind.Color:
           builder.Append(piece.Text);
+          break;
+        case OverlayPieceKind.Image:
+          builder.Append('“').Append(piece.Text).Append('”');
           break;
         case OverlayPieceKind.Bool:
           builder.Append(piece.Bool ? words.Yes : words.No);

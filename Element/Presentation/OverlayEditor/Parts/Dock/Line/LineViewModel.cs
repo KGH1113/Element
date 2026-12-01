@@ -220,7 +220,7 @@ internal sealed class LineViewModel : ViewModel
     vm.HasSwatch = false;
     vm.Label = Label(piece);
     vm.Digits = DigitsPattern(piece);
-    vm.Blank = piece.Kind == OverlayPieceKind.Text && piece.Text.Length == 0;
+    vm.Blank = (piece.Kind == OverlayPieceKind.Text || piece.Kind == OverlayPieceKind.Image) && piece.Text.Length == 0;
     if (piece.Kind == OverlayPieceKind.Color)
     {
       vm.HasSwatch = true;
@@ -274,6 +274,9 @@ internal sealed class LineViewModel : ViewModel
         return words.Point(piece.Point);
       case OverlayPieceKind.Condition:
         return L("조건", "Condition");
+      case OverlayPieceKind.Image:
+        // Called by its file's name, as the folder has it.
+        return piece.Text;
       default:
         return "";
     }

@@ -4,7 +4,9 @@ using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Shape;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
+using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Popovers;
+using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,16 +16,21 @@ using NVector2 = System.Numerics.Vector2;
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
 /// <summary>
-/// The numbers around the shape: W under it, H beside it, and an arc outside
-/// each corner that opens the corner's rounding next to it.
+/// What shapes the box, around it: W under it, H beside it, an arc outside
+/// each corner that opens the corner's rounding next to it, and over it the
+/// rotation.
 /// </summary>
 internal sealed class ShapeMeasures
 {
   /// <summary>Between the shape and W or H, in frame units.</summary>
   public const float Gap = 22;
 
+  /// <summary>Room the rotation takes over the shape.</summary>
+  public const float TurnRoom = FormulaFieldView.Height + Gap;
+
   public const string WidthKey = "width",
-    HeightKey = "height";
+    HeightKey = "height",
+    RotationKey = "rotation";
 
   private const float RadiusOffset = 48,
     RadiusStep = 10,
@@ -35,6 +42,9 @@ internal sealed class ShapeMeasures
   private readonly List<NVector2> _corners = new(4);
   private FormulaFieldView _widthField,
     _heightField;
+  private FormulaFieldView _rotationField;
+
+  public FormulaFieldView RotationField => _rotationField;
 
   public FormulaFieldView WidthField => _widthField;
 
@@ -54,6 +64,15 @@ internal sealed class ShapeMeasures
     _arcs.Clear();
     _widthField = Field(screen, "Width", WidthKey, L("너비", "Width"), activate, reduceMotion);
     _heightField = Field(screen, "Height", HeightKey, L("높이", "Height"), activate, reduceMotion);
+    _rotationField = new FormulaFieldView(
+      screen.Ui,
+      screen.Frame,
+      "Rotation",
+      "°",
+      () => activate(RotationKey),
+      reduceMotion,
+      L("회전", "Rotation")
+    );
     int corners = OverlayShapeGeometry.DefaultPoints(kind).Count;
     for (int i = 0; i < corners; i++)
     {
@@ -69,7 +88,14 @@ internal sealed class ShapeMeasures
         )
       );
       _radiusFields.Add(
-        Field(screen, L("꼭짓점 둥글기 값 ", "Corner radius ") + (i + 1), key, L("둥글기", "Radius"), activate, reduceMotion)
+        Field(
+          screen,
+          L("꼭짓점 둥글기 값 ", "Corner radius ") + (i + 1),
+          key,
+          L("둥글기", "Radius"),
+          activate,
+          reduceMotion
+        )
       );
     }
   }
@@ -111,6 +137,9 @@ internal sealed class ShapeMeasures
       FormulaFieldView.Height
     );
     _heightField.Place(height.x, height.y);
+    // The rotation over the shape.
+    numbers.Show(_rotationField, RotationKey);
+    _rotationField.Place(left + boxWidth * .5f - _rotationField.Width * .5f, top - TurnRoom);
 
     OverlayShapeGeometry.Corners(resolved, _corners);
     for (int i = 0; i < _arcs.Count; i++)

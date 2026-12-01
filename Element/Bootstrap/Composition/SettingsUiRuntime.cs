@@ -118,7 +118,8 @@ internal sealed class SettingsUiRuntime : IDisposable
         new SettingsBackup(_main.Path, () => _main.Settings).Write,
         _main.Version,
         _main.LogException,
-        _profileKeyViewers
+        _profileKeyViewers,
+        _canvas?.Images.Library
       );
     }
     catch (Exception exception)

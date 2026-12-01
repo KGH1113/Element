@@ -49,6 +49,8 @@ internal static class FieldChips
       return new[] { new FieldChip("mixed", L("여러 개", "Mixed"), OverlayValueType.Color) { Muted = true } };
     if (!string.IsNullOrEmpty(color.Formula))
       return Of(OverlayVariable.Parse(color.Formula), OverlayValueType.Color);
+    if (color.IsImage)
+      return new[] { Of(OverlayPiece.ImagePiece(color.Image), 0, OverlayValueType.Paint) };
     shown.a = 1;
     if (color.IsGradient)
       return new[]
@@ -95,6 +97,12 @@ internal static class FieldChips
       case OverlayPieceKind.Text:
         string words = piece.Text.Length > 8 ? piece.Text.Substring(0, 7) + "…" : piece.Text;
         return new FieldChip(key, words, type) { Blank = piece.Text.Length == 0 };
+      case OverlayPieceKind.Image:
+        string name = LineViewModel.Label(piece);
+        return new FieldChip(key, name.Length > 16 ? name.Substring(0, 15) + "…" : name, OverlayValueType.Image)
+        {
+          Blank = piece.Text.Length == 0,
+        };
       case OverlayPieceKind.Color:
         return new FieldChip(key, piece.Text, OverlayValueType.Color)
         {

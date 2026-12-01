@@ -85,6 +85,7 @@ namespace Element.Editor
       Directory.CreateDirectory(_fonts);
       foreach (string font in new[] { GeorgiaFile, TypewriterFile })
         File.Copy(font, Path.Combine(_fonts, Path.GetFileName(font)));
+      PrepareImages();
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "layout")
@@ -160,6 +161,7 @@ namespace Element.Editor
       var catalog = new OverlayFontCatalog(_fonts, new PreviewFontPicker(VerdanaFile), Debug.LogWarning,
         (action, exception) => Debug.LogException(exception));
       host.SetFonts(new OverlayFonts(font, font.material, catalog, catalog));
+      UseImages(host);
       host.ConfigureLayouts(settings.OverlayLayouts);
       var viewers = new PreviewKeyViewers(screenWidth);
       var editor = new OverlayEditorScreen(host, viewers, font, _ => {}, settings);
@@ -301,7 +303,7 @@ namespace Element.Editor
       Settle();
       Pressable[] kinds = Rows(menu);
       Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add KeyViewer", "Add Shape" }),
-        "Add Element offers Text, Key viewer and Shape");
+        "Add Element offers Text, Key viewer and Shape: an image is a shape's fill");
       Assert(kinds[0].IsInteractable() && !kinds[1].IsInteractable() && kinds[2].IsInteractable(), "a closed ElementNote disables only key viewers");
       Assert(kinds[1].GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text.Contains("ElementNote")
         && label.color == UiPalette.Error), "the disabled key viewer says how to enable it, warm");
@@ -322,6 +324,7 @@ namespace Element.Editor
       Assert(AddMenu(editor) == null, "Add Element closes its menu again");
 
       CheckShapes(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
+      CheckImages(editor, host, camera, texture, canvases, name);
       CheckKeyViewers(editor, viewers, camera, texture, canvases, name);
       CheckTextEditor(editor, host, camera, texture, canvases, name);
       CheckMultiSelect(editor, host, settings, camera, texture, canvases, name);
@@ -465,8 +468,8 @@ namespace Element.Editor
       PropertyButtonViewModel fillOpacity = ShapeColorsOf(shapes).FillOpacityButton, strokeOpacity = ShapeColorsOf(shapes).StrokeOpacityButton;
       PropertyButtonViewModel[] shapeBar = { fillButton, fillOpacity, strokeButton, strokeWidth, strokeOpacity, shapeGrow };
       string[] shapeLabels = Korean(name)
-        ? new[] { "색", "불투명도", "색", "두께", "불투명도", "기준점" }
-        : new[] { "Color", "Opacity", "Color", "Width", "Opacity", "Grow from" };
+        ? new[] { "채우기", "불투명도", "색", "두께", "불투명도", "기준점" }
+        : new[] { "Fill", "Opacity", "Color", "Width", "Opacity", "Grow from" };
       Assert(fillButton.Section.Value == L("채우기", "Fill") && strokeButton.Section.Value == L("테두리", "Border") && shapeGrow.Section.Value == L("요소", "Element")
         && shapeBar.Count(row => row.Section.Value.Length > 0) == 3 && shapeBar.All(row => row.IsField),
         "the column is fields in three groups: the fill, the border and the element");
@@ -650,7 +653,7 @@ namespace Element.Editor
         "a solid color is picked in the keypad's place: " + pickerRect + " / " + keypadRect);
       Assert(Field<Element.Presentation.OverlayEditor.Parts.Inspector.InspectorPanel>(shapes, "_inspector").ViewModel.OpenTool == null, "the column keeps its fields while the color is picked");
       Assert(!pickerRect.Overlaps(ScreenRectOf(ShapeRect(shapes))) && dock.Owner == "color"
-        && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기 색" : "Fill color"),
+        && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기" : "Fill"),
         "the shape stays in sight, and the dock points at the picked color: " + dock.Vm.Line.Name);
       Assert(picker.Model.FollowsHighlight && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root))
         && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0),
@@ -1783,7 +1786,7 @@ namespace Element.Editor
     private static string L(string korean, string english) => RDString.language == SystemLanguage.Korean ? korean : english;
 
     // The system dialog can't open in batch mode; this one picks a fixed file.
-    private sealed class PreviewFontPicker : IFontFilePicker
+    private sealed class PreviewFontPicker : IFilePicker
     {
       private readonly string _path;
       public PreviewFontPicker(string path) { _path = path; }

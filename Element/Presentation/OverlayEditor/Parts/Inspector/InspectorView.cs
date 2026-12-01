@@ -27,11 +27,14 @@ internal sealed class InspectorView : View<InspectorViewModel>
         () =>
           // Rows that start a group carry its heading; a column without groups has one heading.
           string.IsNullOrEmpty(VM.Heading)
-            ? VStack(spacing: RowGap, ForEach(VM.Rows, row => row.Name, slot => new InspectorRowView(slot)))
+            ? VStack(
+              spacing: RowGap,
+              ForEach(() => VM.ShownRows.Value, row => row.Name, slot => new InspectorRowView(slot))
+            )
             : VStack(
               spacing: RowGap,
               InspectorRowStyle.Heading(VM.Heading),
-              ForEach(VM.Rows, row => row.Name, slot => new InspectorRowView(slot))
+              ForEach(() => VM.ShownRows.Value, row => row.Name, slot => new InspectorRowView(slot))
             )
       )
       // As wide as the panel: the column, or with a tool open as wide as the tool.

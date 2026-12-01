@@ -68,6 +68,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Rest => VM.Keyboard ? Typing() : Clear(height),
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
+      DockMethod.ListStart => ListStart(),
       DockMethod.Compare => Compares(),
       DockMethod.Function => new FunctionFormView(VM.Form, height),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
@@ -129,6 +130,30 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     UiCaret.Show(field);
     field.onSelect.AddListener(_ => field.MoveTextEnd(false));
   }
+
+  // An empty true or false: what a comparison list looks like, all or any on top, and one row to add.
+  private View ListStart() =>
+    VStack(
+        spacing: 8,
+        HStack(
+            spacing: 3,
+            UI.Text(L("모두 맞을 때", "All hold")).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).Frame(maxWidth: float.PositiveInfinity, height: 28),
+            UI.Text(L("하나라도 맞을 때", "Any holds")).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).Frame(maxWidth: float.PositiveInfinity, height: 28)
+          )
+          .Padding(3)
+          .Frame(width: KeypadView.Width, height: 34)
+          .Background(VM.Rest, 10)
+          .Opacity(.5f),
+        Button(
+            Image(ElementIcons.Of(UiIconKind.Add), 14).Foreground(Colors.Muted).Frame(width: KeypadView.Width, height: 40),
+            () => VM.StartList(),
+            ButtonStyle.Plain
+          )
+          .ButtonStyle(new ButtonSurfaceStyle(VM.NoEdge, 10))
+          .Overlay(RoundedRectangle(10).Stroke(VM.FieldEdge, 1.5f).AllowsHitTesting(false))
+          .Named("List start")
+      )
+      .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
 
   private View TrueOrFalse() =>
     HStack(spacing: KeypadView.Gap, Choice(L("참", "True"), true), Choice(L("거짓", "False"), false));

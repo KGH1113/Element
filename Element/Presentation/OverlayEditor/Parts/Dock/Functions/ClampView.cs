@@ -29,7 +29,7 @@ internal sealed class ClampView : View<FunctionFormViewModel>
           spacing: 6,
           Box(VM.Slot(1)),
           Wall(),
-          Bar(BarWidth, () => VM.Knob.Value, Track),
+          Bar(BarWidth, VM.Knob, Track),
           Wall(),
           Box(VM.Slot(2))
         ),

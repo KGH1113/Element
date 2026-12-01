@@ -106,7 +106,12 @@ internal sealed class FunctionFormViewModel : ViewModel
   public readonly State<UiColor[]> Colors = new(Array.Empty<UiColor>());
 
   /// <summary>A mix's bar, drawn as so many even pieces mixed the way the function mixes.</summary>
-  public readonly State<UiColor[]> Strip = new(Array.Empty<UiColor>());
+  public readonly State<MixPiece[]> Strip = new(Array.Empty<MixPiece>());
+
+  /// <summary>An adjusted color's saturation and brightness, as far along their bars as they stand (0–1); NaN while unknown.</summary>
+  public readonly State<float> Saturation = new(float.NaN);
+
+  public readonly State<float> Brightness = new(float.NaN);
 
   /// <summary>How many pieces a mix's bar is drawn in.</summary>
   public const int StripPieces = 48;
@@ -229,6 +234,8 @@ internal sealed class FunctionFormViewModel : ViewModel
       case OverlayFunctions.Tone:
         From.Value = Rgba(function.Slots[0], samples, light);
         To.Value = Rgba(new OverlayVariable(function), samples, light);
+        Saturation.Value = Along(Number(2), 200);
+        Brightness.Value = Along(Number(3), 200);
         break;
       case OverlayFunctions.Mod:
       {
@@ -254,10 +261,14 @@ internal sealed class FunctionFormViewModel : ViewModel
     }
   }
 
+  // How far along a bar to <paramref name="most"/> a number stands, 0–1; NaN while unknown.
+  private static float Along(double value, double most) =>
+    double.IsNaN(value) ? float.NaN : Mathf.Clamp01((float)(value / most));
+
   // A mix's colors as even pieces of its bar, mixed in Oklab between the two around each.
-  private static UiColor[] Pieces(UiColor[] colors)
+  private static MixPiece[] Pieces(UiColor[] colors)
   {
-    UiColor[] pieces = new UiColor[colors.Length < 2 ? 0 : StripPieces];
+    MixPiece[] pieces = new MixPiece[colors.Length < 2 ? 0 : StripPieces];
     for (int i = 0; i < pieces.Length; i++)
     {
       float at = (i + .5f) / pieces.Length * (colors.Length - 1);
@@ -265,7 +276,7 @@ internal sealed class FunctionFormViewModel : ViewModel
       Color a = colors[from].Literal,
         b = colors[from + 1].Literal;
       OverlayRgba mixed = OverlayOklab.Mix(new OverlayRgba(a.r, a.g, a.b, 1), new OverlayRgba(b.r, b.g, b.b, 1), at - from);
-      pieces[i] = new Color(mixed.R, mixed.G, mixed.B, 1);
+      pieces[i] = new MixPiece(i, new Color(mixed.R, mixed.G, mixed.B, 1));
     }
     return pieces;
   }
@@ -413,6 +424,7 @@ internal sealed class FunctionFormViewModel : ViewModel
     color.a = 1;
     row.Swatch.Value = color;
     row.Caption.Value = caption;
+    row.Brief.Value = caption;
     row.Look.Value = SlotLook.Color;
   }
 
@@ -420,6 +432,8 @@ internal sealed class FunctionFormViewModel : ViewModel
   {
     row.Big.Value = text;
     row.BigSize.Value = size;
+    row.Brief.Value = text;
+    row.LeadBlank.Value = false;
     row.Look.Value = SlotLook.Big;
   }
 

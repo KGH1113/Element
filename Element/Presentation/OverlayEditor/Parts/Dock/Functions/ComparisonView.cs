@@ -25,20 +25,22 @@ internal sealed class ComparisonView : View<FunctionFormViewModel>
   public ComparisonView(FunctionFormViewModel vm, float height = KeypadView.MethodHeight)
     : base(vm) => Height = height;
 
-  public override View Body =>
+  public override View Body => Build(VM.Slot(OverlayFunctions.Sign));
+
+  private View Build(FunctionSlotViewModel sign) =>
     HStack(
         spacing: Gap,
         Card(VM.Slot(OverlayFunctions.Left), 88, 0, true, 110),
         Button(
             Switch(
-                () => VM.Slot(OverlayFunctions.Sign).Sign.Value,
+                () => sign.Sign.Value,
                 sign =>
                   sign == '~'
                     ? Text(UiLocale.L("포함", "has")).Font(Font.Caption.Sized(13)).Foreground(Accent).LineLimit(1)
                     : Image(ElementIcons.Of(ConditionView.IconOf(sign)), 24).Foreground(sign == '\0' ? Muted : Accent)
               )
               .Frame(width: 48, height: 48),
-            () => VM.Slot(OverlayFunctions.Sign).Enter,
+            () => sign.Enter,
             ButtonStyle.Plain
           )
           .ButtonStyle(new ButtonSurfaceStyle(FieldLook.Chip, 24))

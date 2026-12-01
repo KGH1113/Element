@@ -83,19 +83,99 @@ The text and shape editors are two rows with one line across between them: above
 - **Words.** The song title can't be calculated with, so number fields refuse it with a short reason.
 - **Song title.** The game's level name, "artist - song", with the level's own bold, italic, colors and sizes. Parts the level hides stay hidden (a see-through artist, a dash shrunk to nothing). A name hidden entirely shows as plain text, so the overlay still says what is playing. Broken tags, such as a seven-digit color, are left out instead of shown.
 
-## Variables
+## Input spaces, values and functions
 
-Every property of an element is a **field** (칸): in the editors' columns each one shows its type's mark (# number, T words, ● color, ◐ true or false, ⊡ point, a pair of angles for a comparison, Aa font), its name, what it holds as chips and, when that is worked out, "= result". The numbers around a shape are the same fields as pills.
+Every property of an element is a **field** (칸). In the editors' columns, each field shows:
+- its type's mark: # number, T words, ● color, ◐ true or false, ⊡ point, Aa font
+- its name
+- what it holds, as chips
+- "= result", when that is worked out
 
-Every field the dock opens is a **variable**: a text's value, a size, a shape's width, a color. Nothing is typed into it directly; it holds values, and the dock's **input method** below the line edits the one picked. Every variable has a type, and so does every value: **number**, **words**, **color**, **true or false**, **comparison** (what a condition compares by), **point** (where an element grows from), or **anything** (a text's value). Values of different types don't mix, and a field can be finished only when what it holds gives its type.
+The numbers around a shape are the same fields, as pills.
 
-- **The line is made of pieces.** Each value, number, word or condition is a piece, shown as a pill; clicking one picks it. A field that holds one value (a number holds one calculation) swaps it for the one picked; a text's value holds pieces side by side. Numbers join with + − × ÷; in a text's value, pieces side by side show one after another.
-- **Making values.** The first section, **Make**, holds what fits of **Custom color**, **Gradient**, **Number**, **Text**, **True or false**, **Comparison**, **Point**, **Condition** and **Group** (a group only where a calculation can be). A new one is picked at once, with its input method. A text needs no **Text** at its caret: typing makes words.
-- **Input methods.** Always in the same place, at the right of the lower row. A number has the keypad; words have a field the keyboard types into (spaces count), which takes the caret as soon as the words are picked; true or false has two keys; a comparison has the six comparisons; a point has the nine points and Auto; a solid color has the picker; a font has the font list; a condition has its five slots. Each has the whole place; there is no row under it. With only the caret in a text, a keyboard shows there: the typing goes into the text.
-- **Conditions.** A condition is one pill on the line. Picked, its input method draws it as a fork: on top one bar, **if**, holds what is compared (a value, the comparison in a round key, a value), and under it the two answers stand side by side, **then** and **otherwise**. An answer that is one color shows as that color, one number as that number, large. A round mark on each way says which is which without reading: ✓ leads to the answer for when the comparison holds, ✕ to the other. Both ways always look the same, whatever the values are now; the folded strip marks its two answers ✓ and ✕ too. Click any part to go into that slot: the line and the input method are that slot's, and the condition stays on top of the input method, folded into a strip of its five slots with the one being filled lit. A click on another slot of the strip goes straight there; the round key at its start (or Esc) steps one level back out, and the condition unfolds. A condition inside an answer folds the same way, the nearest one on the strip. **Enter** finishes the field, from however deep inside it. The two compared slots take numbers, the comparison one of < ≤ = ≠ ≥ > (it starts as ≥) or a condition that gives one, and the answers whatever the field needs: "Combo ≥ 100 → 60, otherwise 40". The default also shows before the game has the values compared (before a level starts). Numbers the same to six decimals count as the same. In a text's value the answers may stay empty, which shows nothing.
-- **Groups.** A group is a variable inside the variable, for a calculation that goes first: (Combo + 1) × 2.
-- **Can't finish yet.** While a variable doesn't give its type, an empty slot for one, the element keeps what it had. Nothing is said in words: **Enter** is refused with a shake, the dock goes to the condition that lacks something, and the slot in the way is outlined. A value that can't go where it was put is refused the same way; values that can't go where the dock is now are not listed at all.
-- **Keyboard.** Digits, the point and + − × ÷ go to the keypad. On a comparison < > = type comparisons, > then = makes ≥, < then = makes ≤, and ! makes ≠.
+Every field the dock opens is an **input space** (입력공간): a text's value, a size, a shape's width, a color. Nothing is typed into it directly. It holds **values**, and the dock's **input method** below the line edits the one picked.
+
+Every value has a type: **number**, **words**, **color**, **image**, **true or false**, **point** or **font**. An input space asks for one type or several (a fill takes a color or an image). It can be finished only when what it holds gives a type it asks for. Each type has one input method:
+
+| Type | Input method |
+| --- | --- |
+| Number | the keypad |
+| Words | a field the keyboard types into |
+| Color | the color picker |
+| Image | the picture list |
+| True or false | the comparison list |
+| Point | the nine points |
+| Font | the font list |
+
+A **function** is a value too: put values into its slots and one new value comes out. It counts as the type it gives. Each function has an input method of its own, drawn the way that function reads best.
+
+- **The line is made of pieces.** Each value, number, word or function is a piece, shown as a pill; clicking one picks it. A function's pill leads with a cursive f and the mark of what it gives (f#, fT, f●).
+  - A field that holds one value (a number holds one calculation) swaps it for the one picked.
+  - A text's value holds pieces side by side, shown one after another.
+  - Numbers join with + − × ÷ and ^.
+- **Making values.** **Make** holds what fits of **Custom color**, **Gradient**, **Number**, **Text**, **True**, **False**, **Comparisons** and **Point**. **Functions** lists the functions that give what goes there. A new one is picked at once, with its input method. A text needs no **Text** at its caret: typing makes words.
+- **The keypad** has a short row over its grid: **(** opens a group and goes into it, **)** closes it, **xʸ** raises to a power. A power comes before × and ÷, and powers go from the right: 2^3^2 is 2^9.
+- **Inside a function.** Click any slot to go into it: the line and the input method are that slot's, and the function stays on top, folded into a strip of its slots with the one being filled lit.
+  - A click on another slot of the strip goes straight there.
+  - The round key at the strip's start (or Esc) steps one level back out, and the function unfolds.
+  - A function inside a slot folds the same way, the nearest one on the strip.
+  - **Enter** finishes the field, from however deep inside it.
+- **Can't finish yet.** While an input space doesn't give its type, the element keeps what it had. Nothing is said in words:
+  - **Enter** is refused with a shake.
+  - The dock goes to the function that lacks something, and the slot in the way is outlined.
+  - A value that can't go where it was put is refused the same way.
+  - Values that can't go where the dock is now are not listed at all.
+- **Keyboard.** Digits, the point, ( ) and + − × ÷ ^ go to the keypad. On a comparison's sign, < > = type signs: > then = makes ≥, < then = makes ≤, and ! makes ≠.
+
+### True or false and conditions
+
+- **True or false** is made with a **comparison list**. On top, it holds when **all** of its comparisons hold or when **any** one does. Under that, each row compares two values: what is compared, its sign in a round key, what it is compared with. A row can also be one true-or-false value alone. ＋ adds a row. To mix all and any, put a comparison list in a row.
+- **Signs follow what is compared:**
+  - numbers: < ≤ = ≠ ≥ >
+  - words: = ≠ and **contains**, ignoring case and spaces at their ends
+  - colors, images, true or false, points and fonts: = and ≠
+
+  What a row compares with takes the type of what it compares. A new row compares by =.
+- **A condition** is a function with three slots: on top **if** with its true or false, under it the two answers side by side, **then** and **otherwise**.
+  - Its answers are whatever the place takes.
+  - An answer that is one color shows as that color, one number as that number, large.
+  - A round mark on each way says which is which: ✓ leads to the answer for when it holds, ✕ to the other. Both ways always look the same, whatever the values are now; the folded strip marks its answers ✓ and ✕ too.
+  - The otherwise also shows while what it tests has no data (before a level starts).
+  - In a text's value the answers may stay empty, which shows nothing.
+- **Earlier conditions.** A condition saved before functions (`if(left;sign;right;result;default)`) reads as a condition whose test is a list of that one comparison.
+- Numbers the same to six decimals count as the same.
+
+### Functions
+
+| Function | Slots | Gives |
+| --- | --- | --- |
+| **Map range** (범위 바꾸기) | a value, the range it moves through, the range it is brought to | a number, kept inside the new range |
+| **Clamp** (범위 제한) | a value, lowest, highest | a number |
+| **Smallest · largest** (최소 · 최대) | two or more numbers; two keys turn one into the other | a number |
+| **Round · round down · round up** (반올림 · 버림 · 올림) | a value, how many decimals (0–4) | a number, written in a text with exactly that many decimals |
+| **Absolute** (절댓값) | a value | a number |
+| **Remainder** (나머지) | a value, what it is divided by | a number, never negative for a positive divisor |
+| **Mix** (섞기) | an amount from 0 to 100, two or more colors evenly spaced | a color, mixed as eyes see colors (Oklab) |
+| **Adjust color** (색 조절) | a color, a hue turn in degrees, saturation and brightness in percent | a color |
+| **Write number** (숫자 쓰기) | a number, how many digits it is padded to with zeros, commas or not | words |
+| **Shorten** (글자 자르기) | words, how many letters stay | words, with … after a cut |
+| **Repeat words** (여러 번 쓰기) | words, how many times (up to 200) | words |
+| **Condition** (조건) | true or false, then, otherwise | what the place takes |
+| **Steps** (구간) | a value, then an answer for each step with a bound between each two | what the place takes: the answer of the step the value has reached |
+| **Pick** (골라 쓰기) | a number, then answers counted from 0 | what the place takes: past the last answer, the last |
+
+- **Their input methods:**
+  - a range is two bars with knobs where the value stands
+  - a clamp is one bar between two walls
+  - round shows its value to four decimals, solid as far as it keeps
+  - a remainder shows a ring of the remainders it goes round
+  - a mix is the gradient tool's color bar
+  - an adjusted color is the color, an arrow and what comes out, over three bars
+  - functions of words show what they write
+  - steps show their answers over a track with the bounds between
+  - pick shows its answers as numbered tiles
+- **Decimals in a text.** Only a value's own decimals and round, floor and ceil choose them. Any other result is written up to two decimals, trailing zeros dropped.
+- **Missing data.** While a value a function needs has no data: a condition gives its otherwise, steps and pick their first answer, and anything else nothing.
 
 ## Text
 

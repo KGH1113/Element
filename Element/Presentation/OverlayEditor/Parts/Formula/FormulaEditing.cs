@@ -738,6 +738,28 @@ internal sealed class FormulaEditing : Observable
     Commit();
   }
 
+  /// <summary>
+  /// The picked font becomes the one <paramref name="key"/> names; where no
+  /// font is picked and a font goes (an empty font, a condition's empty
+  /// answer), it goes in as one.
+  /// </summary>
+  public void SetFont(string key)
+  {
+    OverlayPiece piece = SelectedPiece;
+    if (piece != null && piece.Kind == OverlayPieceKind.Font)
+    {
+      if (piece.Text == (key ?? ""))
+        return;
+      piece.Text = key ?? "";
+      Commit();
+      return;
+    }
+    if (Kind != OverlayValueType.Font || (piece != null && piece.Kind != OverlayPieceKind.Font && !Working.IsEmpty))
+      return;
+    Put(OverlayPiece.FontPiece(key));
+    Commit();
+  }
+
   /// <summary>The picked point becomes <paramref name="point"/>.</summary>
   public void SetPoint(OverlayGrowth point)
   {

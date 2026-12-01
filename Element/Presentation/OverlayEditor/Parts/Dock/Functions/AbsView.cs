@@ -19,13 +19,14 @@ internal sealed class AbsView : View<FunctionFormViewModel>
     : base(vm) => Height = height;
 
   public override View Body =>
-    HStack(
-        spacing: 12,
-        Bracket(),
-        Pill(VM.Slot(0), 220, 44).Frame(maxWidth: 240),
-        Bracket()
-      )
-      .Frame(width: Width, height: Height);
+    HStack(spacing: 12, Spacer(), Bracket(), Value(VM.Slot(0)), Bracket(), Spacer()).Frame(width: Width, height: Height);
+
+  // The value between the bars, hugging them.
+  private static View Value(FunctionSlotViewModel slot) =>
+    Button(Held(slot, 200).Padding(new Insets(0, 12, 0, 12)).Frame(height: 44), () => slot.Enter, ButtonStyle.Plain)
+      .ButtonStyle(new ButtonSurfaceStyle(Fill, 12, hovered: Hover))
+      .Named("Function slot " + slot.Slot)
+      .Frame(height: 44);
 
   private static View Bracket() => Capsule().Fill(Muted).Frame(width: 3, height: 52);
 }

@@ -43,13 +43,15 @@ internal static class OverlayTextComposer
         Size = OverlayFormulaText.Compile(run.SizeFormula),
         Alpha = OverlayFormulaText.Compile(run.Color?.AlphaFormula),
         Cases = Cases(run.Color),
-        Font = OverlayFontKey.Normalize(run.Font),
+        FontCases = FontCases(run.Font),
       };
+      compiled.Font = compiled.FontCases != null ? string.Empty : OverlayFontKey.Normalize(run.Font);
       if (run.IsValue && compiled.Value == null)
         continue;
       if (gradients != null && run.Color != null && run.Color.IsGradient)
         compiled.Gradient = gradients.Add(run.Color);
-      mask |= Mask(compiled.Value) | Mask(compiled.Size) | Mask(compiled.Alpha) | Mask(compiled.Cases);
+      mask |=
+        Mask(compiled.Value) | Mask(compiled.Size) | Mask(compiled.Alpha) | Mask(compiled.Cases) | Mask(compiled.FontCases);
       output.Add(compiled);
     }
     return mask | (gradients?.Mask ?? OverlayValueMask.None);
@@ -84,7 +86,7 @@ internal static class OverlayTextComposer
     {
       OverlayTextRun run = compiled.Run;
       float size = Size(run.Size, compiled.Size, source, elementScale);
-      string font = fonts?.OpenTag(compiled.Font);
+      string font = fonts?.OpenTag(FontOf(compiled, source));
       // A case that holds gives a solid color, over a gradient too.
       Color solid = Resolve(run.Color, highlight, compiled.Alpha, source, compiled.Cases, out bool cased);
       Color color =
@@ -191,6 +193,56 @@ internal static class OverlayTextComposer
       return result;
     return new Color(given.R, given.G, given.B, result.a);
   }
+
+  /// <summary>
+  /// A run's font given by a function rather than picked: what its saved
+  /// font holds when that is a function (<c>if(…)</c>, <c>pick(…)</c>);
+  /// null for a plain font key.
+  /// </summary>
+  public static OverlayVariable FontCases(string font)
+  {
+    if (!IsFontFormula(font))
+      return null;
+    OverlayVariable formula = OverlayFormulaText.Compile(font);
+    return formula != null && formula.Count == 1 && formula[0].Kind == OverlayPieceKind.Function ? formula : null;
+  }
+
+  /// <summary>Whether a run's saved font is a function that gives fonts, not a font's key.</summary>
+  public static bool IsFontFormula(string font)
+  {
+    if (string.IsNullOrEmpty(font))
+      return false;
+    int open = font.IndexOf('(');
+    return open > 0 && Domain.Overlay.Functions.OverlayFunctions.TryGet(font.Substring(0, open), out _);
+  }
+
+  /// <summary>Adds every font a run's font function can give to <paramref name="keys"/>.</summary>
+  public static void FontKeysIn(string font, ISet<string> keys)
+  {
+    OverlayVariable formula = OverlayFormulaText.Compile(font);
+    if (formula != null)
+      AddFonts(formula, keys, 0);
+  }
+
+  private static void AddFonts(OverlayVariable variable, ISet<string> keys, int depth)
+  {
+    if (depth > 16)
+      return;
+    for (int i = 0; i < variable.Count; i++)
+    {
+      OverlayPiece piece = variable[i];
+      if (piece.Kind == OverlayPieceKind.Font && piece.Text.Length > 0)
+        keys.Add(OverlayFontKey.Normalize(piece.Text));
+      foreach (OverlayVariable slot in piece.Slots)
+        AddFonts(slot, keys, depth + 1);
+    }
+  }
+
+  /// <summary>The font a run is drawn in now: the one its function gives, else its own; empty for the default.</summary>
+  public static string FontOf(OverlayCompiledRun compiled, IOverlayNumberSource source) =>
+    compiled.FontCases != null && OverlayVariableEvaluator.TryFont(compiled.FontCases, source, out string given)
+      ? OverlayFontKey.Normalize(given)
+      : compiled.Font;
 
   /// <summary>A color as the overlay's functions work with it.</summary>
   public static OverlayRgba Rgba(Color color) => new(color.r, color.g, color.b, 1);

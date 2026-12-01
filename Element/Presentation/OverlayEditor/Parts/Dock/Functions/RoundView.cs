@@ -23,19 +23,21 @@ internal sealed class RoundView : View<FunctionFormViewModel>
   public RoundView(FunctionFormViewModel vm, float height = KeypadView.MethodHeight)
     : base(vm) => Height = height;
 
-  public override View Body =>
+  public override View Body => Build(VM.Slot(1));
+
+  private View Build(FunctionSlotViewModel decimals) =>
     VStack(
         spacing: 12,
         HAlignment.Center,
         Family(VM),
         Button(
             HStack(
-                spacing: 0,
+                spacing: 2,
                 Text(() => VM.Solid.Value).Font(Font.Body.Sized(34)).LineLimit(1),
                 Text(() => VM.Faint.Value).Font(Font.Body.Sized(34)).Foreground(Faint).LineLimit(1)
               )
               .Frame(width: Width, height: 72),
-            () => VM.Slot(1).Enter,
+            () => decimals.Enter,
             ButtonStyle.Plain
           )
           .ButtonStyle(new ButtonSurfaceStyle(Fill, Radius, hovered: Hover))

@@ -218,6 +218,14 @@ namespace Element.Editor
 
       public void Leave() { }
 
+      public void EnterInner(int slot, int inner) { }
+
+      public void SetFunction(string key) { }
+
+      public void Grow() { }
+
+      public void Shrink(int slot) { }
+
       public void Remove() { }
 
       public void Done() { }

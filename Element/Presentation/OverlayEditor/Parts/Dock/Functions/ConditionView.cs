@@ -180,7 +180,11 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
   // An answer: its word in the corner, what it gives in the middle.
   private View Tile(FunctionSlotViewModel slot) =>
     Button(
-        ZStack(Held(slot, TileWidth - 60), Corner(slot.Name.Value)).Frame(maxWidth: float.PositiveInfinity, height: _tile),
+        ZStack(
+            Held(slot, TileWidth - 60),
+            Corner(slot.Slot == OverlayFunctions.Then ? FormulaWords.Current.Then : FormulaWords.Current.Otherwise)
+          )
+          .Frame(maxWidth: float.PositiveInfinity, height: _tile),
         () => slot.Enter,
         ButtonStyle.Plain
       )

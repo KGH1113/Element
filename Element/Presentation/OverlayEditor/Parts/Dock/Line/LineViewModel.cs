@@ -116,10 +116,13 @@ internal sealed class LineViewModel : ViewModel
       Result = "";
       return;
     }
-    // The line holds one variable: the field's, or the slot of a condition
-    // the dock went into. A group inside it is laid out in place.
+    // The line holds the slot of the nearest function the dock is in, a comparison's in a list's row too
+    // (the strip folds the list, but the line is that side's or sign's own); a group inside it is laid out in place.
     IReadOnlyList<FormulaFrame> path = editing.Path;
-    int held = editing.HeldStep;
+    int held = 0;
+    for (int i = path.Count - 1; i > 0 && held == 0; i--)
+      if (path[i].Owner?.Kind == OverlayPieceKind.Function)
+        held = i;
     FormulaFrame start = path[held];
     Name = held == 0 ? name ?? "" : FormulaRefusals.SlotName(start.Owner, start.Slot);
     Whose = Trail(whose, held);

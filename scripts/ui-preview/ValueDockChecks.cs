@@ -104,8 +104,12 @@ namespace Element.Editor
         "no sentence counts what was left out or says what to do");
       ValueFolderViewModel make = values.Sections.Single(folder => folder.Key == "Make");
       string[] makeChips = DockChips(dock).Where(chip => make.Chips.Any(value => value.Name == chip.name)).Select(chip => chip.name).ToArray();
-      Assert(makeChips.SequenceEqual(new[] { "Value make-number", "Value make-condition" }),
-        "at the caret a number or a condition is made: no words, no true or false, no color, no group: " + string.Join(", ", makeChips));
+      Assert(makeChips.SequenceEqual(new[] { "Value make-number" }),
+        "at the caret a number is made: no words, no true or false, no color, no group: " + string.Join(", ", makeChips));
+      ValueFolderViewModel functions = values.Sections.Single(folder => folder.Key == "Function");
+      string[] functionChips = DockChips(dock).Where(chip => functions.Chips.Any(value => value.Name == chip.name)).Select(chip => chip.name).ToArray();
+      Assert(functionChips.Contains("Value make-condition") && functionChips.Contains("Value make-cut") && !functionChips.Contains("Value make-mix"),
+        "at the caret the functions that give numbers, words or the place's type are listed; none that gives a color: " + string.Join(", ", functionChips));
       Assert(folders.Count(folder => folder.IsMod) == 2 && sections.Count(row => row.StartsWith("Section mod:")) == 2,
         "two mods are two sections, not one per group");
       Assert(DockSection(dock, "mod:" + PreviewMod).text == "TUFOverlay" && DockSection(dock, "mod:Sample").text == "Sample",

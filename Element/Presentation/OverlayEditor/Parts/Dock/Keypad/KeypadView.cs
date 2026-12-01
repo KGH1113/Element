@@ -47,7 +47,7 @@ internal sealed class KeypadView : View<KeypadViewModel>
   {
     View[] keys = new View[VM.Short.Count];
     for (int i = 0; i < keys.Length; i++)
-      keys[i] = new KeypadKeyView(VM.Short[i], 18, ShortHeight, 11);
+      keys[i] = new KeypadKeyView(VM.Short[i], 18, ShortHeight);
     return keys;
   }
 

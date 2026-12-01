@@ -520,12 +520,14 @@ namespace Element.Editor
       Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.ChipHeight) > .5f);
       Assert(shortChip == null, "every value chip, its capsule and its press are as tall as a chip: "
         + (shortChip == null ? "" : shortChip.name + " " + ((RectTransform)shortChip.transform).rect.height));
-      Assert(DockKeys(dock).Length == 16 && RemoveKey(dock) != null,
-        "the keypad is its sixteen keys and nothing under them; the picked number's pill has its ×");
+      Assert(DockKeys(dock).Length == 19 && RemoveKey(dock) != null,
+        "the keypad is its sixteen keys under a short row of ( ) and a power, nothing under them; the picked number's pill has its ×");
       Rect keysRect = KeypadRect(dock), placeRect = ScreenRectOf(dock.MethodRoot);
       Assert(Mathf.Abs(keysRect.yMin - placeRect.yMin) < 1 && Mathf.Abs(keysRect.yMax - placeRect.yMax) < 1,
         "the keys fill the input method's place: " + keysRect + " / " + placeRect);
-      Assert(DockKeys(dock).All(key => key.IsInteractable()), "with a number picked every key can be pressed");
+      Assert(DockKeys(dock).Where(key => key.name != "Key (" && key.name != "Key )").All(key => key.IsInteractable())
+        && !DockKey(dock, "Key (").IsInteractable() && !DockKey(dock, "Key )").IsInteractable(),
+        "with a number picked every key can be pressed but ( and ), which open and close a group where one can be");
       foreach (TextMeshProUGUI label in dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         if (label.GetComponentInParent<ScrollRect>() != null || label.name == "Formula" || label.richText)
@@ -612,8 +614,8 @@ namespace Element.Editor
         "the border width's field shows the value and what it works out to: " + strokeWidth.Result.Value);
       // A shape's number folds its condition the same way, and Esc steps back out of a slot before it closes the field.
       Press(DockChip(dock, "Value make-condition"));
-      Press(DockSlot(dock, OverlayPiece.Right));
-      CheckStrip(dock, OverlayPiece.Right, "a shape's border width");
+      Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
+      CheckStrip(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, "a shape's border width");
       ShapeInput shapeKeys = Field<ShapeInput>(shapes, "_input");
       FormulaEditing shapeEditing = Field<ShapeNumbers>(shapes, "_numbers").Editing;
       Assert(shapeKeys.Key(KeyDown(KeyCode.Alpha7, '7')) && shapeEditing.Depth == 1 && shapeEditing.Working.Count == 1 && shapeEditing.Working[0].Text == "7",
@@ -1725,9 +1727,11 @@ namespace Element.Editor
       TextEditorScreen text = (TextEditorScreen)Kind<TextKind>(editor).Editor;
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
-      Call(Field<TextFonts>(text, "_fonts"), "ToggleFont");
+      PressBar(text, Field<TextFonts>(text, "_fonts").Button);
+      Settle();
       UiFontPopover textFonts = Field<UiFontPopover>(Field<TextFonts>(text, "_fonts"), "_fontPopover");
-      Assert(textFonts.Visible, "the text editor's Font opens its list");
+      Assert(textFonts.Visible && DockOf(text).Owner == TextFormulas.FontKey && TextFormulasOf(text).Editing.Kind == OverlayValueType.Font,
+        "the text editor's Font opens in the dock as a font input space, its list the input method");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       TextMeshProUGUI preview = TextPreviewOf(text).Text;
       preview.ForceMeshUpdate();
@@ -1738,7 +1742,10 @@ namespace Element.Editor
           + " / " + characters[3].fontAsset?.faceInfo.familyName);
       PropertyButtonViewModel textFont = Field<TextFonts>(text, "_fonts").Button;
       Assert(textFont.Value.StartsWith("American") && textFont.Active, "the row takes the selection's font, lit while the list is open: " + textFont.Value);
-      AssertInputMethod(text, textFonts.Root, Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts, L("폰트", "Font"), "“FPS” ›");
+      Assert(DockOf(text).Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts
+        && DockOf(text).Vm.Line.Name == L("폰트", "Font") && DockOf(text).Vm.Line.Whose == "“FPS” ›"
+        && DockListed(DockOf(text), "Value make-condition") && DockListed(DockOf(text), "Value make-pick"),
+        "the line holds the font, and the list offers the functions that give fonts: " + DockOf(text).Vm.Line.Whose);
       SaveFrame(camera, texture, canvases, name + "-text-font");
       // The keyboard is the open font list's: Backspace and letters don't touch the letters whose font is being picked.
       TextKeyboardInput fontKeys = Field<TextKeyboardInput>(text, "_keyboard");
@@ -1754,7 +1761,7 @@ namespace Element.Editor
       Call(text, "Render");
       Assert(textFonts.Visible && textFont.Active && textFont.Value == L("기본", "Default")
         && Field<string>(textFonts, "_current") == "", "another selection keeps the font list open, marking its font: " + textFont.Value);
-      Assert(DockOf(text).Vm.Line.Choosing && DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
+      Assert(DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       Assert(TextDocumentOf(text).Document[3].Font.Length > 0 && TextDocumentOf(text).Document[5].Font == "",
         "the font goes to the new selection");
@@ -1764,8 +1771,7 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 0);
       Call(text, "Render");
-      Assert(textFonts.Visible, "a click that selects nothing keeps the list open");
-      AssertInputMethod(text, textFonts.Root, Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts, L("폰트", "Font"), L("글 전체 ›", "Whole text ›"));
+      Assert(textFonts.Visible && DockOf(text).Vm.Line.Whose == L("글 전체 ›", "Whole text ›"), "a click that selects nothing keeps the list open, now the whole text's");
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
       Call(text, "Render");

@@ -3,7 +3,8 @@ using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts.ColorPicker;
 using Element.Presentation.OverlayEditor.Parts.Dock;
-using Element.Presentation.OverlayEditor.Parts.Dock.Condition;
+using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
+using Element.Domain.Overlay.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Property;
@@ -52,108 +53,98 @@ namespace Element.Editor
       Assert(dock.Owner == "size", "the size opens in the dock");
       Press(DockChip(dock, "Value make-condition"));
       Settle();
-      Pressable[] slots = dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Where(row => row.name.StartsWith("Condition slot ")).ToArray();
-      Assert(dock.Vm.Method.Value == DockMethod.Condition && formulas.Editing.Problem?.Slot == OverlayPiece.Left
+      Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.If
+        && formulas.Editing.Problem?.Slot == OverlayFunctions.Test
         && dock.Vm.Line.Root.Pieces.Length == 1 && dock.Vm.Line.Root.Pieces[0].Label == L("조건", "Condition")
-        && slots.Select(row => row.name).SequenceEqual(Enumerable.Range(0, 5).Select(i => "Condition slot " + i)),
-        "a new condition is one value on the line, and its input method is its five slots: " + dock.FormulaText);
-      // The condition is drawn as a fork: what is compared in one bar on top (value, comparison, value),
-      // the two answers side by side under it.
+        && dock.Vm.Line.Root.Pieces[0].IsFunction,
+        "a new condition is one function on the line, its mark an f, and its input method is the condition's fork: " + dock.FormulaText);
+      // The fork: what it tests in one bar on top, the two answers side by side under it.
       Rect place = ScreenRectOf(dock.MethodRoot);
-      Rect[] rows = slots.Select(row => ScreenRectOf((RectTransform)row.transform)).ToArray();
-      Rect left = rows[OverlayPiece.Left], sign = rows[OverlayPiece.Compare], right = rows[OverlayPiece.Right],
-        yes = rows[OverlayPiece.Result], no = rows[OverlayPiece.Default];
-      Assert(left.xMax <= sign.xMin + .5f && sign.xMax <= right.xMin + .5f && Mathf.Abs(left.center.y - right.center.y) < .5f
-        && Mathf.Abs(sign.center.y - left.center.y) < .5f && Mathf.Abs(sign.width - sign.height) < .5f
-        && Mathf.Abs(sign.center.x - place.center.x) < 1,
-        "what is compared stands in one bar: value, a round comparison in the middle, value: " + left + " / " + sign + " / " + right);
-      Assert(yes.yMax < left.yMin && no.yMax < left.yMin && yes.xMax < no.xMin && Mathf.Abs(yes.width - no.width) < .5f
-        && Mathf.Abs(yes.center.y - no.center.y) < .5f && yes.height > left.height * 2,
-        "the two answers stand side by side under it, as large tiles: " + yes + " / " + no);
-      Assert(rows.All(row => place.Contains(row.center) && row.yMin >= place.yMin - .5f),
-        "all of it in the input method's place");
-      Assert(dock.Vm.Form.Slots.All(row => row.Slot == OverlayPiece.Compare || row.Look.Value == ConditionSlotLook.Empty)
-        && dock.Vm.Form.Slots[OverlayPiece.Compare].Sign.Value == '≥',
-        "a new condition's slots say what goes in them, and it compares by ≥");
+      Rect test = SlotRect(dock, OverlayFunctions.Test), yes = SlotRect(dock, OverlayFunctions.Then), no = SlotRect(dock, OverlayFunctions.Otherwise);
+      Assert(yes.yMax < test.yMin && no.yMax < test.yMin && yes.xMax < no.xMin && Mathf.Abs(yes.width - no.width) < .5f
+        && Mathf.Abs(yes.center.y - no.center.y) < .5f && yes.height > test.height * 2
+        && Mathf.Abs(test.center.x - place.center.x) < 1.5f,
+        "what it tests stands in one bar, the two answers side by side under it as large tiles: " + test + " / " + yes + " / " + no);
+      Assert(new[] { test, yes, no }.All(row => place.Contains(row.center) && row.yMin >= place.yMin - .5f), "all of it in the input method's place");
+      Assert(dock.Vm.Form.Slots.Value.All(row => row.Look.Value == SlotLook.Empty), "a new condition's slots say what goes in them");
       CheckForkMarks(dock, "a new condition");
       // Enter while a slot that must hold something is empty: refused with a shake, the slot outlined.
       int shaken = dock.Vm.Form.Shake.Asked;
       Finish(text);
       Assert(dock.Owner == "size" && dock.Vm.Alarmed.Value && dock.Vm.Form.Shake.Asked == shaken + 1 && dock.Vm.Line.Shake.Asked > 0
-        && dock.Vm.Form.Slots[OverlayPiece.Left].Bad.Value && !dock.Vm.Form.Slots[OverlayPiece.Compare].Bad.Value
+        && dock.Vm.Form.Slot(OverlayFunctions.Test).Bad.Value
         && !dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Notice"),
         "Enter on an unfinished condition is refused without words: the form shakes and the empty slot is outlined");
       SaveFrame(camera, texture, canvases, name + "-variable-condition");
-      Rect forkLeft = ScreenRectOf((RectTransform)DockSlot(dock, OverlayPiece.Left).transform);
       int glides = dock.Vm.Arrival.Asked;
-      Press(DockSlot(dock, OverlayPiece.Left));
+      Press(DockSlot(dock, OverlayFunctions.Test));
       Settle();
-      Assert(formulas.Editing.Path.Count == 2 && formulas.Editing.Selected < 0 && dock.Vm.Line.Root.Targeted
-        && dock.Vm.Line.Name == FormulaRefusals.SlotName(OverlayPiece.Left) && dock.Vm.Line.Whose == ""
-        && dock.Vm.Method.Value == DockMethod.Keypad,
-        "a slot clicked in the form is gone into: the line is that slot's alone, and the keypad is its input method: "
-          + dock.Vm.Line.Whose + " " + dock.Vm.Line.Name);
-      // The condition doesn't go away: it folds into a strip over the slot's input method.
-      CheckStrip(dock, OverlayPiece.Left, "the size's condition");
-      Assert(dock.Vm.Arrival.Asked == glides + 1 && dock.Vm.Line.Slide.Asked > 0,
-        "going in, the input method and the line arrive once");
-      Assert(dock.Vm.Fold.Slots[OverlayPiece.Left].Bad.Value && !dock.Vm.Fold.Slots[OverlayPiece.Right].Bad.Value,
-        "the slot that kept Enter from finishing is still outlined on the strip");
-      Pressable seven = DockKey(dock, "Key 7");
-      Rect sevenRect = ScreenRectOf((RectTransform)seven.transform), stripRect = ScreenRectOf(StripOf(dock));
-      Assert(Mathf.Abs(sevenRect.height / stripRect.height - KeypadView.KeyHeightIn(InputMethodView.FoldedHeight) / ConditionStripView.Height) < .02f
-        && sevenRect.yMax <= stripRect.yMin - 1 && sevenRect.width > forkLeft.width * .4f,
-        "under the strip the keypad keeps its four rows, each a little lower: " + sevenRect + " / " + stripRect);
+      Assert(formulas.Editing.Path.Count == 2 && formulas.Editing.Kind == OverlayValueType.Bool
+        && dock.Vm.Line.Name == L("참·거짓", "True or false") && dock.Vm.Line.Whose == "",
+        "its test is gone into: a true-or-false input space, named on the line: " + dock.Vm.Line.Name);
+      CheckStrip(dock, OverlayFunctions.Test, "the size's condition");
+      Assert(dock.Vm.Arrival.Asked == glides + 1 && dock.Vm.Line.Slide.Asked > 0, "going in, the input method and the line arrive once");
+      Assert(DockListed(dock, "Value make-bool") && DockListed(dock, "Value make-false") && DockListed(dock, "Value make-list")
+        && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo") && !DockListed(dock, "Value make-compare"),
+        "true or false lists true, false and a comparison list; no numbers, no sign by itself");
       SaveFrame(camera, texture, canvases, name + "-variable-strip");
-      SaveHovered(camera, texture, canvases, name + "-variable-strip", "Empty slot s");
-      Press(DockChip(dock, "Value combo"));
+      Press(DockChip(dock, "Value make-list"));
       Settle();
-      Assert(dock.Vm.Fold.Slots[OverlayPiece.Left].Look.Value == ConditionSlotLook.Chips && !dock.Vm.Fold.Slots[OverlayPiece.Left].Bad.Value,
-        "what goes into the slot shows on the strip at once, and its outline goes");
-      // Back: one step out, and the condition unfolds with the slot showing what it holds.
+      Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.All
+        && dock.Vm.Form.Slots.Value.Length == 1 && dock.Vm.Form.Slot(0).IsComparison.Value
+        && dock.Vm.Line.Root.Pieces[0].Label == L("비교 1개", "1 comparison"),
+        "a comparison list's input method: all or any on top, one row to compare in: " + dock.Vm.Line.Root.Pieces[0].Label);
+      SaveFrame(camera, texture, canvases, name + "-variable-list");
+      Press(RowPart(dock, "left", 0));
+      Settle();
+      Assert(formulas.Editing.Kind == OverlayValueType.Comparable && dock.Vm.Folded.Value && dock.Vm.Fold.Key.Value == OverlayFunctions.All
+        && dock.Vm.Fold.In.Value == 0 && dock.Vm.Method.Value == DockMethod.Keypad,
+        "a row's left side is gone into straight away: the list folds over it, that row lit, the keypad under it");
+      Press(DockChip(dock, "Value combo"));
       Press(StripBack(dock));
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Condition && formulas.Editing.Path.Count == 1 && !dock.Vm.Folded.Value && dock.Owner == "size"
-        && dock.Vm.Form.Slots[OverlayPiece.Left].Look.Value == ConditionSlotLook.Chips
-        && dock.Vm.Form.Slots[OverlayPiece.Left].Chips.Value.Length == 1 && !dock.Vm.Form.Slots[OverlayPiece.Left].Bad.Value
-        && StripOf(dock) == null,
-        "the strip's key goes one step back out: the condition unfolds, its slot showing what it holds");
-      Press(DockSlot(dock, OverlayPiece.Compare));
+      Assert(dock.Vm.Form.Key.Value == OverlayFunctions.All && dock.Vm.Form.Slot(0).LeftBrief.Value == L("콤보", "Combo"),
+        "back at the list, the row says what it compares: " + dock.Vm.Form.Slot(0).LeftBrief.Value);
+      Press(RowPart(dock, "sign", 0));
       Settle();
-      CheckStrip(dock, OverlayPiece.Compare, "the comparison");
       CheckIconsFollowScale(text, dock);
-      Assert(dock.Vm.Method.Value == DockMethod.Compare && formulas.Editing.Working[0].Op == '≥' && dock.Vm.Line.Type == OverlayValueType.Compare,
-        "the comparison is a value of its own type: it starts as ≥ and its input method is the six comparisons");
-      Assert(DockListed(dock, "Value make-compare") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
-        && !DockListed(dock, "Value make-number") && !DockListed(dock, "Value make-group"),
-        "only a comparison or a condition that gives one goes where the condition compares");
+      Assert(dock.Vm.Method.Value == DockMethod.Compare && dock.Vm.Signs.Value == SignSet.Numbers && dock.Vm.CompareOn.Value == '='
+        && dock.Vm.Line.Type == OverlayValueType.Compare,
+        "the sign is chosen among the six for numbers; a new comparison compares by =");
+      Press(DockKey(dock, "Key ≥"));
+      Settle();
       SaveFrame(camera, texture, canvases, name + "-variable-compare");
-      Press(DockSlot(dock, OverlayPiece.Right));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "right", 0));
+      Settle();
+      Assert(formulas.Editing.Kind == OverlayValueType.Number, "what it compares with follows what it compares: a number");
       foreach (string key in new[] { "Key 1", "Key 0", "Key 0" })
         Press(DockKey(dock, key));
       Settle();
       SaveFrame(camera, texture, canvases, name + "-variable-strip-number");
-      Press(DockSlot(dock, OverlayPiece.Result));
+      Press(StripBack(dock));
+      Press(StripBack(dock));
+      Settle();
+      Assert(formulas.Editing.Path.Count == 1 && dock.Vm.Form.Key.Value == OverlayFunctions.If, "two steps back is the condition again");
+      Press(DockSlot(dock, OverlayFunctions.Then));
       foreach (string key in new[] { "Key 6", "Key 0" })
         Press(DockKey(dock, key));
-      Press(DockSlot(dock, OverlayPiece.Default));
+      Press(DockSlot(dock, OverlayFunctions.Otherwise));
       foreach (string key in new[] { "Key 4", "Key 0" })
         Press(DockKey(dock, key));
       Settle();
-      Assert(formulas.Editing.Problem == null && document.Document[0].SizeFormula == "if({combo};>=;100;60;40)",
+      Assert(formulas.Editing.Problem == null && document.Document[0].SizeFormula == "if(all({combo}>=100);60;40)",
         "filled slot by slot, the size takes the condition: " + document.Document[0].SizeFormula);
-      // From one slot straight to another on the strip, never coming out in between.
-      Assert(formulas.Editing.Path.Count == 2 && dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayPiece.Default
-        && dock.Vm.Fold.Slots[OverlayPiece.Result].Big.Value == "60" && dock.Vm.Fold.Slots[OverlayPiece.Compare].Sign.Value == '≥',
-        "each slot was reached from the one before on the strip, which shows what they hold");
-      // The strip's key goes back to the condition, where the line says what the field gives.
+      Assert(formulas.Editing.Path.Count == 2 && dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayFunctions.Otherwise
+        && dock.Vm.Fold.Slot(OverlayFunctions.Then).Big.Value == "60",
+        "each answer was reached from the one before on the strip, which shows what they hold");
       Press(StripBack(dock));
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Condition && !dock.Vm.Alarmed.Value
-        && dock.Vm.Form.Slots.All(row => row.Look.Value != ConditionSlotLook.Empty && !row.Bad.Value),
-        "back at the condition, all five slots show what they hold and none is outlined");
-      ConditionSlotViewModel then = dock.Vm.Form.Slots[OverlayPiece.Result], otherwise = dock.Vm.Form.Slots[OverlayPiece.Default];
-      Assert(then.Look.Value == ConditionSlotLook.Big && then.Big.Value == "60" && otherwise.Big.Value == "40",
+      Assert(dock.Vm.Method.Value == DockMethod.Function && !dock.Vm.Alarmed.Value
+        && dock.Vm.Form.Slots.Value.All(row => row.Look.Value != SlotLook.Empty && !row.Bad.Value),
+        "back at the condition, all three slots show what they hold and none is outlined");
+      FunctionSlotViewModel then = dock.Vm.Form.Slot(OverlayFunctions.Then), otherwise = dock.Vm.Form.Slot(OverlayFunctions.Otherwise);
+      Assert(then.Look.Value == SlotLook.Big && then.Big.Value == "60" && otherwise.Big.Value == "40",
         "an answer that is one number shows as that number, large: " + then.Big.Value + " / " + otherwise.Big.Value);
       CheckForkMarks(dock, "a filled condition");
       Assert(dock.ResultText.Contains("60") && size.Result.Value.Contains("60"),
@@ -161,40 +152,38 @@ namespace Element.Editor
       SaveFrame(camera, texture, canvases, name + "-variable-size");
       SaveFrameLarge(camera, canvases, name + "-variable-size-2x");
       // Enter means the field is done, from however deep: inside a slot it doesn't step back, it finishes.
-      Press(DockSlot(dock, OverlayPiece.Right));
+      Press(DockSlot(dock, OverlayFunctions.Then));
       Settle();
       Finish(text);
-      Assert(dock.Owner == null && !dock.Vm.Folded.Value && document.Document[0].SizeFormula == "if({combo};>=;100;60;40)",
+      Assert(dock.Owner == null && !dock.Vm.Folded.Value && document.Document[0].SizeFormula == "if(all({combo}>=100);60;40)",
         "Enter inside a slot finishes the field, which keeps the condition: " + document.Document[0].SizeFormula);
-      // A condition in an answer: going into it, the strip is the nearer condition's, and under it the inner one's fork, smaller.
+      // A condition in an answer: going into it, the strip is the nearer function's, and under it the inner one's fork, smaller.
       PressBar(text, size);
       Settle();
-      Press(DockSlot(dock, OverlayPiece.Default));
+      Press(DockSlot(dock, OverlayFunctions.Otherwise));
       Press(DockChip(dock, "Value make-condition"));
       Settle();
-      Assert(dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayPiece.Default && dock.Vm.Method.Value == DockMethod.Condition
-        && formulas.Editing.Depth == 1 && dock.Vm.Fold.Slots[OverlayPiece.Default].Nested.Value,
+      Assert(dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayFunctions.Otherwise && dock.Vm.Method.Value == DockMethod.Function
+        && formulas.Editing.Depth == 1 && dock.Vm.Fold.Slot(OverlayFunctions.Otherwise).Nested.Value,
         "a condition put in an answer is picked there: the outer one stays folded, the inner one's fork under it");
-      Rect outerStrip = ScreenRectOf(StripOf(dock));
-      Rect[] inner = Enumerable.Range(0, 5).Select(i => ScreenRectOf((RectTransform)ForkSlot(dock, i).transform)).ToArray();
-      Rect methodPlace = ScreenRectOf(dock.MethodRoot);
+      Rect outerStrip = ScreenRectOf(StripOf(dock)), methodPlace = ScreenRectOf(dock.MethodRoot);
+      Rect[] inner = Enumerable.Range(0, 3).Select(i => SlotRect(dock, i)).ToArray();
       Assert(inner.All(row => row.yMax <= outerStrip.yMin - 1 && row.yMin >= methodPlace.yMin - .5f && row.xMin >= methodPlace.xMin - .5f && row.xMax <= methodPlace.xMax + .5f)
-        && inner[OverlayPiece.Result].yMax < inner[OverlayPiece.Left].yMin && inner[OverlayPiece.Result].xMax < inner[OverlayPiece.Default].xMin,
-        "the inner fork fits between the strip and the place's bottom: " + outerStrip + " / " + inner[OverlayPiece.Left] + " / " + inner[OverlayPiece.Default]);
+        && inner[OverlayFunctions.Then].yMax < inner[OverlayFunctions.Test].yMin && inner[OverlayFunctions.Then].xMax < inner[OverlayFunctions.Otherwise].xMin,
+        "the inner fork fits between the strip and the place's bottom: " + outerStrip + " / " + inner[0] + " / " + inner[2]);
       SaveFrame(camera, texture, canvases, name + "-variable-nested");
-      Press(ForkSlot(dock, OverlayPiece.Left));
+      Press(ForkSlot(dock, OverlayFunctions.Test));
       Settle();
-      Assert(formulas.Editing.Depth == 2 && dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayPiece.Left
-        && dock.Vm.Fold.Slots[OverlayPiece.Left].Look.Value == ConditionSlotLook.Empty && dock.Vm.Method.Value == DockMethod.Keypad,
+      Assert(formulas.Editing.Depth == 2 && dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayFunctions.Test
+        && dock.Vm.Fold.Slot(OverlayFunctions.Test).Look.Value == SlotLook.Empty && dock.Vm.Method.Value == DockMethod.Switch,
         "inside the inner condition the strip is the inner one's, the nearest");
       Press(StripBack(dock));
       Settle();
-      Assert(formulas.Editing.Depth == 1 && dock.Vm.Fold.In.Value == OverlayPiece.Default && dock.Vm.Method.Value == DockMethod.Condition,
+      Assert(formulas.Editing.Depth == 1 && dock.Vm.Fold.In.Value == OverlayFunctions.Otherwise && dock.Vm.Method.Value == DockMethod.Function,
         "back goes one step: to the inner condition, still inside the outer one's answer");
-      // Enter with the inner condition unfinished is refused, and the dock stays where what is missing shows.
       int refusals = dock.Vm.Form.Shake.Asked;
       Finish(text);
-      Assert(dock.Owner == "size" && dock.Vm.Alarmed.Value && dock.Vm.Form.Shake.Asked == refusals + 1 && dock.Vm.Form.Slots[OverlayPiece.Left].Bad.Value,
+      Assert(dock.Owner == "size" && dock.Vm.Alarmed.Value && dock.Vm.Form.Shake.Asked == refusals + 1 && dock.Vm.Form.Slot(OverlayFunctions.Test).Bad.Value,
         "Enter is refused while the inner condition is unfinished, its empty slot outlined");
       Press(StripBack(dock));
       Settle();
@@ -204,36 +193,42 @@ namespace Element.Editor
       Call(text, "CloseOpen");
       Settle();
 
+      CheckFunctions(text, dock, camera, texture, canvases, name);
+
       // The text color: a condition gives the highlight color, or a color picked by hand.
       PressBar(text, color.Button);
       Settle();
       UiColorPicker picker = color.Picker;
       Assert(picker.Visible && dock.Owner == ColorCases.Key && formulas.Editing.Kind == OverlayValueType.Color,
-        "opening the color opens it in the dock as a color variable");
+        "opening the color opens it in the dock as a color input space");
       Assert(dock.Vm.Method.Value == DockMethod.Color && dock.FormulaText.Contains("●"), "its one color piece is picked in the picker above: " + dock.FormulaText);
       Press(DockChip(dock, "Value make-condition"));
       Settle();
       Call(text, "Render");
-      Assert(color.Cases.OnCase && dock.Vm.Method.Value == DockMethod.Condition && picker.Root.GetComponent<CanvasGroup>() is { alpha: 0, blocksRaycasts: false },
+      Assert(color.Cases.OnCase && dock.Vm.Method.Value == DockMethod.Function && picker.Root.GetComponent<CanvasGroup>() is { alpha: 0, blocksRaycasts: false },
         "with a condition picked the picker rests, clear, and the condition's fork has the place");
-      Press(DockSlot(dock, OverlayPiece.Left));
+      Press(DockSlot(dock, OverlayFunctions.Test));
+      Press(DockChip(dock, "Value make-list"));
+      Press(RowPart(dock, "left", 0));
       Press(DockChip(dock, "Value accuracy"));
-      Press(DockSlot(dock, OverlayPiece.Compare));
-      Press(DockKey(dock, "Key ="));
-      Press(DockSlot(dock, OverlayPiece.Right));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "right", 0));
       foreach (string key in new[] { "Key 1", "Key 0", "Key 0" })
         Press(DockKey(dock, key));
-      Press(DockSlot(dock, OverlayPiece.Result));
+      Press(StripBack(dock));
+      Press(StripBack(dock));
+      Press(DockSlot(dock, OverlayFunctions.Then));
       Settle();
-      Assert(dock.Vm.Line.Name == FormulaRefusals.SlotName(OverlayPiece.Result) && dock.Vm.Line.Type == OverlayValueType.Color && !DockListed(dock, "Value combo"),
-        "the line names the result's slot, which lists colors, not numbers: " + dock.Vm.Line.Name);
+      Assert(dock.Vm.Line.Name == L("이면", "Then") && dock.Vm.Line.Type == OverlayValueType.Color && !DockListed(dock, "Value combo")
+        && DockListed(dock, "Value make-mix"),
+        "the line names the answer's slot, which lists colors and the functions that give one, not numbers: " + dock.Vm.Line.Name);
       Press(DockChip(dock, "Value highlight-color"));
       Settle();
       Call(text, "Render");
       Settle();
       Assert(color.Cases.OnCase && picker.Model.FollowsHighlight && color.Title == ColorCases.CaseTitle,
-        "the picker shows the result's color, the highlight color: " + color.Title);
-      Press(DockSlot(dock, OverlayPiece.Default));
+        "the picker shows the answer's color, the highlight color: " + color.Title);
+      Press(DockSlot(dock, OverlayFunctions.Otherwise));
       Press(DockChip(dock, "Value custom-color"));
       Settle();
       Call(text, "Render");
@@ -244,10 +239,10 @@ namespace Element.Editor
       Settle();
       Call(text, "Render");
       Settle();
-      const string colors = "if({accuracy};=;100;{highlight-color};#5AC8FA)";
+      const string colors = "if(all({accuracy}=100);{highlight-color};#5AC8FA)";
       Assert(document.Document[0].Color.Formula == colors && document.Document[document.Document.Count - 1].Color.Formula == colors,
         "the whole text's color is the condition: " + document.Document[0].Color.Formula);
-      Assert(previewText.text.Contains("<color=#5AC8FA"), "the example 99.5 isn't 100: the preview shows the default, sky blue");
+      Assert(previewText.text.Contains("<color=#5AC8FA"), "the example 99.5 isn't 100: the preview shows the otherwise, sky blue");
       foreach (TextMeshProUGUI label in picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         label.ForceMeshUpdate();
@@ -255,40 +250,36 @@ namespace Element.Editor
       }
       SaveFrame(camera, texture, canvases, name + "-variable-color");
       SaveFrameLarge(camera, canvases, name + "-variable-color-2x");
-      // Inside an answer of a color's condition, the picker has what the strip leaves, and nothing more.
       Rect colorStrip = ScreenRectOf(StripOf(dock)), pickerPlace = ScreenRectOf(picker.Root), methodBottom = ScreenRectOf(dock.MethodRoot);
       Assert(picker.InCompactPlace && pickerPlace.yMax <= colorStrip.yMin - 1 && pickerPlace.yMin >= methodBottom.yMin - .5f
-        && Mathf.Abs(pickerPlace.height / colorStrip.height - InputMethodView.FoldedHeight / ConditionStripView.Height) < .05f,
+        && Mathf.Abs(pickerPlace.height / colorStrip.height - InputMethodView.FoldedHeight / FunctionStripView.Height) < .05f,
         "the color picker stands under the strip, in the rest of the place: " + colorStrip + " / " + pickerPlace + " / " + methodBottom);
-      CheckStrip(dock, OverlayPiece.Default, "the color's condition");
+      CheckStrip(dock, OverlayFunctions.Otherwise, "the color's condition");
       SaveFrame(camera, texture, canvases, name + "-variable-strip-color");
       Press(StripBack(dock));
       Settle();
       Call(text, "Render");
       Assert(document.Document[0].Color.Formula == colors, "back out keeps the condition");
-      // Back at the condition: its answers are colors, shown as the colors they are.
       Settle();
       Rect wholePlace = ScreenRectOf(picker.Root);
       Assert(!dock.Vm.Folded.Value && Mathf.Abs(wholePlace.height / pickerPlace.height - KeypadView.MethodHeight / InputMethodView.FoldedHeight) < .05f,
         "unfolded, the picker's place is the whole input method's again: " + wholePlace + " / " + pickerPlace);
-      ConditionSlotViewModel colorThen = dock.Vm.Form.Slots[OverlayPiece.Result], colorElse = dock.Vm.Form.Slots[OverlayPiece.Default];
-      Assert(dock.Vm.Method.Value == DockMethod.Condition && colorThen.Look.Value == ConditionSlotLook.Color
-        && colorElse.Look.Value == ConditionSlotLook.Color && colorElse.Caption.Value == "#5AC8FA",
+      FunctionSlotViewModel colorThen = dock.Vm.Form.Slot(OverlayFunctions.Then), colorElse = dock.Vm.Form.Slot(OverlayFunctions.Otherwise);
+      Assert(dock.Vm.Method.Value == DockMethod.Function && colorThen.Look.Value == SlotLook.Color
+        && colorElse.Look.Value == SlotLook.Color && colorElse.Caption.Value == "#5AC8FA",
         "an answer that is one color shows as that color over its name: " + colorThen.Caption.Value + " / " + colorElse.Caption.Value);
-      Assert(dock.Vm.Form.Slots[OverlayPiece.Compare].Sign.Value == '=', "the color's condition compares by =");
       CheckForkMarks(dock, "the color's condition");
       foreach (TextMeshProUGUI label in dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         label.ForceMeshUpdate();
         Assert(!label.isTextTruncated, "the fork's words fit: " + label.text);
       }
-      // The color and its name stand on the tile's middle, one over the other.
-      foreach (int slot in new[] { OverlayPiece.Result, OverlayPiece.Default })
+      foreach (int slot in new[] { OverlayFunctions.Then, OverlayFunctions.Otherwise })
       {
         Transform tile = DockSlot(dock, slot).transform;
         Rect tileRect = ScreenRectOf((RectTransform)tile),
-          swatch = ScreenRectOf(tile.GetComponentsInChildren<RectTransform>(false).Single(part => part.name == "Condition swatch")),
-          caption = ScreenRectOf(tile.GetComponentsInChildren<RectTransform>(false).Single(part => part.name == "Condition caption"));
+          swatch = ScreenRectOf(tile.GetComponentsInChildren<RectTransform>(false).Single(part => part.name == "Function swatch")),
+          caption = ScreenRectOf(tile.GetComponentsInChildren<RectTransform>(false).Single(part => part.name == "Function caption"));
         Assert(Mathf.Abs(swatch.center.x - tileRect.center.x) < 1 && Mathf.Abs(caption.center.x - tileRect.center.x) < 1
           && Mathf.Abs(swatch.width - swatch.height) < .5f && caption.yMax <= swatch.yMin + .5f,
           "an answer's color and its name are centered on the tile: " + tileRect + " / " + swatch + " / " + caption);
@@ -304,8 +295,9 @@ namespace Element.Editor
       if (picker.Visible)
         picker.Hide();
       Settle();
-      Assert(!DockListed(dock, "Value highlight-color") && !DockListed(dock, "Value custom-color") && DockListed(dock, "Value combo"),
-        "at the caret the list holds no colors");
+      Assert(!DockListed(dock, "Value highlight-color") && !DockListed(dock, "Value custom-color") && DockListed(dock, "Value combo")
+        && !DockListed(dock, "Value make-mix") && DockListed(dock, "Value make-cut"),
+        "at the caret the list holds no colors and no color functions; functions that write words are there");
 
       // Done saves it; the overlay draws the color.
       PressEditorButton(text, "Text editor done");
@@ -317,8 +309,110 @@ namespace Element.Editor
     }
 
     /// <summary>
-    /// Slot <paramref name="slot"/> of the condition the dock shows, as the
-    /// player reaches it: on the fork while the condition is picked, on its
+    /// Each function as the player makes it from the list: its own input
+    /// method in the keypad's place, every part inside that place, its words
+    /// whole, and a frame of it to look at beside the mock.
+    /// </summary>
+    private static void CheckFunctions(TextEditorScreen text, DockProbe dock, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    {
+      TextDocumentEditing document = TextDocumentOf(text);
+      TextFormulas formulas = TextFormulasOf(text);
+      PropertyButtonViewModel size = Field<TextSize>(text, "_size").Button;
+      foreach ((string maker, string key) in new[]
+      {
+        ("make-map", OverlayFunctions.Map),
+        ("make-clamp", OverlayFunctions.Clamp),
+        ("make-min-max", OverlayFunctions.Min),
+        ("make-round", OverlayFunctions.Round),
+        ("make-abs", OverlayFunctions.Abs),
+        ("make-mod", OverlayFunctions.Mod),
+        ("make-steps", OverlayFunctions.Steps),
+        ("make-pick", OverlayFunctions.Pick),
+      })
+      {
+        PressBar(text, size);
+        Settle();
+        Press(DockChip(dock, "Value " + maker));
+        Settle();
+        if (key == OverlayFunctions.Map || key == OverlayFunctions.Clamp || key == OverlayFunctions.Round || key == OverlayFunctions.Abs || key == OverlayFunctions.Mod)
+        {
+          // Its value: the combo.
+          formulas.Editing.Enter(0);
+          formulas.Editing.Drop(formulas.Editing.Slot, OverlayValueCatalog.Get(OverlayValueId.Combo));
+          formulas.Editing.Leave();
+          Call(text, "Render");
+          Settle();
+        }
+        CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
+        Call(text, "CloseOpen");
+        document.Undo();
+        Call(text, "CloseOpen");
+        Settle();
+      }
+      // The functions of colors, in the text's color.
+      TextColor color = TextColorOf(text);
+      foreach ((string maker, string key) in new[] { ("make-mix", OverlayFunctions.Mix), ("make-tone", OverlayFunctions.Tone) })
+      {
+        PressBar(text, color.Button);
+        Settle();
+        Press(DockChip(dock, "Value " + maker));
+        Settle();
+        Call(text, "Render");
+        Settle();
+        CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
+        Call(text, "CloseOpen");
+        if (color.Picker.Visible)
+          color.Picker.Hide();
+        document.Undo();
+        Call(text, "CloseOpen");
+        Settle();
+      }
+      // The functions of words, at the text's caret.
+      foreach ((string maker, string key) in new[] { ("make-numtext", OverlayFunctions.NumText), ("make-cut", OverlayFunctions.Cut), ("make-rep", OverlayFunctions.Rep) })
+      {
+        Call(text, "CloseOpen");
+        document.Anchor = document.Caret = 0;
+        Call(text, "Render");
+        Settle();
+        Press(DockChip(dock, "Value " + maker));
+        Settle();
+        Call(text, "Render");
+        Settle();
+        CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
+        Call(text, "CloseOpen");
+        document.Undo();
+        Call(text, "CloseOpen");
+        Settle();
+      }
+    }
+
+    private static void CheckFunctionPlace(DockProbe dock, string key, string frame, Camera camera, RenderTexture texture, Canvas[] canvases)
+    {
+      Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == key,
+        key + ": made from the list, the function is picked with its own input method: " + dock.Vm.Form.Key.Value);
+      Rect place = ScreenRectOf(dock.MethodRoot);
+      foreach (Pressable part in dock.MethodRoot.GetComponentsInChildren<Pressable>(false))
+      {
+        Rect rect = ScreenRectOf((RectTransform)part.transform);
+        Assert(rect.xMin >= place.xMin - 1 && rect.xMax <= place.xMax + 1 && rect.yMin >= place.yMin - 1 && rect.yMax <= place.yMax + 1,
+          key + ": " + part.name + " is inside the input method's place: " + rect + " / " + place);
+      }
+      foreach (TextMeshProUGUI label in dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false))
+      {
+        label.ForceMeshUpdate();
+        Assert(!label.isTextTruncated, key + ": its words fit: " + label.text);
+      }
+      Assert(dock.Vm.Line.Root.Pieces.Length == 1 && dock.Vm.Line.Root.Pieces[0].IsFunction,
+        key + ": on the line it is one pill with an f");
+      SaveFrame(camera, texture, canvases, frame);
+    }
+
+    // The place of slot <paramref name="slot"/> on the function the dock shows unfolded.
+    private static Rect SlotRect(DockProbe dock, int slot) => ScreenRectOf((RectTransform)ForkSlot(dock, slot).transform);
+
+    /// <summary>
+    /// Slot <paramref name="slot"/> of the function the dock shows, as the
+    /// player reaches it: on its input method while it is picked, on its
     /// folded strip while the dock is inside one of its slots.
     /// </summary>
     private static Pressable DockSlot(DockProbe dock, int slot)
@@ -328,57 +422,63 @@ namespace Element.Editor
     }
 
     private static Pressable ForkSlot(DockProbe dock, int slot) =>
-      dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(row => row.name == "Condition slot " + slot);
+      dock.MethodRoot.GetComponentsInChildren<Pressable>(false)
+        .Single(row => row.name == "Condition slot " + slot || row.name == "Function slot " + slot);
 
     private static Pressable StripSlot(DockProbe dock, int slot) =>
-      dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(row => row.name == "Condition strip slot " + slot);
+      dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(row => row.name == "Function strip slot " + slot);
+
+    // A part of a comparison list's row: its left side, its sign or its right side.
+    private static Pressable RowPart(DockProbe dock, string part, int row)
+    {
+      Settle();
+      return dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Function row " + part + " " + row);
+    }
 
     private static Pressable StripBack(DockProbe dock)
     {
       Settle();
-      return dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(row => row.name == "Condition back");
+      return dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(row => row.name == "Function back");
     }
 
-    // The folded condition's strip; null while none is folded.
+    // The folded function's strip; null while none is folded.
     private static RectTransform StripOf(DockProbe dock) =>
-      dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).FirstOrDefault(part => part.name == "Condition strip");
+      dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).FirstOrDefault(part => part.name == "Function strip");
 
     /// <summary>
-    /// Inside slot <paramref name="slot"/> of a condition: that condition is
+    /// Inside slot <paramref name="slot"/> of a function: that function is
     /// folded into a strip at the top of the input method's place, the back
-    /// key first, then the five slots in a row with only this one lit, and
-    /// the slot's input method under it, none over another.
+    /// key first, then its slots in a row with only this one lit, and the
+    /// slot's input method under it, none over another. A condition's
+    /// answers carry ✓ and ✕.
     /// </summary>
     private static void CheckStrip(DockProbe dock, int slot, string what)
     {
       Settle();
       RectTransform strip = StripOf(dock);
-      Assert(dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == slot && strip != null, what + ": inside a slot the condition is folded over the input method");
+      Assert(dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == slot && strip != null, what + ": inside a slot the function is folded over the input method");
+      int count = dock.Vm.Fold.Slots.Value.Length;
       Rect place = ScreenRectOf(dock.MethodRoot), bar = ScreenRectOf(strip), back = ScreenRectOf((RectTransform)StripBack(dock).transform);
-      Rect[] slots = Enumerable.Range(0, 5).Select(i => ScreenRectOf((RectTransform)StripSlot(dock, i).transform)).ToArray();
-      float unit = bar.height / ConditionStripView.Height;
+      Rect[] slots = Enumerable.Range(0, count).Select(i => ScreenRectOf((RectTransform)StripSlot(dock, i).transform)).ToArray();
+      float unit = bar.height / FunctionStripView.Height;
       Assert(Mathf.Abs(bar.yMax - place.yMax) < 1 && Mathf.Abs(bar.xMin - place.xMin) < 1 && Mathf.Abs(bar.xMax - place.xMax) < 1,
         what + ": the strip spans the top of the input method's place: " + bar + " / " + place);
-      Assert(back.xMin >= bar.xMin && back.xMax <= slots[OverlayPiece.Left].xMin + .5f && Mathf.Abs(back.width - back.height) < .5f
-        && Enumerable.Range(0, 4).All(i => slots[i].xMax <= slots[i + 1].xMin + .5f) && slots[OverlayPiece.Default].xMax <= bar.xMax
-        && slots.All(row => Mathf.Abs(row.center.y - bar.center.y) < 1 && row.yMin >= bar.yMin && row.yMax <= bar.yMax)
-        && Mathf.Abs(slots[OverlayPiece.Left].width - slots[OverlayPiece.Right].width) < .5f
-        && Mathf.Abs(slots[OverlayPiece.Result].width - slots[OverlayPiece.Default].width) < .5f,
-        what + ": on the strip, the back key and then the five slots in a row: " + back + " / " + string.Join(" ", slots.Select(row => row.ToString())));
-      // Its answers are marked as on the fork, ✓ and ✕, each just before its slot.
-      RectTransform stripYes = ByName<RectTransform>(strip, "Condition strip mark true"), stripNo = ByName<RectTransform>(strip, "Condition strip mark false");
-      Rect yesMark = ScreenRectOf(stripYes), noMark = ScreenRectOf(stripNo);
-      Assert(yesMark.xMax <= slots[OverlayPiece.Result].xMin + .5f && yesMark.xMin >= slots[OverlayPiece.Right].xMax
-        && noMark.xMax <= slots[OverlayPiece.Default].xMin + .5f && noMark.xMin >= slots[OverlayPiece.Result].xMax
-        && Mathf.Abs(yesMark.center.y - slots[OverlayPiece.Result].center.y) < 1 && Mathf.Abs(noMark.center.y - slots[OverlayPiece.Default].center.y) < 1,
-        what + ": the strip's answers carry ✓ and ✕ just before them, as on the fork: " + yesMark + " / " + slots[OverlayPiece.Result] + " / " + noMark + " / " + slots[OverlayPiece.Default]);
-      // What is in the slot grows out of the slot's own place on the strip.
-      Assert(Mathf.Abs(bar.xMin + ConditionStripView.CenterOf(slot) * unit - slots[slot].center.x) < 1.5f,
-        what + ": the slot's input method comes from where the slot stands: " + slots[slot] + " / " + (bar.xMin + ConditionStripView.CenterOf(slot) * unit));
-      // Under it, whatever the slot's input method is keeps clear of the strip, inside the place.
+      Assert(back.xMin >= bar.xMin && back.xMax <= slots[0].xMin + .5f && Mathf.Abs(back.width - back.height) < .5f
+        && Enumerable.Range(0, count - 1).All(i => slots[i].xMax <= slots[i + 1].xMin + .5f) && slots[count - 1].xMax <= bar.xMax
+        && slots.All(row => Mathf.Abs(row.center.y - bar.center.y) < 1 && row.yMin >= bar.yMin && row.yMax <= bar.yMax),
+        what + ": on the strip, the back key and then the slots in a row: " + back + " / " + string.Join(" ", slots.Select(row => row.ToString())));
+      if (dock.Vm.Fold.Key.Value == OverlayFunctions.If)
+      {
+        RectTransform stripYes = ByName<RectTransform>(strip, "Condition strip mark true"), stripNo = ByName<RectTransform>(strip, "Condition strip mark false");
+        Assert(stripYes != null && stripNo != null && slots[OverlayFunctions.Then].Contains(ScreenRectOf(stripYes).center)
+          && slots[OverlayFunctions.Otherwise].Contains(ScreenRectOf(stripNo).center),
+          what + ": the strip's answers carry ✓ and ✕, as on the fork");
+      }
+      Assert(Mathf.Abs(bar.xMin + FunctionStripView.CenterOf(slot, count) * unit - slots[slot].center.x) < 1.5f,
+        what + ": the slot's input method comes from where the slot stands: " + slots[slot] + " / " + (bar.xMin + FunctionStripView.CenterOf(slot, count) * unit));
       foreach (Pressable key in dock.MethodRoot.GetComponentsInChildren<Pressable>(false))
       {
-        if (key.name.StartsWith("Condition strip") || key.name == "Condition back")
+        if (key.name.StartsWith("Function strip") || key.name == "Function back")
           continue;
         Rect rect = ScreenRectOf((RectTransform)key.transform);
         Assert(rect.yMax <= bar.yMin - 1 && rect.yMin >= place.yMin - .5f, what + ": " + key.name + " is under the strip, inside the place: " + rect + " / " + bar);
@@ -401,13 +501,13 @@ namespace Element.Editor
     private static void CheckIconsFollowScale(TextEditorScreen text, DockProbe dock)
     {
       InputDockPanel panel = Field<InputDockPanel>(text, "_dockPanel");
-      // Out to the condition and into the slot again, with motion on this once: the six keys are made while their place is small.
+      // Out to the list and into the row's sign again, with motion on this once: the six keys are made while their place is small.
       SetField(dock.Vm, "_reduceMotion", false);
       Press(StripBack(dock));
       Settle();
       dock.Vm.Arrival.Play(0);
       Settle();
-      Press(ForkSlot(dock, OverlayPiece.Compare));
+      Press(RowPart(dock, "sign", 0));
       Settle();
       UiIcon icon = dock.MethodRoot.GetComponentsInChildren<UiIcon>(false).First(part => part.Kind == UiIconKind.MoreOrSame && part.GetComponentInParent<Pressable>().name == "Key ≥");
       panel.Tick();
@@ -448,11 +548,12 @@ namespace Element.Editor
       Settle();
       PressBar(text, TextColorOf(text).Button);
       Settle();
-      Press(DockSlot(dock, OverlayPiece.Right));
+      Press(DockSlot(dock, OverlayFunctions.Test));
+      Press(RowPart(dock, "right", 0));
       Settle();
       Assert(picker.Visible && dock.Owner == ColorCases.Key && dock.Vm.Method.Value == DockMethod.Keypad && document.SelectedValue(out int picked) && picked == value
         && formulas.Editing.Working.Count == 1 && formulas.Editing.Working[0].Text == "100",
-        "the picked value's color is open on its condition's slot, which holds 100");
+        "the picked value's color is open on its condition's comparison, which compares with 100");
       Assert(keyboard.Key(KeyDown(KeyCode.Alpha5, '5')) && formulas.Editing.Working[0].Text == "1005"
         && document.Document.PlainText(0, document.Document.Count, _ => "<v>") == before && document.Document[value].IsValue,
         "a digit typed on the keyboard goes into the slot, not over the value picked in the text: " + formulas.Editing.Working[0].Text
@@ -467,12 +568,14 @@ namespace Element.Editor
       foreach (Event key in new[] { KeyDown(KeyCode.A, 'a'), KeyDown(KeyCode.LeftArrow, '\0'), KeyDown(KeyCode.Space, ' ') })
         Assert(keyboard.Key(key), "the editor stays open");
       Assert(document.Document.PlainText(0, document.Document.Count, _ => "<v>") == before && document.SelectedValue(out picked) && picked == value
-        && dock.Owner == ColorCases.Key && picker.Visible && formulas.Editing.Depth == 1,
+        && dock.Owner == ColorCases.Key && picker.Visible && formulas.Editing.Depth == 2,
         "a letter, an arrow or a space does nothing to the text while the color is open: "
           + document.Document.PlainText(0, document.Document.Count, _ => "<v>"));
-      // Esc: one step back out, then the color closes; the value stays picked.
-      Assert(keyboard.Key(KeyDown(KeyCode.Escape, '\0')) && formulas.Editing.Depth == 0 && dock.Vm.Method.Value == DockMethod.Condition && picker.Visible && text.IsOpen,
-        "Esc steps out of the slot, back to the condition");
+      // Esc: one step back out at a time, then the color closes; the value stays picked.
+      Assert(keyboard.Key(KeyDown(KeyCode.Escape, '\0')) && formulas.Editing.Depth == 1 && dock.Vm.Form.Key.Value == OverlayFunctions.All && picker.Visible && text.IsOpen,
+        "Esc steps out of the row, back to the list");
+      Assert(keyboard.Key(KeyDown(KeyCode.Escape, '\0')) && formulas.Editing.Depth == 0 && dock.Vm.Form.Key.Value == OverlayFunctions.If && picker.Visible && text.IsOpen,
+        "Esc again steps out of the test, back to the condition");
       Assert(keyboard.Key(KeyDown(KeyCode.Escape, '\0')) && !picker.Visible && text.IsOpen && document.SelectedValue(out picked) && picked == value
         && document.Document.PlainText(0, document.Document.Count, _ => "<v>") == before,
         "Esc again closes the color; the text and what is picked in it are as they were");
@@ -521,7 +624,7 @@ namespace Element.Editor
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(document.Document[at].IsValue && formulas.ChipOpen(out int open) && open == at && dock.Vm.Method.Value == DockMethod.Condition,
+      Assert(document.Document[at].IsValue && formulas.ChipOpen(out int open) && open == at && dock.Vm.Method.Value == DockMethod.Function,
         "a condition made at the caret is a value there, open in the dock");
       // In the preview: it gives nothing yet, so its place is kept open, an empty slot in it, between its neighbours.
       RoundedRect[] shown = blanks.Where(slot => slot.gameObject.activeSelf).ToArray();
@@ -534,18 +637,26 @@ namespace Element.Editor
       Assert(map.TryValueAt(slotRect.center, out int clicked) && clicked == at, "a click on the empty slot lands on its value");
       SaveFrame(camera, texture, canvases, name + "-variable-empty");
       // Its answer: words. Their field stands under the folded condition: a mark, the field, a ring; the caret is asked for as the words are picked.
-      Press(DockSlot(dock, OverlayPiece.Left));
+      Press(DockSlot(dock, OverlayFunctions.Test));
+      Press(DockChip(dock, "Value make-list"));
+      Press(RowPart(dock, "left", 0));
       Press(DockChip(dock, "Value combo"));
-      Press(DockSlot(dock, OverlayPiece.Right));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "sign", 0));
+      Press(DockKey(dock, "Key ≥"));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "right", 0));
       foreach (string key in new[] { "Key 1", "Key 0", "Key 0" })
         Press(DockKey(dock, key));
-      Press(DockSlot(dock, OverlayPiece.Result));
+      Press(StripBack(dock));
+      Press(StripBack(dock));
+      Press(DockSlot(dock, OverlayFunctions.Then));
       int asked = dock.Vm.WordsFocus.Value;
       Press(DockChip(dock, "Value make-text"));
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Words && dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayPiece.Result && preview.ShowsNothing(at),
+      Assert(dock.Vm.Method.Value == DockMethod.Words && dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == OverlayFunctions.Then && preview.ShowsNothing(at),
         "words made in the answer are picked there, their field the input method; with none typed the value still shows nothing");
       TMP_InputField field = dock.MethodRoot.GetComponentsInChildren<TMP_InputField>(false).Single(input => input.name == "Words field");
       RectTransform box = dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).First(part => part.name == "Words box");
@@ -561,11 +672,11 @@ namespace Element.Editor
         "words not typed yet are a hollow box on the line and on the strip, not an empty pill");
       Press(StripBack(dock));
       Settle();
-      Transform yesTile = ForkSlot(dock, OverlayPiece.Result).transform;
+      Transform yesTile = ForkSlot(dock, OverlayFunctions.Then).transform;
       Assert(Blanks(yesTile) == 1 && !yesTile.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length == 0 && label.name != "Blank words"),
         "back on the fork, the answer's words not typed yet are the same hollow box");
       SaveFrame(camera, texture, canvases, name + "-variable-blank-words");
-      Press(ForkSlot(dock, OverlayPiece.Result));
+      Press(ForkSlot(dock, OverlayFunctions.Then));
       Settle();
       Assert(dock.Vm.Method.Value == DockMethod.Words && dock.Vm.Folded.Value, "back into the answer, its words' field again");
       // Typed words show on the line as they are, and in the preview in the value's place (the example combo is past 100).
@@ -574,8 +685,10 @@ namespace Element.Editor
       Call(text, "Render");
       Settle();
       Assert(dock.Vm.Line.Root.Pieces.Length == 1 && dock.Vm.Line.Root.Pieces[0].Label == "Acc" && !preview.ShowsNothing(at) && !blanks.Any(slot => slot.gameObject.activeSelf)
-        && dock.Vm.Fold.Slots[OverlayPiece.Result].Brief.Value == "Acc",
-        "typed words are on the line and the strip without quotes, and the preview shows them, the empty slot gone: " + dock.Vm.Line.Root.Pieces[0].Label);
+        && dock.Vm.Fold.Slot(OverlayFunctions.Then).Brief.Value == "Acc",
+        "typed words are on the line and the strip without quotes, and the preview shows them, the empty slot gone: " + dock.Vm.Line.Root.Pieces.Length + " "
+          + dock.Vm.Line.Root.Pieces[0].Label + " shows-nothing=" + preview.ShowsNothing(at) + " blanks=" + blanks.Count(slot => slot.gameObject.activeSelf)
+          + " brief=" + dock.Vm.Fold.Slot(OverlayFunctions.Then).Brief.Value + " / " + previewText(text));
       Assert(Blanks(ByName<RectTransform>(dock.Root, "Formula line")) == 0 && Blanks(StripOf(dock)) == 0, "with words typed, no hollow box is left");
       // Backspace on the keyboard: a letter at a time, then the words themselves; never the text around the value.
       Assert(keyboard.Key(KeyDown(KeyCode.Backspace, '\0')) && dock.Vm.Words == "Ac" && keyboard.Key(KeyDown(KeyCode.Backspace, '\0')) && keyboard.Key(KeyDown(KeyCode.Backspace, '\0'))
@@ -603,7 +716,7 @@ namespace Element.Editor
 
     /// <summary>
     /// The fork says which answer is which without a word and whatever the
-    /// values are now: "if" before what is compared, ✓ on the way to the
+    /// values are now: "if" before what it tests, ✓ on the way to the
     /// answer for when it holds, ✕ on the way to the other, each mark on its
     /// way between the bar and its tile, over the tile's middle. Both tiles
     /// keep their words, "then" and "otherwise".
@@ -616,8 +729,8 @@ namespace Element.Editor
         what + ": the fork's two ways are marked");
       Assert(yesMark.GetComponentInChildren<UiIcon>().Kind == UiIconKind.Check && noMark.GetComponentInChildren<UiIcon>().Kind == UiIconKind.Close,
         what + ": ✓ on the way to the answer for when it holds, ✕ on the other");
-      Rect yes = ScreenRectOf((RectTransform)ForkSlot(dock, OverlayPiece.Result).transform), no = ScreenRectOf((RectTransform)ForkSlot(dock, OverlayPiece.Default).transform),
-        bar = ScreenRectOf((RectTransform)ForkSlot(dock, OverlayPiece.Compare).transform), check = ScreenRectOf(yesMark), cross = ScreenRectOf(noMark);
+      Rect yes = ScreenRectOf((RectTransform)ForkSlot(dock, OverlayFunctions.Then).transform), no = ScreenRectOf((RectTransform)ForkSlot(dock, OverlayFunctions.Otherwise).transform),
+        bar = ScreenRectOf((RectTransform)ForkSlot(dock, OverlayFunctions.Test).transform), check = ScreenRectOf(yesMark), cross = ScreenRectOf(noMark);
       Assert(Mathf.Abs(check.center.x - yes.center.x) < 1 && Mathf.Abs(cross.center.x - no.center.x) < 1
         && check.yMin >= yes.yMax + 1 && cross.yMin >= no.yMax + 1 && check.yMax <= bar.yMin && Mathf.Abs(check.width - check.height) < .5f,
         what + ": each mark is on its way, over its tile's middle, between the bar and the tile: " + check + " / " + yes + " / " + cross + " / " + no);
@@ -626,6 +739,8 @@ namespace Element.Editor
       Assert(words.Contains(said.ConditionStart) && words.Contains(said.Then) && words.Contains(said.Otherwise),
         what + ": the fork still reads if, then and otherwise: " + string.Join(" | ", words));
     }
+
+    private static string previewText(TextEditorScreen text) => TextPreviewOf(text).Text.text;
 
     // How many hollow boxes for words not typed yet are drawn under a part.
     private static int Blanks(Transform part) =>
@@ -651,11 +766,13 @@ namespace Element.Editor
       PressBar(text, size);
       Settle();
       Press(DockChip(dock, "Value make-condition"));
-      Press(DockSlot(dock, OverlayPiece.Left));
+      Press(DockSlot(dock, OverlayFunctions.Test));
+      Press(DockChip(dock, "Value make-list"));
+      Press(RowPart(dock, "left", 0));
       Press(DockChip(dock, "Value progress-current"));
       Settle();
       Assert(dock.Vm.Method.Value == DockMethod.Digits && dock.Vm.Folded.Value && formulas.Editing.SelectedPiece?.Value == OverlayValueId.ProgressCurrent,
-        "progress picked in the compared slot has its own input method: its number");
+        "progress picked in what a row compares has its own input method: its number");
       Assert(Written(dock) == "48.0000" && Solid(dock) == "48" && dock.Vm.Digits.Read == 0,
         "its number written out to four decimals (the example 48), solid as far as it is read, whole as the game shows it: " + Written(dock) + " / " + Solid(dock));
       Rect card = ScreenRectOf(DigitsCard(dock)), strip = ScreenRectOf(StripOf(dock)), place = ScreenRectOf(dock.MethodRoot);
@@ -672,7 +789,7 @@ namespace Element.Editor
         ink.ForceMeshUpdate();
       float left = inks.Min(ink => RectTransformUtility.WorldToScreenPoint(null, ink.rectTransform.TransformPoint(ink.textBounds.min)).x),
         right = inks.Max(ink => RectTransformUtility.WorldToScreenPoint(null, ink.rectTransform.TransformPoint(ink.textBounds.max)).x);
-      float unit = card.height / (KeypadView.MethodHeight - ConditionStripView.Height - ConditionStripView.Gap - KeypadView.KeyHeightIn(InputMethodView.FoldedHeight) - KeypadView.Gap);
+      float unit = card.height / (KeypadView.MethodHeight - FunctionStripView.Height - FunctionStripView.Gap - KeypadView.KeyHeightIn(InputMethodView.FoldedHeight) - KeypadView.Gap);
       Assert(Mathf.Abs((left + right) / 2 - card.center.x) < 2 && inks.All(ink => !ink.isTextTruncated && ink.fontSize <= 40),
         "the number stands in the middle of its card, smaller than the mock's: " + (left + right) / 2 + " / " + card.center.x + " · size " + inks[0].fontSize);
       Assert(inks.Skip(3).All(ink => ink.GetComponentInParent<CanvasGroup>() != null || true), "drawn");
@@ -699,21 +816,28 @@ namespace Element.Editor
       Settle();
       Assert(formulas.Editing.SelectedPiece.Digits == -1 && Solid(dock) == "48", "the point pressed reads it whole, as it shows: back to its own");
       Press(DigitsKey(dock, 1));
-      Press(DockSlot(dock, OverlayPiece.Compare));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "sign", 0));
       Press(DockKey(dock, "Key ≠"));
-      Press(DockSlot(dock, OverlayPiece.Right));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "right", 0));
       Press(DockKey(dock, "Key 0"));
-      Press(DockSlot(dock, OverlayPiece.Result));
+      Press(StripBack(dock));
+      Press(StripBack(dock));
+      Press(DockSlot(dock, OverlayFunctions.Then));
       foreach (string key in new[] { "Key 6", "Key 0" })
         Press(DockKey(dock, key));
-      Press(DockSlot(dock, OverlayPiece.Default));
+      Press(DockSlot(dock, OverlayFunctions.Otherwise));
       foreach (string key in new[] { "Key 4", "Key 0" })
         Press(DockKey(dock, key));
       Settle();
-      Assert(document.Document[0].SizeFormula == "if({progress-current:1};!=;0;60;40)", "the size saves progress read at one decimal: " + document.Document[0].SizeFormula);
+      Assert(document.Document[0].SizeFormula == "if(all({progress-current:1}!=0);60;40)", "the size saves progress read at one decimal: " + document.Document[0].SizeFormula);
+      Press(StripBack(dock));
+      Press(DockSlot(dock, OverlayFunctions.Test));
+      Settle();
+      Assert(dock.Vm.Form.Slot(0).LeftBrief.Value.Length > 0 && dock.Vm.Form.Key.Value == OverlayFunctions.All, "the list's row shows what it compares");
       Press(StripBack(dock));
       Settle();
-      Assert(dock.Vm.Form.Slots[OverlayPiece.Left].Chips.Value.Single().Digits == "0.0", "on the fork the compared slot's pill says it too");
       SaveFrame(camera, texture, canvases, name + "-variable-digits-fork");
       Finish(text);
       document.Undo();

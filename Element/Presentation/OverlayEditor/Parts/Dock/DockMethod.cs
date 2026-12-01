@@ -15,8 +15,11 @@ internal enum DockMethod
   /// <summary>Words: typed on the keyboard.</summary>
   Words,
 
-  /// <summary>True or false.</summary>
+  /// <summary>True or false picked: its two keys.</summary>
   Switch,
+
+  /// <summary>An empty true-or-false place: a comparison list to start, with one row to add.</summary>
+  ListStart,
 
   /// <summary>A comparison: the six of them.</summary>
   Compare,

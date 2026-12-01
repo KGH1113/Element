@@ -73,7 +73,7 @@ internal sealed class MixView : View<FunctionFormViewModel>
           .Fill(Color.white)
           .Frame(width: 6, height: BarHeight + 8)
           .Overlay(Capsule().Stroke(new Color(0, 0, 0, .5f), 2))
-          .Offset(x: () => Mathf.Clamp01(VM.Marker.Value) * (BarWidth - 6), y: () => Stop + 2)
+          .Offset(x: () => VM.Marker.Value * (BarWidth - 6), y: () => Stop + 2)
     );
     return ZStack(Alignment.TopLeading, parts).Frame(width: BarWidth, height: Stop + 6 + BarHeight + 4);
   }
@@ -83,32 +83,12 @@ internal sealed class MixView : View<FunctionFormViewModel>
     HStack(
         spacing: 0,
         ForEach(
-          () => Pieces(),
+          () => VM.Strip.Value,
           piece => piece.Index,
-          piece => Rectangle().Fill(() => piece.Value.Color).Frame(width: BarWidth / FunctionFormViewModel.StripPieces, height: BarHeight)
+          piece => Rectangle().Fill(() => piece.Value.Color).Frame(width: BarWidth / FunctionFormViewModel.StripPieces + .6f, height: BarHeight).Padding(new Insets(0, 0, 0, -.6f))
         )
       )
       .Background(Track, 5);
 
-  private StripPiece[] Pieces()
-  {
-    UiColor[] strip = VM.Strip.Value;
-    StripPiece[] pieces = new StripPiece[strip.Length];
-    for (int i = 0; i < strip.Length; i++)
-      pieces[i] = new StripPiece(i, strip[i]);
-    return pieces;
-  }
 
-  private readonly struct StripPiece
-  {
-    public StripPiece(int index, UiColor color)
-    {
-      Index = index;
-      Color = color;
-    }
-
-    public readonly int Index;
-
-    public readonly UiColor Color;
-  }
 }

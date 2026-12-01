@@ -22,7 +22,18 @@ internal static class FunctionNames
     if (function == null)
       return "";
     if (OverlayFunctions.IsList(piece))
-      return L("비교 " + piece.Slots.Length + "개", piece.Slots.Length + (piece.Slots.Length == 1 ? " comparison" : " comparisons"));
+    {
+      // A list of filled comparisons says its first; one still being filled, how many it holds.
+      OverlayPiece first = piece.Slots.Length > 0 && piece.Slots[0].Count == 1 ? piece.Slots[0][0] : null;
+      bool filled =
+        OverlayFunctions.Is(first, OverlayFunctions.Comparison)
+        && !first.Slots[OverlayFunctions.Left].IsEmpty
+        && !first.Slots[OverlayFunctions.Right].IsEmpty;
+      if (!filled)
+        return L("비교 " + piece.Slots.Length + "개", piece.Slots.Length + (piece.Slots.Length == 1 ? " comparison" : " comparisons"));
+      string more = piece.Slots.Length > 1 ? L(" 외 " + (piece.Slots.Length - 1), " +" + (piece.Slots.Length - 1)) : "";
+      return Comparison(first) + more;
+    }
     if (function.Key == OverlayFunctions.Comparison)
       return Comparison(piece);
     return Name(function);

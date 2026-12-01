@@ -109,8 +109,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _color = new TextColor(this, this, _text, _formulas, _gradient, values, uiFont, reduceMotion);
     _animate = new TextAnimate(this, _text, _preview);
     _grow = new GrowFrom();
-    _formulas.Use(_size, _color, _gradient, _animate, _grow);
-    _fonts = new TextFonts(this, this, _text, _color);
+    _fonts = new TextFonts(this, this, _text, _color, _formulas);
+    _formulas.Use(_size, _fonts, _color, _gradient, _animate, _grow);
     _pointer = new TextPointerInput(this, this, _text, _formulas, _map, _color, _fonts, _gradient);
     _keyboard = new TextKeyboardInput(this, this, _text, _formulas, _map, _preview);
   }
@@ -440,13 +440,11 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _color.ShowSwatch();
     _color.Place(_dockPanel, _inspector);
     _gradient.Show();
-    _fonts.Place(_dockPanel);
     _inspector.Show(OpenTool(), OpenToolRoot());
-    // A font is picked from its own list: while that is open, the dock shows the font field.
-    if (_fonts.Visible)
-      _fonts.ShowIn(_dock, _formulas.LookOwner() + " ›");
-    else
-      _formulas.Refresh(_dock);
+    _formulas.Refresh(_dock);
+    // The font list stands in the input method's place while a font is what the dock has picked.
+    _fonts.Follow(_dock.Method.Value == DockMethod.Fonts);
+    _fonts.Place(_dockPanel);
     PlaceGrowMark();
     _marks.PlaceEmptyHint(_preview.Center, _preview.Empty, _frame.Scale);
     _liveMask = LiveMask();

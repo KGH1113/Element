@@ -25,6 +25,7 @@ namespace Element.Presentation.OverlayEditor.TextEditor;
 internal sealed class TextFormulas
 {
   public const string SizeKey = "size",
+    FontKey = "font",
     OpacityKey = "opacity",
     GrowKey = "grow",
     PositionKey = "position",
@@ -37,6 +38,7 @@ internal sealed class TextFormulas
   private readonly FormulaEditing _editing = new();
   private readonly StringBuilder _builder = new(128);
   private TextSize _size;
+  private TextFonts _fonts;
   private TextColor _color;
   private TextAnimate _animate;
   private TextGradient _gradient;
@@ -71,9 +73,10 @@ internal sealed class TextFormulas
   public int EditedValue => ChipOpen(out int index) ? index : -1;
 
   /// <summary>The fields the dock can open besides values.</summary>
-  public void Use(TextSize size, TextColor color, TextGradient gradient, TextAnimate animate, GrowFrom grow)
+  public void Use(TextSize size, TextFonts fonts, TextColor color, TextGradient gradient, TextAnimate animate, GrowFrom grow)
   {
     _size = size;
+    _fonts = fonts;
     _color = color;
     _gradient = gradient;
     _animate = animate;
@@ -98,6 +101,8 @@ internal sealed class TextFormulas
       return gradient;
     if (_fieldSlot == SizeKey)
       return _size.Slot;
+    if (_fieldSlot == FontKey)
+      return _fonts.Slot;
     if (_fieldSlot == OpacityKey)
       return _color.OpacitySlot;
     if (_fieldSlot == GrowKey)
@@ -204,6 +209,7 @@ internal sealed class TextFormulas
       _gradient.Name(_fieldSlot)
       ?? (
         _fieldSlot == SizeKey ? L("크기", "Size")
+        : _fieldSlot == FontKey ? L("폰트", "Font")
         : _fieldSlot == GrowKey ? L("바뀔 때 애니메이션", "Animate on change")
         : _fieldSlot == OpacityKey ? L("불투명도", "Opacity")
         : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")

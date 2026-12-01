@@ -41,12 +41,12 @@ internal sealed class ToneView : View<FunctionFormViewModel>
             .Named("Function result")
         ),
         Row(VM.Slot(1), Hue()),
-        Row(VM.Slot(2), Bar(BarWidth, () => Percent(VM.Slot(2)), Track)),
-        Row(VM.Slot(3), Bar(BarWidth, () => Percent(VM.Slot(3)), Track))
+        Row(VM.Slot(2), Bar(BarWidth, VM.Saturation, Track)),
+        Row(VM.Slot(3), Bar(BarWidth, VM.Brightness, Track))
       )
       .Frame(width: Width, height: Height);
 
-  private const float NameWidth = 52,
+  private const float NameWidth = 74,
     BoxWidth = 62,
     BarWidth = Width - NameWidth - BoxWidth - 2 * Gap;
 
@@ -72,7 +72,4 @@ internal sealed class ToneView : View<FunctionFormViewModel>
     }
     return HStack(spacing: 0, pieces).Frame(width: BarWidth, height: 16);
   }
-
-  private static float Percent(FunctionSlotViewModel slot) =>
-    double.IsNaN(slot.Number.Value) ? float.NaN : Mathf.Clamp01((float)slot.Number.Value / 200f);
 }

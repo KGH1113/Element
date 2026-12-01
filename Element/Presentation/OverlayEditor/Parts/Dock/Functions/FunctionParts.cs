@@ -37,6 +37,7 @@ internal static class FunctionParts
   public static readonly UiColor Line = new Color(1, 1, 1, .42f);
   public static readonly UiColor SwatchEdge = new Color(1, 1, 1, .28f);
   public static readonly UiColor Dashed = UiPalette.Wash(UiPalette.EditorDim, .3f);
+  public static readonly UiColor Lit = UiPalette.Wash(UiPalette.EditorDim, .24f);
 
   /// <summary>What a slot holds: nothing yet (its mark and name), pills, one large number or word, or one color.</summary>
   public static View Held(
@@ -154,26 +155,21 @@ internal static class FunctionParts
   /// A bar <paramref name="width"/> wide with its knob where
   /// <paramref name="knob"/> (0–1) says; no knob while it is NaN.
   /// </summary>
-  public static View Bar(float width, Expression<Func<float>> knob, UiColor track, float height = 8)
-  {
-    Func<float> read = knob.Compile();
-    return ZStack(
+  public static View Bar(float width, State<float> knob, UiColor track, float height = 8) =>
+    ZStack(
         Alignment.Leading,
         Capsule().Fill(track).Frame(width: width, height: height),
         If(
-          () => !float.IsNaN(read()),
+          () => !float.IsNaN(knob.Value),
           () =>
             Circle()
               .Fill(Color.white)
               .Frame(width: 15, height: 15)
               .Overlay(Circle().Stroke(new Color(0, 0, 0, .45f), 3))
-              .Offset(x: () => Mathf.Clamp01(Safe(read())) * (width - 15))
+              .Offset(x: () => knob.Value * (width - 15))
         )
       )
       .Frame(width: width, height: 16);
-  }
-
-  private static float Safe(float value) => float.IsNaN(value) ? 0 : value;
 
   /// <summary>The keys that turn the function into another of its family: smallest or largest, round floor or ceil.</summary>
   public static View Family(FunctionFormViewModel vm, float width = Width) =>
@@ -192,9 +188,7 @@ internal static class FunctionParts
               () => pair.Value.Become,
               ButtonStyle.Plain
             )
-            .ButtonStyle(
-              new ButtonSurfaceStyle(() => vm.Key.Value == pair.Value.Key ? (UiColor)UiPalette.Wash(UiPalette.EditorDim, .24f) : NoEdge, 8)
-            )
+            .ButtonStyle(new ButtonSurfaceStyle(() => vm.Key.Value == pair.Value.Key ? Lit : NoEdge, 8))
             .Named("Function family " + pair.Value.Key)
         )
       )

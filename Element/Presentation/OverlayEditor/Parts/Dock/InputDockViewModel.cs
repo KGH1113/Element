@@ -157,6 +157,9 @@ internal sealed class InputDockViewModel : ViewModel
 
   public void PressCompare(char op) => _actions.Press(op);
 
+  /// <summary>An empty true or false starts its comparison list, with one row to fill.</summary>
+  public void StartList() => _actions.Pick(OverlayValueCatalog.Get(OverlayValueId.MakeList));
+
   [Pure]
   private static char PickedCompare(FormulaEditing editing) =>
     editing.Active && editing.SelectedPiece is { Kind: OverlayPieceKind.Compare } piece ? piece.Op : '\0';
@@ -422,9 +425,10 @@ internal sealed class InputDockViewModel : ViewModel
       {
         OverlayValueType.Color or OverlayValueType.Paint => DockMethod.Color,
         OverlayValueType.Image => DockMethod.Images,
-        OverlayValueType.Bool => DockMethod.Switch,
+        OverlayValueType.Bool => DockMethod.ListStart,
         OverlayValueType.Compare => DockMethod.Compare,
         OverlayValueType.Point => DockMethod.Points,
+        OverlayValueType.Font => DockMethod.Fonts,
         _ => DockMethod.Keypad,
       };
     return piece.Kind switch
@@ -433,6 +437,7 @@ internal sealed class InputDockViewModel : ViewModel
       OverlayPieceKind.Bool => DockMethod.Switch,
       OverlayPieceKind.Compare => DockMethod.Compare,
       OverlayPieceKind.Point => DockMethod.Points,
+      OverlayPieceKind.Font => DockMethod.Fonts,
       OverlayPieceKind.Function => DockMethod.Function,
       OverlayPieceKind.Image => DockMethod.Images,
       OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeGradient => DockMethod.Gradient,

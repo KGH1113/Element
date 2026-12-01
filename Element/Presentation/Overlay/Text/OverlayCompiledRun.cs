@@ -14,6 +14,9 @@ internal sealed class OverlayCompiledRun
   // The run's OverlayFontKey in saved form; empty follows the default font.
   public string Font;
 
+  // A function that gives the run's font from values (a condition, steps, pick); null for a plain font.
+  public OverlayVariable FontCases;
+
   // The run's slot in the text's OverlayTextGradients; -1 for a solid color.
   public int Gradient = -1;
 

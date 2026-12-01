@@ -77,10 +77,10 @@ internal sealed class ListView : View<FunctionFormViewModel>
     Button(
         HStack(
             spacing: 5,
-            right ? Spacer() : null,
+            Spacer(),
             TypeMarks.Mark(type, function, 16),
             Text(brief).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104),
-            right ? null : Spacer()
+            Spacer()
           )
           .Padding(new Insets(0, 4, 0, 4))
           .Frame(maxWidth: float.PositiveInfinity, height: height - 8),

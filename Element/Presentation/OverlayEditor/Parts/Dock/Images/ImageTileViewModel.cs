@@ -10,14 +10,14 @@ internal sealed class ImageTileViewModel : ViewModel
   public ImageTileViewModel(string name, Action<string> pick)
   {
     Name = name;
-    Label = System.IO.Path.GetFileNameWithoutExtension(name);
+    Label = name;
     Pick = Command(() => pick(name));
   }
 
   /// <summary>Its file name, which the layouts save.</summary>
   public readonly string Name;
 
-  /// <summary>Its name as the list says it: without the file's ending.</summary>
+  /// <summary>Its name as the list says it: the file's name.</summary>
   public readonly string Label;
 
   /// <summary>Its small picture; null until it was read.</summary>

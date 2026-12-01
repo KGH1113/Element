@@ -73,8 +73,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Points => new GrowKeysView(VM.Points, height),
       DockMethod.Digits => new DigitsView(VM.Digits, VM.Keypad, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
-      DockMethod.Fit when VM.Fit != null => new ImageFitView(VM.Fit, height),
-      DockMethod.Images or DockMethod.Fit => Clear(height),
+      DockMethod.Images => Clear(height),
       // The color picker itself stands here, over this place; so does the font list. A gradient's tool is above.
       DockMethod.Color or DockMethod.Fonts or DockMethod.Gradient => Clear(height),
       _ => new KeypadView(VM.Keypad, KeypadView.KeyHeightIn(height)),

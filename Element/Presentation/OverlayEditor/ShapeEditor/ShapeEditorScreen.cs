@@ -99,7 +99,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _grow = new GrowFrom();
     _turn = new ShapeTurn(this, this, _history);
     _numbers.Use(_gradient, _grow);
-    _image = new ShapeImage(this, this, _numbers.Editing, images, _history);
+    _image = new ShapeImage(this, this, _numbers.Editing, images, _history, _colors);
     ShapeFieldList fields = new(_measures, _colors, _gradient);
     _input = new ShapeInput(this, this, _numbers, _colors, _gradient, _measures, fields, _history);
   }
@@ -176,7 +176,11 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   {
     if (_numbers.Field == null && _colors.Picker.Visible && _numbers.Editing.Problem == null)
     {
-      _colors.Picker.Hide();
+      // The tint was opened from the image: done with it, the image's input method comes back.
+      if (_colors.ForTint)
+        _colors.OpenFill();
+      else
+        _colors.Picker.Hide();
       Render();
       return;
     }
@@ -229,20 +233,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _history.Clear();
     _numbers.Field = null;
     _numbers.Editing.Deactivate();
-    // An image without a picture yet opens on the picture list, and takes the first one's shape.
-    bool picking = _image.Holds && !HasPicture(_shape.Fill);
-    _image.Opened(picking);
     Build();
-    if (picking)
-      _colors.OpenFill();
     Render();
-  }
-
-  private static bool HasPicture(OverlayColorSettings fill)
-  {
-    HashSet<string> names = new();
-    Domain.Overlay.Images.OverlayImageUse.Collect(fill, names);
-    return names.Count > 0;
   }
 
   private void Build()
@@ -275,7 +267,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     );
     _gradient.BuildHandles(_frame, _reduceMotion());
     _dock = new InputDockViewModel(_values, _numbers.Editing, this, _reduceMotion());
-    _dock.UseImages(_images, _image, _image.PickFit);
+    _dock.UseImages(_images, _image);
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     BuildInspector();
     _colors.BuildPicker(_frame, _dockPanel);
@@ -285,7 +277,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   }
 
   // A field per property in the column above the keypad, in groups: the
-  // fill (color or image, an image's fit and tint, opacity), the border
+  // fill (a color, a gradient or an image, then opacity), the border
   // (color, width, opacity) and the element (grow point). What shapes the
   // box stays on the shape: width, height, rounding, rotation and flips.
   private void BuildInspector() =>
@@ -296,8 +288,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       null,
       CloseTool,
       _colors.BuildFill(),
-      _image.BuildFit(),
-      _colors.BuildTint(),
       _colors.BuildFillOpacity(),
       _colors.BuildStroke(),
       _numbers.BuildStrokeWidth(),
@@ -389,8 +379,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       // With no number open, the open picker's color is what the dock types.
       _numbers.Sync(_colors.CasesOpen ? _colors.Cases.Slot : null);
     _colors.Follow();
-    // A new image's first picture, once read, gives the box its shape.
-    _image.SizeToPicture();
     // The shape centers in the space left of the property column, or of an open picker.
     _space.Measure(_frame, _colors.Picker, _dockPanel, _inspector, _reduceMotion(), out float left, out float right);
     _preview.Draw(
@@ -421,11 +409,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // The dock shows the field open in it; nothing with none.
     string field = _numbers.Field;
     bool cases = field == null && _colors.CasesOpen;
-    if (field == ShapeImage.FitKey)
-    {
-      _image.ShowFit(_dock, _preview.Image);
-      return;
-    }
     _dock.Show(
       field ?? (cases ? ColorCases.Key : null),
       field != null ? _numbers.Name(field)
@@ -433,8 +416,13 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
         : "",
       field != null ? _numbers.ResultText(field)
         : cases ? CasesResult()
+        : null,
+      // The tint belongs to the fill's image: the line says whose it is.
+      cases && _colors.ForTint
+        ? L("채우기", "Fill")
         : null
     );
+    _image.ShowLook(_dock, _colors.TintShown);
   }
 
   // What the open color gives: its color, or for a fill the picture it shows by name (nothing before one is picked).
@@ -443,7 +431,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     string picture = _colors.ForStroke || _colors.ForTint ? null : _preview.Picture;
     if (picture == null)
       return _colors.Cases.Result(_values.WithSamples);
-    return picture.Length > 0 ? System.IO.Path.GetFileNameWithoutExtension(picture) : null;
+    return picture.Length > 0 ? picture : null;
   }
 
   // The column's rows show the fill, the border, its width and the grow
@@ -451,7 +439,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private void LayOutInspector()
   {
     _colors.ShowButtons(_preview);
-    _image.ShowRows(_colors.TintButton, _numbers.Field == ShapeImage.FitKey);
     _numbers.ShowStrokeWidth();
     bool growing = _numbers.Field == GrowFrom.Key;
     _grow.ShowButton(growing, growing && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
@@ -525,7 +512,10 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // Out of a condition's slot first, one step.
     if (_numbers.LeaveSlot())
       return;
-    if (picker.Visible)
+    // Out of the tint, back to the image it tints.
+    if (picker.Visible && _colors.ForTint)
+      _colors.OpenFill();
+    else if (picker.Visible)
       picker.Hide();
     else if (AnyOpen)
       CloseOpen();

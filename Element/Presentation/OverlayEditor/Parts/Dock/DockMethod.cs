@@ -36,9 +36,6 @@ internal enum DockMethod
   /// <summary>A point of the element (where it grows from): the nine points and Auto.</summary>
   Points,
 
-  /// <summary>An image: the pictures of the Images folder, and adding more.</summary>
+  /// <summary>An image: the pictures of the Images folder, adding more, and how the image looks (fit, tint).</summary>
   Images,
-
-  /// <summary>How an image sits in its box: three keys, each drawing it so.</summary>
-  Fit,
 }

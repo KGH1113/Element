@@ -296,14 +296,14 @@ namespace Element.Editor
         "scale validation names the 1000% limit, warm: " + status.text);
       SaveFrame(camera, texture, canvases, name);
 
-      // Add Element: four kinds; key viewers explain why they're unavailable.
+      // Add Element: three kinds; key viewers explain why they're unavailable.
       viewers.Availability = KeyViewerAvailability.AppClosed;
       Call(editor, "ToggleAddMenu");
       RectTransform menu = AddMenu(editor);
       Settle();
       Pressable[] kinds = Rows(menu);
-      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add KeyViewer", "Add Shape", "Add image" }),
-        "Add Element offers Text, Key viewer, Shape and Image");
+      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add KeyViewer", "Add Shape" }),
+        "Add Element offers Text, Key viewer and Shape: an image is a shape's fill");
       Assert(kinds[0].IsInteractable() && !kinds[1].IsInteractable() && kinds[2].IsInteractable(), "a closed ElementNote disables only key viewers");
       Assert(kinds[1].GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text.Contains("ElementNote")
         && label.color == UiPalette.Error), "the disabled key viewer says how to enable it, warm");
@@ -468,13 +468,11 @@ namespace Element.Editor
       PropertyButtonViewModel fillOpacity = ShapeColorsOf(shapes).FillOpacityButton, strokeOpacity = ShapeColorsOf(shapes).StrokeOpacityButton;
       PropertyButtonViewModel[] shapeBar = { fillButton, fillOpacity, strokeButton, strokeWidth, strokeOpacity, shapeGrow };
       string[] shapeLabels = Korean(name)
-        ? new[] { "색·이미지", "불투명도", "색", "두께", "불투명도", "기준점" }
-        : new[] { "Color or image", "Opacity", "Color", "Width", "Opacity", "Grow from" };
+        ? new[] { "채우기", "불투명도", "색", "두께", "불투명도", "기준점" }
+        : new[] { "Fill", "Opacity", "Color", "Width", "Opacity", "Grow from" };
       Assert(fillButton.Section.Value == L("채우기", "Fill") && strokeButton.Section.Value == L("테두리", "Border") && shapeGrow.Section.Value == L("요소", "Element")
         && shapeBar.Count(row => row.Section.Value.Length > 0) == 3 && shapeBar.All(row => row.IsField),
         "the column is fields in three groups: the fill, the border and the element");
-      Assert(!Field<ShapeImage>(shapes, "_image").FitButton.Shown.Value && !ShapeColorsOf(shapes).TintButton.Shown.Value,
-        "a shape filled with a color has no fit or tint: they step out of the column");
       for (int i = 0; i < shapeBar.Length; i++)
       {
         Pressable drawn = BarButton(shapes, shapeBar[i]);

@@ -1,4 +1,3 @@
-using System;
 using Element.Application.Images;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Images;
@@ -7,43 +6,33 @@ using Element.Presentation.Overlay.Images;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
-using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Formula;
-using Element.Presentation.OverlayEditor.Parts.Property;
+using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
 /// <summary>
-/// A fill that is an image: the picture list (its input method), adding
-/// files to the Images folder, the fit field, and the first picture of a
-/// new image setting its box to the picture's own shape.
+/// A fill that is an image, as its input method edits it: the picture
+/// picked, adding files to the Images folder, how the image sits in its box
+/// and the tint, which opens the tint's color in the same place.
 /// </summary>
 internal sealed class ShapeImage : IImageLibraryActions
 {
-  /// <summary>The dock's key for the fit.</summary>
-  public const string FitKey = "fit";
-
-  // A new image's box takes its picture's size, its longer side at most this many units.
-  private const float StartSide = 320;
-
   private readonly IShapeEditorActions _editor;
   private readonly IShapeEditorContext _context;
   private readonly FormulaEditing _editing;
   private readonly OverlayImages _images;
   private readonly EditorHistory<OverlayShapeSettings> _history;
-  private PropertyButtonViewModel _fitButton;
-
-  // The picture a new image's box waits to take the size of, once it is read; null for none.
-  private string _sizeTo;
-  private bool _sized;
+  private readonly ShapeColors _colors;
 
   public ShapeImage(
     IShapeEditorActions editor,
     IShapeEditorContext context,
     FormulaEditing editing,
     OverlayImages images,
-    EditorHistory<OverlayShapeSettings> history
+    EditorHistory<OverlayShapeSettings> history,
+    ShapeColors colors
   )
   {
     _editor = editor;
@@ -51,78 +40,18 @@ internal sealed class ShapeImage : IImageLibraryActions
     _editing = editing;
     _images = images;
     _history = history;
+    _colors = colors;
   }
 
-  public OverlayImages Images => _images;
-
-  /// <summary>The column's fit row, there while the fill is an image; made by <see cref="BuildFit"/>.</summary>
-  public PropertyButtonViewModel FitButton => _fitButton;
-
-  /// <summary>The fill is an image now: its own, one its conditions give, or one yet to be picked.</summary>
+  /// <summary>The fill is an image now: its own, or one its conditions give.</summary>
   public bool Holds => OverlayImageUse.Holds(_context.Shape?.Fill);
 
-  /// <summary>The editor opened <paramref name="isNew"/>ly: a new image's box follows its first picture.</summary>
-  public void Opened(bool sizeToFirstPicture)
+  /// <summary>The input method shows the fit and the tint as the fill has them now.</summary>
+  public void ShowLook(InputDockViewModel dock, Color tint)
   {
-    _sizeTo = null;
-    _sized = !sizeToFirstPicture;
+    OverlayColorSettings fill = _context.Shape?.Fill;
+    dock.Images?.ShowLook(fill?.ImageFit ?? OverlayImageFit.Fit, tint);
   }
-
-  public PropertyButtonViewModel BuildFit() =>
-    _fitButton = new PropertyButtonViewModel(
-      "Image fit",
-      L("맞춤", "Fit"),
-      () => _editor.Activate(FitKey),
-      opens: true,
-      fieldGlyph: TypeMarks.ImageGlyph
-    );
-
-  /// <summary>The fit row says the fit; lit while it is open. It and the tint step out while the fill is a color.</summary>
-  public void ShowRows(PropertyButtonViewModel tint, bool open)
-  {
-    bool holds = Holds;
-    _fitButton.Shown.Value = holds;
-    if (tint != null)
-      tint.Shown.Value = holds;
-    _fitButton.ShowField(
-      new FieldChip("fit", FitName(_context.Shape.Fill?.ImageFit ?? OverlayImageFit.Fit), OverlayValueType.Any)
-      {
-        Glyph = TypeMarks.ImageGlyph,
-      },
-      open
-    );
-  }
-
-  /// <summary>The fit open in the dock: three keys, each drawing the picture shown now as that fit would.</summary>
-  public void ShowFit(InputDockViewModel dock, OverlayImage shown)
-  {
-    OverlayImageFit fit = _context.Shape.Fill?.ImageFit ?? OverlayImageFit.Fit;
-    dock.ShowChoice(DockMethod.Fit, L("채우기", "Fill"), L("맞춤", "Fit"), TypeMarks.ImageGlyph, FitName(fit));
-    dock.Fit?.Show(fit, shown?.Thumbnail);
-  }
-
-  /// <summary>One of the three keys: the image sits so in its box, a step of its own to undo.</summary>
-  public void PickFit(OverlayImageFit fit)
-  {
-    OverlayColorSettings fill = _context.Shape.Fill;
-    if (fill == null || fill.ImageFit == fit)
-      return;
-    _history.Break();
-    _history.Remember((string)null);
-    fill.ImageFit = fit;
-    _history.Break();
-    _editor.Render();
-  }
-
-  public static string FitName(OverlayImageFit fit) =>
-    fit switch
-    {
-      OverlayImageFit.Fill => L("채우기", "Fill"),
-      OverlayImageFit.Stretch => L("늘리기", "Stretch"),
-      _ => L("맞추기", "Fit"),
-    };
-
-  // ---- The picture list ----
 
   public void PickImage(string name)
   {
@@ -130,8 +59,6 @@ internal sealed class ShapeImage : IImageLibraryActions
     if (picked == null || picked.Kind != OverlayPieceKind.Image)
       return;
     _editing.SetImage(name);
-    if (!_sized && _sizeTo == null)
-      _sizeTo = name;
     _editor.Render();
   }
 
@@ -151,27 +78,19 @@ internal sealed class ShapeImage : IImageLibraryActions
 
   public void OpenImagesFolder() => _images?.Library?.OpenFolder();
 
-  /// <summary>
-  /// Once the first picture of a new image is read, its box takes the
-  /// picture's shape (one step with the pick); false while it still waits.
-  /// </summary>
-  public bool SizeToPicture()
+  /// <summary>One of the fit keys: the image sits so in its box, a step of its own to undo.</summary>
+  public void PickFit(OverlayImageFit fit)
   {
-    if (_sized || _sizeTo == null || _images == null)
-      return false;
-    OverlayImage image = _images.Get(_sizeTo);
-    if (image == null || image.Status == OverlayImageStatus.Loading)
-      return false;
-    _sized = true;
-    _sizeTo = null;
-    if (!image.Ready)
-      return false;
-    OverlayImageFitting.StartSize(image.Width, image.Height, StartSide, out float width, out float height);
-    OverlayShapeSettings shape = _context.Shape;
-    float scale = Math.Max(.01f, _context.ElementScale);
-    shape.Width = width / scale;
-    shape.Height = height / scale;
-    shape.WidthFormula = shape.HeightFormula = string.Empty;
-    return true;
+    OverlayColorSettings fill = _context.Shape.Fill;
+    if (fill == null || fill.ImageFit == fit)
+      return;
+    _history.Break();
+    _history.Remember((string)null);
+    fill.ImageFit = fit;
+    _history.Break();
+    _editor.Render();
   }
+
+  /// <summary>The tint key: the tint's color takes the input method's place; Esc or Enter comes back to the image.</summary>
+  public void OpenTint() => _colors.OpenTint();
 }

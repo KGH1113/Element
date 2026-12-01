@@ -257,9 +257,9 @@ namespace Element.Editor
         RectTransform menu = AddMenu(editor);
         Settle();
         Pressable[] rows = Rows(menu);
-        Assert(rows.Length == 5 && rows[4].name == "Add Extension" && rows[4].IsInteractable(), "Add Element gains More once a mod declares an element");
+        Assert(rows.Length == 4 && rows[3].name == "Add Extension" && rows[3].IsInteractable(), "Add Element gains More once a mod declares an element");
         Assert(warnings.Count == 0, "the preview elements are found without problems: " + string.Join(" | ", warnings));
-        Press(rows[4]);
+        Press(rows[3]);
         RectTransform list = Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root;
         Assert(list != null && Rows(list).Select(button => button.name).SequenceEqual(new[] { "Add Preview/card", "Add Preview/meter" }),
           "More lists each element other mods declare");

@@ -99,7 +99,7 @@ internal static class FieldChips
         return new FieldChip(key, words, type) { Blank = piece.Text.Length == 0 };
       case OverlayPieceKind.Image:
         string name = LineViewModel.Label(piece);
-        return new FieldChip(key, name.Length > 10 ? name.Substring(0, 9) + "…" : name, OverlayValueType.Image)
+        return new FieldChip(key, name.Length > 16 ? name.Substring(0, 15) + "…" : name, OverlayValueType.Image)
         {
           Blank = piece.Text.Length == 0,
         };

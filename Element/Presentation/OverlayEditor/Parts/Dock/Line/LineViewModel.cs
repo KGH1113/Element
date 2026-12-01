@@ -275,8 +275,8 @@ internal sealed class LineViewModel : ViewModel
       case OverlayPieceKind.Condition:
         return L("조건", "Condition");
       case OverlayPieceKind.Image:
-        // Called by its file's name, without the ending.
-        return System.IO.Path.GetFileNameWithoutExtension(piece.Text);
+        // Called by its file's name, as the folder has it.
+        return piece.Text;
       default:
         return "";
     }

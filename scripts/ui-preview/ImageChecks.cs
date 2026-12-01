@@ -59,41 +59,42 @@ namespace Element.Editor
     private static void CheckImages(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
       Canvas[] canvases, string name)
     {
-      // Add Element → Image: a new image opens its editor on the picture list.
-      Call(editor, "ToggleAddMenu");
-      Press(Rows(AddMenu(editor)).Single(button => button.name == "Add image"));
+      // An image is a shape whose fill is a picture: Image in the fill's list makes it one.
+      Kind<ShapeKind>(editor).Add(OverlayShapeKind.Square);
       ShapeOverlayElement image = host.LayoutTargets.OfType<ShapeOverlayElement>().Last();
-      ShapeEditorScreen images = (ShapeEditorScreen)Kind<ImageKind>(editor).Editor;
-      Assert(images != null && images.IsOpen && image.IsImage, "Add Element → Image opens the editor on a new image");
-      CheckEditorTopLine(images, "Shape editor", L("이미지 편집", "Edit image"));
-      Settle();
+      ShapeEditorScreen images = (ShapeEditorScreen)Kind<ShapeKind>(editor).Editor;
+      Assert(images != null && images.IsOpen && !image.IsImage, "a new square opens its editor");
+      OverlayShapeSettings working = Field<OverlayShapeSettings>(images, "_shape");
+      PressBar(images, ShapeColorsOf(images).FillButton);
       DockProbe dock = DockOf(images);
-      Assert(dock.Vm.Method.Value == DockMethod.Images, "the picture list is the input method at once: " + dock.Vm.Method.Value);
-      SaveFrame(camera, texture, canvases, name + "-image-library");
+      Assert(dock.Owner == "color" && DockListed(dock, "Value make-image"), "the fill lists Image among what it can be made of");
+      Press(DockChip(dock, "Value make-image"));
+      Settle();
+      Call(images, "Render");
+      Settle();
+      Assert(dock.Vm.Method.Value == DockMethod.Images, "an image's input method is the picture list: " + dock.Vm.Method.Value);
       Pressable[] tiles = dock.MethodRoot.GetComponentsInChildren<Pressable>(false).ToArray();
       Assert(tiles.Any(tile => tile.name == "Image Star.png") && tiles.Any(tile => tile.name == "Add image files")
-        && tiles.Any(tile => tile.name == "Open images folder"),
-        "the list holds the folder's picture, a tile that adds files and one that opens the folder: "
+        && tiles.Any(tile => tile.name == "Open images folder") && tiles.Count(tile => tile.name.StartsWith("Fit ")) == 3
+        && tiles.Any(tile => tile.name == "Image tint"),
+        "the list holds the folder's picture, a tile that adds files, one that opens the folder, and under them the three fits and the tint: "
         + string.Join(",", tiles.Select(tile => tile.name)));
       SaveFrame(camera, texture, canvases, name + "-image-library");
 
-      // A picture: the box takes its shape.
+      // A picture: it fills the box as it is; the box stays.
       Press(tiles.Single(tile => tile.name == "Image Star.png"));
       Settle();
       Call(images, "Render");
       Settle();
-      OverlayShapeSettings working = Field<OverlayShapeSettings>(images, "_shape");
       Assert(working.Fill.Image == "Star.png" && string.IsNullOrEmpty(working.Fill.Formula),
         "picking a picture makes it the fill's own: " + working.Fill.Image + " / " + working.Fill.Formula);
       float scale = Mathf.Max(.01f, image.EffectiveScale);
-      Assert(Mathf.Abs(working.Width * scale - 256) < 1 && Mathf.Abs(working.Height * scale - 256) < 1 && working.KeepRatio,
-        "the box takes the picture's size and keeps its ratio: " + working.Width + "×" + working.Height);
-      ShapeImage part = Field<ShapeImage>(images, "_image");
-      PropertyButtonViewModel fit = part.FitButton, tint = ShapeColorsOf(images).TintButton;
-      Assert(fit.Shown.Value && tint.Shown.Value, "an image's fill has its fit and tint in the column");
+      Assert(Mathf.Abs(working.Width * scale - 160) < 1, "the box keeps its size: " + working.Width);
+      CheckEditorTopLine(images, "Shape editor", L("도형 편집", "Edit shape"));
+      Assert(dock.ResultText.Contains("Star.png") && dock.FormulaText.Contains("Star.png"), "the picture is called by its file's name: " + dock.ResultText);
       SaveFrame(camera, texture, canvases, name + "-image-picked");
 
-      // The add tile brings in a file; it is picked, and the box keeps its size.
+      // The add tile brings in a file, and it is picked.
       Settle();
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(tile => tile.name == "Add image files"));
       Settle();
@@ -101,27 +102,27 @@ namespace Element.Editor
       Settle();
       Assert(File.Exists(Path.Combine(_images, "Ribbon.png")) && working.Fill.Image == "Ribbon.png",
         "an added file lands in the Images folder and is picked: " + working.Fill.Image);
-      Assert(Mathf.Abs(working.Width * scale - 256) < 1, "a picture picked after the first keeps the box");
       Assert(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Any(tile => tile.name == "Image Ribbon.png"),
         "the list shows the added picture");
       SaveFrame(camera, texture, canvases, name + "-image-added");
 
-      // The fit: three keys drawing the picture each way.
-      PressBar(images, fit);
+      // The fit keys, under the pictures, each draw the picture its way.
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Fit Fill"));
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Fit, "the fit opens its three keys in the input method's place: " + dock.Vm.Method.Value);
-      Pressable[] fits = dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Where(key => key.name.StartsWith("Fit ")).ToArray();
-      Assert(fits.Length == 3, "three fits: " + string.Join(",", fits.Select(key => key.name)));
+      Call(images, "Render");
+      Settle();
+      Assert(working.Fill.ImageFit == OverlayImageFit.Fill && dock.Vm.Method.Value == DockMethod.Images,
+        "a fit key sets the fit, and the list stays");
       SaveFrame(camera, texture, canvases, name + "-image-fit");
-      Press(fits.Single(key => key.name == "Fit Fill"));
-      Settle();
-      Assert(working.Fill.ImageFit == OverlayImageFit.Fill, "a fit key sets the fit");
-      Call(images, "CloseOpen");
 
-      // The tint is a color like any: the highlight color tints the picture.
-      PressBar(images, tint);
+      // The tint key opens the tint's color in the same place; Esc comes back to the picture.
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Image tint"));
       Settle();
-      Assert(ShapeColorsOf(images).Picker.Visible && ShapeColorsOf(images).ForTint, "the tint opens the color picker");
+      Call(images, "Render");
+      Settle();
+      Assert(ShapeColorsOf(images).Picker.Visible && ShapeColorsOf(images).ForTint
+        && dock.Vm.Line.Whose.Contains(L("채우기", "Fill")) && dock.Vm.Line.Name.Contains(L("색 입히기", "Tint")),
+        "the tint opens the color picker, the line saying it is the fill's: " + dock.Vm.Line.Whose + " / " + dock.Vm.Line.Name);
       Press(DockChip(dock, "Value highlight-color"));
       Settle();
       Call(images, "Render");
@@ -130,14 +131,15 @@ namespace Element.Editor
       Assert(!DockChips(dock).Any(chip => chip.name == "Value make-gradient") && !DockChips(dock).Any(chip => chip.name == "Value make-image"),
         "a tint is one color: no gradient and no image are listed for it");
       SaveFrame(camera, texture, canvases, name + "-image-tint");
-      Call(images, "CloseOpen");
-      ShapeColorsOf(images).Picker.Hide();
+      images.Escape();
+      Settle();
+      Call(images, "Render");
+      Settle();
+      Assert(!ShapeColorsOf(images).ForTint && dock.Vm.Method.Value == DockMethod.Images, "Esc goes back from the tint to the picture list");
       working.Fill.TintHighlight = false;
 
       // A condition gives images: past combo 100 the star, the ribbon otherwise.
       working.Fill.Formula = "if({combo};>=;100;img(\"Star.png\");img(\"Ribbon.png\"))";
-      ShapeColorsOf(images).OpenFill();
-      Settle();
       Call(images, "Render");
       Settle();
       Assert(dock.FormulaText.Length > 0, "the fill's condition is on the line: " + dock.FormulaText);
@@ -153,21 +155,12 @@ namespace Element.Editor
       images.Close(true, true);
       Settle();
       Assert(image.Enabled && image.IsImage && image.Shape.Fill.Image == "Ribbon.png", "Done keeps the image");
-      Assert(Kind<ImageKind>(editor).KindName(image) == L("이미지", "Image") && image.Label == "Ribbon",
-        "the image is called by its picture's name, an image: " + image.Label);
+      Assert(Kind<ImageKind>(editor).KindName(image) == L("이미지", "Image") && image.Label == "Ribbon.png",
+        "a shape filled with a picture is an image, called by its file's name: " + image.Label);
       SaveFrame(camera, texture, canvases, name + "-image-canvas");
 
       // Key viewers behind it leave out only where it draws: its transparent corners stay theirs.
       CheckImageCover(image);
-
-      // A new image left without a picture goes on Done.
-      int before = host.LayoutTargets.Count(target => target.Enabled);
-      Call(editor, "ToggleAddMenu");
-      Press(Rows(AddMenu(editor)).Single(button => button.name == "Add image"));
-      ShapeEditorScreen empty = (ShapeEditorScreen)Kind<ImageKind>(editor).Editor;
-      empty.Close(true, true);
-      Settle();
-      Assert(host.LayoutTargets.Count(target => target.Enabled) == before, "Done on an image without a picture leaves nothing behind");
     }
 
     private static void CheckImageCover(ShapeOverlayElement image)

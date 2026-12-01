@@ -69,14 +69,11 @@ internal static class TypeMarks
   public static View Mark(string letters, float size = 18) =>
     Letter(letters, size).Background(FieldLook.MarkTile, Mathf.Round(size * .3f));
 
-  /// <summary>The mark of a field that belongs to an image (its fit): the image's own, which the font has no letter for.</summary>
-  public const string ImageGlyph = "\u25A3";
-
   /// <summary><see cref="Mark(string, float)"/> without its tile. Two letters take a little more room than one glyph.</summary>
   public static View Letter(string letters, float size = 14) =>
-    letters == ImageGlyph ? Drawn(UiIconKind.Image, PlainInk, size)
-    : letters.Length > 1 ? Letters(letters, WordInk, size, .64f, Mathf.Round(size * 1.3f))
-    : Letters(letters, PlainInk, size);
+    letters.Length > 1
+      ? Letters(letters, WordInk, size, .64f, Mathf.Round(size * 1.3f))
+      : Letters(letters, PlainInk, size);
 
   private static View Letters(string letters, Color ink, float size, float scale = .66f, float width = 0) =>
     Text(letters)

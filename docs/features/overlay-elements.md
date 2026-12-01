@@ -1,6 +1,6 @@
 # Overlay elements
 
-The overlay editor (Settings → Overlay) places four kinds of elements: **Text**, **Key viewer**, **Shape** and **Image**. An image is a shape whose fill is a picture (see [Image](#image)).
+The overlay editor (Settings → Overlay) places three kinds of elements: **Text**, **Key viewer** and **Shape**. A shape whose fill is a picture is called an **Image** (see [Image](#image)).
 
 - **Texts and shapes** only move on the canvas; their size is set in their editor. While one is selected, the toolbar shows **Edit text** or **Edit shape** where the scale was. Double-clicking or pressing Enter opens the same editor. Scales from earlier versions stay as they were.
 - **Key viewers** keep the scale and resize handles. Selecting one opens a second toolbar with hand and foot; drag it by its grip. It keeps its place for the next selection and never blocks the canvas.
@@ -151,7 +151,7 @@ The default layout has a **progress bar** made of three shapes, as JipperResourc
 - **Keep ratio.** A link at the corner between W and H joins them: joined, H follows W in the ratio they had (a new image starts joined). Typing H then sets the W that gives it; giving H a calculation of its own lets go of the link.
 - **Rotation and flips.** Rotation is a number in degrees, clockwise, that takes values like any (a record that turns with the BPM). The two buttons beside it flip the shape left to right and upside down; each lights while it holds. They turn what is drawn around the box's middle, fill and border together; where the element sits on the canvas stays as it is.
 - Each corner of a square or triangle has an arc just outside it. Clicking the arc edits that corner's rounding and shows its value beside the arc.
-- The column on the right holds the fields in three groups: **Fill** (color or image, and for an image its fit and tint; opacity), **Border** (color, width, opacity) and **Element** (grow from). The colors open the picker in the keypad's place; the numbers are typed in the input dock and take values. Width, height and each corner's rounding are number fields around the shape.
+- The column on the right holds the fields in three groups: **Fill** (the fill itself: a color, a gradient or a picture; opacity), **Border** (color, width, opacity) and **Element** (grow from). The colors open the picker in the keypad's place; the numbers are typed in the input dock and take values. Width, height and each corner's rounding are number fields around the shape.
 - Squares whose corners were dragged in 1.1.0 keep that shape; corners can no longer be moved.
 - Every number takes values. For example, width = current × 3 makes a progress bar.
 - On the canvas a shape only moves, like a text. A new shape, like any new element, goes in front; the [order panel](#order-and-groups) puts it behind.
@@ -159,17 +159,18 @@ The default layout has a **progress bar** made of three shapes, as JipperResourc
 
 ## Image
 
-**Add Element → Image** adds a square whose fill is a picture, and opens its editor (**Edit image**) on the picture list. The first picture picked gives the box its size (its longer side at most 320) and the box keeps that ratio. An image is a shape in every other way: rounded corners (all four at half the side crop it round), a border, rotation, flips and grow from all work the same, and any shape's fill can be a picture too: a triangle or a circle cut out of a photo.
+A shape's fill can be a picture: **Image** in the fill's list of values (Make) makes it one, and the picture list opens as its input method. A shape filled with a picture is called an image: the order panel and the toolbar name it by its picture's file name ("Star.png"), with Image under it and **Edit image** on the toolbar. Add Element has no row of its own for it: a picture goes in a shape's fill, the one way to make an image. Everything else a shape has still works: rounded corners (all four at half the side crop it round), a border, rotation, flips and grow from, and a triangle or a circle can be filled with a picture as well.
 
-- **The fill is paint.** A shape's fill (**Color or image**) holds a color, a gradient or a picture: **Image** in its list of values (Make) makes it a picture. Text colors and borders take colors only; an image isn't listed there.
-- **The picture list** is an image's input method, in the keypad's place: the pictures of `Mods/Element/Images` on a checkerboard (where they are see-through), the picked one ringed; **Add files** opens the system's file dialog (PNG and JPEG) and picks the first file added; **Folder** opens the folder for files put there by hand, which show up the next time the list opens. Linux has no dialog, so the add tile opens the folder. A picked picture the folder doesn't have leads the list, hollow, under its name.
+- **The fill is paint.** The shape's **Fill** field holds a color, a gradient or a picture. Text colors and borders take colors only; an image isn't listed there.
+- **The image's input method**, in the keypad's place: on top the picture's look, under it the pictures.
+  - **Fit**: three keys, each drawing the picked picture in the same wide frame as it **fits** (all of it shows), **fills** (it covers the box, what reaches past it cut off) or **stretches** (it takes the box's shape). The one the fill has is lit.
+  - **Tint**: its key shows the tint's color. Pressing it opens the tint in the same place, on the color picker, the line naming it "Fill › Tint"; Esc or Enter comes back to the pictures. The picture is multiplied by the tint: white leaves it as it is, the highlight color turns a white silhouette into the highlight. It takes conditions like any color, but no gradient. The fill's **Opacity** is the picture's.
+  - **The pictures** of `Mods/Element/Images` on a checkerboard (where they are see-through), each under its file name, the picked one ringed; **Add files** opens the system's file dialog (PNG and JPEG) and picks the first file added; **Folder** opens the folder for files put there by hand, which show up the next time the list opens. Linux has no dialog, so the add tile opens the folder. A picked picture the folder doesn't have leads the list, hollow, under its name.
+- **Names are file names.** A picture is called by its file's name everywhere: on the line, in the field, under its tile and on the order panel.
 - **Files.** Added files are copied into the Images folder, which updates keep. The same picture is kept once, whatever it is called; another picture of a name already there gets " (2)". Pictures larger than 8192 pixels on a side or 24 million pixels, or files over 32 MB, are turned away with a shake. Layouts name a picture by its file name.
-- **Fit** (shown while the fill is an image) is how the picture sits in the box: **Fit** shows all of it, **Fill** covers the box and cuts off what reaches past it, **Stretch** takes the box's shape. Its input method is three keys, each drawing the picture that way.
-- **Tint** (shown while the fill is an image) is a color the picture is multiplied by: white leaves it as it is, the highlight color turns a white silhouette into the highlight. It takes conditions like any color, but no gradient. The fill's **Opacity** is the picture's.
-- **Conditions give pictures.** Put a condition in the fill and give its answers pictures: "Combo ≥ 100 → Gold, otherwise Silver". An answer may also be a color. Every picture a layout can show is read when the layouts load, so a condition switching pictures during play only swaps one that is ready.
+- **The box stays as it is** when a picture goes in; with Fit (the default) the picture keeps its own shape inside it.
+- **Conditions give pictures.** Put a condition in the fill and give its answers pictures: "Combo ≥ 100 → Gold.png, otherwise Silver.png". An answer may also be a color. Every picture a layout can show is read when the layouts load, so a condition switching pictures during play only swaps one that is ready.
 - **See-through parts stay see-through.** The colors of a picture's clear pixels are taken from the visible ones beside them before it is drawn, so its edges keep no dark or white fringe at any size. Key viewers behind an image leave out only the pixels the picture draws; its clear parts, and the box around a fitted picture, show the viewer.
-- **Order panel and toolbar** call it by its picture's name ("Star"), an Image.
-- **Done** on a new image without a picture leaves nothing behind, as an emptied text.
 - **Performance.** Pictures are decoded and readied away from the game's thread; the game only hands a ready picture to the GPU, one a frame. Pictures are drawn from at most 2048 pixels on their longer side.
 
 ## Gradients

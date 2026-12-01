@@ -179,18 +179,12 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>The picked value's own number at each count of decimals.</summary>
   public readonly DigitsViewModel Digits;
 
-  /// <summary>The pictures an image can be; null in an editor without images.</summary>
+  /// <summary>An image's input method: the pictures it can be and how it looks; null in an editor without images.</summary>
   public ImageLibraryViewModel Images { get; private set; }
 
-  /// <summary>An image's fit as three keys; null in an editor without images.</summary>
-  public ImageFitViewModel Fit { get; private set; }
-
-  /// <summary>Gives the dock an image's input methods: the pictures to pick from, and the fit.</summary>
-  public void UseImages(OverlayImages images, IImageLibraryActions actions, System.Action<OverlayImageFit> fit)
-  {
+  /// <summary>Gives the dock an image's input method.</summary>
+  public void UseImages(OverlayImages images, IImageLibraryActions actions) =>
     Images = Own(new ImageLibraryViewModel(images, actions));
-    Fit = Own(new ImageFitViewModel(fit));
-  }
 
   // The image list was showing when last shown: it reads the folder again only as it opens.
   private bool _imagesShown;

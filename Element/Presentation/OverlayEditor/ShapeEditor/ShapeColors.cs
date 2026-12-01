@@ -34,8 +34,7 @@ internal sealed class ShapeColors
   private PropertyButtonViewModel _fillOpacity,
     _strokeOpacity;
   private PropertyButtonViewModel _fillButton,
-    _strokeButton,
-    _tintButton;
+    _strokeButton;
   private ShapeColorTarget _target;
 
   public ShapeColors(
@@ -150,21 +149,18 @@ internal sealed class ShapeColors
   /// <summary>The column's Border row; made by <see cref="BuildStroke"/>.</summary>
   public PropertyButtonViewModel StrokeButton => _strokeButton;
 
-  /// <summary>The column's tint row, there while the fill is an image; made by <see cref="BuildTint"/>.</summary>
-  public PropertyButtonViewModel TintButton => _tintButton;
-
   /// <summary>The column's fill opacity row; made by <see cref="BuildFillOpacity"/>.</summary>
   public PropertyButtonViewModel FillOpacityButton => _fillOpacity;
 
   /// <summary>The column's border opacity row; made by <see cref="BuildStrokeOpacity"/>.</summary>
   public PropertyButtonViewModel StrokeOpacityButton => _strokeOpacity;
 
-  // The fill's group: its paint (a color or an image), an image's fit and tint, then its opacity.
+  // The fill's group: its paint (a color, a gradient or an image), then its opacity.
   public PropertyButtonViewModel BuildFill()
   {
     _fillButton = new PropertyButtonViewModel(
       "Shape fill",
-      L("색·이미지", "Color or image"),
+      L("채우기", "Fill"),
       () => Open(ShapeColorTarget.Fill),
       opens: true,
       field: OverlayValueType.Paint
@@ -172,16 +168,6 @@ internal sealed class ShapeColors
     _fillButton.Section.Value = L("채우기", "Fill");
     return _fillButton;
   }
-
-  /// <summary>The color an image fill is tinted with: white leaves it as it is.</summary>
-  public PropertyButtonViewModel BuildTint() =>
-    _tintButton = new PropertyButtonViewModel(
-      "Image tint",
-      L("색 입히기", "Tint"),
-      () => Open(ShapeColorTarget.Tint),
-      opens: true,
-      field: OverlayValueType.Color
-    );
 
   public PropertyButtonViewModel BuildFillOpacity() =>
     _fillOpacity = new PropertyButtonViewModel(
@@ -232,6 +218,14 @@ internal sealed class ShapeColors
     Open(ShapeColorTarget.Fill);
   }
 
+  /// <summary>The image's tint takes the picker, from the image's input method; going back returns to the fill.</summary>
+  public void OpenTint()
+  {
+    if (Picker.Visible && _target == ShapeColorTarget.Tint)
+      return;
+    Open(ShapeColorTarget.Tint);
+  }
+
   // The same button closes its picker; another one moves it over.
   private void Open(ShapeColorTarget target)
   {
@@ -242,6 +236,9 @@ internal sealed class ShapeColors
       _editor.Render();
       return;
     }
+    // Another color: the dock reads it afresh, not the pieces of the one before.
+    if (_target != target)
+      _numbers.Editing.Deactivate();
     _target = target;
     _picker.NewSession();
     Show();
@@ -313,14 +310,17 @@ internal sealed class ShapeColors
       FieldChips.Of(_context.Shape.Stroke, preview.StrokeShown, preview.StrokeGradient),
       Picker.Visible && _target == ShapeColorTarget.Stroke
     );
-    if (_tintButton != null)
+  }
+
+  /// <summary>The image's tint as its key shows it: its own color, or the highlight color.</summary>
+  public Color TintShown
+  {
+    get
     {
-      OverlayColorSettings tint = _context.Shape.Fill?.Tint();
-      Color shown =
-        tint == null ? Color.white
-        : tint.Highlight ? UiTheme.Accent
-        : OverlayTextComposer.ParseHex(tint.Hex);
-      _tintButton.ShowField(FieldChips.Of(tint, shown, null), Picker.Visible && _target == ShapeColorTarget.Tint);
+      OverlayColorSettings fill = _context.Shape?.Fill;
+      return fill == null ? Color.white
+        : fill.TintHighlight ? UiTheme.Accent
+        : OverlayTextComposer.ParseHex(fill.TintHex);
     }
   }
 

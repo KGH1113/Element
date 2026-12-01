@@ -79,9 +79,8 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   /// <summary>Whether <paramref name="fill"/> is an image, or has conditions that give images.</summary>
   public static bool HoldsImages(OverlayColorSettings fill) => OverlayImageUse.Holds(fill);
 
-  // An image element is called by its picture's name, without the file's ending.
-  private static string ImageName(OverlayColorSettings fill) =>
-    fill.IsImage ? System.IO.Path.GetFileNameWithoutExtension(fill.Image) : L("이미지", "Image");
+  // An image element is called by its picture's file name.
+  private static string ImageName(OverlayColorSettings fill) => fill.IsImage ? fill.Image : L("이미지", "Image");
 
   /// <summary>The images shapes are filled with.</summary>
   internal OverlayImages Images => _images;

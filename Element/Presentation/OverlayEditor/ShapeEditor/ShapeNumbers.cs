@@ -90,9 +90,6 @@ internal sealed class ShapeNumbers
   {
     if (key == GrowFrom.Key)
       return _grow.Slot;
-    // The fit is picked from its own keys: nothing is typed for it.
-    if (key == ShapeImage.FitKey)
-      return null;
     if (_slot == null || _slot.Key != key)
       _slot = new FormulaSlot(key, OverlayValueType.Number, () => Read(key), formula => Write(key, formula));
     return _slot;

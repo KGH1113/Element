@@ -118,4 +118,5 @@ internal enum UiIconKind
   Unlink,
   Folder,
   FlipDown,
+  Upload,
 }

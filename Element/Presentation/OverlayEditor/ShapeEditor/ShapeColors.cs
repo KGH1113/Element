@@ -133,7 +133,7 @@ internal sealed class ShapeColors
     _target switch
     {
       ShapeColorTarget.Stroke => L("테두리 색", "Border color"),
-      ShapeColorTarget.Tint => L("색 입히기", "Tint"),
+      ShapeColorTarget.Tint => L("틴트", "Tint"),
       _ => L("채우기", "Fill"),
     };
 
@@ -312,17 +312,13 @@ internal sealed class ShapeColors
     );
   }
 
-  /// <summary>The image's tint as its key shows it: its own color, or the highlight color.</summary>
-  public Color TintShown
-  {
-    get
-    {
-      OverlayColorSettings fill = _context.Shape?.Fill;
-      return fill == null ? Color.white
-        : fill.TintHighlight ? UiTheme.Accent
-        : OverlayTextComposer.ParseHex(fill.TintHex);
-    }
-  }
+  /// <summary>The picture the fill shows now by name, as the preview found it; null for a color.</summary>
+  public string PictureShown => _pictureShown?.Invoke();
+
+  private Func<string> _pictureShown;
+
+  /// <summary>Where the picture the fill shows now is read from.</summary>
+  public void UsePicture(Func<string> shown) => _pictureShown = shown;
 
   // An opacity row: what it holds, and what that works out to in percent.
   private void ShowOpacity(PropertyButtonViewModel row, string key, OverlayColorSettings color)

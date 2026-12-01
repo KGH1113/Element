@@ -1,6 +1,7 @@
 using Element.Configuration.Overlay;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
+using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
@@ -14,21 +15,24 @@ using Font = ElementUI.Font;
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Images;
 
 /// <summary>
-/// An image's input method, in the keypad's place. On top, the image's own
-/// look: three keys drawing the picture as it fits, fills or stretches in a
-/// wide frame, and the tint's key, which opens the tint's color in this
-/// place. Under them, the pictures: a tile that adds files, every picture of
-/// the Images folder, and one that opens the folder (a picked image the
-/// folder doesn't have comes first, hollow).
+/// An image's input method, in the keypad's place, in two tabs. Image: the
+/// Images folder's line (which opens it), then an upload tile and the
+/// folder's pictures. Style: the fit (three keys drawing the picture each
+/// way, named), then the style fields (the two flips, keeping the picture's
+/// ratio, the tint), rows like the column's that open in the dock.
 /// </summary>
 internal sealed class ImageLibraryView : View<ImageLibraryViewModel>
 {
   private const float Gap = KeypadView.Gap,
-    BarHeight = 56,
-    FitWidth = 64,
-    FrameWidth = 52,
-    FrameHeight = 30,
-    KeyRadius = 12;
+    TabHeight = 34,
+    FolderHeight = 24,
+    FitHeight = 66,
+    FrameWidth = 56,
+    FrameHeight = 32,
+    Radius = 10;
+
+  // What the folder's line says: where uploads are copied to, inside the mod.
+  private const string FolderPath = "Mods/Element/Images";
 
   private readonly UiColor _rest = UiPalette.EditorControl;
   private readonly UiColor _lit = Color.Lerp(UiPalette.EditorControl, UiPalette.SoftAccent, .34f);
@@ -39,85 +43,77 @@ internal sealed class ImageLibraryView : View<ImageLibraryViewModel>
   public ImageLibraryView(ImageLibraryViewModel vm, float height = KeypadView.MethodHeight)
     : base(vm) => _height = height;
 
-  // The image's look on top, always in the same place; the pictures fill the rest below it.
+  private float Room => _height - TabHeight - Gap;
+
   public override View Body =>
     VStack(
         spacing: Gap,
         HStack(
           spacing: Gap,
-          FitKey(OverlayImageFit.Fit, VM.PickFit),
-          FitKey(OverlayImageFit.Fill, VM.PickFill),
-          FitKey(OverlayImageFit.Stretch, VM.PickStretch),
-          TintKey()
+          Tab(ImageTab.Image, L("이미지", "Image"), VM.ShowImage),
+          Tab(ImageTab.Style, L("스타일", "Style"), VM.ShowStyle)
         ),
-        ScrollView(
-            Grid(
-              ImageTileView.Width,
-              Gap,
-              4,
-              ImageTileView.Action(
-                VM.CanPickFiles ? UiIconKind.Plus : UiIconKind.Folder,
-                VM.CanPickFiles ? L("파일 추가", "Add files") : L("폴더 열기", "Open folder"),
-                VM.Add,
-                "Add image files"
-              ),
-              If(() => VM.Missing.Value.Length > 0, Missing),
-              ForEach(() => VM.Tiles, tile => tile.Name, slot => new ImageTileView(slot)),
-              If(
-                () => VM.CanPickFiles,
-                () => ImageTileView.Action(UiIconKind.Folder, L("폴더", "Folder"), VM.Folder, "Open images folder")
-              )
-            )
-          )
-          .Frame(width: KeypadView.Width, height: _height - BarHeight - Gap, alignment: Alignment.TopLeading)
-          .Named("Image list")
+        Switch(() => VM.Tab.Value, tab => tab == ImageTab.Style ? Style() : Pictures())
+          .Frame(width: KeypadView.Width, height: Room, alignment: Alignment.TopLeading)
       )
       .Frame(width: KeypadView.Width, height: _height, alignment: Alignment.TopLeading);
 
-  // A fit as the picture shows it, in the same wide frame each.
-  private View FitKey(OverlayImageFit fit, Command pick)
-  {
-    ContentMode mode = fit switch
-    {
-      OverlayImageFit.Fill => ContentMode.Fill,
-      OverlayImageFit.Stretch => ContentMode.Stretch,
-      _ => ContentMode.Fit,
-    };
-    return Button(
-        ZStack(
-            Image(ImageChecker.Of(FrameWidth, FrameHeight), ContentMode.Stretch),
-            Image(() => VM.Picture.Value, mode)
-          )
-          .Frame(width: FrameWidth, height: FrameHeight)
-          .ClipShape(RoundedRectangle(5))
-          .Frame(width: FitWidth, height: BarHeight),
-        () => pick,
+  private View Tab(ImageTab tab, string label, Command show) =>
+    Button(
+        Text(label)
+          .Font(Font.Body.Sized(14))
+          .LineLimit(1)
+          .TextAlignment(TextAlign.Center)
+          .Frame(maxWidth: float.PositiveInfinity, height: TabHeight, alignment: Alignment.Center),
+        () => show,
         ButtonStyle.Plain
       )
-      .ButtonStyle(new ButtonSurfaceStyle(() => VM.Fit.Value == fit ? _lit : _rest, KeyRadius))
+      .ButtonStyle(new ButtonSurfaceStyle(() => VM.Tab.Value == tab ? _lit : _rest, Radius))
       .Overlay(
-        RoundedRectangle(KeyRadius)
-          .Stroke(() => VM.Fit.Value == fit ? _ring : _noRing, FieldLook.Edge)
+        RoundedRectangle(Radius)
+          .Stroke(() => VM.Tab.Value == tab ? _ring : _noRing, FieldLook.Edge)
           .AllowsHitTesting(false)
       )
-      .Named("Fit " + fit);
-  }
+      .Frame(maxWidth: float.PositiveInfinity, height: TabHeight)
+      .Named("Image tab " + tab);
 
-  // The tint: its color as a dot, and its name.
-  private View TintKey() =>
-    Button(
-        HStack(
-            spacing: 8,
-            Spacer().Frame(width: 16, height: 16).Background(() => VM.Tint.Value, 8),
-            Text(L("색 입히기", "Tint")).Font(Font.Body.Sized(14)).LineLimit(1)
+  // ---- Image ----
+
+  private View Pictures() =>
+    VStack(
+      spacing: 6,
+      Button(
+          HStack(
+              spacing: 6,
+              Image(ElementIcons.Of(UiIconKind.Folder), 15).Foreground(Colors.Muted),
+              Text(FolderPath).Font(Font.Caption.Sized(12)).Foreground(Colors.Muted).LineLimit(1),
+              Spacer()
+            )
+            .Padding(new Insets(0, 8, 0, 8))
+            .Frame(maxWidth: float.PositiveInfinity, height: FolderHeight),
+          () => VM.Folder,
+          ButtonStyle.Plain
+        )
+        .ButtonStyle(SurfaceHover.Of(8))
+        .Named("Open images folder"),
+      ScrollView(
+          Grid(
+            ImageTileView.Width,
+            Gap,
+            4,
+            ImageTileView.Action(
+              VM.CanPickFiles ? UiIconKind.Upload : UiIconKind.Folder,
+              VM.CanPickFiles ? L("업로드", "Upload") : L("폴더 열기", "Open folder"),
+              VM.Upload,
+              "Upload images"
+            ),
+            If(() => VM.Missing.Value.Length > 0, Missing),
+            ForEach(() => VM.Tiles, tile => tile.Name, slot => new ImageTileView(slot))
           )
-          .Frame(maxWidth: float.PositiveInfinity, height: BarHeight),
-        () => VM.OpenTint,
-        ButtonStyle.Plain
-      )
-      .ButtonStyle(new ButtonSurfaceStyle(_rest, KeyRadius))
-      .Frame(maxWidth: float.PositiveInfinity, height: BarHeight)
-      .Named("Image tint");
+        )
+        .Frame(width: KeypadView.Width, height: Room - FolderHeight - 6, alignment: Alignment.TopLeading)
+        .Named("Image list")
+    );
 
   // The picked image, gone from the folder: a hollow card under its name, ringed as picked.
   private View Missing() =>
@@ -137,4 +133,61 @@ internal sealed class ImageLibraryView : View<ImageLibraryViewModel>
       .Frame(width: ImageTileView.Width, height: ImageTileView.Height)
       .Overlay(RoundedRectangle(ImageTileView.Radius).Stroke(_ring, FieldLook.Ring))
       .Named("Missing image");
+
+  // ---- Style ----
+
+  // The fit on top, then the style fields, each a field like the column's.
+  private View Style() =>
+    VStack(
+      spacing: Gap,
+      HStack(
+        spacing: Gap,
+        FitKey(OverlayImageFit.Fit, L("맞추기", "Fit"), VM.PickFit),
+        FitKey(OverlayImageFit.Fill, L("채우기", "Fill"), VM.PickFill),
+        FitKey(OverlayImageFit.Stretch, L("늘리기", "Stretch"), VM.PickStretch)
+      ),
+      VStack(
+        spacing: InspectorRowStyle.Gap,
+        ForEach(VM.Fields, field => field.Name, slot => new InspectorRowView(slot))
+      )
+    );
+
+  // A fit as the picture shows it, in the same wide frame each, named under it.
+  private View FitKey(OverlayImageFit fit, string label, Command pick)
+  {
+    ContentMode mode = fit switch
+    {
+      OverlayImageFit.Fill => ContentMode.Fill,
+      OverlayImageFit.Stretch => ContentMode.Stretch,
+      _ => ContentMode.Fit,
+    };
+    return Button(
+        VStack(
+            spacing: 4,
+            HAlignment.Center,
+            ZStack(
+                Image(ImageChecker.Of(FrameWidth, FrameHeight), ContentMode.Stretch),
+                Image(() => VM.Picture.Value, mode)
+              )
+              .Frame(width: FrameWidth, height: FrameHeight)
+              .ClipShape(RoundedRectangle(5)),
+            Text(label)
+              .Font(Font.Caption.Sized(12))
+              .LineLimit(1)
+              .TextAlignment(TextAlign.Center)
+              .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Center)
+          )
+          .Frame(maxWidth: float.PositiveInfinity, height: FitHeight, alignment: Alignment.Center),
+        () => pick,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(new ButtonSurfaceStyle(() => VM.Fit.Value == fit ? _lit : _rest, Radius))
+      .Overlay(
+        RoundedRectangle(Radius)
+          .Stroke(() => VM.Fit.Value == fit ? _ring : _noRing, FieldLook.Edge)
+          .AllowsHitTesting(false)
+      )
+      .Frame(maxWidth: float.PositiveInfinity, height: FitHeight)
+      .Named("Fit " + fit);
+  }
 }

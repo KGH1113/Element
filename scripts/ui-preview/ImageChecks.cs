@@ -13,6 +13,7 @@ using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.OverlayEditor.ShapeEditor;
 using ElementUI.Ugui;
+using TMPro;
 using UnityEngine;
 
 namespace Element.Editor
@@ -74,11 +75,13 @@ namespace Element.Editor
       Settle();
       Assert(dock.Vm.Method.Value == DockMethod.Images, "an image's input method is the picture list: " + dock.Vm.Method.Value);
       Pressable[] tiles = dock.MethodRoot.GetComponentsInChildren<Pressable>(false).ToArray();
-      Assert(tiles.Any(tile => tile.name == "Image Star.png") && tiles.Any(tile => tile.name == "Add image files")
-        && tiles.Any(tile => tile.name == "Open images folder") && tiles.Count(tile => tile.name.StartsWith("Fit ")) == 3
-        && tiles.Any(tile => tile.name == "Image tint"),
-        "the list holds the folder's picture, a tile that adds files, one that opens the folder, and under them the three fits and the tint: "
+      Assert(tiles.Any(tile => tile.name == "Image tab Image") && tiles.Any(tile => tile.name == "Image tab Style")
+        && tiles.Any(tile => tile.name == "Image Star.png") && tiles.Any(tile => tile.name == "Upload images")
+        && tiles.Any(tile => tile.name == "Open images folder") && !tiles.Any(tile => tile.name.StartsWith("Fit ")),
+        "the Image tab holds the folder's line, an upload tile and the folder's picture; the style waits in its own tab: "
         + string.Join(",", tiles.Select(tile => tile.name)));
+      Assert(dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == "Mods/Element/Images"),
+        "the folder's line says where uploads go");
       SaveFrame(camera, texture, canvases, name + "-image-library");
 
       // A picture: it fills the box as it is; the box stays.
@@ -96,7 +99,7 @@ namespace Element.Editor
 
       // The add tile brings in a file, and it is picked.
       Settle();
-      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(tile => tile.name == "Add image files"));
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(tile => tile.name == "Upload images"));
       Settle();
       Call(images, "Render");
       Settle();
@@ -106,14 +109,55 @@ namespace Element.Editor
         "the list shows the added picture");
       SaveFrame(camera, texture, canvases, name + "-image-added");
 
-      // The fit keys, under the pictures, each draw the picture its way.
-      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Fit Fill"));
+      // The Style tab: fit, flips, ratio and tint, each named.
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Image tab Style"));
+      Settle();
+      Pressable[] style = dock.MethodRoot.GetComponentsInChildren<Pressable>(false).ToArray();
+      Assert(style.Count(key => key.name.StartsWith("Fit ")) == 3 && style.Any(key => key.name == "Flip across")
+        && style.Any(key => key.name == "Flip down") && style.Any(key => key.name == "Keep ratio") && style.Any(key => key.name == "Image tint"),
+        "the Style tab holds the three fits, the two flips, keeping the ratio and the tint: " + string.Join(",", style.Select(key => key.name)));
+      Press(style.Single(key => key.name == "Fit Fill"));
       Settle();
       Call(images, "Render");
       Settle();
       Assert(working.Fill.ImageFit == OverlayImageFit.Fill && dock.Vm.Method.Value == DockMethod.Images,
-        "a fit key sets the fit, and the list stays");
+        "a fit key sets the fit, and the tab stays");
       SaveFrame(camera, texture, canvases, name + "-image-fit");
+
+      // A flip is a field like any: it opens in the dock as true or false, and Esc comes back to the image.
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Flip across"));
+      Settle();
+      Call(images, "Render");
+      Settle();
+      Assert(dock.Vm.Method.Value == DockMethod.Switch && dock.Vm.Line.Whose.Contains(L("이미지", "Image"))
+        && dock.Vm.Line.Name.Contains(L("좌우 뒤집기", "Flip across")) && DockListed(dock, "Value make-condition"),
+        "the flip opens as a true-or-false field of the image, which takes conditions: " + dock.Vm.Method.Value + " / " + dock.Vm.Line.Name);
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Switch true"));
+      Settle();
+      Call(images, "Render");
+      Settle();
+      Assert(working.Fill.ImageFlipX && !working.Fill.ImageFlipY, "true mirrors the picture");
+      SaveFrame(camera, texture, canvases, name + "-image-flip");
+      images.Escape();
+      Settle();
+      Call(images, "Render");
+      Settle();
+      Assert(dock.Vm.Method.Value == DockMethod.Images && dock.Vm.Images.Tab.Value == Element.Presentation.OverlayEditor.Parts.Dock.Images.ImageTab.Style,
+        "Esc comes back to the image, on the tab it was on");
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Keep ratio"));
+      Settle();
+      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Switch true"));
+      Settle();
+      Call(images, "Render");
+      Settle();
+      OverlayImage ribbon = host.Images.Get("Ribbon.png");
+      Assert(working.KeepRatio && Mathf.Abs(working.Height / working.Width - (float)ribbon.Height / ribbon.Width) < .01f,
+        "keeping the ratio gives the box the picture's ratio: " + working.Width + "×" + working.Height);
+      images.Escape();
+      Settle();
+      Call(images, "Render");
+      Settle();
+
 
       // The tint key opens the tint's color in the same place; Esc comes back to the picture.
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Image tint"));
@@ -121,8 +165,8 @@ namespace Element.Editor
       Call(images, "Render");
       Settle();
       Assert(ShapeColorsOf(images).Picker.Visible && ShapeColorsOf(images).ForTint
-        && dock.Vm.Line.Whose.Contains(L("채우기", "Fill")) && dock.Vm.Line.Name.Contains(L("색 입히기", "Tint")),
-        "the tint opens the color picker, the line saying it is the fill's: " + dock.Vm.Line.Whose + " / " + dock.Vm.Line.Name);
+        && dock.Vm.Line.Whose.Contains(L("이미지", "Image")) && dock.Vm.Line.Name.Contains(L("틴트", "Tint")),
+        "the tint opens the color picker, the line saying it is the image's: " + dock.Vm.Line.Whose + " / " + dock.Vm.Line.Name);
       Press(DockChip(dock, "Value highlight-color"));
       Settle();
       Call(images, "Render");
@@ -161,6 +205,33 @@ namespace Element.Editor
 
       // Key viewers behind it leave out only where it draws: its transparent corners stay theirs.
       CheckImageCover(image);
+      CheckLateImage();
+    }
+
+    // A picture read after the shape first drew (as the game reads them, in
+    // the background) reaches the renderer: the shape doesn't stay white.
+    private static void CheckLateImage()
+    {
+      GameObject root = new("Late image", typeof(RectTransform), typeof(Canvas));
+      GameObject shapeObject = new("Late image shape", typeof(RectTransform));
+      shapeObject.transform.SetParent(root.transform, false);
+      ShapeGraphic graphic = shapeObject.AddComponent<ShapeGraphic>();
+      ((RectTransform)shapeObject.transform).sizeDelta = new Vector2(100, 100);
+      OverlayShapeSettings shape = Element.Domain.Overlay.Shape.OverlayShapeGeometry.Create();
+      shape.Width = shape.Height = 100;
+      OverlayImage picture = new("Late.png");
+      graphic.SetShape(shape, Color.white, Color.clear, null, null, picture, OverlayImageFit.Fit, false, false);
+      Canvas.ForceUpdateCanvases();
+      Texture2D red = new(4, 4);
+      typeof(OverlayImage).GetProperty("Texture").SetValue(picture, red);
+      typeof(OverlayImage).GetProperty("Width").SetValue(picture, 2);
+      typeof(OverlayImage).GetProperty("Height").SetValue(picture, 2);
+      typeof(OverlayImage).GetProperty("Status").SetValue(picture, OverlayImageStatus.Ready);
+      graphic.SetShape(shape, Color.white, Color.clear, null, null, picture, OverlayImageFit.Fit, false, false);
+      Canvas.ForceUpdateCanvases();
+      Assert(Field<Texture>(graphic, "_rendered") == red, "a picture read after the first draw is handed to the renderer");
+      Object.DestroyImmediate(root);
+      Object.DestroyImmediate(red);
     }
 
     private static void CheckImageCover(ShapeOverlayElement image)

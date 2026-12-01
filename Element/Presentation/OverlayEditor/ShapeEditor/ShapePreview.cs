@@ -130,7 +130,9 @@ internal sealed class ShapePreview
       _resolver.FillGradient,
       _resolver.StrokeGradient,
       Image,
-      _resolved.Fill?.ImageFit ?? OverlayImageFit.Fit
+      _resolved.Fill?.ImageFit ?? OverlayImageFit.Fit,
+      _resolver.FlipX(_resolved, samples),
+      _resolver.FlipY(_resolved, samples)
     );
     _graphic.SetPixelsPerUnit(pixels);
   }

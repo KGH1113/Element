@@ -52,6 +52,18 @@ public sealed class OverlayColorSettings
   /// <summary>How an image of this fill sits in the shape's box.</summary>
   public OverlayImageFit ImageFit = OverlayImageFit.Fit;
 
+  /// <summary>An image of this fill is drawn mirrored left to right.</summary>
+  public bool ImageFlipX;
+
+  /// <summary>Whether it is mirrored, as a variable giving true or false (a condition); empty for the plain switch.</summary>
+  public string ImageFlipXFormula = string.Empty;
+
+  /// <summary>An image of this fill is drawn upside down.</summary>
+  public bool ImageFlipY;
+
+  /// <summary>Whether it is upside down, as a variable; empty for the plain switch.</summary>
+  public string ImageFlipYFormula = string.Empty;
+
   /// <summary>An image of this fill is tinted with the highlight color.</summary>
   public bool TintHighlight;
 
@@ -101,6 +113,10 @@ public sealed class OverlayColorSettings
       Gradient = IsGradient ? Gradient.Clone() : null,
       Image = Image ?? string.Empty,
       ImageFit = ImageFit,
+      ImageFlipX = ImageFlipX,
+      ImageFlipXFormula = ImageFlipXFormula ?? string.Empty,
+      ImageFlipY = ImageFlipY,
+      ImageFlipYFormula = ImageFlipYFormula ?? string.Empty,
       TintHighlight = TintHighlight,
       TintHex = TintHex ?? "#FFFFFF",
       TintFormula = TintFormula ?? string.Empty,
@@ -119,6 +135,10 @@ public sealed class OverlayColorSettings
     && SameFormula(Formula, other.Formula)
     && SameFormula(Image, other.Image)
     && ImageFit == other.ImageFit
+    && ImageFlipX == other.ImageFlipX
+    && ImageFlipY == other.ImageFlipY
+    && SameFormula(ImageFlipXFormula, other.ImageFlipXFormula)
+    && SameFormula(ImageFlipYFormula, other.ImageFlipYFormula)
     && TintHighlight == other.TintHighlight
     && (TintHighlight || SameFormula(TintHex, other.TintHex))
     && SameFormula(TintFormula, other.TintFormula)

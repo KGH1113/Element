@@ -18,9 +18,9 @@ namespace Element.Presentation.Overlay.Shape;
 // small texture (OverlayGradientTexture); solid layers keep theirs in the
 // vertices. An image fill reads the image's own texture, tinted by the fill
 // color; its border, which needs another texture, is drawn by a second
-// graphic on a child in front. The shape's rotation and flips turn every
-// vertex around the box's middle after its colors are found, so a fill
-// turns with the shape.
+// graphic on a child in front, and its flips mirror the picture, not the
+// shape. The shape's rotation turns every vertex around the box's middle
+// after its colors are found, so a fill turns with the shape.
 [RequireComponent(typeof(CanvasRenderer))]
 internal sealed class ShapeGraphic : MaskableGraphic
 {
@@ -43,9 +43,15 @@ internal sealed class ShapeGraphic : MaskableGraphic
   private bool _drawn;
   private OverlayImage _image;
   private OverlayImageFit _fit;
+  private bool _flipX,
+    _flipY;
+
+  // The texture the renderer was last given: a picture read after its first
+  // mesh needs it handed over, though the image itself is the same.
+  private Texture _rendered;
   private ShapeGraphic _border;
 
-  // The rotation and flips: a vertex's place in the rect is _center + _turn applied to its offset.
+  // The rotation: a vertex's place in the rect is _center + _turn applied to its offset.
   private Vector2 _center;
   private Vector2 _turnX = Vector2.right,
     _turnY = Vector2.up;
@@ -79,7 +85,7 @@ internal sealed class ShapeGraphic : MaskableGraphic
   public Vector2 ImageUv(Vector2 local)
   {
     Vector2 offset = local - _center;
-    // The turn is a rotation, maybe mirrored: its inverse is its transpose.
+    // The turn is a rotation: its inverse is its transpose.
     Vector2 straight = _center + new Vector2(Vector2.Dot(offset, _turnX), Vector2.Dot(offset, _turnY));
     return ImageUvStraight(straight);
   }
@@ -109,12 +115,12 @@ internal sealed class ShapeGraphic : MaskableGraphic
     Color stroke,
     OverlayResolvedGradient fillGradient,
     OverlayResolvedGradient strokeGradient
-  ) => SetShape(shape, fill, stroke, fillGradient, strokeGradient, null, OverlayImageFit.Fit);
+  ) => SetShape(shape, fill, stroke, fillGradient, strokeGradient, null, OverlayImageFit.Fit, false, false);
 
   /// <summary>
   /// With <paramref name="image"/>, the shape is filled with it, tinted by
-  /// <paramref name="fill"/>, and sits in the box as <paramref name="fit"/> says;
-  /// an image not ready yet fills nothing.
+  /// <paramref name="fill"/>, sits in the box as <paramref name="fit"/> says
+  /// and is mirrored by the flips; an image not ready yet fills nothing.
   /// </summary>
   public void SetShape(
     OverlayShapeSettings shape,
@@ -123,10 +129,13 @@ internal sealed class ShapeGraphic : MaskableGraphic
     OverlayResolvedGradient fillGradient,
     OverlayResolvedGradient strokeGradient,
     OverlayImage image,
-    OverlayImageFit fit
+    OverlayImageFit fit,
+    bool flipX,
+    bool flipY
   )
   {
-    Texture before = mainTexture;
+    _flipX = flipX;
+    _flipY = flipY;
     _shape = shape;
     _fill = fill;
     _stroke = stroke;
@@ -136,9 +145,15 @@ internal sealed class ShapeGraphic : MaskableGraphic
     _fit = fit;
     UpdateTexture();
     UpdateBorder();
-    if (mainTexture != before)
+    if (mainTexture != _rendered)
       SetMaterialDirty();
     SetVerticesDirty();
+  }
+
+  protected override void UpdateMaterial()
+  {
+    base.UpdateMaterial();
+    _rendered = mainTexture;
   }
 
   // An image fill takes the texture; its border then draws on a child of its own.
@@ -200,7 +215,9 @@ internal sealed class ShapeGraphic : MaskableGraphic
       other._fillGradient,
       other._strokeGradient,
       other._image,
-      other._fit
+      other._fit,
+      other._flipX,
+      other._flipY
     );
   }
 
@@ -345,7 +362,7 @@ internal sealed class ShapeGraphic : MaskableGraphic
     DrawnBorder = stroke > 0 && (_strokeGradient != null ? Shows(_strokeGradient) : _stroke.a > 0) ? stroke : 0;
   }
 
-  // ---- The rotation and flips ----
+  // ---- The rotation ----
 
   private void SetTurn(Rect rect)
   {
@@ -353,11 +370,9 @@ internal sealed class ShapeGraphic : MaskableGraphic
     float radians = -_shape.Rotation * Mathf.Deg2Rad;
     float cos = Mathf.Cos(radians),
       sin = Mathf.Sin(radians);
-    float flipX = _shape.FlipX ? -1 : 1,
-      flipY = _shape.FlipY ? -1 : 1;
-    // Flipped first, then turned clockwise as the screen shows it (the rect's y is up).
-    _turnX = new Vector2(cos * flipX, sin * flipX);
-    _turnY = new Vector2(-sin * flipY, cos * flipY);
+    // Turned clockwise as the screen shows it (the rect's y is up).
+    _turnX = new Vector2(cos, sin);
+    _turnY = new Vector2(-sin, cos);
   }
 
   private Vector2 Turned(Vector2 local) => _center + TurnedOffset(local - _center);
@@ -390,10 +405,10 @@ internal sealed class ShapeGraphic : MaskableGraphic
   {
     float x = local.x - _box.xMin,
       y = _box.yMax - local.y;
-    return new Vector2(
-      (x - _imageX) / Mathf.Max(1e-4f, _imageWidth),
-      1 - (y - _imageY) / Mathf.Max(1e-4f, _imageHeight)
-    );
+    float u = (x - _imageX) / Mathf.Max(1e-4f, _imageWidth),
+      v = 1 - (y - _imageY) / Mathf.Max(1e-4f, _imageHeight);
+    // The picture mirrored inside its frame.
+    return new Vector2(_flipX ? 1 - u : u, _flipY ? 1 - v : v);
   }
 
   // A gradient with any stop that isn't fully transparent.

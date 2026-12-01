@@ -464,6 +464,21 @@ internal sealed class UiIcon : UiVectorGraphic
         Line(mesh, 12, 8.5f, 15.5f, 5);
         Line(mesh, 19, 8.5f, 15.5f, 5);
         break;
+      case UiIconKind.Upload:
+        // An arrow rising into a tray: a file brought in.
+        Line(mesh, 12, 15, 12, 4);
+        BeginPath();
+        PathPoint(7.5f, 8.5f);
+        PathPoint(12, 4);
+        PathPoint(16.5f, 8.5f);
+        Stroke(mesh);
+        BeginPath();
+        PathPoint(4, 14);
+        PathPoint(4, 20);
+        PathPoint(20, 20);
+        PathPoint(20, 14);
+        Stroke(mesh);
+        break;
       case UiIconKind.Folder:
         BeginPath();
         PathPoint(3, 6);

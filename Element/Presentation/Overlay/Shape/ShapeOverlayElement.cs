@@ -177,7 +177,9 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
       _formulas.FillGradient,
       _formulas.StrokeGradient,
       image,
-      _resolved.Fill?.ImageFit ?? OverlayImageFit.Fit
+      _resolved.Fill?.ImageFit ?? OverlayImageFit.Fit,
+      _formulas.FlipX(_resolved, source),
+      _formulas.FlipY(_resolved, source)
     );
     _graphic.SetPixelsPerUnit(PixelsPerUnit);
     // A size that follows a value grows away from the point that stays put.

@@ -58,7 +58,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly ShapeColors _colors;
   private readonly ShapeGradient _gradient;
   private readonly ShapeImage _image;
-  private readonly ShapeTurn _turn;
   private readonly GrowFrom _grow;
   private int _imagesSeen = -1;
 
@@ -97,9 +96,9 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _colors = new ShapeColors(this, this, _numbers, _history, font, reduceMotion);
     _gradient = new ShapeGradient(this, values, _colors, _preview, _history, StopSelected);
     _grow = new GrowFrom();
-    _turn = new ShapeTurn(this, this, _history);
-    _numbers.Use(_gradient, _grow);
     _image = new ShapeImage(this, this, _numbers.Editing, images, _history, _colors);
+    _colors.UsePicture(() => _preview.Picture);
+    _numbers.Use(_gradient, _grow, _image);
     ShapeFieldList fields = new(_measures, _colors, _gradient);
     _input = new ShapeInput(this, this, _numbers, _colors, _gradient, _measures, fields, _history);
   }
@@ -174,6 +173,17 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   // Enter: on a color it puts the picker away; on a number it finishes it, refused while it doesn't fit.
   public void Finish()
   {
+    // One of the image's switches, done: back to the image, unless it can't be finished yet.
+    if (ShapeImage.Owns(_numbers.Field))
+    {
+      if (_numbers.Editing.Active && _numbers.Editing.Problem != null)
+      {
+        _numbers.FinishEditing();
+        return;
+      }
+      BackToImage();
+      return;
+    }
     if (_numbers.Field == null && _colors.Picker.Visible && _numbers.Editing.Problem == null)
     {
       // The tint was opened from the image: done with it, the image's input method comes back.
@@ -256,18 +266,10 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     );
     _preview.Build(_frame);
     _zoom.Build(_frame.Ui, _frame.Frame);
-    _measures.Build(
-      _frame,
-      _shape.Kind,
-      Activate,
-      _numbers.ToggleRatio,
-      _turn.FlipAcross,
-      _turn.FlipDown,
-      _reduceMotion()
-    );
+    _measures.Build(_frame, _shape.Kind, Activate, _reduceMotion());
     _gradient.BuildHandles(_frame, _reduceMotion());
     _dock = new InputDockViewModel(_values, _numbers.Editing, this, _reduceMotion());
-    _dock.UseImages(_images, _image);
+    _dock.UseImages(_images, _image, _image.BuildFields());
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     BuildInspector();
     _colors.BuildPicker(_frame, _dockPanel);
@@ -417,12 +419,12 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       field != null ? _numbers.ResultText(field)
         : cases ? CasesResult()
         : null,
-      // The tint belongs to the fill's image: the line says whose it is.
-      cases && _colors.ForTint
-        ? L("채우기", "Fill")
+      // The image's style fields: the line says they are the image's.
+      (cases && _colors.ForTint) || ShapeImage.Owns(field)
+        ? ShapeImage.Whose
         : null
     );
-    _image.ShowLook(_dock, _colors.TintShown);
+    _image.ShowLook(_dock, field);
   }
 
   // What the open color gives: its color, or for a fill the picture it shows by name (nothing before one is picked).
@@ -502,6 +504,14 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _popovers.CloseAll();
   }
 
+  // An image's style field closed: the image's input method comes back where it was.
+  private void BackToImage()
+  {
+    CloseOpen();
+    _colors.OpenFill();
+    Render();
+  }
+
   /// <summary>
   /// Esc steps back out of a condition's slot first, then closes what is
   /// open; with nothing open it finishes like Done. Only Cancel leaves without saving.
@@ -512,7 +522,12 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // Out of a condition's slot first, one step.
     if (_numbers.LeaveSlot())
       return;
-    // Out of the tint, back to the image it tints.
+    // Out of one of the image's switches, or its tint, back to the image.
+    if (ShapeImage.Owns(_numbers.Field))
+    {
+      BackToImage();
+      return;
+    }
     if (picker.Visible && _colors.ForTint)
       _colors.OpenFill();
     else if (picker.Visible)

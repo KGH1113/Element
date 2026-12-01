@@ -5,9 +5,9 @@ namespace Element.Configuration.Overlay;
 
 // Width, Height and StrokeWidth are reference units (1920x1080) before the
 // element's Scale, which grows the whole shape uniformly. Rotation (degrees,
-// clockwise) and the flips turn what is drawn around the box's middle; the
-// box itself, where the element sits, stays as it is. With KeepRatio the
-// height follows the width as Height / Width says.
+// clockwise) turns what is drawn around the box's middle; the box itself,
+// where the element sits, stays as it is. With KeepRatio the height follows
+// the width as Height / Width says.
 [Serializable]
 [CopiedInPlace]
 public sealed class OverlayShapeSettings
@@ -24,9 +24,10 @@ public sealed class OverlayShapeSettings
   public string StrokeWidthFormula = string.Empty;
   public float Rotation;
   public string RotationFormula = string.Empty;
-  public bool FlipX;
-  public bool FlipY;
   public bool KeepRatio;
+
+  // Whether the height keeps the ratio, as a variable giving true or false; empty for the plain switch.
+  public string KeepRatioFormula = string.Empty;
 
   public OverlayShapeSettings Clone()
   {
@@ -43,9 +44,8 @@ public sealed class OverlayShapeSettings
       StrokeWidthFormula = StrokeWidthFormula ?? string.Empty,
       Rotation = Rotation,
       RotationFormula = RotationFormula ?? string.Empty,
-      FlipX = FlipX,
-      FlipY = FlipY,
       KeepRatio = KeepRatio,
+      KeepRatioFormula = KeepRatioFormula ?? string.Empty,
     };
     if (Points != null)
       foreach (OverlayShapePoint point in Points)
@@ -63,9 +63,8 @@ public sealed class OverlayShapeSettings
       || Height != other.Height
       || StrokeWidth != other.StrokeWidth
       || Rotation != other.Rotation
-      || FlipX != other.FlipX
-      || FlipY != other.FlipY
       || KeepRatio != other.KeepRatio
+      || !OverlayColorSettings.SameFormula(KeepRatioFormula, other.KeepRatioFormula)
       || !OverlayColorSettings.SameFormula(RotationFormula, other.RotationFormula)
       || !OverlayColorSettings.SameFormula(WidthFormula, other.WidthFormula)
       || !OverlayColorSettings.SameFormula(HeightFormula, other.HeightFormula)

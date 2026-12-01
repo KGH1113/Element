@@ -36,7 +36,7 @@ internal sealed class ShapeFieldList
     _keys.Clear();
     Add(_measures.WidthField, ShapeMeasures.WidthKey);
     Add(_measures.HeightField, ShapeMeasures.HeightKey);
-    Add(_measures.RotationField, ShapeTurn.RotationKey);
+    Add(_measures.RotationField, ShapeMeasures.RotationKey);
     for (int i = 0; i < _measures.RadiusFields.Count; i++)
       Add(_measures.RadiusFields[i], _measures.RadiusKey(i));
     if (_colors.Picker != null && _colors.Picker.Visible)

@@ -40,6 +40,7 @@ internal sealed class ShapeNumbers
   private readonly FormulaEditing _editing = new();
   private ShapeGradient _gradient;
   private GrowFrom _grow;
+  private ShapeImage _image;
   private PropertyButtonViewModel _strokeWidth;
   private FormulaSlot _slot;
 
@@ -64,11 +65,12 @@ internal sealed class ShapeNumbers
   /// <summary>The bar's Border width button; made by <see cref="BuildStrokeWidth"/>.</summary>
   public PropertyButtonViewModel StrokeWidth => _strokeWidth;
 
-  /// <summary>The gradient reads and writes its own numbers; the grow point is a field of its own type.</summary>
-  public void Use(ShapeGradient gradient, GrowFrom grow)
+  /// <summary>The gradient reads and writes its own numbers; the grow point and the image's switches are fields of their own types.</summary>
+  public void Use(ShapeGradient gradient, GrowFrom grow, ShapeImage image)
   {
     _gradient = gradient;
     _grow = grow;
+    _image = image;
   }
 
   public PropertyButtonViewModel BuildStrokeWidth() =>
@@ -90,6 +92,9 @@ internal sealed class ShapeNumbers
   {
     if (key == GrowFrom.Key)
       return _grow.Slot;
+    FormulaSlot image = _image?.Slot(key);
+    if (image != null)
+      return image;
     if (_slot == null || _slot.Key != key)
       _slot = new FormulaSlot(key, OverlayValueType.Number, () => Read(key), formula => Write(key, formula));
     return _slot;
@@ -108,7 +113,7 @@ internal sealed class ShapeNumbers
       ShapeMeasures.WidthKey => shape.Width * scale,
       ShapeMeasures.HeightKey => shape.Height * scale,
       StrokeKey => shape.StrokeWidth * scale,
-      ShapeTurn.RotationKey => shape.Rotation,
+      ShapeMeasures.RotationKey => shape.Rotation,
       "fill-opacity" => (shape.Fill?.Alpha ?? 1) * 100,
       "stroke-opacity" => (shape.Stroke?.Alpha ?? 1) * 100,
       "radius" when index >= 0 && index < shape.Points.Count => shape.Points[index].Radius * scale,
@@ -120,7 +125,7 @@ internal sealed class ShapeNumbers
   {
     string kind = Kind(key, out _);
     return kind.EndsWith("opacity") || kind.EndsWith("position") ? "%"
-      : kind.EndsWith("angle") || kind == ShapeTurn.RotationKey ? "°"
+      : kind.EndsWith("angle") || kind == ShapeMeasures.RotationKey ? "°"
       : " px";
   }
 
@@ -141,7 +146,7 @@ internal sealed class ShapeNumbers
         return Number(shape.HeightFormula, shape.Height * scale);
       case StrokeKey:
         return Number(shape.StrokeWidthFormula, shape.StrokeWidth * scale);
-      case ShapeTurn.RotationKey:
+      case ShapeMeasures.RotationKey:
         return Number(shape.RotationFormula, shape.Rotation);
       case "fill-opacity":
         return OpacityFieldView.Read(shape.Fill);
@@ -204,7 +209,7 @@ internal sealed class ShapeNumbers
           shape.StrokeWidth = Mathf.Clamp(number, 0, MaximumStroke) / scale;
         shape.StrokeWidthFormula = text;
         break;
-      case ShapeTurn.RotationKey:
+      case ShapeMeasures.RotationKey:
         if (plain)
           shape.Rotation = Mathf.Clamp(number, -3600, 3600);
         shape.RotationFormula = text;
@@ -229,16 +234,6 @@ internal sealed class ShapeNumbers
 
   // Height over width, as the plain numbers have it.
   private static float Ratio(OverlayShapeSettings shape) => shape.Width > 0 ? shape.Height / shape.Width : 1;
-
-  /// <summary>The link between W and H: the height keeps the ratio it has now, or lets go of it; a step to undo.</summary>
-  public void ToggleRatio()
-  {
-    _history.Break();
-    _history.Remember((string)null);
-    _context.Shape.KeepRatio = !_context.Shape.KeepRatio;
-    _history.Break();
-    _editor.Render();
-  }
 
   /// <summary>What a key edits, before its colon; a corner's index after it.</summary>
   public static string Kind(string key, out int index)
@@ -349,25 +344,28 @@ internal sealed class ShapeNumbers
 
   /// <summary>The open number's name in the dock.</summary>
   public string Name(string key) =>
-    key == GrowFrom.Key
-      ? L("기준점", "Grow from")
-      : _gradient.Name(Kind(key, out _))
-        ?? Kind(key, out int index) switch
-        {
-          ShapeMeasures.WidthKey => L("너비", "Width"),
-          ShapeMeasures.HeightKey => L("높이", "Height"),
-          StrokeKey => L("테두리 두께", "Border width"),
-          ShapeTurn.RotationKey => L("회전", "Rotation"),
-          "fill-opacity" => L("채우기 불투명도", "Fill opacity"),
-          "stroke-opacity" => L("테두리 불투명도", "Border opacity"),
-          _ => L("꼭짓점 ", "Corner ") + (index + 1) + L(" 둥글기", " rounding"),
-        };
+    ShapeImage.Owns(key) ? ShapeImage.Name(key)
+    : key == GrowFrom.Key ? L("기준점", "Grow from")
+    : _gradient.Name(Kind(key, out _))
+      ?? Kind(key, out int index) switch
+      {
+        ShapeMeasures.WidthKey => L("너비", "Width"),
+        ShapeMeasures.HeightKey => L("높이", "Height"),
+        StrokeKey => L("테두리 두께", "Border width"),
+        ShapeMeasures.RotationKey => L("회전", "Rotation"),
+        "fill-opacity" => L("채우기 불투명도", "Fill opacity"),
+        "stroke-opacity" => L("테두리 불투명도", "Border opacity"),
+        _ => L("꼭짓점 ", "Corner ") + (index + 1) + L(" 둥글기", " rounding"),
+      };
 
   /// <summary>The open number's result as the dock shows it, with its unit.</summary>
   public string ResultText(string key)
   {
     if (key == GrowFrom.Key)
       return _grow.Result(_values.WithSamples, _editing.Active ? _editing.Root : null);
+    // A switch says itself on its pill.
+    if (ShapeImage.Owns(key))
+      return null;
     OverlayVariable formula = _editing.Active ? _editing.Root : Read(key);
     if (formula.IsEmpty)
       return null;

@@ -162,6 +162,10 @@
                 </Gradient>
                 <Image>Image</Image>
                 <ImageFit>Stretch</ImageFit>
+                <ImageFlipX>true</ImageFlipX>
+                <ImageFlipXFormula>ImageFlipXFormula</ImageFlipXFormula>
+                <ImageFlipY>true</ImageFlipY>
+                <ImageFlipYFormula>ImageFlipYFormula</ImageFlipYFormula>
                 <TintHighlight>true</TintHighlight>
                 <TintHex>TintHex</TintHex>
                 <TintFormula>TintFormula</TintFormula>
@@ -224,6 +228,10 @@
             </Gradient>
             <Image>Image</Image>
             <ImageFit>Stretch</ImageFit>
+            <ImageFlipX>true</ImageFlipX>
+            <ImageFlipXFormula>ImageFlipXFormula</ImageFlipXFormula>
+            <ImageFlipY>true</ImageFlipY>
+            <ImageFlipYFormula>ImageFlipYFormula</ImageFlipYFormula>
             <TintHighlight>true</TintHighlight>
             <TintHex>TintHex</TintHex>
             <TintFormula>TintFormula</TintFormula>
@@ -267,6 +275,10 @@
             </Gradient>
             <Image>Image</Image>
             <ImageFit>Stretch</ImageFit>
+            <ImageFlipX>true</ImageFlipX>
+            <ImageFlipXFormula>ImageFlipXFormula</ImageFlipXFormula>
+            <ImageFlipY>true</ImageFlipY>
+            <ImageFlipYFormula>ImageFlipYFormula</ImageFlipYFormula>
             <TintHighlight>true</TintHighlight>
             <TintHex>TintHex</TintHex>
             <TintFormula>TintFormula</TintFormula>
@@ -289,9 +301,8 @@
           <StrokeWidthFormula>StrokeWidthFormula</StrokeWidthFormula>
           <Rotation>0.5</Rotation>
           <RotationFormula>RotationFormula</RotationFormula>
-          <FlipX>true</FlipX>
-          <FlipY>true</FlipY>
           <KeepRatio>true</KeepRatio>
+          <KeepRatioFormula>KeepRatioFormula</KeepRatioFormula>
         </Shape>
         <Mod>
           <Data>Data</Data>

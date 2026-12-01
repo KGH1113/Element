@@ -16,10 +16,9 @@ using NVector2 = System.Numerics.Vector2;
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
 /// <summary>
-/// What shapes the box, around it: W under it, H beside it, a link between
-/// them at the corner that keeps the height in ratio, an arc outside each
-/// corner that opens the corner's rounding next to it, and over it the
-/// rotation with the two flips beside it.
+/// What shapes the box, around it: W under it, H beside it, an arc outside
+/// each corner that opens the corner's rounding next to it, and over it the
+/// rotation.
 /// </summary>
 internal sealed class ShapeMeasures
 {
@@ -30,7 +29,8 @@ internal sealed class ShapeMeasures
   public const float TurnRoom = FormulaFieldView.Height + Gap;
 
   public const string WidthKey = "width",
-    HeightKey = "height";
+    HeightKey = "height",
+    RotationKey = "rotation";
 
   private const float RadiusOffset = 48,
     RadiusStep = 10,
@@ -43,14 +43,6 @@ internal sealed class ShapeMeasures
   private FormulaFieldView _widthField,
     _heightField;
   private FormulaFieldView _rotationField;
-  private Button _link,
-    _flipAcross,
-    _flipDown;
-  private UiIcon _linkIcon;
-  private bool? _flipAcrossLit,
-    _flipDownLit;
-
-  private const float LinkSize = 32;
 
   public FormulaFieldView RotationField => _rotationField;
 
@@ -65,38 +57,22 @@ internal sealed class ShapeMeasures
   /// <summary>The key of corner <paramref name="index"/>'s rounding.</summary>
   public string RadiusKey(int index) => _radiusKeys[index];
 
-  /// <param name="link">The link between W and H pressed: the height keeps the ratio, or lets go of it.</param>
-  /// <param name="flipAcross">The left-to-right flip pressed.</param>
-  /// <param name="flipDown">The upside-down flip pressed.</param>
-  public void Build(
-    EditorFramePanel screen,
-    OverlayShapeKind kind,
-    Action<string> activate,
-    Action link,
-    Action flipAcross,
-    Action flipDown,
-    bool reduceMotion
-  )
+  public void Build(EditorFramePanel screen, OverlayShapeKind kind, Action<string> activate, bool reduceMotion)
   {
     _radiusFields.Clear();
     _radiusKeys.Clear();
     _arcs.Clear();
     _widthField = Field(screen, "Width", WidthKey, L("너비", "Width"), activate, reduceMotion);
     _heightField = Field(screen, "Height", HeightKey, L("높이", "Height"), activate, reduceMotion);
-    _link = screen.Ui.IconButton("Keep ratio", screen.Frame, 0, 0, LinkSize, link, UiIconKind.Unlink);
-    _linkIcon = _link.GetComponentInChildren<UiIcon>(true);
     _rotationField = new FormulaFieldView(
       screen.Ui,
       screen.Frame,
       "Rotation",
       "°",
-      () => activate(ShapeTurn.RotationKey),
+      () => activate(RotationKey),
       reduceMotion,
       L("회전", "Rotation")
     );
-    _flipAcrossLit = _flipDownLit = null;
-    _flipAcross = screen.Ui.IconButton("Flip across", screen.Frame, 0, 0, LinkSize, flipAcross, UiIconKind.Flip);
-    _flipDown = screen.Ui.IconButton("Flip down", screen.Frame, 0, 0, LinkSize, flipDown, UiIconKind.FlipDown);
     int corners = OverlayShapeGeometry.DefaultPoints(kind).Count;
     for (int i = 0; i < corners; i++)
     {
@@ -161,43 +137,9 @@ internal sealed class ShapeMeasures
       FormulaFieldView.Height
     );
     _heightField.Place(height.x, height.y);
-    // At the corner between them, joined while the height keeps the ratio.
-    UiFactory.Place(
-      (RectTransform)_link.transform,
-      left + boxWidth + Gap * .5f - LinkSize * .5f + 6,
-      top + boxHeight + Gap * .5f - LinkSize * .5f + 6,
-      LinkSize,
-      LinkSize
-    );
-    UiIconKind linkKind = resolved.KeepRatio ? UiIconKind.Link : UiIconKind.Unlink;
-    if (_linkIcon != null && _linkIcon.Kind != linkKind)
-    {
-      _linkIcon.Kind = linkKind;
-      _linkIcon.SetVerticesDirty();
-    }
-    // The rotation over the shape, its flips beside it, lit while they hold.
-    numbers.Show(_rotationField, ShapeTurn.RotationKey);
-    float turnWidth = _rotationField.Width + 2 * (LinkSize + 4);
-    float turnLeft = left + boxWidth * .5f - turnWidth * .5f,
-      turnTop = top - TurnRoom;
-    _rotationField.Place(turnLeft, turnTop);
-    float flipTop = turnTop + FormulaFieldView.Height * .5f - LinkSize * .5f;
-    UiFactory.Place(
-      (RectTransform)_flipAcross.transform,
-      turnLeft + _rotationField.Width + 4,
-      flipTop,
-      LinkSize,
-      LinkSize
-    );
-    UiFactory.Place(
-      (RectTransform)_flipDown.transform,
-      turnLeft + _rotationField.Width + LinkSize + 8,
-      flipTop,
-      LinkSize,
-      LinkSize
-    );
-    Lit(_flipAcross, resolved.FlipX, ref _flipAcrossLit);
-    Lit(_flipDown, resolved.FlipY, ref _flipDownLit);
+    // The rotation over the shape.
+    numbers.Show(_rotationField, RotationKey);
+    _rotationField.Place(left + boxWidth * .5f - _rotationField.Width * .5f, top - TurnRoom);
 
     OverlayShapeGeometry.Corners(resolved, _corners);
     for (int i = 0; i < _arcs.Count; i++)
@@ -236,16 +178,6 @@ internal sealed class ShapeMeasures
       radius.Place(place.x, place.y);
       radius.Root.SetAsLastSibling();
     }
-  }
-
-  // A flip in the highlight color while it holds; told only when that changes.
-  private static void Lit(Button button, bool on, ref bool? shown)
-  {
-    if (shown == on)
-      return;
-    shown = on;
-    UiIconInteraction feedback = button.GetComponent<UiIconInteraction>();
-    feedback?.SetPalette(on ? UiPalette.SoftAccent : UiPalette.Foreground, UiPalette.SoftAccent);
   }
 
   private static Rect PillAt(Vector2 center, float width) =>

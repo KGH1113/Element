@@ -295,20 +295,19 @@ internal static class OverlayImageTests
     Check(copy.SameAs(fill), "the tint's hex counts for nothing while the tint follows the highlight");
     copy.TintHighlight = false;
     Check(!copy.SameAs(fill), "a different tint is a change");
+    copy = fill.Clone();
+    copy.ImageFlipX = true;
+    Check(!copy.SameAs(fill) && copy.Clone().ImageFlipX, "a flipped picture is a change, and copies");
 
     OverlayShapeSettings shape = new()
     {
       Rotation = 30,
       RotationFormula = "{combo}",
-      FlipX = true,
       KeepRatio = true,
     };
     OverlayShapeSettings shapeCopy = shape.Clone();
-    Check(
-      shapeCopy.SameAs(shape) && shapeCopy.Rotation == 30 && shapeCopy.FlipX && shapeCopy.KeepRatio,
-      "a turned shape copies whole"
-    );
-    shapeCopy.FlipY = true;
-    Check(!shapeCopy.SameAs(shape), "a flip is a change");
+    Check(shapeCopy.SameAs(shape) && shapeCopy.Rotation == 30 && shapeCopy.KeepRatio, "a turned shape copies whole");
+    shapeCopy.KeepRatio = false;
+    Check(!shapeCopy.SameAs(shape), "letting go of the ratio is a change");
   }
 }

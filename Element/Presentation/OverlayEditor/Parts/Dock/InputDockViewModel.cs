@@ -183,8 +183,11 @@ internal sealed class InputDockViewModel : ViewModel
   public ImageLibraryViewModel Images { get; private set; }
 
   /// <summary>Gives the dock an image's input method.</summary>
-  public void UseImages(OverlayImages images, IImageLibraryActions actions) =>
-    Images = Own(new ImageLibraryViewModel(images, actions));
+  public void UseImages(
+    OverlayImages images,
+    IImageLibraryActions actions,
+    Property.PropertyButtonViewModel[] fields
+  ) => Images = Own(new ImageLibraryViewModel(images, actions, fields));
 
   // The image list was showing when last shown: it reads the folder again only as it opens.
   private bool _imagesShown;

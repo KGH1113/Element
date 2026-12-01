@@ -174,6 +174,14 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
 
   void IInputDockActions.Leave() => _formulas.LeaveSlot();
 
+  void IInputDockActions.EnterInner(int slot, int inner) => _formulas.EnterInnerSlot(slot, inner);
+
+  void IInputDockActions.SetFunction(string key) => Edit(editing => editing.SetFunction(key));
+
+  void IInputDockActions.Grow() => Edit(editing => editing.Grow());
+
+  void IInputDockActions.Shrink(int slot) => Edit(editing => editing.Shrink(slot));
+
   // A change the dock asked for, made to what it has open, then drawn.
   private void Edit(System.Action<FormulaEditing> change)
   {

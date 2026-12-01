@@ -74,6 +74,12 @@ internal sealed class OverlayValueDefinition
 
   public bool IsExtension => Category == OverlayValueCategory.Extension;
 
-  /// <summary>Made on the spot rather than read: a number, words, a condition, a custom color.</summary>
-  public bool IsMaker => Category == OverlayValueCategory.Make || Id == OverlayValueId.CustomColor;
+  /// <summary>Made on the spot rather than read: a number, words, a function, a custom color.</summary>
+  public bool IsMaker =>
+    Category == OverlayValueCategory.Make
+    || Category == OverlayValueCategory.Function
+    || Id == OverlayValueId.CustomColor;
+
+  /// <summary>It makes a function: put in a variable, it becomes a function piece with slots.</summary>
+  public bool IsFunction => Category == OverlayValueCategory.Function;
 }

@@ -20,9 +20,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// less what a text has no use for: a text shows words and numbers, so a
 /// place in it lists no colors and no true or false; and words are typed at
 /// the caret, so the text itself lists no "Text" to make. A condition's
-/// answer inside a text still does. A group (묶음) is listed only where a
-/// calculation can be: for a number or anything, and not straight at the
-/// caret, where a number starts the calculation.
+/// answer inside a text still does. A group is made with the keypad's ( ),
+/// and a comparison's sign inside its comparison: neither is listed.
 /// </remarks>
 internal sealed class ValuePlace
 {
@@ -58,8 +57,7 @@ internal sealed class ValuePlace
       return new ValuePlace(
         OverlayValueType.Any,
         caret
-          // At the caret 숫자 starts a calculation; a group goes inside one.
-          ? value => InText(value) && value.Id != OverlayValueId.MakeText && value.Id != OverlayValueId.MakeGroup
+          ? value => InText(value) && value.Id != OverlayValueId.MakeText && Offered(value)
           : null
       );
     OverlayValueType type = editing.Kind;
@@ -67,16 +65,19 @@ internal sealed class ValuePlace
     if (editing.SelectedPiece?.Kind == OverlayPieceKind.Operator)
       return new ValuePlace(type, null);
     bool text = editing.Path.Count == 1 && editing.Slot.IsText;
-    bool calculates = type == OverlayValueType.Number || type == OverlayValueType.Any;
     return new ValuePlace(
       type,
       value =>
-        editing.CanDrop(value)
+        Offered(value)
+        && editing.CanDrop(value)
         && (type != OverlayValueType.Any || InText(value))
         && !(text && value.Id == OverlayValueId.MakeText)
-        && (calculates || value.Id != OverlayValueId.MakeGroup)
     );
   }
+
+  // A group comes from the keypad's ( ), a sign from its comparison: the list offers neither.
+  private static bool Offered(OverlayValueDefinition value) =>
+    value.Id != OverlayValueId.MakeGroup && value.Id != OverlayValueId.MakeCompare;
 
   // A text shows words and numbers: no colors, no true or false, no comparison, no point.
   private static bool InText(OverlayValueDefinition value)

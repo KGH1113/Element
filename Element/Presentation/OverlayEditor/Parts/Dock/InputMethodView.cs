@@ -1,5 +1,5 @@
 using Element.Domain.Overlay.Variables;
-using Element.Presentation.OverlayEditor.Parts.Dock.Condition;
+using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Digits;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
@@ -32,8 +32,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock;
 /// </summary>
 internal sealed class InputMethodView : View<InputDockViewModel>
 {
-  /// <summary>What an input method has under a folded condition's strip.</summary>
-  public const float FoldedHeight = KeypadView.MethodHeight - ConditionStripView.Height - ConditionStripView.Gap;
+  /// <summary>What an input method has under a folded function's strip.</summary>
+  public const float FoldedHeight = KeypadView.MethodHeight - FunctionStripView.Height - FunctionStripView.Gap;
 
   private const float WordsHeight = 52;
 
@@ -47,8 +47,8 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   // Inside a condition's slot: the condition folded on top, the slot's input method under it.
   private View Folded() =>
     VStack(
-      spacing: ConditionStripView.Gap,
-      new ConditionStripView(VM.Fold).Offset(y: () => VM.StripY).Opacity(() => VM.StripOpacity),
+      spacing: FunctionStripView.Gap,
+      new FunctionStripView(VM.Fold).Offset(y: () => VM.StripY).Opacity(() => VM.StripOpacity),
       Place(FoldedHeight)
     );
 
@@ -69,14 +69,14 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
       DockMethod.Compare => Compares(),
-      DockMethod.Condition => new ConditionFormView(VM.Form, height),
+      DockMethod.Function => new FunctionFormView(VM.Form, height),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
       DockMethod.Digits => new DigitsView(VM.Digits, VM.Keypad, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
       DockMethod.Images => Clear(height),
       // The color picker itself stands here, over this place; so does the font list. A gradient's tool is above.
       DockMethod.Color or DockMethod.Fonts or DockMethod.Gradient => Clear(height),
-      _ => new KeypadView(VM.Keypad, KeypadView.KeyHeightIn(height)),
+      _ => new KeypadView(VM.Keypad, KeypadView.GridKeyHeightIn(height)),
     };
 
   private static View Clear(float height) => Spacer().Frame(width: KeypadView.Width, height: height);
@@ -154,18 +154,48 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       )
       .Named(value ? "Switch true" : "Switch false");
 
-  // The six comparisons, drawn as icons so none reads as a bracket.
+  // The signs that fit what is compared, drawn as icons so none reads as a bracket: six for
+  // numbers, = ≠ and "contains" for words, = and ≠ for the rest.
   private View Compares() =>
-    Grid(
-      3,
-      KeypadView.Gap,
-      Compare('<', UiIconKind.Less),
-      Compare('≤', UiIconKind.LessOrSame),
-      Compare('=', UiIconKind.Same),
-      Compare('≠', UiIconKind.NotSame),
-      Compare('≥', UiIconKind.MoreOrSame),
-      Compare('>', UiIconKind.More)
+    Switch(
+      () => VM.Signs.Value,
+      signs =>
+        signs == SignSet.Numbers
+          ? Grid(
+            3,
+            KeypadView.Gap,
+            Compare('<', UiIconKind.Less),
+            Compare('≤', UiIconKind.LessOrSame),
+            Compare('=', UiIconKind.Same),
+            Compare('≠', UiIconKind.NotSame),
+            Compare('≥', UiIconKind.MoreOrSame),
+            Compare('>', UiIconKind.More)
+          )
+          : signs == SignSet.Words
+            ? Grid(3, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame), Contains())
+          : Grid(2, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame))
     );
+
+  // "Contains", for words: a word on the key, as there is no sign for it.
+  private View Contains() =>
+    Button(
+        UI.Text(L("포함", "Contains"))
+          .Font(Font.Body.Sized(17))
+          .Foreground(() => VM.CompareOn.Value == '~' ? VM.OnInk : VM.AccentInk)
+          .LineLimit(1)
+          .Frame(maxWidth: float.PositiveInfinity, height: KeypadView.PadKeyHeight),
+        () => VM.PressCompare('~'),
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(
+        new ButtonSurfaceStyle(() => VM.CompareOn.Value == '~' ? VM.Lit : VM.Rest, KeypadView.PadKeyHeight / 2)
+      )
+      .Overlay(
+        Capsule()
+          .Stroke(() => VM.CompareOn.Value == '~' ? VM.AccentInk : VM.NoEdge, FieldLook.Edge)
+          .AllowsHitTesting(false)
+      )
+      .Named("Key contains");
 
   private View Compare(char op, UiIconKind icon) =>
     Button(

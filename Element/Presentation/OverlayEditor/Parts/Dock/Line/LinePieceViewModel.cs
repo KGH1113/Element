@@ -41,6 +41,9 @@ internal sealed class LinePieceViewModel : ViewModel
   /// <summary>A color: drawn as a swatch instead of a mark.</summary>
   public bool HasSwatch;
 
+  /// <summary>A function: its mark is a cursive f before the mark of what it gives.</summary>
+  public bool IsFunction;
+
   public UiColor Swatch;
 
   public bool Selected;

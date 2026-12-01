@@ -7,7 +7,7 @@ namespace Element.Domain.Overlay.Values;
 // ids after them for the rest of the session. Changed on the main thread only.
 internal static class OverlayValueCatalog
 {
-  public const int BuiltInCount = (int)OverlayValueId.MakeGroup + 1;
+  public const int BuiltInCount = (int)OverlayValueId.MakePick + 1;
 
   /// <summary>Built-in and added values together; one value mask holds them all.</summary>
   public const int Capacity = OverlayValueMask.Capacity;
@@ -15,6 +15,7 @@ internal static class OverlayValueCatalog
   public static readonly OverlayValueCategory[] Categories =
   {
     OverlayValueCategory.Make,
+    OverlayValueCategory.Function,
     OverlayValueCategory.Progress,
     OverlayValueCategory.Judgement,
     OverlayValueCategory.Time,
@@ -181,11 +182,27 @@ internal static class OverlayValueCatalog
     Maker(OverlayValueId.MakeImage, "make-image", OverlayValueKind.Image, "이미지", "Image"),
     Maker(OverlayValueId.MakeNumber, "make-number", OverlayValueKind.Number, "숫자", "Number"),
     Maker(OverlayValueId.MakeText, "make-text", OverlayValueKind.Text, "글자", "Text"),
-    Maker(OverlayValueId.MakeBool, "make-bool", OverlayValueKind.Bool, "참·거짓", "True or false"),
+    Maker(OverlayValueId.MakeBool, "make-bool", OverlayValueKind.Bool, "참", "True"),
+    // A comparison's sign is edited inside the comparison, and ( ) on the keypad make a group: neither is offered.
     Maker(OverlayValueId.MakeCompare, "make-compare", OverlayValueKind.Compare, "비교 기호", "Comparison"),
     Maker(OverlayValueId.MakePoint, "make-point", OverlayValueKind.Point, "자리", "Point"),
-    Maker(OverlayValueId.MakeCondition, "make-condition", OverlayValueKind.Any, "조건", "Condition"),
+    Function(OverlayValueId.MakeCondition, "make-condition", OverlayValueKind.Any, "조건", "Condition"),
     Maker(OverlayValueId.MakeGroup, "make-group", OverlayValueKind.Any, "묶음", "Group"),
+    Maker(OverlayValueId.MakeFalse, "make-false", OverlayValueKind.Bool, "거짓", "False"),
+    Maker(OverlayValueId.MakeList, "make-list", OverlayValueKind.Bool, "비교 목록", "Comparisons"),
+    Function(OverlayValueId.MakeMap, "make-map", OverlayValueKind.Number, "범위 바꾸기", "Map range"),
+    Function(OverlayValueId.MakeClamp, "make-clamp", OverlayValueKind.Number, "범위 제한", "Clamp"),
+    Function(OverlayValueId.MakeMinMax, "make-min-max", OverlayValueKind.Number, "최소·최대", "Smallest · largest"),
+    Function(OverlayValueId.MakeRound, "make-round", OverlayValueKind.Number, "반올림", "Round"),
+    Function(OverlayValueId.MakeAbs, "make-abs", OverlayValueKind.Number, "절댓값", "Absolute"),
+    Function(OverlayValueId.MakeMod, "make-mod", OverlayValueKind.Number, "나머지", "Remainder"),
+    Function(OverlayValueId.MakeMix, "make-mix", OverlayValueKind.Color, "섞기", "Mix"),
+    Function(OverlayValueId.MakeTone, "make-tone", OverlayValueKind.Color, "색 조절", "Adjust color"),
+    Function(OverlayValueId.MakeNumText, "make-numtext", OverlayValueKind.Text, "숫자 쓰기", "Write number"),
+    Function(OverlayValueId.MakeCut, "make-cut", OverlayValueKind.Text, "글자 자르기", "Shorten"),
+    Function(OverlayValueId.MakeRep, "make-rep", OverlayValueKind.Text, "여러 번 쓰기", "Repeat words"),
+    Function(OverlayValueId.MakeSteps, "make-steps", OverlayValueKind.Any, "구간", "Steps"),
+    Function(OverlayValueId.MakePick, "make-pick", OverlayValueKind.Any, "골라 쓰기", "Pick"),
   };
 
   private static readonly List<OverlayValueDefinition> Definitions = new(BuiltInDefinitions);
@@ -297,6 +314,11 @@ internal static class OverlayValueCatalog
       foreach (OverlayValueDefinition value in BuiltInDefinitions)
         if (value.Category == category)
           values.Add(value);
+      // Functions stand in the order the functions have, not the order their ids were added in.
+      if (category == OverlayValueCategory.Function)
+        values.Sort(
+          (a, b) => Functions.OverlayFunctions.OrderOf(a.Id).CompareTo(Functions.OverlayFunctions.OrderOf(b.Id))
+        );
       sections.Add(new OverlayValueSection(category, null, values));
     }
     List<OverlayValueGroup> groups = new();
@@ -374,6 +396,7 @@ internal static class OverlayValueCatalog
       OverlayValueCategory.Time => korean ? "시간" : "Time",
       OverlayValueCategory.Speed => korean ? "속도" : "Speed",
       OverlayValueCategory.Make => korean ? "직접 만들기" : "Make",
+      OverlayValueCategory.Function => korean ? "함수" : "Functions",
       OverlayValueCategory.Song => korean ? "곡·기록" : "Song",
       OverlayValueCategory.Color => korean ? "색" : "Colors",
       _ => korean ? "시스템" : "System",
@@ -527,6 +550,15 @@ internal static class OverlayValueCatalog
     string korean,
     string english
   ) => new(id, key, OverlayValueCategory.Make, kind, korean, english, string.Empty, double.NaN);
+
+  // A function: never saved as a value, it becomes a function piece with slots of its own.
+  private static OverlayValueDefinition Function(
+    OverlayValueId id,
+    string key,
+    OverlayValueKind kind,
+    string korean,
+    string english
+  ) => new(id, key, OverlayValueCategory.Function, kind, korean, english, string.Empty, double.NaN);
 
   private static OverlayValueDefinition Color(OverlayValueId id, string key, string korean, string english) =>
     new(id, key, OverlayValueCategory.Color, OverlayValueKind.Color, korean, english, string.Empty, double.NaN);

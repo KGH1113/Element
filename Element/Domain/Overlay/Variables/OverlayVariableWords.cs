@@ -1,5 +1,6 @@
 using System;
 using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Functions;
 
 namespace Element.Domain.Overlay.Variables;
 
@@ -29,6 +30,17 @@ internal sealed class OverlayVariableWords
 
   /// <summary>How a point is called: "Top left", "Auto". Its plain name unless the caller says otherwise.</summary>
   public Func<OverlayGrowth, string> Point { get; set; } = point => point.ToString();
+
+  /// <summary>How a function is called: "Clamp". Its English name unless the caller says otherwise.</summary>
+  public Func<OverlayFunction, string> Function { get; set; } = function => function.English;
+
+  /// <summary>How a comparison's sign reads: ≤, ≠, "contains" for ~.</summary>
+  public Func<char, string> Sign { get; set; } = sign => sign == '~' ? "contains" : sign.ToString();
+
+  /// <summary>Between the comparisons of a list that holds when all of them do, and when any does.</summary>
+  public string And { get; set; } = "and";
+
+  public string Or { get; set; } = "or";
 
   /// <summary>Plain symbols, for when no language is at hand.</summary>
   public static readonly OverlayVariableWords Plain = new("if", "→", "·", "true", "false");

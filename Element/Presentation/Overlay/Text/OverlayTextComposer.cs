@@ -185,14 +185,15 @@ internal static class OverlayTextComposer
   )
   {
     Color result = Resolve(color, highlight, alpha, source);
-    OverlayPiece picked = null;
-    cased = cases != null && cases.TryColor(source, out picked);
+    OverlayRgba given = default;
+    cased = cases != null && OverlayVariableEvaluator.TryRgba(cases, source, Rgba(highlight), out given);
     if (!cased)
       return result;
-    Color given = Given(picked, highlight);
-    given.a = result.a;
-    return given;
+    return new Color(given.R, given.G, given.B, result.a);
   }
+
+  /// <summary>A color as the overlay's functions work with it.</summary>
+  public static OverlayRgba Rgba(Color color) => new(color.r, color.g, color.b, 1);
 
   /// <summary>The color a color piece gives: one picked by hand, or the highlight color.</summary>
   public static Color Given(OverlayPiece color, Color highlight) =>

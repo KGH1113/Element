@@ -4,7 +4,7 @@ using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Values;
-using Element.Presentation.OverlayEditor.Parts.Dock.Condition;
+using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Digits;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
@@ -63,10 +63,19 @@ internal sealed class InputDockViewModel : ViewModel
     Keypad = Own(new KeypadViewModel(actions, editing));
     Values = Own(new ValueBrowserViewModel(values, actions, editing, caret));
     Line = Own(new LineViewModel(actions));
-    Form = Own(new ConditionFormViewModel(actions.Enter));
+    Form = Own(
+      new FunctionFormViewModel(
+        actions.Enter,
+        null,
+        actions.SetFunction,
+        actions.Grow,
+        actions.Shrink,
+        actions.EnterInner
+      )
+    );
     // On the strip a click on the slot the dock is already in does nothing.
     Fold = Own(
-      new ConditionFormViewModel(
+      new FunctionFormViewModel(
         slot =>
         {
           if (slot != Fold.In.Value)
@@ -75,12 +84,14 @@ internal sealed class InputDockViewModel : ViewModel
         actions.Leave
       )
     );
+    _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
     Digits = Own(new DigitsViewModel(actions.Digits));
     Typing = Computed(() => Owner.Value != null && _editing.Active);
     Method = Computed(() => MethodOf(_editing, Choice.Value));
     SwitchOn = Computed(() => PickedBool(_editing));
     CompareOn = Computed(() => PickedCompare(_editing));
+    Signs = Computed(() => SignsOf(_editing));
     Color rest = UiPalette.EditorControl;
     Rest = rest;
     Lit = Color.Lerp(rest, UiPalette.SoftAccent, .34f);
@@ -107,6 +118,9 @@ internal sealed class InputDockViewModel : ViewModel
 
   /// <summary>The picked comparison; '\0' for none.</summary>
   public readonly Computed<char> CompareOn;
+
+  /// <summary>Which signs a comparison's sign can be, by what it compares.</summary>
+  public readonly Computed<SignSet> Signs;
 
   public readonly UiColor Rest,
     Lit,
@@ -147,6 +161,24 @@ internal sealed class InputDockViewModel : ViewModel
   private static char PickedCompare(FormulaEditing editing) =>
     editing.Active && editing.SelectedPiece is { Kind: OverlayPieceKind.Compare } piece ? piece.Op : '\0';
 
+  // The signs that fit what the comparison whose sign is open compares: numbers all six, words "contains" too.
+  [Pure]
+  private static SignSet SignsOf(FormulaEditing editing)
+  {
+    if (!editing.Active || editing.Kind != OverlayValueType.Compare)
+      return SignSet.Numbers;
+    System.Collections.Generic.IReadOnlyList<FormulaFrame> path = editing.Path;
+    OverlayPiece owner = path.Count > 0 ? path[path.Count - 1].Owner : null;
+    if (!Domain.Overlay.Functions.OverlayFunctions.Is(owner, Domain.Overlay.Functions.OverlayFunctions.Comparison))
+      return SignSet.Numbers;
+    return OverlayVariableTypes.TypeOf(owner.Slots[Domain.Overlay.Functions.OverlayFunctions.Left]) switch
+    {
+      OverlayValueType.Number or OverlayValueType.Any or OverlayValueType.Comparable => SignSet.Numbers,
+      OverlayValueType.Text => SignSet.Words,
+      _ => SignSet.Equal,
+    };
+  }
+
   [Pure]
   private static bool? PickedBool(FormulaEditing editing) =>
     editing.SelectedPiece is { Kind: OverlayPieceKind.Bool } piece ? piece.Bool : null;
@@ -161,16 +193,19 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>The line: the variable open and its pieces.</summary>
   public readonly LineViewModel Line;
 
-  /// <summary>The picked condition's five slots.</summary>
-  public readonly ConditionFormViewModel Form;
+  /// <summary>The picked function's slots, as its input method draws them.</summary>
+  public readonly FunctionFormViewModel Form;
 
   /// <summary>
-  /// The condition whose slot the dock is in, folded into a strip over the
+  /// The function whose slot the dock is in, folded into a strip over the
   /// slot's input method; it shows the last one while <see cref="Folded"/> is false.
   /// </summary>
-  public readonly ConditionFormViewModel Fold;
+  public readonly FunctionFormViewModel Fold;
 
-  /// <summary>The dock is inside a condition's slot: that condition is folded over the input method.</summary>
+  // The highlight color now, for the colors functions mix.
+  private readonly System.Func<Color> _highlight;
+
+  /// <summary>The dock is inside a function's slot: that function is folded over the input method.</summary>
   public readonly State<bool> Folded = new(false);
 
   /// <summary>The picked point among the nine, or Auto.</summary>
@@ -226,8 +261,17 @@ internal sealed class InputDockViewModel : ViewModel
     if (words != null && words != _wordsPicked)
       WordsFocus.Value++;
     _wordsPicked = words;
-    if (picked != null && picked.Kind == OverlayPieceKind.Condition)
-      Form.Show(picked, _editing.SlotType(OverlayPiece.Result), _editing.Problem, Alarmed.Value);
+    if (picked != null && picked.Kind == OverlayPieceKind.Function)
+      Form.Show(
+        picked,
+        _editing.PickedGives,
+        _editing.Problem,
+        Alarmed.Value,
+        _samples,
+        _highlight(),
+        _editing.CanGrow,
+        _editing.CanShrink
+      );
     else if (picked != null && picked.Kind == OverlayPieceKind.Point)
       Points.Show(picked.Point, Anchor9.Center);
     else if (picked != null && picked.Kind == OverlayPieceKind.Value && OverlayValueCatalog.Get(picked.Value).HasDigits)
@@ -239,7 +283,7 @@ internal sealed class InputDockViewModel : ViewModel
     OverlayPiece around = owner != null && _editing.Active ? _editing.Around : null;
     int slot = around != null ? _editing.AroundSlot : -1;
     if (around != null)
-      Fold.Show(around, _editing.AroundGives, _editing.Problem, Alarmed.Value);
+      Fold.Show(around, _editing.AroundGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
     Arrive(owner, around != null, slot, around != null ? _editing.Depth : 0);
     Fold.In.Value = slot;
     Folded.Value = around != null;
@@ -310,10 +354,8 @@ internal sealed class InputDockViewModel : ViewModel
     {
       bool inward = folded && depth >= _shownDepth;
       bool across = inward && _shownFolded && depth == _shownDepth;
-      _fromX = inward ? ConditionStripView.CenterOf(slot) - KeypadView.Width / 2 : 0;
-      _fromY = inward
-        ? -(ConditionStripView.Height / 2 + ConditionStripView.Gap + InputMethodView.FoldedHeight / 2)
-        : 0;
+      _fromX = inward ? FunctionStripView.CenterOf(slot, Fold.Slots.Value.Length) - KeypadView.Width / 2 : 0;
+      _fromY = inward ? -(FunctionStripView.Height / 2 + FunctionStripView.Gap + InputMethodView.FoldedHeight / 2) : 0;
       _fromScale = inward ? .2f : 1.08f;
       _folding = folded && !_shownFolded;
       Arrival.Play(across ? .26f : .34f, _reduceMotion);
@@ -391,7 +433,7 @@ internal sealed class InputDockViewModel : ViewModel
       OverlayPieceKind.Bool => DockMethod.Switch,
       OverlayPieceKind.Compare => DockMethod.Compare,
       OverlayPieceKind.Point => DockMethod.Points,
-      OverlayPieceKind.Condition => DockMethod.Condition,
+      OverlayPieceKind.Function => DockMethod.Function,
       OverlayPieceKind.Image => DockMethod.Images,
       OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeGradient => DockMethod.Gradient,
       // A value with decimals is its own number, read at so many of them.

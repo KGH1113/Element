@@ -62,6 +62,7 @@ internal sealed class FieldChipView : View<FieldChip>
           gradient != null ? new SwatchDot(() => Color.white, () => gradient).Frame(width: 13, height: 13)
           : chip.HasSwatch ? TypeMarks.Swatch(chip.Swatch, 12)
           : chip.Glyph != null ? TypeMarks.Mark(chip.Glyph, 16)
+          : chip.Function ? TypeMarks.FunctionMark(chip.Type, 16)
           : TypeMarks.Mark(chip.Type, 16);
         View words = chip.Blank ? BlankWords.Box(13) : Text(chip.Label).Font(Font.Caption.Sized(13)).LineLimit(1);
         if (_widest > 0 && !chip.Blank)
@@ -75,6 +76,7 @@ internal sealed class FieldChipView : View<FieldChip>
         gradient != null ? new SwatchDot(() => Color.white, () => gradient).Frame(width: 13, height: 13)
         : chip.HasSwatch ? TypeMarks.Swatch(chip.Swatch, 12)
         : chip.Glyph != null ? TypeMarks.Letter(chip.Glyph, 14)
+        : chip.Function ? TypeMarks.FunctionLetter(chip.Type, 14)
         : TypeMarks.Letter(chip.Type, 14);
       // A pill, its mark only the glyph: the row's own mark already has the tile.
       return HStack(

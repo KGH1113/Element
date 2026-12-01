@@ -311,19 +311,28 @@ internal sealed class ShapeNumbers
     return true;
   }
 
-  /// <summary>Straight into another slot of the condition the dock is inside.</summary>
+  /// <summary>Straight into another slot of the function the dock is inside.</summary>
   public void HopSlot(int slot)
   {
     if (_editing.Active && _editing.Hop(slot))
       _editor.Render();
   }
 
-  /// <summary>The dock goes into slot <paramref name="slot"/> of the picked condition.</summary>
+  /// <summary>The dock goes into slot <paramref name="slot"/> of the picked function.</summary>
   public void EnterSlot(int slot)
   {
     if (!_editing.Active || !_editing.CanEnter(slot))
       return;
     _editing.Enter(slot);
+    _editor.Render();
+  }
+
+  /// <summary>The dock goes into row <paramref name="slot"/> of the picked comparison list, then into slot <paramref name="inner"/> of its comparison.</summary>
+  public void EnterInnerSlot(int slot, int inner)
+  {
+    if (!_editing.Active || !_editing.CanEnter(slot))
+      return;
+    _editing.Enter(slot, inner);
     _editor.Render();
   }
 

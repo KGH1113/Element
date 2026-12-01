@@ -1,7 +1,7 @@
-namespace Element.Presentation.OverlayEditor.Parts.Dock.Condition;
+namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
-// How one of a condition's slots shows what it holds, in the condition's input method.
-internal enum ConditionSlotLook : byte
+// How one of a function's slots shows what it holds, in the function's input method.
+internal enum SlotLook : byte
 {
   /// <summary>Nothing in it yet: its type's mark and its name.</summary>
   Empty,

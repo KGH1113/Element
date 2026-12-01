@@ -52,7 +52,7 @@ internal sealed class LinePieceView : View<LinePieceViewModel>
                 () => VM.HasSwatch,
                 () =>
                   Spacer().Frame(width: 14, height: 14).Background(() => VM.Swatch, 7).Padding(new Insets(0, 2, 0, 0)),
-                () => TypeMarks.Mark(() => VM.Type, 18)
+                () => TypeMarks.Mark(() => VM.Type, () => VM.IsFunction, 18)
               ),
               // Words not typed yet: the hollow box they have everywhere. A piece keeps its view as it is typed into.
               If(

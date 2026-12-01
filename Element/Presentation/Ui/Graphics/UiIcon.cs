@@ -431,6 +431,22 @@ internal sealed class UiIcon : UiVectorGraphic
         Box(mesh, 3, 3, 11, 11);
         Box(mesh, 13, 13, 21, 21);
         break;
+      case UiIconKind.Function:
+        // A cursive f: a hook over the top, a stem leaning down to a tail, and a bar across.
+        BeginPath();
+        Bezier(17.4f, 5.4f, 16.6f, 2.4f, 13.4f, 2.9f, 12.6f, 8f, true);
+        Bezier(12.6f, 8f, 11.9f, 12.6f, 11.6f, 18.2f, 9.4f, 20.2f, false);
+        Bezier(9.4f, 20.2f, 8.4f, 21.1f, 7, 20.6f, 6.4f, 19.4f, false);
+        Stroke(mesh, 2.1f);
+        Line(mesh, 8.6f, 10.2f, 15.6f, 10.2f, 2f);
+        break;
+      case UiIconKind.Power:
+        // An x on the line, a small y raised after it.
+        Line(mesh, 4.5f, 10, 12.5f, 20, 2.4f);
+        Line(mesh, 12.5f, 10, 4.5f, 20, 2.4f);
+        Line(mesh, 15, 3.5f, 17.4f, 7.6f, 1.8f);
+        Line(mesh, 20.2f, 3.5f, 16.2f, 11, 1.8f);
+        break;
       case UiIconKind.Image:
         // A picture: its frame, a sun and two hills.
         Box(mesh, 3, 4, 21, 20);
@@ -531,6 +547,20 @@ internal sealed class UiIcon : UiVectorGraphic
         PathPoint(16, 7);
         Stroke(mesh);
         break;
+    }
+  }
+
+  // A cubic curve from (x0, y0) to (x3, y3) as points on the path; its first point only when it starts the path.
+  private void Bezier(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, bool first)
+  {
+    for (int i = first ? 0 : 1; i <= 8; i++)
+    {
+      float t = i / 8f,
+        u = 1 - t;
+      PathPoint(
+        u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+        u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3
+      );
     }
   }
 

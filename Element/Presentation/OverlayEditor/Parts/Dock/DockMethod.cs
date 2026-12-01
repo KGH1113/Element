@@ -21,8 +21,8 @@ internal enum DockMethod
   /// <summary>A comparison: the six of them.</summary>
   Compare,
 
-  /// <summary>A condition: its five slots, one under another, each a click away.</summary>
-  Condition,
+  /// <summary>A function: its slots, drawn the way that function reads best, each a click away.</summary>
+  Function,
 
   /// <summary>A solid color: the color picker, standing in the keypad's place.</summary>
   Color,

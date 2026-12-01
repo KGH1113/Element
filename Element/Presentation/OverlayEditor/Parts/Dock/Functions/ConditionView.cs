@@ -1,5 +1,7 @@
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
+using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
@@ -10,19 +12,19 @@ using UnityEngine;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
 
-namespace Element.Presentation.OverlayEditor.Parts.Dock.Condition;
+namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
 /// The condition's input method, in the keypad's place, as a fork. On top,
-/// one bar reads "if" and holds what is compared: a value, the comparison in
-/// a round key, a value. Lines run down from it to the two answers, which
+/// one bar reads "if" and holds its true or false: a comparison list, a
+/// value, true or false itself. Lines run down from it to the two answers, which
 /// stand side by side as tiles ("then", "otherwise"): a color shows as the
 /// color, a number as the number, large. Where each line meets its tile, a
 /// round mark says which answer is which without a word: ✓ for when it
 /// holds, ✕ for when it doesn't. Both ways always look the same; nothing
 /// lights up with the values of the moment. Each part is a click into its slot.
 /// </summary>
-internal sealed class ConditionFormView : View<ConditionFormViewModel>
+internal sealed class ConditionView : View<FunctionFormViewModel>
 {
   private const float Width = KeypadView.Width,
     TileGap = 8,
@@ -64,7 +66,7 @@ internal sealed class ConditionFormView : View<ConditionFormViewModel>
   private readonly UiColor _swatchEdge = new Color(1, 1, 1, .28f);
 
   /// <param name="height">How tall a place it has; lower than the input method's whole place, it is drawn smaller.</param>
-  public ConditionFormView(ConditionFormViewModel vm, float height = KeypadView.MethodHeight)
+  public ConditionView(FunctionFormViewModel vm, float height = KeypadView.MethodHeight)
     : base(vm)
   {
     bool small = height < KeypadView.MethodHeight;
@@ -94,19 +96,14 @@ internal sealed class ConditionFormView : View<ConditionFormViewModel>
       .Offset(x: () => VM.Shake.X)
       .Frame(width: Width, height: _height, alignment: Alignment.Top);
 
-  // What is compared: value, comparison, value, in one bar; "if" in its corner, as each answer has its word in its own.
+  // What it tests, in one bar; "if" in its corner, as each answer has its word in its own.
   private View Question() =>
     ZStack(
-        HStack(
-            spacing: 4,
-            Side(VM.Slots[OverlayPiece.Left]),
-            Sign(VM.Slots[OverlayPiece.Compare]),
-            Side(VM.Slots[OverlayPiece.Right])
-          )
+        HStack(spacing: 4, Side(VM.Slot(OverlayFunctions.Test)))
           // Under the corner its word has, so nothing covers it.
           .Padding(new Insets(_rowTop, 8, 0, 8))
           .Frame(width: Width, height: _question, alignment: Alignment.Top),
-        Corner(VM.Start)
+        Corner(FormulaWords.Current.ConditionStart)
       )
       .Frame(width: Width, height: _question)
       .Background(_fill, _radius);
@@ -121,7 +118,7 @@ internal sealed class ConditionFormView : View<ConditionFormViewModel>
       .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity, alignment: Alignment.TopLeading)
       .AllowsHitTesting(false);
 
-  private View Side(ConditionSlotViewModel slot) =>
+  private View Side(FunctionSlotViewModel slot) =>
     Button(Held(slot, 84).Frame(maxWidth: float.PositiveInfinity, height: _side), () => slot.Enter, ButtonStyle.Plain)
       .ButtonStyle(new ButtonSurfaceStyle(_noEdge, 12, hovered: _hover))
       .Overlay(
@@ -129,22 +126,6 @@ internal sealed class ConditionFormView : View<ConditionFormViewModel>
       )
       .Named("Condition slot " + slot.Slot)
       .Frame(maxWidth: float.PositiveInfinity, height: _side);
-
-  // The comparison, in a round key between what it compares; a condition that gives one shows as the type's mark.
-  private View Sign(ConditionSlotViewModel slot) =>
-    Button(
-        Switch(
-            () => slot.Sign.Value,
-            sign => Image(ElementIcons.Of(IconOf(sign)), _signIcon).Foreground(sign == '\0' ? _muted : _accent)
-          )
-          .Frame(width: _sign, height: _sign),
-        () => slot.Enter,
-        ButtonStyle.Plain
-      )
-      .ButtonStyle(new ButtonSurfaceStyle(FieldLook.Chip, _sign / 2))
-      .Overlay(Capsule().Stroke(() => slot.Bad.Value ? _bad : _noEdge, FieldLook.Edge).AllowsHitTesting(false))
-      .Named("Condition slot " + slot.Slot)
-      .Frame(width: _sign, height: _sign);
 
   /// <summary>The icon a comparison is drawn as; the comparison type's mark for none.</summary>
   public static UiIconKind IconOf(char sign) =>
@@ -193,13 +174,13 @@ internal sealed class ConditionFormView : View<ConditionFormViewModel>
   }
 
   private View Answers() =>
-    HStack(spacing: TileGap, Tile(VM.Slots[OverlayPiece.Result]), Tile(VM.Slots[OverlayPiece.Default]))
+    HStack(spacing: TileGap, Tile(VM.Slot(OverlayFunctions.Then)), Tile(VM.Slot(OverlayFunctions.Otherwise)))
       .Frame(width: Width, height: _tile);
 
   // An answer: its word in the corner, what it gives in the middle.
-  private View Tile(ConditionSlotViewModel slot) =>
+  private View Tile(FunctionSlotViewModel slot) =>
     Button(
-        ZStack(Held(slot, TileWidth - 60), Corner(slot.Word)).Frame(maxWidth: float.PositiveInfinity, height: _tile),
+        ZStack(Held(slot, TileWidth - 60), Corner(slot.Name.Value)).Frame(maxWidth: float.PositiveInfinity, height: _tile),
         () => slot.Enter,
         ButtonStyle.Plain
       )
@@ -211,36 +192,6 @@ internal sealed class ConditionFormView : View<ConditionFormViewModel>
       .Frame(maxWidth: float.PositiveInfinity, height: _tile);
 
   // What a slot holds: nothing yet (its mark and name), pills, one large number or word, or one color.
-  private View Held(ConditionSlotViewModel slot, float widest) =>
-    Switch(
-      () => slot.Look.Value,
-      look =>
-        look switch
-        {
-          // The color over its name, both on the tile's middle.
-          ConditionSlotLook.Color => VStack(
-            spacing: _between,
-            HAlignment.Center,
-            RoundedRectangle(_swatchRadius)
-              .Fill(() => slot.Swatch.Value)
-              .Named("Condition swatch")
-              .Frame(width: _swatch, height: _swatch)
-              .Overlay(RoundedRectangle(_swatchRadius).Stroke(() => _swatchEdge, FieldLook.Edge)),
-            Text(() => slot.Caption.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Named("Condition caption")
-          ),
-          ConditionSlotLook.Big => Switch(
-            () => slot.BigSize.Value,
-            size => Text(() => slot.Big.Value).Font(Font.Body.Sized(size).Bolded()).LineLimit(1)
-          ),
-          ConditionSlotLook.Chips => HStack(
-            spacing: 4,
-            ForEach(() => slot.Chips.Value, chip => chip.Identity, chip => new FieldChipView(chip, true, widest))
-          ),
-          _ => HStack(
-            spacing: 6,
-            Switch(() => slot.Type.Value, type => TypeMarks.Mark(type, 16)),
-            Text(slot.Name).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1)
-          ),
-        }
-    );
+  private View Held(FunctionSlotViewModel slot, float widest) =>
+    FunctionParts.Held(slot, widest, _swatch, _swatchRadius, _between);
 }

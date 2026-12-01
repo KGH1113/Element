@@ -7,6 +7,10 @@ internal enum OverlayValueCategory
   // variable, each becomes a piece of its own.
   Make,
 
+  // Functions: put values in, one new value comes out. Never saved as
+  // values either: each becomes a function piece with slots of its own.
+  Function,
+
   Progress,
   Judgement,
   Time,

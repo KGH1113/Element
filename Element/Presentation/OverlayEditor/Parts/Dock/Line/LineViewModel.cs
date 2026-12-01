@@ -119,12 +119,9 @@ internal sealed class LineViewModel : ViewModel
     // The line holds one variable: the field's, or the slot of a condition
     // the dock went into. A group inside it is laid out in place.
     IReadOnlyList<FormulaFrame> path = editing.Path;
-    int held = 0;
-    for (int i = path.Count - 1; i > 0 && held == 0; i--)
-      if (path[i].Owner?.Kind == OverlayPieceKind.Condition)
-        held = i;
+    int held = editing.HeldStep;
     FormulaFrame start = path[held];
-    Name = held == 0 ? name ?? "" : FormulaRefusals.SlotName(start.Slot);
+    Name = held == 0 ? name ?? "" : FormulaRefusals.SlotName(start.Owner, start.Slot);
     Whose = Trail(whose, held);
     Type = start.Type;
     // A field always says what it gives; inside a condition the form beside the line shows the whole.
@@ -236,8 +233,9 @@ internal sealed class LineViewModel : ViewModel
       (index > 0 && variable[index - 1].Kind == OverlayPieceKind.Operator)
       || (index + 1 < variable.Count && variable[index + 1].Kind == OverlayPieceKind.Operator);
     OverlayValueType gives = inCalculation ? OverlayValueType.Number : around;
-    // A condition wears the mark of what it gives where it sits.
-    if (piece.Kind == OverlayPieceKind.Condition)
+    // A function wears f and the mark of what it gives: a condition, steps or pick that of where it sits.
+    vm.IsFunction = piece.Kind == OverlayPieceKind.Function;
+    if (Domain.Overlay.Functions.OverlayFunctions.Of(piece)?.FollowsPlace == true)
       vm.Type = gives;
     if (kind == LinePieceKind.Group)
     {
@@ -272,8 +270,10 @@ internal sealed class LineViewModel : ViewModel
         return ValueSectionNames.ValueName(OverlayValueCatalog.Get(piece.Value));
       case OverlayPieceKind.Point:
         return words.Point(piece.Point);
-      case OverlayPieceKind.Condition:
-        return L("조건", "Condition");
+      case OverlayPieceKind.Function:
+        return FunctionNames.Label(piece);
+      case OverlayPieceKind.Font:
+        return string.IsNullOrEmpty(piece.Text) ? L("기본", "Default") : piece.Text.Split('|')[0];
       case OverlayPieceKind.Image:
         // Called by its file's name, as the folder has it.
         return piece.Text;

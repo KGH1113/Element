@@ -136,7 +136,7 @@ internal static class OverlayElementMigration
     OverlayVariable below = new(Piece(lowest));
     for (int i = 1; i < stops.Count; i++)
     {
-      OverlayPiece condition = OverlayPiece.ConditionPiece(
+      OverlayPiece condition = Functions.OverlayFunctions.Condition(
         value.Clone(),
         new OverlayVariable(OverlayPiece.ComparePiece('≥')),
         OverlayVariable.FromNumber(Math.Round((double)stops[i].At, 2)),

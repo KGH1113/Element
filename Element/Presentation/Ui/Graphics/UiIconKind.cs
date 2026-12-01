@@ -119,4 +119,10 @@ internal enum UiIconKind
   Folder,
   FlipDown,
   Upload,
+
+  /// <summary>A cursive f: a function, put values in and one comes out.</summary>
+  Function,
+
+  /// <summary>x with a small y raised after it: to the power of.</summary>
+  Power,
 }

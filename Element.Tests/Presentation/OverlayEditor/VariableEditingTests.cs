@@ -1,3 +1,4 @@
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.OverlayEditor.Parts.Formula;
@@ -7,7 +8,7 @@ using static Element.Tests.Support.Assert;
 namespace Element.Tests.Presentation.OverlayEditor;
 
 // The dock's variable: the keypad types into the picked number, values go
-// after the picked piece or in its place, a condition's slots open in turn,
+// after the picked piece or in its place, a function's slots open in turn,
 // and the field takes a change only while it fits.
 internal static class VariableEditingTests
 {
@@ -18,6 +19,8 @@ internal static class VariableEditingTests
     ValuesGoInPlace();
     ConditionsOpenSlotByslot();
     TheDockStepsOutAndAcross();
+    GroupsAndPowers();
+    FunctionsStartReady();
     BackspaceTakesBackOneStep();
   }
 
@@ -89,84 +92,105 @@ internal static class VariableEditingTests
     (FormulaEditing editing, OverlayVariable[] saved) = Field(OverlayValueType.Number, "40");
     editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCondition));
     Check(
-      saved[0].Serialize() == "40" && editing.Problem?.Slot == OverlayPiece.Left,
+      saved[0].Serialize() == "40" && editing.Problem?.Slot == OverlayFunctions.Test,
       "an unfinished condition isn't taken: the field keeps 40, and the dock says which slot is empty"
     );
     // Every slot is laid out on the line: a click picks it straight away.
-    FormulaStep[] Into(int slot) => new[] { new FormulaStep(0, slot) };
-    editing.SelectAt(Into(OverlayPiece.Left), -1);
-    Check(editing.Path.Count == 2 && editing.Kind == OverlayValueType.Number, "a slot is picked as a number variable");
-    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.Combo));
-    editing.SelectAt(null, 0);
+    FormulaStep[] Into(params int[] slots)
+    {
+      FormulaStep[] route = new FormulaStep[slots.Length];
+      for (int i = 0; i < slots.Length; i++)
+        route[i] = new FormulaStep(0, slots[i]);
+      return route;
+    }
+    editing.SelectAt(Into(OverlayFunctions.Test), -1);
+    Check(editing.Path.Count == 2 && editing.Kind == OverlayValueType.Bool, "its test is a true-or-false variable");
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeList));
     Check(
-      editing.Path.Count == 1 && editing.SelectedPiece?.Kind == OverlayPieceKind.Condition,
-      "the condition itself is a click away too"
+      OverlayFunctions.IsList(editing.SelectedPiece) && editing.SelectedPiece.Slots.Length == 1,
+      "a comparison list starts with one comparison row"
     );
-    editing.SelectAt(Into(OverlayPiece.Compare), 0);
+    editing.Enter(0, OverlayFunctions.Left);
+    Check(editing.Kind == OverlayValueType.Comparable, "what a row compares takes anything that can be compared");
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.Combo));
+    Check(
+      editing.Around != null && OverlayFunctions.IsList(editing.Around) && editing.AroundSlot == 0,
+      "inside a row's comparison the list folds over it, that row lit"
+    );
+    editing.SelectAt(Into(OverlayFunctions.Test, 0, OverlayFunctions.Sign), 0);
     Check(
       editing.Kind == OverlayValueType.Compare
-        && editing.Working[0].Op == '≥'
+        && editing.Working[0].Op == '='
         && editing.Press('>')
         && editing.Press('≥')
         && !editing.CanRemove,
-      "the comparison starts as ≥, takes another, and is chosen rather than removed"
+      "the sign starts as =, takes another, and is chosen rather than removed"
     );
-    foreach (
-      (int slot, string typed) in new[]
-      {
-        (OverlayPiece.Right, "100"),
-        (OverlayPiece.Result, "60"),
-        (OverlayPiece.Default, "40"),
-      }
-    )
+    editing.SelectAt(Into(OverlayFunctions.Test, 0, OverlayFunctions.Right), -1);
+    Check(editing.Kind == OverlayValueType.Number, "what it compares with follows what it compares: a number");
+    foreach (char key in "100")
+      editing.Press(key);
+    foreach ((int slot, string typed) in new[] { (OverlayFunctions.Then, "60"), (OverlayFunctions.Otherwise, "40") })
     {
       editing.SelectAt(Into(slot), -1);
       foreach (char key in typed)
         editing.Press(key);
     }
     Check(
-      editing.Problem == null && saved[0].Serialize() == "if({combo};>=;100;60;40)",
+      editing.Problem == null && saved[0].Serialize() == "if(all({combo}>=100);60;40)",
       "once every slot fits, the field takes it: " + saved[0].Serialize()
     );
+    editing.SelectAt(Into(OverlayFunctions.Test), 0);
+    editing.SetFunction(OverlayFunctions.Any);
+    Check(saved[0].Serialize() == "if(any({combo}>=100);60;40)", "a list turns from all to any and keeps its rows");
+    editing.Grow();
+    Check(
+      editing.SelectedPiece.Slots.Length == 2 && editing.Problem != null,
+      "a row more is a comparison to fill: the field waits for it"
+    );
+    editing.Shrink(1);
+    Check(saved[0].Serialize() == "if(any({combo}>=100);60;40)" && editing.Problem == null, "and it can go again");
   }
 
-  // Inside a condition's slot: which condition that is, a step back out of
+  // Inside a function's slot: which function that is, a step back out of
   // it, and straight across to another of its slots.
   private static void TheDockStepsOutAndAcross()
   {
-    (FormulaEditing editing, _) = Field(OverlayValueType.Number, "if({combo};>=;100;60;if({combo};>=;50;30;20))");
+    (FormulaEditing editing, _) = Field(OverlayValueType.Number, "if({combo}>=100;60;if({combo}>=50;30;20))");
     OverlayPiece outer = editing.SelectedPiece;
     Check(
       editing.Depth == 0 && editing.Around == null && editing.AroundSlot == -1 && !editing.Leave() && !editing.Hop(0),
-      "at the field there is no condition around, nowhere back to and nowhere across"
+      "at the field there is no function around, nowhere back to and nowhere across"
     );
-    editing.Enter(OverlayPiece.Right);
+    editing.Enter(OverlayFunctions.Then);
     Check(
       editing.Depth == 1
         && editing.Around == outer
-        && editing.AroundSlot == OverlayPiece.Right
+        && editing.AroundSlot == OverlayFunctions.Then
         && editing.AroundGives == OverlayValueType.Number
-        && editing.SelectedPiece?.Text == "100",
-      "inside a slot the condition around is the one it is a slot of"
-    );
-    Check(
-      editing.Hop(OverlayPiece.Result)
-        && editing.Depth == 1
-        && editing.Around == outer
-        && editing.AroundSlot == OverlayPiece.Result
         && editing.SelectedPiece?.Text == "60",
-      "across goes straight into another slot of the same condition"
+      "inside a slot the function around is the one it is a slot of"
     );
-    editing.Hop(OverlayPiece.Default);
+    editing.Hop(OverlayFunctions.Otherwise);
     OverlayPiece inner = editing.SelectedPiece;
     Check(
-      inner?.Kind == OverlayPieceKind.Condition && editing.Depth == 1 && editing.AroundSlot == OverlayPiece.Default,
-      "an answer that is a condition is picked there, still inside the outer one"
+      OverlayFunctions.Is(inner, OverlayFunctions.If) && editing.Depth == 1 && editing.AroundSlot == OverlayFunctions.Otherwise,
+      "across goes straight into another slot; an answer that is a condition is picked there"
     );
-    editing.Enter(OverlayPiece.Left);
+    editing.Enter(OverlayFunctions.Test);
     Check(
-      editing.Depth == 2 && editing.Around == inner && editing.AroundSlot == OverlayPiece.Left,
+      editing.Depth == 2 && editing.Around == inner && editing.AroundSlot == OverlayFunctions.Test,
       "inside the inner condition, the nearest one is around"
+    );
+    OverlayPiece list = editing.SelectedPiece;
+    editing.Enter(0, OverlayFunctions.Right);
+    Check(
+      editing.Depth == 3 && editing.Around == list && editing.AroundSlot == 0 && editing.SelectedPiece?.Text == "50",
+      "a row's comparison folds into its list: the list is around, that row lit"
+    );
+    Check(
+      editing.Leave() && editing.Depth == 2 && editing.SelectedPiece == list,
+      "back from a row's comparison is the list picked again"
     );
     Check(
       editing.Leave() && editing.Depth == 1 && editing.Around == outer && editing.SelectedPiece == inner,
@@ -177,25 +201,66 @@ internal static class VariableEditingTests
       "and one more step is out at the field, the outer condition picked"
     );
 
-    // What keeps the field from being finished shows on its own condition: the dock goes there.
-    (FormulaEditing unfinished, _) = Field(OverlayValueType.Number, "if({combo};>=;100;60;if(;>=;50;30;20))");
-    OverlayPiece whole = unfinished.SelectedPiece;
-    unfinished.Enter(OverlayPiece.Right);
-    OverlayPiece lacking = unfinished.Problem?.Condition;
-    Check(lacking != null && lacking != whole, "the empty slot is the inner condition's");
-    unfinished.FaceProblem();
-    Check(
-      unfinished.SelectedPiece == lacking
-        && unfinished.Depth == 1
-        && unfinished.Around == whole
-        && unfinished.AroundSlot == OverlayPiece.Default,
-      "from another slot the dock goes to the condition that lacks something, picked where it sits"
+    // What keeps the field from being finished shows on its own function: the dock goes there.
+    (FormulaEditing unfinished, _) = Field(
+      OverlayValueType.Number,
+      "if({combo}>=100;60;if(all(cmp(;>=;50));30;20))"
     );
-    unfinished.Enter(OverlayPiece.Right);
+    unfinished.Enter(OverlayFunctions.Then);
+    OverlayPiece lacking = unfinished.Problem?.Owner;
+    Check(OverlayFunctions.Is(lacking, OverlayFunctions.Comparison), "the empty slot is the inner comparison's");
     unfinished.FaceProblem();
     Check(
-      unfinished.Depth == 2 && unfinished.Around == lacking && unfinished.AroundSlot == OverlayPiece.Right,
-      "inside a slot of that condition the dock stays: its strip shows the empty one"
+      unfinished.SelectedPiece == lacking && OverlayFunctions.IsList(unfinished.Around) && unfinished.AroundSlot == 0,
+      "from another slot the dock goes to the comparison that lacks something, its list folded over it"
+    );
+  }
+
+  // The keypad's ( ) open and close a group, and ^ comes before × and ÷.
+  private static void GroupsAndPowers()
+  {
+    (FormulaEditing editing, OverlayVariable[] saved) = Field(OverlayValueType.Number, "2");
+    editing.Press('*');
+    Check(editing.CanPress('('), "a group can open over the number an operator brought");
+    editing.Press('(');
+    Check(editing.Path.Count == 2 && !editing.CanPress(')'), "inside an empty group it can't close yet");
+    foreach (char key in "3+1")
+      editing.Press(key);
+    Check(editing.Press(')') && editing.Path.Count == 1, "it closes from inside");
+    editing.Press('^');
+    editing.Press('2');
+    Check(saved[0].Serialize() == "2*(3+1)^2", "saved as written: " + saved[0].Serialize());
+    Check(
+      saved[0].TryNumber(null, out double result, out _) && result == 32,
+      "the power first, then the product: " + result
+    );
+  }
+
+  // A function made from the dock starts with what it can't do without, and the field waits for the rest.
+  private static void FunctionsStartReady()
+  {
+    (FormulaEditing editing, OverlayVariable[] saved) = Field(OverlayValueType.Number, "40");
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeClamp));
+    Check(
+      OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Clamp) && editing.Problem?.Slot == 0,
+      "a clamp waits for its value; its ends start at 0 and 100"
+    );
+    editing.Enter(0);
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.Combo));
+    Check(saved[0].Serialize() == "clamp({combo};0;100)", "then the field takes it: " + saved[0].Serialize());
+    editing.Leave();
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMinMax));
+    Check(
+      OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Min) && editing.SelectedPiece.Slots.Length == 2,
+      "the smallest of two numbers to start with"
+    );
+    editing.SetFunction(OverlayFunctions.Max);
+    Check(OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Max), "and it turns into the largest in place");
+    (FormulaEditing color, _) = Field(OverlayValueType.Color, "#FFFFFF");
+    Check(
+      color.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeMix))
+        && !color.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeClamp)),
+      "a color takes a mix, not a clamp"
     );
   }
 
@@ -241,12 +306,14 @@ internal static class VariableEditingTests
       "with none picked the last value goes: " + kept[0].Serialize()
     );
 
-    // What a comparison's field holds is swapped, never taken out.
+    // What a comparison's sign holds is swapped, never taken out.
     (FormulaEditing condition, OverlayVariable[] whole) = Field(OverlayValueType.Number, "if({combo};>=;100;60;40)");
-    condition.Enter(OverlayPiece.Compare);
+    condition.SelectAt(new[] { new FormulaStep(0, 0), new FormulaStep(0, 0), new FormulaStep(0, OverlayFunctions.Sign) }, 0);
     Check(
-      !condition.Erase() && whole[0].Serialize() == "if({combo};>=;100;60;40)",
-      "a comparison stays: it is chosen, not removed"
+      condition.Kind == OverlayValueType.Compare
+        && !condition.Erase()
+        && whole[0].Serialize() == "if(all({combo}>=100);60;40)",
+      "a sign stays: it is chosen, not removed; an old condition reads as a list of one: " + whole[0].Serialize()
     );
   }
 }

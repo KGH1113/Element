@@ -179,7 +179,14 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     if (value.IsColor)
       return ColorDot(value);
     OverlayValueType type = OverlayVariableTypes.TypeOf(value);
-    View mark = type == OverlayValueType.Any ? TypeMarks.Mark(() => VM.Type.Value, 16) : TypeMarks.Mark(type, 16);
+    // A function wears f before the mark of what it gives; one that gives the place's type, the place's.
+    View mark =
+      value.IsFunction
+        ? type == OverlayValueType.Any
+          ? Switch(() => VM.Type.Value, place => TypeMarks.FunctionMark(place, 16))
+          : TypeMarks.FunctionMark(type, 16)
+      : type == OverlayValueType.Any ? TypeMarks.Mark(() => VM.Type.Value, 16)
+      : TypeMarks.Mark(type, 16);
     return mark.Padding(new Insets(0, 0, 0, 6)).AllowsHitTesting(false);
   }
 

@@ -1,5 +1,6 @@
 using Element.Domain.Overlay.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
+using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
@@ -11,19 +12,19 @@ using Font = ElementUI.Font;
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
-/// 자릿수: on top the value it writes, as a card; under it the number it
+/// 자릿수: on top the value it writes, as a field row; under it the number it
 /// writes now, place by place, on a quiet card. Each place is pressed where
 /// it stands: a faint zero in front pads the number to it, a digit of its
 /// own pads none, the point writes it whole, a decimal writes it to that
 /// place; under the pointer a place lights. Under the number one of three
-/// is chosen, rounding, down or up, and last the commas, a place a value
-/// goes like the value on top.
+/// is chosen, rounding, down or up, and last the commas, a row like the
+/// value's on top.
 /// </summary>
 internal sealed class RoundView : View<FunctionFormViewModel>
 {
-  private const float ValueHeight = 58,
+  private const float ValueHeight = InspectorRowStyle.Height,
     ChoiceHeight = 36,
-    CommasHeight = 52,
+    CommasHeight = InspectorRowStyle.Height,
     Spacing = 10,
     // What a place is beyond what is written: there, but plainly not taken.
     FaintPlace = .28f;
@@ -49,12 +50,12 @@ internal sealed class RoundView : View<FunctionFormViewModel>
     VStack(
         spacing: Spacing,
         HAlignment.Center,
-        Card(VM.Slot(OverlayFunctions.DigitsValue), ValueHeight, Width, true, Width - 24),
+        Row(VM.Slot(OverlayFunctions.DigitsValue)),
         Number(),
         UI.Picker("", _ways, Binding.Create(() => VM.FamilyIndex, value => VM.FamilyIndex = value))
           .Frame(width: Width, height: ChoiceHeight)
           .Named("Digits way"),
-        Card(VM.Slot(OverlayFunctions.DigitsCommas), CommasHeight, Width, true, Width - 24)
+        Row(VM.Slot(OverlayFunctions.DigitsCommas))
       )
       .Frame(width: Width, height: Height, alignment: Alignment.Top);
 
@@ -70,7 +71,8 @@ internal sealed class RoundView : View<FunctionFormViewModel>
       places[at++] = Place(glyph);
     return ZStack(
         RoundedRectangle(Radius).Fill(UiPalette.Wash(UiPalette.EditorDim, .04f)).Named("Digits number"),
-        HStack(spacing: 0, places)
+        // Laid out at its size, then drawn smaller when more places than fit are offered.
+        HStack(spacing: 0, places).FixedSize().ScaleEffect(() => VM.PlacesScale.Value)
       )
       .Frame(width: Width, height: _number, alignment: Alignment.Center);
   }

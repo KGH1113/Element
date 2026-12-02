@@ -6,6 +6,7 @@ using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Text;
+using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Formula;
@@ -150,6 +151,13 @@ internal sealed class FunctionFormViewModel : ViewModel
 
   /// <summary>Digits' whole places, the ones first: a padding zero is pressed to pad that far, a digit to pad none.</summary>
   public readonly DigitGlyphViewModel[] Whole;
+
+  /// <summary>How much smaller digits' places are drawn so all of them offered fit their card: 1 when they fit.</summary>
+  public readonly State<float> PlacesScale = new(1);
+
+  // About how wide one of digits' places is drawn, at the size its card writes them.
+  private const float PlacePitch = 27,
+    PlacesRoom = KeypadView.Width - 28;
 
   /// <summary>Digits' point: pressed, the number is written whole.</summary>
   public readonly DigitGlyphViewModel Point;
@@ -363,6 +371,7 @@ internal sealed class FunctionFormViewModel : ViewModel
       Place(Point, "", false, false, -1, 0);
       foreach (DigitGlyphViewModel glyph in Decimals)
         Place(glyph, "", false, false, -1, 0);
+      PlacesScale.Value = 1;
       return;
     }
     _words.Clear();
@@ -390,6 +399,9 @@ internal sealed class FunctionFormViewModel : ViewModel
       Place(Whole[place - 1], text, solid, place <= offered, OverlayFunctions.DigitsWhole, place <= natural ? 0 : place);
     }
     Place(Point, ".", decimals > 0, true, OverlayFunctions.DigitsDecimals, 0);
+    // The places offered: as many whole as offered, the point and every decimal; drawn smaller if they don't fit.
+    int places = offered + 1 + Decimals.Length;
+    PlacesScale.Value = Mathf.Min(1, PlacesRoom / (places * PlacePitch));
     for (int place = 1; place <= Decimals.Length; place++)
     {
       bool solid = place <= decimals;

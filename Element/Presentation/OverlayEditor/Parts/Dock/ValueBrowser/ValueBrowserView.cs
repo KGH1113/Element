@@ -57,6 +57,13 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
   // Room the list keeps on its right for its slim scroll bar.
   private const float BarRoom = 6;
 
+  // The rail the categories hang on, under the values' entry's name; its lit part is the accent.
+  private const float RailWidth = 2,
+    RailIndent = 12;
+
+  private static readonly UiColor Rail = UiPalette.Wash(UiPalette.EditorDim, .14f),
+    RailOn = UiPalette.SoftAccent;
+
   private static readonly UiColor RowFill = FieldLook.Chip,
     EntryOn = UiPalette.Wash(UiPalette.EditorDim, .16f),
     Divider = UiPalette.Wash(UiPalette.EditorDim, .1f),
@@ -91,21 +98,27 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
       .OnChange(() => VM.JumpAsked.Value, _ => GoTo(VM.JumpTo))
       .OnChange(() => VM.Glide.Progress, _ => Glide());
 
+  // Each entry has a list of its own, starting at its top: the values' scroll stays the values'.
   private View Listed() =>
     HStack(
       spacing: SideGap,
       Sidebar(),
-      Scroller(
-          Switch(() => VM.Tab.Value, tab => tab == ValueTab.Functions ? Cards() : GameValues())
-            .Padding(new Insets(0, 0, 8, BarRoom))
-            .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading)
-        )
-        // A slim bar and a fading edge say more values lie beyond what shows.
-        .Configure<ScrollRect>(scroll => UiScrollCues.Add(scroll, UiPalette.EditorDim, 0))
-        .Configure<ScrollRect>(Follow)
-        .Named("Values")
-        .Frame(maxWidth: float.PositiveInfinity, height: ListHeight)
+      Switch(
+        () => VM.Tab.Value,
+        tab => tab == ValueTab.Functions ? List(Cards(), "Functions list") : List(GameValues(), "Values").Configure<ScrollRect>(Follow)
+      )
     );
+
+  // A list that scrolls, a slim bar and a fading edge saying more lies beyond.
+  private View List(View content, string name) =>
+    Scroller(
+        content
+          .Padding(new Insets(0, 0, 8, BarRoom))
+          .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading)
+      )
+      .Configure<ScrollRect>(scroll => UiScrollCues.Add(scroll, UiPalette.EditorDim, 0))
+      .Named(name)
+      .Frame(maxWidth: float.PositiveInfinity, height: ListHeight);
 
   // ---- The sidebar ----
 
@@ -114,8 +127,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
   private View Sidebar()
   {
     // The categories take what room the two entries leave, scrolling when there are more (mods add theirs).
-    float pitch = JumpHeight + SideSpacing,
-      block = Mathf.Min(VM.GameSections.Count * pitch - SideSpacing, Height - 2 * EntryHeight - 2 * SideSpacing);
+    float block = Mathf.Min(VM.GameSections.Count * JumpHeight, Height - 2 * EntryHeight - 2 * SideSpacing);
     View[] jumps = new View[VM.GameSections.Count];
     for (int i = 0; i < jumps.Length; i++)
       jumps[i] = JumpEntry(VM.GameSections[i]);
@@ -126,7 +138,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
         If(
           () => VM.Tab.Value == ValueTab.Game,
           () =>
-            ScrollView(VStack(spacing: SideSpacing, HAlignment.Leading, jumps))
+            ScrollView(VStack(spacing: 0, HAlignment.Leading, jumps))
               .Configure<ScrollRect>(scroll => UiScrollCues.Add(scroll, UiPalette.EditorDim, 0))
               .Named("Jumps")
               .Frame(width: SideWidth, height: block)
@@ -160,19 +172,28 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
       .ButtonStyle(new ButtonSurfaceStyle(() => tab.On.Value ? EntryOn : Clear, Radius))
       .Named(tab.Name);
 
-  // A category of the values: pressed, the list glides to it; lit while it is at the top of the list.
+  // A category of the values, as a line of the list's contents: on a thin rail that hangs from the values'
+  // entry, the part of the list on screen lit on the rail in the accent. Pressed, the list glides to it.
   private View JumpEntry(ValueFolderViewModel folder) =>
     Button(
-        UI.Text(folder.Name)
-          .Font(Font.Caption.Sized(14))
-          .Foreground(() => VM.At.Value == folder.Key ? _ink : _muted)
-          .LineLimit(1)
-          .Padding(new Insets(0, 18, 0, 8))
+        HStack(
+            spacing: 0,
+            Spacer()
+              .Frame(width: RailWidth, height: JumpHeight)
+              .Background(() => VM.At.Value == folder.Key ? RailOn : Rail),
+            UI.Text(folder.Name)
+              .Font(Font.Caption.Sized(13))
+              .Foreground(() => VM.At.Value == folder.Key ? _ink : _muted)
+              .LineLimit(1)
+              .Padding(new Insets(0, 10, 0, 6))
+              .Frame(maxWidth: float.PositiveInfinity, height: JumpHeight, alignment: Alignment.Leading)
+          )
+          .Padding(new Insets(0, RailIndent, 0, 0))
           .Frame(width: SideWidth, height: JumpHeight, alignment: Alignment.Leading),
         () => folder.Jump,
         ButtonStyle.Plain
       )
-      .ButtonStyle(new ButtonSurfaceStyle(Clear, Radius - 2))
+      .ButtonStyle(new ButtonSurfaceStyle(Clear, 0, hovered: Clear, pressed: Clear))
       .Named("Jump " + folder.Key);
 
   // ---- The game's values ----
@@ -367,6 +388,8 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
       return;
     _scroll = scroll;
     scroll.onValueChanged.AddListener(_ => Spy());
+    // Shown again, the values' list opens on the section lit: one where something can go.
+    VM.Reveal();
   }
 
   private void Spy()
@@ -393,18 +416,16 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
   private float _glideFrom = 1,
     _glideTo = 1,
     _glideStart = float.NegativeInfinity;
+  private string _glideKey = "";
 
   // The list sets off to <paramref name="key"/>'s section: its heading at the top, as far as the list scrolls.
   private void GoTo(string key)
   {
-    if (_scroll == null || !_sections.TryGetValue(key, out RectTransform rect) || rect == null)
-      return;
-    float range = Range();
-    if (range <= 0)
+    if (_scroll == null || !_sections.ContainsKey(key))
       return;
     _scroll.StopMovement();
     _glideFrom = _scroll.verticalNormalizedPosition;
-    _glideTo = 1 - Mathf.Clamp01(Top(rect) / range);
+    _glideKey = key;
     _glideStart = Time.unscaledTime;
     if (!VM.Glide.Running)
       Place(1);
@@ -421,6 +442,10 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
 
   private void Place(float t)
   {
+    // Where the section stands is read each frame: a list just shown is laid out a frame later.
+    float range = Range();
+    if (range > 0 && _sections.TryGetValue(_glideKey, out RectTransform rect) && rect != null)
+      _glideTo = 1 - Mathf.Clamp01(Top(rect) / range);
     float eased = t < .5f ? 2 * t * t : 1 - Mathf.Pow(-2 * t + 2, 2) / 2;
     _scroll.verticalNormalizedPosition = Mathf.LerpUnclamped(_glideFrom, _glideTo, eased);
     if (t >= 1)

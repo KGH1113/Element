@@ -89,6 +89,13 @@ internal sealed class ColorCases
     OverlayPiece piece = editing.SelectedPiece;
     int depth = editing.Path.Count;
     bool whole = depth == 1 && (editing.Root.Count == 0 || (editing.Root.Count == 1 && IsColor(editing.Root[0])));
+    // The highlight color follows the overlay's setting: there is nothing to edit, so the picker keeps out of the way.
+    if (whole && editing.Root.Count == 1 && IsHighlight(editing.Root[0]) || !whole && piece != null && IsHighlight(piece))
+    {
+      if (_shown != null || !_onCase)
+        ShowWaiting();
+      return;
+    }
     if (whole)
     {
       if (_onCase || _shown != null)
@@ -107,6 +114,9 @@ internal sealed class ColorCases
     if (_shown != null || !_onCase)
       ShowWaiting();
   }
+
+  private static bool IsHighlight(OverlayPiece piece) =>
+    piece.Kind == OverlayPieceKind.Value && piece.Value == OverlayValueId.HighlightColor;
 
   // The picker on one color piece: highlight or custom, solid, with the color's own opacity.
   private void ShowPiece(FormulaEditing editing, OverlayPiece piece, int depth)

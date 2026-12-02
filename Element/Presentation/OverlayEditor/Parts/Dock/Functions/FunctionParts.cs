@@ -2,6 +2,7 @@ using System;
 using System.Linq.Expressions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
+using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
@@ -136,6 +137,27 @@ internal static class FunctionParts
       .Named("Function slot " + slot.Slot);
     return width > 0 ? card.Frame(width: width, height: height) : card.Frame(maxWidth: float.PositiveInfinity, height: height);
   }
+
+  /// <summary>
+  /// A slot as a row, the way the editor's field rows look: its type's mark
+  /// and its name, then what it holds as pills on the right. The whole row
+  /// is pressed to go into it.
+  /// </summary>
+  public static View Row(FunctionSlotViewModel slot, float widest = 180) =>
+    Button(
+        InspectorRowStyle.Of(
+          Switch(() => slot.Type.Value, type => TypeMarks.Mark(type, 18)),
+          Text(() => slot.Name.Value).Font(Font.Caption.Sized(13)).Foreground(Colors.Foreground).LineLimit(1),
+          false,
+          Held(slot, widest)
+        ),
+        () => slot.Enter,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(new ButtonSurfaceStyle(InspectorRowStyle.Fill, InspectorRowStyle.Radius, hovered: Hover))
+      .Overlay(Outline(slot, InspectorRowStyle.Radius))
+      .Named("Function slot " + slot.Slot)
+      .Frame(width: Width, height: InspectorRowStyle.Height);
 
   /// <summary>A slot as a small box, as at a bar's end: what it holds, a little smaller.</summary>
   public static View Box(FunctionSlotViewModel slot, float width = 46, float height = 32) =>

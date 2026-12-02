@@ -170,6 +170,19 @@ internal sealed class ValueBrowserViewModel : ViewModel
     JumpAsked.Value++;
   }
 
+  /// <summary>
+  /// The values' list glides to the section lit: as it is shown again, and
+  /// when what can go where values go is no longer in the section it shows.
+  /// </summary>
+  public void Reveal()
+  {
+    if (At.Value.Length == 0)
+      return;
+    JumpTo = At.Value;
+    Glide.Play(GlideSeconds, _reduceMotion);
+    JumpAsked.Value++;
+  }
+
   /// <summary>The list was scrolled: <paramref name="key"/>'s section is at its top now.</summary>
   public void Seen(string key)
   {
@@ -216,7 +229,16 @@ internal sealed class ValueBrowserViewModel : ViewModel
     _tabs[(int)ValueTab.Game].SetCount(game);
     _tabs[(int)ValueTab.Functions].SetCount(Fitting(_functions));
     ShowTab();
-    At.Value = first;
+    // The section lit stays while something in it can go here; otherwise the list goes to the first that has.
+    ValueFolderViewModel lit = null;
+    foreach (ValueFolderViewModel folder in _game)
+      if (folder.Key == At.Value)
+        lit = folder;
+    if ((lit == null || Fitting(lit.Chips) == 0) && first.Length > 0 && first != At.Value)
+    {
+      At.Value = first;
+      Reveal();
+    }
     // Every card shows the example it comes in with here; one that can't go here is dimmed, not hidden.
     foreach (FunctionCardViewModel card in _cards)
       card.Refit(place.Type);

@@ -21,6 +21,7 @@ internal static class VariableEditingTests
     TheDockStepsOutAndAcross();
     GroupsAndPowers();
     FunctionsStartReady();
+    FunctionsWrapThePickedValue();
     BackspaceTakesBackOneStep();
   }
 
@@ -272,8 +273,9 @@ internal static class VariableEditingTests
     editing.Leave();
     editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeRound));
     Check(
-      saved[0].Serialize() == "round({accuracy};0;0;false)" && editing.SelectedPiece.Slots.Length == 4,
-      "digits come over X-Accuracy, whole, unpadded, without commas: " + saved[0].Serialize()
+      saved[0].Serialize() == "round(map({combo};0;100;0;100);0;0;false)" && editing.SelectedPiece.Slots.Length == 4,
+      "digits picked while the range is picked take the range as their value, whole, unpadded, without commas: "
+        + saved[0].Serialize()
     );
     editing.SetFunction(OverlayFunctions.Floor);
     Check(OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Floor), "and round down instead, in place");
@@ -288,6 +290,36 @@ internal static class VariableEditingTests
       colorSaved[0].Serialize() == "if(all({accuracy}=100);{highlight-color};#FFFFFF)",
       "a condition in a color: the highlight color at X-Accuracy 100, white otherwise: " + colorSaved[0].Serialize()
     );
+  }
+
+  // A function picked while a value is picked takes the value into its first slot it fits, in the value's place.
+  private static void FunctionsWrapThePickedValue()
+  {
+    (FormulaEditing size, OverlayVariable[] sized) = Field(OverlayValueType.Number, "{accuracy}");
+    Check(
+      !size.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeCut)) && size.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeRound)),
+      "with a number picked, a function of words can't be picked; digits can"
+    );
+    size.Drop(size.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeRound));
+    Check(
+      sized[0].Serialize() == "round({accuracy};0;0;false)" && OverlayFunctions.Is(size.SelectedPiece, OverlayFunctions.Round),
+      "digits take the picked X-Accuracy as their value, picked in its place: " + sized[0].Serialize()
+    );
+    (FormulaEditing color, OverlayVariable[] colored) = Field(OverlayValueType.Color, "{highlight-color}");
+    color.Drop(color.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMix));
+    Check(
+      colored[0].Serialize() == "mix({progress-current};{highlight-color};{highlight-color})",
+      "a mix takes the picked highlight color into its first color, not its amount: " + colored[0].Serialize()
+    );
+    (FormulaEditing own, OverlayVariable[] owned) = Field(OverlayValueType.Color, "#FF0000");
+    own.Drop(own.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMix));
+    Check(
+      owned[0].Serialize() == "mix({progress-current};#FFFFFF;{highlight-color})",
+      "a color picked by hand is replaced by the example, as a typed number is: " + owned[0].Serialize()
+    );
+    (FormulaEditing words, OverlayVariable[] written) = Field(OverlayValueType.Any, "\"Acc\"");
+    words.Drop(words.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCut));
+    Check(written[0].Serialize() == "cut(\"Acc\";10)", "picked words go into a shortening: " + written[0].Serialize());
   }
 
   // Backspace on the keyboard: a digit of a number, a letter of words, a value whole.

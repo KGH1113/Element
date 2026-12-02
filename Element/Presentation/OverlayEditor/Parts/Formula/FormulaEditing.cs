@@ -1032,6 +1032,16 @@ internal sealed class FormulaEditing : Observable
     if (!Active)
       return false;
     OverlayPiece piece = PieceFor(value);
+    // A function picked while a piece is picked takes that piece in: it must give what the piece's place
+    // takes, and have a slot the piece fits.
+    if (Wraps(value))
+    {
+      OverlayValueType place = NeededAt(_selected, replacing: true);
+      OverlayPiece made = Made(value, place);
+      return made != null
+        && OverlayVariableTypes.Fits(place, OverlayVariableTypes.TypeOf(made))
+        && WrapSlot(made, SelectedPiece, place) >= 0;
+    }
     OverlayValueType needed = NeededAt(_selected, Replaces());
     OverlayValueType found = OverlayVariableTypes.TypeOf(piece);
     // A comparison or a point goes only where one is needed, and only one or a condition goes there.
@@ -1059,9 +1069,50 @@ internal sealed class FormulaEditing : Observable
     Activate(slot);
     if (!CanDrop(value))
       return FormulaDropResult.Refused;
+    if (Wraps(value))
+    {
+      // The picked piece goes into the function's first slot it fits, and the function stands in its place, picked.
+      OverlayValueType place = NeededAt(_selected, replacing: true);
+      OverlayPiece taken = SelectedPiece;
+      OverlayPiece function = Made(value, place);
+      OverlayVariable into = function.Slots[WrapSlot(function, taken, place)];
+      into.Clear();
+      into.Add(taken);
+      Working.Set(_selected, function);
+      Commit();
+      return FormulaDropResult.Applied;
+    }
     Put(Made(value, NeededAt(_selected, Replaces())));
     Commit();
     return FormulaDropResult.Applied;
+  }
+
+  // A function picked while a value is picked wraps that value: a game value, words or another function. A number,
+  // a color or anything else written by hand (what a field opens with picked) is replaced by the example instead.
+  private bool Wraps(OverlayValueDefinition value) =>
+    value.IsFunction
+    && SelectedPiece is { } picked
+    && picked.Kind is OverlayPieceKind.Value or OverlayPieceKind.Function or OverlayPieceKind.Text;
+
+  // The first slot of <paramref name="function"/>, sitting where <paramref name="place"/> is asked for, that
+  // <paramref name="piece"/> fits; -1 for none.
+  private static int WrapSlot(OverlayPiece function, OverlayPiece piece, OverlayValueType place)
+  {
+    OverlayValueType type = OverlayVariableTypes.TypeOf(piece);
+    // A condition, steps or the like gives what its place takes.
+    if (type == OverlayValueType.Any)
+      type = place;
+    for (int i = 0; i < function.Slots.Length; i++)
+    {
+      OverlayValueType slot = OverlayVariableTypes.SlotType(function, i, place);
+      if (slot == OverlayValueType.Compare || slot == OverlayValueType.Point && type != OverlayValueType.Point)
+        continue;
+      if (type == OverlayValueType.Image && slot != OverlayValueType.Image && slot != OverlayValueType.Paint)
+        continue;
+      if (OverlayVariableTypes.Fits(slot, type))
+        return i;
+    }
+    return -1;
   }
 
   /// <summary>

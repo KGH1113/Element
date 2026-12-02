@@ -8,8 +8,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.Line;
 
 /// <summary>
 /// The dock's line: the open field's mark, whose it is and its name, then
-/// its pieces laid out in place (a condition's five slots in a row, each a
-/// click away), and the result on the right. A field picked from a fixed set
+/// its pieces laid out in place (a function's slots in a row after its name,
+/// a size smaller, each a click away), and the result on the right. A field picked from a fixed set
 /// (a font) shows its one choice as a picked value. A long line scrolls
 /// sideways. With nothing open it is clear. When what was asked can't be
 /// done, it shakes.
@@ -33,11 +33,8 @@ internal sealed class FormulaLineView : View<LineViewModel>
               If(
                 () => VM.Choosing,
                 () => Choice().Frame(maxWidth: float.PositiveInfinity, height: Height, alignment: Alignment.Leading),
-                () =>
-                  ScrollView(Axis.Horizontal, new LineSlotView(VM.Root, VM))
-                    .DefaultScrollAnchor(Alignment.Trailing)
-                    .Frame(maxWidth: float.PositiveInfinity, height: Height)
-                    .Named("Formula line")
+                // A line that starts with a function laid out shows from its start, so its name stays in view.
+                () => If(() => VM.FunctionLeads, () => Pieces(Alignment.Leading), () => Pieces(Alignment.Trailing))
               ),
               HStack(
                 spacing: 6,
@@ -57,6 +54,13 @@ internal sealed class FormulaLineView : View<LineViewModel>
             .Opacity(() => VM.SlideOpacity)
       )
       .Frame(maxWidth: float.PositiveInfinity, height: Height);
+
+  // The open field's pieces, scrolling sideways when long, kept in view from <paramref name="anchor"/>.
+  private View Pieces(Alignment anchor) =>
+    ScrollView(Axis.Horizontal, new LineSlotView(VM.Root, VM))
+      .DefaultScrollAnchor(anchor)
+      .Frame(maxWidth: float.PositiveInfinity, height: Height)
+      .Named("Formula line");
 
   // What is open: its mark, whose it is, its name and "=".
   private View Who() =>

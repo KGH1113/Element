@@ -425,6 +425,15 @@ namespace Element.Editor
         Settle();
         Assert(formulas.Editing.Problem == null, key + ": it comes filled with an example the size takes at once: " + document.Document[0].SizeFormula);
         CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
+        if (key == OverlayFunctions.Round)
+        {
+          // Four slots laid out: the line starts at the function, so its name stays in view.
+          Rect line = ScreenRectOf(FormulaLine(dock));
+          Rect title = ScreenRectOf((RectTransform)ByName<Pressable>(dock.Root, "Function name").transform);
+          Assert(title.xMin >= line.xMin - .5f && title.xMax <= line.xMax + .5f,
+            "a long function on the line keeps its name in view: " + title + " in " + line);
+          SaveFrame(camera, texture, canvases, name + "-line-long-function");
+        }
         Call(text, "CloseOpen");
         for (int step = 0; step < 4 && !string.IsNullOrEmpty(document.Document[0].SizeFormula); step++)
           document.Undo();
@@ -447,11 +456,29 @@ namespace Element.Editor
         Call(text, "CloseOpen");
         if (color.Picker.Visible)
           color.Picker.Hide();
-        // The function came in filled, so the color took it: the color is put back as it was.
-        document.SetColor(0, document.Document.Count, own.Clone());
+        // The function came in filled, so the color took it; one undo takes it back, as the player's Cmd/Ctrl+Z does.
+        Assert(!string.IsNullOrEmpty(document.Document[0].Color.Formula), key + ": the color took the function: " + document.Document[0].Color.Formula);
+        document.Undo();
         Call(text, "CloseOpen");
         Settle();
-        Assert(string.IsNullOrEmpty(document.Document[0].Color.Formula), key + ": put back, the color is its own again: " + document.Document[0].Color.Formula);
+        Assert(string.IsNullOrEmpty(document.Document[0].Color.Formula) && document.Document[0].Color.SameAs(own),
+          key + ": one undo puts the color back as it was: " + document.Document[0].Color.Formula);
+      }
+      // A color picked by hand in a picker opened again: one undo takes it back too.
+      {
+        PressBar(text, color.Button);
+        Settle();
+        PickOwnColor(color.Picker);
+        color.Picker.Model.PickSaturationValue(.6f, .7f);
+        Settle();
+        Call(text, "CloseOpen");
+        if (color.Picker.Visible)
+          color.Picker.Hide();
+        Assert(!document.Document[0].Color.SameAs(own), "a color picked by hand changes the text's color");
+        document.Undo();
+        Call(text, "CloseOpen");
+        Settle();
+        Assert(document.Document[0].Color.SameAs(own), "one undo puts the color picked by hand back as it was: " + document.Document[0].Color.Hex);
       }
       // The functions of words, at the text's caret.
       foreach ((string maker, string key) in new[] { ("make-cut", OverlayFunctions.Cut) })
@@ -521,6 +548,16 @@ namespace Element.Editor
       return dock.Vm.Method.Value == DockMethod.Function ? ForkSlot(dock, slot) : LineSlot(dock, slot);
     }
 
+    /// <summary>
+    /// The line's pieces as drawn now: the shown one of its two scrollers (from
+    /// its start while a function leads it, else from its end).
+    /// </summary>
+    private static RectTransform FormulaLine(DockProbe dock)
+    {
+      Settle();
+      return dock.Root.GetComponentsInChildren<RectTransform>(false).FirstOrDefault(rect => rect.name == "Formula line");
+    }
+
     /// <summary>The function laid out on the line (the first, at its own level); null while none is.</summary>
     private static LinePieceViewModel LineFunction(DockProbe dock)
     {
@@ -532,7 +569,7 @@ namespace Element.Editor
     private static Pressable LineFunctionName(DockProbe dock)
     {
       Assert(LineFunction(dock) != null, "a function is laid out on the line: " + dock.FormulaText);
-      return ByName<RectTransform>(dock.Root, "Formula line").GetComponentsInChildren<Pressable>(false).First(button => button.name == "Function name");
+      return FormulaLine(dock).GetComponentsInChildren<Pressable>(false).First(button => button.name == "Function name");
     }
 
     /// <summary>Slot <paramref name="slot"/> of the function laid out on the line: an empty one itself, else its first piece.</summary>
@@ -542,7 +579,7 @@ namespace Element.Editor
       Assert(function != null && slot < function.Slots.Length, "a function with slot " + slot + " is laid out on the line: " + dock.FormulaText);
       LineSlotViewModel place = function.Slots[slot];
       string name = place.Empty ? "Empty slot " + place.Key : "Piece " + place.Pieces[0].Key;
-      Pressable found = ByName<RectTransform>(dock.Root, "Formula line").GetComponentsInChildren<Pressable>(false).FirstOrDefault(button => button.name == name);
+      Pressable found = FormulaLine(dock).GetComponentsInChildren<Pressable>(false).FirstOrDefault(button => button.name == name);
       Assert(found != null, "the line draws slot " + slot + " of its function as " + name);
       return found;
     }
@@ -562,7 +599,7 @@ namespace Element.Editor
       Assert(place.Targeted || place.Pieces.Any(piece => piece.Selected), what + ": the slot the dock is in is the one picked on the line");
       Assert(!place.Empty || place.Placeholder == slotName, what + ": an empty slot says its own name: " + place.Placeholder);
       Assert(!dock.Vm.Folded.Value && StripOf(dock) == null, what + ": nothing folds over the input method");
-      RectTransform line = ByName<RectTransform>(dock.Root, "Formula line");
+      RectTransform line = FormulaLine(dock);
       Rect name = ScreenRectOf((RectTransform)LineFunctionName(dock).transform);
       Rect[] slots = Enumerable.Range(0, function.Slots.Length).Select(i => ScreenRectOf((RectTransform)LineSlot(dock, i).transform)).ToArray();
       Assert(slots.All(box => box.xMin >= name.xMax - .5f && Mathf.Abs(box.center.y - name.center.y) < 2)
@@ -851,7 +888,7 @@ namespace Element.Editor
       Assert(typed.Label == "Acc" && typed.Selected && !preview.ShowsNothing(at) && !blanks.Any(slot => slot.gameObject.activeSelf),
         "typed words go into the empty answer, on the line without quotes, and the preview shows them, the empty slot gone: " + typed.Label
           + " shows-nothing=" + preview.ShowsNothing(at) + " blanks=" + blanks.Count(slot => slot.gameObject.activeSelf) + " / " + previewText(text));
-      Assert(Blanks(ByName<RectTransform>(dock.Root, "Formula line")) == 0, "with words typed, no hollow box is left");
+      Assert(Blanks(FormulaLine(dock)) == 0, "with words typed, no hollow box is left");
       // Backspace on the keyboard: a letter at a time; never the text around the value.
       Assert(keyboard.Key(KeyDown(KeyCode.Backspace, '\0')) && dock.Vm.Words == "Ac" && keyboard.Key(KeyDown(KeyCode.Backspace, '\0')) && keyboard.Key(KeyDown(KeyCode.Backspace, '\0'))
         && dock.Vm.Words == "" && formulas.Editing.Working.Count == 1,
@@ -860,7 +897,7 @@ namespace Element.Editor
       Settle();
       Assert(preview.ShowsNothing(at) && blanks.Count(slot => slot.gameObject.activeSelf) == 1, "with no letters left the value shows nothing again, the empty slot back in its place");
       // Words with no letters are one hollow box everywhere they are drawn: in the answer on the line, and on the fork's tile.
-      Assert(Blanks(ByName<RectTransform>(dock.Root, "Formula line")) == 1 && StripOf(dock) == null,
+      Assert(Blanks(FormulaLine(dock)) == 1 && StripOf(dock) == null,
         "words with no letters are a hollow box in the condition's answer on the line, not an empty pill");
       Press(LineFunctionName(dock));
       Settle();

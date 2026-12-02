@@ -1452,7 +1452,7 @@ namespace Element.Editor
       Frames(() => QuietFrame(text), 2);
       document = TextDocumentOf(text).Document;
       // The line draws each piece as a chip, its type's mark first.
-      string drawnWords = string.Join(" ", ByName<RectTransform>(dock.Root, "Formula line").GetComponentsInChildren<TextMeshProUGUI>(false)
+      string drawnWords = string.Join(" ", FormulaLine(dock).GetComponentsInChildren<TextMeshProUGUI>(false)
         .Select(label => label.text).Where(words => words.Length > 0));
       Assert(document[9].Value == "{combo}*2+{miss}*3" && drawnWords.EndsWith("× # 3"),
         "pressed keys calculate the value, and the dock's line shows it: " + document[9].Value + " / " + drawnWords);

@@ -21,7 +21,9 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.Line;
 /// </summary>
 internal sealed class LinePieceView : View<LinePieceViewModel>
 {
-  public const float ChipHeight = 32;
+  public const float ChipHeight = 32,
+    // A piece in a slot of a function laid out on the line.
+    SmallChipHeight = 26;
 
   private const float RemoveSize = 20,
     OperatorRadius = 8,
@@ -34,14 +36,28 @@ internal sealed class LinePieceView : View<LinePieceViewModel>
   private readonly UiColor _clear = FieldLook.Clear;
   private readonly UiColor _removeHover = new Color(1, 1, 1, .1f);
 
-  public LinePieceView(ItemSlot<LinePieceViewModel> slot, LineViewModel line)
-    : base(slot) => _line = line;
+  // Inside a function laid out on the line, pieces are drawn a size smaller, so the function and its name fit.
+  private readonly bool _small;
+  private readonly float _chip,
+    _font,
+    _mark;
+
+  /// <param name="small">It stands in a slot of a function laid out on the line: a size smaller.</param>
+  public LinePieceView(ItemSlot<LinePieceViewModel> slot, LineViewModel line, bool small = false)
+    : base(slot)
+  {
+    _line = line;
+    _small = small;
+    _chip = small ? SmallChipHeight : ChipHeight;
+    _font = small ? 14 : 17;
+    _mark = small ? 15 : 18;
+  }
 
   public override View Body =>
     VM.Kind switch
     {
       LinePieceKind.Operator => Operator(),
-      LinePieceKind.Group => new LineSlotView(VM.Slots[0], _line),
+      LinePieceKind.Group => new LineSlotView(VM.Slots[0], _line, _small),
       LinePieceKind.Function => Function(),
       _ => Chip(),
     };
@@ -65,7 +81,7 @@ internal sealed class LinePieceView : View<LinePieceViewModel>
       .ButtonStyle(SurfaceHover.Of(FunctionRadius - 3))
       .Named("Function name");
     for (int i = 0; i < VM.Slots.Length; i++)
-      parts[i + 1] = new LineSlotView(VM.Slots[i], _line);
+      parts[i + 1] = new LineSlotView(VM.Slots[i], _line, small: true);
     parts[parts.Length - 1] = If(() => VM.Removable, RemoveKey);
     return HStack(spacing: 4, parts)
       .Padding(new Insets(3, 3, 3, 3))
@@ -90,29 +106,29 @@ internal sealed class LinePieceView : View<LinePieceViewModel>
                 () => VM.HasSwatch,
                 () =>
                   Spacer().Frame(width: 14, height: 14).Background(() => VM.Swatch, 7).Padding(new Insets(0, 2, 0, 0)),
-                () => TypeMarks.Mark(() => VM.Type, () => VM.IsFunction, 18)
+                () => TypeMarks.Mark(() => VM.Type, () => VM.IsFunction, _mark)
               ),
               // Words not typed yet: the hollow box they have everywhere. A piece keeps its view as it is typed into.
               If(
                 () => VM.Blank,
-                () => BlankWords.Box(17),
-                () => Text(() => VM.Label).Font(Font.Body.Sized(17)).Foreground(Colors.Foreground).LineLimit(1)
+                () => BlankWords.Box(_font),
+                () => Text(() => VM.Label).Font(Font.Body.Sized(_font)).Foreground(Colors.Foreground).LineLimit(1)
               ),
               // A value read at decimals of its own says how many, quietly.
               If(
                 () => VM.Digits.Length > 0,
                 () =>
-                  Text(() => VM.Digits).Font(Font.Body.Sized(14)).Foreground(Colors.Muted).LineLimit(1).Named("Digits")
+                  Text(() => VM.Digits).Font(Font.Body.Sized(_font - 3)).Foreground(Colors.Muted).LineLimit(1).Named("Digits")
               )
             ),
             If(() => VM.Removable, RemoveKey)
           )
-          .Padding(new Insets(0, 7, 0, 12))
-          .Frame(height: ChipHeight),
+          .Padding(_small ? new Insets(0, 5, 0, 9) : new Insets(0, 7, 0, 12))
+          .Frame(height: _chip),
         () => _line.Pick(VM.Route, VM.Index),
         ButtonStyle.Plain
       )
-      .ButtonStyle(new ButtonSurfaceStyle(FieldLook.Chip, ChipHeight / 2))
+      .ButtonStyle(new ButtonSurfaceStyle(FieldLook.Chip, _chip / 2))
       .Named("Piece " + VM.Key)
       .Overlay(Capsule().Stroke(() => VM.Selected ? _ring : _clear, FieldLook.Ring).AllowsHitTesting(false));
 
@@ -135,11 +151,11 @@ internal sealed class LinePieceView : View<LinePieceViewModel>
     Button(
         HStack(
             spacing: 0,
-            Text(() => VM.Label).Font(Font.Body.Sized(20).Bolded()).Foreground(Colors.Foreground),
+            Text(() => VM.Label).Font(Font.Body.Sized(_small ? 16 : 20).Bolded()).Foreground(Colors.Foreground),
             If(() => VM.Removable, RemoveKey)
           )
           .Padding(0, 7)
-          .Frame(height: ChipHeight - 4),
+          .Frame(height: _chip - 4),
         () => _line.Pick(VM.Route, VM.Index),
         ButtonStyle.Plain
       )

@@ -91,6 +91,12 @@ internal sealed class LineViewModel : ViewModel
   /// <summary>What the open field gives, for its mark.</summary>
   public OverlayValueType Type;
 
+  /// <summary>
+  /// The line starts with a function laid out: it scrolls from its start, so
+  /// the function's name shows; any other line from its end, where typing goes.
+  /// </summary>
+  public bool FunctionLeads;
+
   /// <summary>What it works out to, with its unit: "= 192 px"; empty when there is nothing to work out.</summary>
   public string Result = "";
 
@@ -143,6 +149,7 @@ internal sealed class LineViewModel : ViewModel
     for (int i = 1; i <= held; i++)
       _route.Add(new FormulaStep(path[i].Outer, path[i].Slot));
     Slot(start.Variable, start.Type, -1, held == 0 ? editing.Slot.IsText : start.MayBeEmpty, true, editing);
+    FunctionLeads = Root.Pieces.Length > 0 && Root.Pieces[0].Kind == LinePieceKind.Function;
     Forget(_pieces);
     Forget(_slots);
   }
@@ -160,6 +167,7 @@ internal sealed class LineViewModel : ViewModel
   {
     Open = true;
     Choosing = true;
+    FunctionLeads = false;
     Whose = whose ?? "";
     Name = name ?? "";
     ChoiceGlyph = glyph ?? "";

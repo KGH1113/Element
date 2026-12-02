@@ -56,25 +56,6 @@ internal sealed class ColorCases
   /// <summary>How the dock reads and writes the color.</summary>
   public FormulaSlot Slot { get; }
 
-  private Action<OverlayValueDefinition> _pick;
-  private Action _toImage,
-    _toGradient;
-
-  /// <summary>
-  /// Puts a value where the dock puts values (the screen's own way): the
-  /// picker offers a picture or a gradient through it, where the place takes one.
-  /// </summary>
-  public Action<OverlayValueDefinition> Pick
-  {
-    get => _pick;
-    set
-    {
-      _pick = value;
-      _toImage = value == null ? null : () => value(OverlayValueCatalog.Get(OverlayValueId.MakeImage));
-      _toGradient = value == null ? null : () => value(OverlayValueCatalog.Get(OverlayValueId.MakeGradient));
-    }
-  }
-
   /// <summary>The picker shows a color piece inside a condition, not the color as a whole.</summary>
   public bool OnCase => _onCase;
 
@@ -103,13 +84,7 @@ internal sealed class ColorCases
   public void Follow(FormulaEditing editing, Action showOwn)
   {
     UiColorPicker picker = _picker.Picker;
-    if (picker == null)
-      return;
-    bool open = picker.Visible && editing.Active && editing.Slot?.Key == Key;
-    // What else the place takes, offered under the picker: a picture (a fill), a gradient (a whole color).
-    Offer(picker, open && editing.Kind == OverlayValueType.Paint && editing.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeImage)) ? _toImage : null,
-      open && editing.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeGradient)) && !(_color()?.IsGradient ?? false) ? _toGradient : null);
-    if (!open)
+    if (picker == null || !picker.Visible || !editing.Active || editing.Slot?.Key != Key)
       return;
     OverlayPiece piece = editing.SelectedPiece;
     int depth = editing.Path.Count;
@@ -129,28 +104,8 @@ internal sealed class ColorCases
         ShowPiece(editing, piece, depth);
       return;
     }
-    // An empty place for a color: the picker is its input method, and the first color picked goes in.
-    if (
-      piece == null
-      && editing.Working.IsEmpty
-      && (editing.Kind == OverlayValueType.Color || editing.Kind == OverlayValueType.Paint)
-    )
-    {
-      if (!_onCase || _shown == null || _shownDepth != depth)
-        ShowPiece(editing, OverlayPiece.ColorPiece("#FFFFFF"), depth);
-      return;
-    }
     if (_shown != null || !_onCase)
       ShowWaiting();
-  }
-
-  // Sets what the picker offers only when it changed, so nothing is drawn again for nothing.
-  private static void Offer(UiColorPicker picker, Action image, Action gradient)
-  {
-    if (picker.Model.FillWithImage != image)
-      picker.Model.FillWithImage = image;
-    if (picker.Model.ToGradient != gradient)
-      picker.Model.ToGradient = gradient;
   }
 
   // The picker on one color piece: highlight or custom, solid, with the color's own opacity.

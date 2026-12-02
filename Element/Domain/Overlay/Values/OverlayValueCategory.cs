@@ -2,10 +2,9 @@ namespace Element.Domain.Overlay.Values;
 
 internal enum OverlayValueCategory
 {
-  // Fixed values, written or picked in place, each with its input method: a
-  // number, words, true or false, a color, a picture, a point. Unlike a
-  // game value it stays as it was written. Never saved as values: put in a
-  // variable, each becomes a piece of its own.
+  // Fixed values the input method of their type writes in place: a number,
+  // words, true or false, a point. Never listed; never saved as values: put
+  // in a variable, each becomes a piece of its own.
   Make,
 
   // Functions: put values in, one new value comes out. Never saved as
@@ -19,9 +18,13 @@ internal enum OverlayValueCategory
   Song,
   System,
 
-  // The highlight color, and a color picked by hand. They only go where a
-  // color does.
+  // The highlight color, a color picked by hand, a gradient and a picture.
+  // They only go where a color (or, for a picture, a fill) does.
   Color,
+
+  // The overlay's default font. It only goes where a font does; a font of
+  // its own is picked in the font list.
+  Font,
 
   // Game-language labels from texts converted before 1.1. They still render,
   // but aren't offered; editing such a text turns them into plain words.

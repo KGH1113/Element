@@ -1091,6 +1091,7 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.MakePoint => OverlayPiece.PointPiece(OverlayGrowth.Auto),
       OverlayValueId.CustomColor => OverlayPiece.ColorPiece("#FFFFFF"),
       OverlayValueId.MakeImage => OverlayPiece.ImagePiece(""),
+      OverlayValueId.MakeDefaultFont => OverlayPiece.FontPiece(""),
       _ when value.IsFunction => OverlayFunctions.Create(OverlayFunctions.MadeBy(value.Id)?.Key),
       _ => OverlayPiece.ValuePiece(value.Id),
     };

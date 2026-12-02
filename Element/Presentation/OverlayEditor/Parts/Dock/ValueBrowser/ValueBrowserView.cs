@@ -29,26 +29,30 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// </summary>
 internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
 {
-  public const float SideWidth = 126,
+  public const float SideWidth = 132,
     SideGap = 10,
     // With the hairline and the line over it, as tall as the input method beside it.
     // Under the line between the rows (one unit) and the dock's line.
     Height = InputDockView.Height - 1 - FormulaLineView.Height,
     ListHeight = Height,
-    EntryHeight = 28,
-    JumpHeight = 24,
-    RowHeight = 28,
-    RowGap = 4,
-    RowMinWidth = 160,
+    EntryHeight = 32,
+    JumpHeight = 26,
+    // Between one entry or category of the sidebar and the next.
+    SideSpacing = 2,
+    RowHeight = 32,
+    RowGap = 5,
+    RowMinWidth = 184,
     CardGap = 6,
     CardPadding = 7,
     CardScale = .34f,
-    CardNameHeight = 20,
-    SectionGap = 8,
-    HeadingHeight = 16,
+    CardNameHeight = 22,
+    SectionGap = 10,
+    HeadingHeight = 20,
     HeadingGap = 4,
     GroupGap = 5,
-    Radius = 8;
+    Radius = 8,
+    // A value or a function that can't go where values go now: there, but dimmed and not pressable.
+    Dimmed = .32f;
 
   // Room the list keeps on its right for its slim scroll bar.
   private const float BarRoom = 6;
@@ -83,8 +87,9 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
       .OnChange(() => VM.Live.Tick, _ => VM.Follow())
       // Only when where values go changes, the list keeps what fits there.
       .OnChange(() => VM.Place.Value, VM.Refit)
-      // A category pressed in the sidebar: the list goes to it.
-      .OnChange(() => VM.JumpAsked.Value, _ => GoTo(VM.JumpTo));
+      // A category pressed in the sidebar: the list glides to it, easing in and out.
+      .OnChange(() => VM.JumpAsked.Value, _ => GoTo(VM.JumpTo))
+      .OnChange(() => VM.Glide.Progress, _ => Glide());
 
   private View Listed() =>
     HStack(
@@ -104,63 +109,62 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
 
   // ---- The sidebar ----
 
-  // The two entries on top; under them, while the game's values show, their categories.
+  // The values' entry, its categories under it while it is open, then the functions' entry. Opening, the
+  // categories fade in from above and the functions' entry slides down to its place; closing, it slides back up.
   private View Sidebar()
   {
-    List<View> parts = new();
-    foreach (ValueTabViewModel tab in VM.Tabs)
-      parts.Add(Entry(tab));
-    parts.Add(
-      If(
-        () => VM.Tab.Value == ValueTab.Game,
-        () =>
-          Spacer()
-            .Frame(maxWidth: float.PositiveInfinity, height: 1)
-            .Background(Divider)
-            .Padding(new Insets(5, 4, 5, 4))
-      )
-    );
+    List<View> parts = new() { Entry(VM.Tabs[(int)ValueTab.Game]) };
     for (int i = 0; i < VM.GameSections.Count; i++)
     {
       ValueFolderViewModel folder = VM.GameSections[i];
-      parts.Add(If(() => VM.Tab.Value == ValueTab.Game && folder.Shown.Value, () => JumpEntry(folder)));
+      parts.Add(
+        If(
+          () => VM.Tab.Value == ValueTab.Game,
+          () =>
+            JumpEntry(folder)
+              .Transition(Transition.Opacity.CombinedWith(Transition.Offset(y: -6)), ElementUI.Motion.EaseOut(.22f))
+        )
+      );
     }
-    return VStack(spacing: 2, HAlignment.Leading, parts.ToArray())
+    float pitch = JumpHeight + SideSpacing;
+    parts.Add(
+      Entry(VM.Tabs[(int)ValueTab.Functions])
+        .Offset(y: () => -VM.FoldSign * VM.CategoryCount * pitch * (1 - VM.Fold.Progress))
+    );
+    return VStack(spacing: SideSpacing, HAlignment.Leading, parts.ToArray())
       .Frame(width: SideWidth, height: Height, alignment: Alignment.TopLeading);
   }
 
-  // An entry: its name and, quieter, how many of its values fit. One with none is dimmed and can't be pressed.
+  // An entry: its name and, quieter, how many of its values fit where values go now.
   private View Entry(ValueTabViewModel tab) =>
     Button(
         HStack(
             spacing: 4,
             UI.Text(tab.Label)
-              .Font(Font.Caption.Sized(13))
+              .Font(Font.Caption.Sized(15).Bolded())
               .Foreground(() => tab.On.Value ? _ink : _muted)
               .LineLimit(1)
               .LayoutPriority(1)
               .Named("Tab name"),
             Spacer(),
-            UI.Text(() => tab.CountText.Value).Font(Font.Caption.Sized(11)).Foreground(_muted).LineLimit(1)
+            UI.Text(() => tab.CountText.Value).Font(Font.Caption.Sized(13)).Foreground(_muted).LineLimit(1)
           )
-          .Padding(new Insets(0, 9, 0, 8))
+          .Padding(new Insets(0, 10, 0, 10))
           .Frame(width: SideWidth, height: EntryHeight),
         () => tab.Choose,
         ButtonStyle.Plain
       )
       .ButtonStyle(new ButtonSurfaceStyle(() => tab.On.Value ? EntryOn : Clear, Radius))
-      .Disabled(() => tab.Count.Value == 0)
-      .Opacity(() => tab.Count.Value == 0 ? .35f : 1f)
       .Named(tab.Name);
 
-  // A category of the game's values: pressed, the list goes to it; lit while it is at the top of the list.
+  // A category of the values: pressed, the list glides to it; lit while it is at the top of the list.
   private View JumpEntry(ValueFolderViewModel folder) =>
     Button(
         UI.Text(folder.Name)
-          .Font(Font.Caption.Sized(12))
+          .Font(Font.Caption.Sized(14))
           .Foreground(() => VM.At.Value == folder.Key ? _ink : _muted)
           .LineLimit(1)
-          .Padding(new Insets(0, 12, 0, 6))
+          .Padding(new Insets(0, 18, 0, 8))
           .Frame(width: SideWidth, height: JumpHeight, alignment: Alignment.Leading),
         () => folder.Jump,
         ButtonStyle.Plain
@@ -170,15 +174,12 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
 
   // ---- The game's values ----
 
-  // Every section is made once; one with no value that fits is left out.
+  // Every section is made once and always shown: what can't go here is dimmed in it.
   private View GameValues()
   {
     View[] sections = new View[VM.GameSections.Count];
     for (int i = 0; i < sections.Length; i++)
-    {
-      ValueFolderViewModel folder = VM.GameSections[i];
-      sections[i] = If(() => folder.Shown.Value, () => Section(folder));
-    }
+      sections[i] = Section(VM.GameSections[i]);
     return VStack(spacing: SectionGap, HAlignment.Leading, sections);
   }
 
@@ -202,18 +203,14 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     for (int i = 0; i < rows.Length; i++)
     {
       ValueChipRow group = groups[i];
-      // A group none of whose values fit is left out, heading and all.
-      rows[i] = If(
-        () => group.Shown.Value,
-        () => VStack(spacing: 3, HAlignment.Leading, Heading(group.Heading ?? ""), Flowed(group.Chips))
-      );
+      rows[i] = VStack(spacing: 3, HAlignment.Leading, Heading(group.Heading ?? ""), Flowed(group.Chips));
     }
     return VStack(spacing: GroupGap, HAlignment.Leading, rows);
   }
 
   private static View Heading(string words) =>
     UI.Text(words)
-      .Font(Font.Caption.Sized(11))
+      .Font(Font.Caption.Sized(13))
       .Foreground(Colors.Muted)
       .LineLimit(1)
       .Padding(new Insets(0, 2, 0, 0))
@@ -224,9 +221,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     View[] views = new View[chips.Count];
     for (int i = 0; i < views.Length; i++)
     {
-      ValueChipViewModel chip = chips[i];
-      // A value that can't go where values go now is not listed at all.
-      views[i] = If(() => chip.Fits.Value, () => Row(chip));
+      views[i] = Row(chips[i]);
     }
     return Flow(RowGap, views).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading);
   }
@@ -238,32 +233,40 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     return Button(
         HStack(
             spacing: 5,
-            Lead(chip.Value, 13),
+            Lead(chip.Value, 15),
             // The name keeps its room first; a reading too long for the rest ends in an ellipsis.
-            UI.Text(chip.Label).Font(Font.Caption.Sized(11)).Foreground(_muted).LineLimit(1).LayoutPriority(1).Named("Value name"),
+            UI.Text(chip.Label)
+              .Font(Font.Caption.Sized(14))
+              .Foreground(_muted)
+              .LineLimit(1)
+              .LayoutPriority(1)
+              .Named("Value name"),
             Spacer(),
             If(
               () => chip.HasLive.Value,
               () =>
                 UI.Text(() => chip.Live.Value)
-                  .Font(Font.Caption.Sized(12).Bolded())
+                  .Font(Font.Caption.Sized(14).Bolded())
                   .Foreground(_ink)
                   .LineLimit(1)
                   .Named("Value now"),
               () =>
                 UI.Text(example)
-                  .Font(Font.Caption.Sized(12).Bolded())
+                  .Font(Font.Caption.Sized(14).Bolded())
                   .Foreground(_muted)
                   .LineLimit(1)
                   .Named("Value example")
             )
           )
-          .Padding(new Insets(0, 6, 0, 8))
+          .Padding(new Insets(0, 8, 0, 10))
           .Frame(width: _rowWidth, height: RowHeight),
         () => chip.Pick,
         ButtonStyle.Plain
       )
       .ButtonStyle(new ButtonSurfaceStyle(RowFill, Radius))
+      // One that can't go where values go now stays in its place, dimmed and not pressable.
+      .Disabled(() => !chip.Fits.Value)
+      .Opacity(() => chip.Fits.Value ? 1f : Dimmed)
       .Named(chip.Name);
   }
 
@@ -274,8 +277,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     View[] views = new View[VM.Cards.Count];
     for (int i = 0; i < views.Length; i++)
     {
-      FunctionCardViewModel card = VM.Cards[i];
-      views[i] = If(() => card.Chip.Fits.Value, () => Card(card));
+      views[i] = Card(VM.Cards[i]);
     }
     return Flow(CardGap, views).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading);
   }
@@ -298,8 +300,8 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
               .Frame(width: width, height: height),
             HStack(
                 spacing: 5,
-                Lead(chip.Value, 14),
-                UI.Text(chip.Label).Font(Font.Caption.Sized(12)).Foreground(_ink).LineLimit(1).Named("Value name")
+                Lead(chip.Value, 15),
+                UI.Text(chip.Label).Font(Font.Caption.Sized(14)).Foreground(_ink).LineLimit(1).Named("Value name")
               )
               .Frame(width: width, height: CardNameHeight, alignment: Alignment.Leading)
           )
@@ -308,6 +310,8 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
         ButtonStyle.Plain
       )
       .ButtonStyle(new ButtonSurfaceStyle(RowFill, Radius + 4))
+      .Disabled(() => !chip.Fits.Value)
+      .Opacity(() => chip.Fits.Value ? 1f : Dimmed)
       .Named(chip.Name);
   }
 
@@ -364,13 +368,14 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
 
   private void Spy()
   {
-    if (_scroll == null || VM.Tab.Value != ValueTab.Game)
+    // While it glides to a section, that section is already lit.
+    if (_scroll == null || VM.Tab.Value != ValueTab.Game || !float.IsNegativeInfinity(_glideStart))
       return;
     float offset = Offset();
     string at = "";
     foreach (ValueFolderViewModel folder in VM.GameSections)
     {
-      if (!folder.Shown.Value || !_sections.TryGetValue(folder.Key, out RectTransform rect) || rect == null)
+      if (!_sections.TryGetValue(folder.Key, out RectTransform rect) || rect == null)
         continue;
       if (at.Length == 0 || Top(rect) <= offset + HeadingHeight)
         at = folder.Key;
@@ -381,7 +386,12 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
       VM.Seen(at);
   }
 
-  // The list goes to <paramref name="key"/>'s section: its heading at the top, as far as the list scrolls.
+  // Where the list glides from and to, in its normalized place, and when it set off.
+  private float _glideFrom = 1,
+    _glideTo = 1,
+    _glideStart = float.NegativeInfinity;
+
+  // The list sets off to <paramref name="key"/>'s section: its heading at the top, as far as the list scrolls.
   private void GoTo(string key)
   {
     if (_scroll == null || !_sections.TryGetValue(key, out RectTransform rect) || rect == null)
@@ -390,7 +400,28 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     if (range <= 0)
       return;
     _scroll.StopMovement();
-    _scroll.verticalNormalizedPosition = 1 - Mathf.Clamp01(Top(rect) / range);
+    _glideFrom = _scroll.verticalNormalizedPosition;
+    _glideTo = 1 - Mathf.Clamp01(Top(rect) / range);
+    _glideStart = Time.unscaledTime;
+    if (!VM.Glide.Running)
+      Place(1);
+  }
+
+  // Each frame of the glide: eased in and out, it lands on the section's heading.
+  private void Glide()
+  {
+    if (_scroll == null || float.IsNegativeInfinity(_glideStart))
+      return;
+    float t = VM.Glide.Running ? Mathf.Clamp01((Time.unscaledTime - _glideStart) / ValueBrowserViewModel.GlideSeconds) : 1;
+    Place(t);
+  }
+
+  private void Place(float t)
+  {
+    float eased = t < .5f ? 2 * t * t : 1 - Mathf.Pow(-2 * t + 2, 2) / 2;
+    _scroll.verticalNormalizedPosition = Mathf.LerpUnclamped(_glideFrom, _glideTo, eased);
+    if (t >= 1)
+      _glideStart = float.NegativeInfinity;
   }
 
   // How far the list scrolls in all.

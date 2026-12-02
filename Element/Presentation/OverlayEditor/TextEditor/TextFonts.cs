@@ -112,8 +112,8 @@ internal sealed class TextFonts
     UiColorPicker picker = _color.Picker;
     if (picker.Visible)
       picker.Hide();
-    // The dock names the list; it needs no title of its own.
-    _fontPopover.Show("", current, L("기본 폰트", "Default font"), DefaultFontName(_context.Element.Fonts));
+    // The dock names the list; it needs no title of its own. The default font is a value in the dock's list.
+    _fontPopover.Show("", current, null, null);
   }
 
   /// <summary>

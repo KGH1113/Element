@@ -51,4 +51,5 @@ internal enum OverlayValueId
   MakeTone,
   MakeCut,
   MakeSteps,
+  MakeDefaultFont,
 }

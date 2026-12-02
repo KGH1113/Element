@@ -63,7 +63,7 @@ internal sealed class InputDockViewModel : ViewModel
     _samples = values?.WithSamples;
     Keyboard = caret;
     Keypad = Own(new KeypadViewModel(actions, editing));
-    Values = Own(new ValueBrowserViewModel(values, actions, editing, caret));
+    Values = Own(new ValueBrowserViewModel(values, actions, editing, caret, reduceMotion));
     Line = Own(new LineViewModel(actions));
     Form = Own(
       new FunctionFormViewModel(

@@ -38,61 +38,11 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   public ColorPickerViewModel()
   {
     Reset = Command(ResetColor);
-    AddGradient = Command(() => Gradient?.MakeGradient());
-    AddImage = Command(() => _fillWithImage?.Invoke());
-    IntoGradient = Command(() => _toGradient?.Invoke());
-    OwnColor = Command(() => SetSource(false));
     Close = Command(() => CloseRequested?.Invoke());
   }
 
   /// <summary>The color bar over the controls, for overlay colors; null where there is none.</summary>
   public IGradientBar Gradient { get; set; }
-
-  private Action _fillWithImage;
-
-  /// <summary>
-  /// Fills what the color colors with a picture instead (a shape's fill);
-  /// null where only a color goes. While it is set, the picker offers it
-  /// beside making a gradient.
-  /// </summary>
-  public Action FillWithImage
-  {
-    get => _fillWithImage;
-    set
-    {
-      _fillWithImage = value;
-      ImageShown.Value = value != null;
-    }
-  }
-
-  /// <summary>The picker offers filling with a picture.</summary>
-  public readonly State<bool> ImageShown = new(false);
-
-  public Command AddImage { get; }
-
-  private Action _toGradient;
-
-  /// <summary>
-  /// Makes the color a gradient (an overlay field's whole color, where it can
-  /// be one); null elsewhere. While it is set, the picker offers it.
-  /// </summary>
-  public Action ToGradient
-  {
-    get => _toGradient;
-    set
-    {
-      _toGradient = value;
-      GradientOffered.Value = value != null;
-    }
-  }
-
-  /// <summary>The picker offers making the color a gradient.</summary>
-  public readonly State<bool> GradientOffered = new(false);
-
-  public Command IntoGradient { get; }
-
-  /// <summary>Following the highlight, a color of its own is picked instead.</summary>
-  public Command OwnColor { get; }
 
   /// <summary>The picker's close button was pressed; its owner hides it.</summary>
   public Action CloseRequested;
@@ -183,9 +133,6 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
 
   /// <summary>Puts the default color back.</summary>
   public Command Reset { get; }
-
-  /// <summary>Makes a solid color a gradient, with a second color at its end.</summary>
-  public Command AddGradient { get; }
 
   /// <summary>Asks the owner to close the picker.</summary>
   public Command Close { get; }

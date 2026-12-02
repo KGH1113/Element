@@ -7,7 +7,7 @@ namespace Element.Domain.Overlay.Values;
 // ids after them for the rest of the session. Changed on the main thread only.
 internal static class OverlayValueCatalog
 {
-  public const int BuiltInCount = (int)OverlayValueId.MakeSteps + 1;
+  public const int BuiltInCount = (int)OverlayValueId.MakeDefaultFont + 1;
 
   /// <summary>Built-in and added values together; one value mask holds them all.</summary>
   public const int Capacity = OverlayValueMask.Capacity;
@@ -23,6 +23,7 @@ internal static class OverlayValueCatalog
     OverlayValueCategory.Song,
     OverlayValueCategory.System,
     OverlayValueCategory.Color,
+    OverlayValueCategory.Font,
   };
 
   private static readonly OverlayValueDefinition[] BuiltInDefinitions =
@@ -175,11 +176,11 @@ internal static class OverlayValueCatalog
     ),
     Color(OverlayValueId.HighlightColor, "highlight-color", "하이라이트 색", "Highlight color"),
     // Never saved as a value: put in a formula, it becomes a color picked by hand.
-    Maker(OverlayValueId.CustomColor, "custom-color", OverlayValueKind.Color, "커스텀 색", "Custom color"),
+    Colored(OverlayValueId.CustomColor, "custom-color", OverlayValueKind.Color, "커스텀 색", "Custom color"),
     // Never saved as a value either: picked for a color, it makes that color a gradient.
-    Maker(OverlayValueId.MakeGradient, "make-gradient", OverlayValueKind.Color, "그라데이션", "Gradient"),
+    Colored(OverlayValueId.MakeGradient, "make-gradient", OverlayValueKind.Color, "그라데이션", "Gradient"),
     // Never saved as a value: put in a fill, it becomes an image picked from the Images folder.
-    Maker(OverlayValueId.MakeImage, "make-image", OverlayValueKind.Image, "이미지", "Image"),
+    Colored(OverlayValueId.MakeImage, "make-image", OverlayValueKind.Image, "이미지", "Image"),
     Maker(OverlayValueId.MakeNumber, "make-number", OverlayValueKind.Number, "숫자", "Number"),
     Maker(OverlayValueId.MakeText, "make-text", OverlayValueKind.Text, "글자", "Text"),
     Maker(OverlayValueId.MakeBool, "make-bool", OverlayValueKind.Bool, "참", "True"),
@@ -198,6 +199,17 @@ internal static class OverlayValueCatalog
     Function(OverlayValueId.MakeTone, "make-tone", OverlayValueKind.Color, "색 조절", "Adjust color"),
     Function(OverlayValueId.MakeCut, "make-cut", OverlayValueKind.Text, "글자 자르기", "Shorten"),
     Function(OverlayValueId.MakeSteps, "make-steps", OverlayValueKind.Any, "범위에 따라", "By range"),
+    // Never saved as a value: put in, it becomes a font that follows the overlay's default font.
+    new(
+      OverlayValueId.MakeDefaultFont,
+      "default-font",
+      OverlayValueCategory.Font,
+      OverlayValueKind.Font,
+      "기본 글꼴",
+      "Default font",
+      string.Empty,
+      double.NaN
+    ),
   };
 
   private static readonly List<OverlayValueDefinition> Definitions = new(BuiltInDefinitions);
@@ -394,6 +406,7 @@ internal static class OverlayValueCatalog
       OverlayValueCategory.Function => korean ? "함수" : "Functions",
       OverlayValueCategory.Song => korean ? "곡·기록" : "Song",
       OverlayValueCategory.Color => korean ? "색" : "Colors",
+      OverlayValueCategory.Font => korean ? "글꼴" : "Fonts",
       _ => korean ? "시스템" : "System",
     };
 
@@ -554,6 +567,15 @@ internal static class OverlayValueCatalog
     string korean,
     string english
   ) => new(id, key, OverlayValueCategory.Function, kind, korean, english, string.Empty, double.NaN);
+
+  // A color, a gradient or a picture made on the spot, listed with the highlight color.
+  private static OverlayValueDefinition Colored(
+    OverlayValueId id,
+    string key,
+    OverlayValueKind kind,
+    string korean,
+    string english
+  ) => new(id, key, OverlayValueCategory.Color, kind, korean, english, string.Empty, double.NaN);
 
   private static OverlayValueDefinition Color(OverlayValueId id, string key, string korean, string english) =>
     new(id, key, OverlayValueCategory.Color, OverlayValueKind.Color, korean, english, string.Empty, double.NaN);

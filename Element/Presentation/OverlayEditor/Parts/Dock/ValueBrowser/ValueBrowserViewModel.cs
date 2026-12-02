@@ -4,6 +4,7 @@ using System.Text;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Values;
+using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using ElementUI;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -15,9 +16,9 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// section per built-in category, then one per mod, each a jump away in the
 /// sidebar) and functions, each a card of its own input method filled with
 /// the example it comes in with. Fixed values aren't listed: the input method
-/// of the place's type writes them. Only values that fit where the dock puts
-/// values now are listed, and each entry says how many of its own fit; where
-/// none can go, the list is clear. The game's values show what they read
+/// of the place's type writes them. Values that can't go where the dock puts
+/// values now are dimmed and can't be pressed; each entry says how many of
+/// its own fit; where nothing can go at all, the list is clear. The game's values show what they read
 /// now, a few times a second. A value clicked goes up as the dock's
 /// <see cref="IInputDockActions"/>. <see cref="ValueBrowserView"/> draws it.
 /// </summary>
@@ -40,13 +41,22 @@ internal sealed class ValueBrowserViewModel : ViewModel
 
   // The tab the player last pressed; until then, the first with anything that fits.
   private ValueTab? _chosen;
+  private readonly bool _reduceMotion;
 
   /// <param name="values">What the overlay shows now; null shows names only.</param>
   /// <param name="actions">Where a clicked value goes.</param>
   /// <param name="editing">What the dock has open: where values go.</param>
   /// <param name="caret">With nothing open, values go in at a text's caret.</param>
-  public ValueBrowserViewModel(OverlayValues values, IInputDockActions actions, FormulaEditing editing, bool caret)
+  /// <param name="reduceMotion">The sidebar's categories open and the list glides at once.</param>
+  public ValueBrowserViewModel(
+    OverlayValues values,
+    IInputDockActions actions,
+    FormulaEditing editing,
+    bool caret,
+    bool reduceMotion = false
+  )
   {
+    _reduceMotion = reduceMotion;
     _values = values;
     _editing = editing;
     _caret = caret;
@@ -60,7 +70,7 @@ internal sealed class ValueBrowserViewModel : ViewModel
         Add(Own(new ValueFolderViewModel(folder, actions.Pick, Jump)));
     _tabs = new[]
     {
-      Own(new ValueTabViewModel(ValueTab.Game, L("게임 값", "Game values"), Choose)),
+      Own(new ValueTabViewModel(ValueTab.Game, L("값", "Values"), Choose)),
       Own(new ValueTabViewModel(ValueTab.Functions, L("함수", "Functions"), Choose)),
     };
     // What the dock has open tells the place when it changes.
@@ -119,6 +129,21 @@ internal sealed class ValueBrowserViewModel : ViewModel
   /// <summary>The section the list goes to when <see cref="JumpAsked"/> goes up.</summary>
   public string JumpTo { get; private set; } = "";
 
+  /// <summary>The list gliding to <see cref="JumpTo"/>: easing in and out, it is at rest at once with reduced motion.</summary>
+  public readonly EditorArrival Glide = new();
+
+  /// <summary>How long the list glides to a section.</summary>
+  public const float GlideSeconds = .36f;
+
+  /// <summary>The categories under the values' entry open or close: what follows them slides along.</summary>
+  public readonly EditorArrival Fold = new();
+
+  /// <summary>Which way the categories went last: 1 opening, −1 closing.</summary>
+  public float FoldSign { get; private set; } = 1;
+
+  /// <summary>How many categories the values' entry holds, open or not.</summary>
+  public int CategoryCount => _game.Count;
+
   /// <summary>Every section of every tab, in order.</summary>
   public IReadOnlyList<ValueFolderViewModel> Sections => _folders;
 
@@ -137,6 +162,7 @@ internal sealed class ValueBrowserViewModel : ViewModel
   {
     JumpTo = folder.Key;
     At.Value = folder.Key;
+    Glide.Play(GlideSeconds, _reduceMotion);
     JumpAsked.Value++;
   }
 
@@ -187,16 +213,13 @@ internal sealed class ValueBrowserViewModel : ViewModel
     _tabs[(int)ValueTab.Functions].SetCount(Fitting(_functions));
     ShowTab();
     At.Value = first;
-    // The cards that fit show the example each comes in with here.
+    // Every card shows the example it comes in with here; one that can't go here is dimmed, not hidden.
     foreach (FunctionCardViewModel card in _cards)
-      if (card.Chip.Fits.Value)
-        card.Refit(place.Type);
-    // The game's chips now listed show their values at once.
+      card.Refit(place.Type);
+    // Every value shows what it reads now, whether it can go here or not.
     _listed.Clear();
     foreach (ValueFolderViewModel folder in _game)
-    foreach (ValueChipViewModel chip in folder.Chips)
-      if (chip.Fits.Value)
-        _listed.Add(chip);
+      _listed.AddRange(folder.Chips);
     foreach (ValueChipViewModel chip in _listed)
       chip.Follow(_values, _scratch);
     _seen = _values?.Stamp ?? 0;
@@ -215,6 +238,12 @@ internal sealed class ValueBrowserViewModel : ViewModel
           shown = tab.Tab;
           break;
         }
+    if (Tab.Value != shown)
+    {
+      // The values' categories open under its entry, or close, and the functions' entry slides along.
+      FoldSign = shown == ValueTab.Game ? 1 : -1;
+      Fold.Play(.26f, _reduceMotion);
+    }
     Tab.Value = shown;
     foreach (ValueTabViewModel tab in _tabs)
       tab.On.Value = tab.Tab == shown;
@@ -229,5 +258,10 @@ internal sealed class ValueBrowserViewModel : ViewModel
     return count;
   }
 
-  protected override void OnDisposed() => Live.Dispose();
+  protected override void OnDisposed()
+  {
+    Live.Dispose();
+    Glide.Dispose();
+    Fold.Dispose();
+  }
 }

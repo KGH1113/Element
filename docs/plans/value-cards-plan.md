@@ -93,3 +93,16 @@ Decided:
 - **Taller lower row**: every input method has 356 units instead of 302.
 
 The concepts stay: a function is a value with its own input method, and a card is that input method, small.
+
+## Round three (2026-12-02, after trying round two)
+
+The user's notes, all built on feat/functions:
+- The sidebar: Values' categories unfold between Values and Functions (fading in, Functions sliding along); a category press eases the list there (ease in and out, .36 s).
+- Larger type in the value list (rows 32 tall, 14-point names and readings).
+- What doesn't fit stays, dimmed and not pressable, instead of hidden.
+- Colors are values again (custom, highlight, gradient, and a picture for fills) — the user preferred them to the picker's buttons, which went (pick a color, gradient, image, make gradient). Fonts follow: the default font is a value; the font list keeps the fonts themselves.
+- A click on words picks their whole value; the next click puts the caret.
+- A function picked while a game value, words or a function is picked takes it into its first slot it fits; functions without one are dimmed meanwhile. A typed number or color is replaced by the example as before (my choice: a field opens with its own piece picked, so wrapping those would surprise).
+- Functions in the text are marked f# / fT under it.
+- The value's own decimals view went: digits do it. Digits' input method: the value on top, the number pressed place by place (zeros in front pad, decimals keep), round/down/up as a segmented choice, commas as a value's place.
+- The editors' field column scrolls with a fading edge, and texts and shapes gain 이동 →/↓ and 보이기 fields (built on feat/fields from the E session's plan).

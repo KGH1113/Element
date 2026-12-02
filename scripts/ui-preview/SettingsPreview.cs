@@ -334,6 +334,7 @@ namespace Element.Editor
       CheckFonts(editor, host, settings, camera, texture, canvases, name);
       CheckGradients(editor, host, camera, texture, canvases, name);
       CheckVariables(editor, host, camera, texture, canvases, name);
+      CheckElementFields(editor, host, camera, texture, canvases, name);
       CheckModElements(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
 
       var beforeReset = new LayoutSnapshot(host.LayoutSettings);
@@ -1291,9 +1292,13 @@ namespace Element.Editor
         animateButton = Field<TextAnimate>(text, "_animate").Button, opacityButton = TextColorOf(text).OpacityButton;
       PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, animateButton, textGrow };
       Pressable[] barButtons = format.GetComponentsInChildren<Pressable>(true);
-      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 6
-        && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0,
-        "size, color, opacity, font, growing and the grow point are fields in one column");
+      Element.Presentation.OverlayEditor.Parts.Place.ElementPlace textPlace = Field<Element.Presentation.OverlayEditor.Parts.Place.ElementPlace>(text, "_place");
+      // 이동's → and ↓ are two presses in one row, then 보이기.
+      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 9
+        && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0
+        && new[] { "Move x", "Move y", "Visible" }.All(part => barButtons.Any(button => button.name == part))
+        && textPlace.MoveButton.Parts.Length == 2,
+        "size, color, opacity, font, growing, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
       Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));

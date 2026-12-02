@@ -44,6 +44,7 @@ internal static class OverlayTextComposer
         Alpha = OverlayFormulaText.Compile(run.Color?.AlphaFormula),
         Cases = Cases(run.Color),
         FontCases = FontCases(run.Font),
+        Animate = run.IsValue ? OverlayFormulaText.Compile(run.AnimateFormula) : null,
       };
       compiled.Font = compiled.FontCases != null ? string.Empty : OverlayFontKey.Normalize(run.Font);
       if (run.IsValue && compiled.Value == null)
@@ -51,7 +52,12 @@ internal static class OverlayTextComposer
       if (gradients != null && run.Color != null && run.Color.IsGradient)
         compiled.Gradient = gradients.Add(run.Color);
       mask |=
-        Mask(compiled.Value) | Mask(compiled.Size) | Mask(compiled.Alpha) | Mask(compiled.Cases) | Mask(compiled.FontCases);
+        Mask(compiled.Value)
+        | Mask(compiled.Size)
+        | Mask(compiled.Alpha)
+        | Mask(compiled.Cases)
+        | Mask(compiled.FontCases)
+        | Mask(compiled.Animate);
       output.Add(compiled);
     }
     return mask | (gradients?.Mask ?? OverlayValueMask.None);
@@ -96,7 +102,9 @@ internal static class OverlayTextComposer
       OpenStyle(output, color, size, font);
       if (compiled.Value != null)
       {
-        if (run.Animate)
+        // A value grows while its switch is on, or while what it grows by holds.
+        bool grows = compiled.Animate != null ? compiled.Animate.TryBool(source, out bool holds) && holds : run.Animate;
+        if (grows)
           AppendAnimated(output, compiled.Value, values, samples, animated);
         else
           OverlayFormulaText.Append(output, compiled.Value, values, samples);

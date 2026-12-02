@@ -11,6 +11,7 @@ using Element.Presentation.OverlayEditor.Parts.Dock.Line;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
 
@@ -83,6 +84,11 @@ internal sealed class TextFormulas
     _grow = grow;
   }
 
+  /// <summary>The element's 이동 and 보이기, which open in the dock like the column's other fields.</summary>
+  public void UsePlace(ElementPlace place) => _place = place;
+
+  private ElementPlace _place;
+
   /// <summary>Nothing open, as when the editor opens.</summary>
   public void Reset()
   {
@@ -109,6 +115,8 @@ internal sealed class TextFormulas
       return _animate.Slot;
     if (_fieldSlot == GrowFrom.Key)
       return _grow.Slot;
+    if (_place?.Slot(_fieldSlot) is { } placed)
+      return placed;
     if (ChipOpen(out int index))
       return ChipSlot(index);
     // With nothing else open, the open color picker's color is what the dock types.
@@ -213,11 +221,13 @@ internal sealed class TextFormulas
         : _fieldSlot == GrowKey ? L("바뀔 때 애니메이션", "Animate on change")
         : _fieldSlot == OpacityKey ? L("불투명도", "Opacity")
         : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")
+        : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
         : owner == ColorCases.Key ? _color.OwnTitle
         : L("고른 값", "Picked value")
       );
     // A look is somebody's: the whole text's, the selected letters' or the picked value's. The grow point is the element's.
-    bool look = (_fieldSlot != null && _fieldSlot != GrowFrom.Key) || owner == ColorCases.Key;
+    bool look =
+      (_fieldSlot != null && _fieldSlot != GrowFrom.Key && !ElementPlace.Owns(_fieldSlot)) || owner == ColorCases.Key;
     dock.Show(owner, name, DockResult(), look ? LookOwner() + " ›" : null);
   }
 
@@ -259,6 +269,8 @@ internal sealed class TextFormulas
       return null;
     if (_fieldSlot == GrowFrom.Key)
       return _grow.Result(_values.WithSamples, formula);
+    if (ElementPlace.Owns(_fieldSlot))
+      return _place.Result(_fieldSlot, formula, _values.WithSamples);
     if (_fieldSlot == GrowKey)
       return formula.TryBool(_values.WithSamples, out bool grows)
         ? grows

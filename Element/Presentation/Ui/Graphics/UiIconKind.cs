@@ -125,4 +125,7 @@ internal enum UiIconKind
 
   /// <summary>x with a small y raised after it: to the power of.</summary>
   Power,
+
+  /// <summary>An eye struck through: not shown.</summary>
+  Hidden,
 }

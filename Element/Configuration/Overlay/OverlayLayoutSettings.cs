@@ -33,6 +33,21 @@ public sealed class OverlayLayoutSettings
   // the point last worked out.
   public string GrowFromFormula = string.Empty;
 
+  // 이동: how far the element is moved from where it is placed, right and
+  // down, in 1080p pixels, on top of the dragged position (dragging, the
+  // arrows and lining up move only the place). Each is worked out when its
+  // formula is set (a range over progress slides it); empty keeps the plain
+  // number.
+  public float MoveX;
+  public float MoveY;
+  public string MoveXFormula = string.Empty;
+  public string MoveYFormula = string.Empty;
+
+  // 보이기: whether the element is drawn, or worked out from values when its
+  // formula is set. Never Enabled, which means the element was deleted.
+  public bool Visible = true;
+  public string VisibleFormula = string.Empty;
+
   // A text converted from a built-in overlay sits where that overlay did until
   // it is moved. Empty for elements added in the editor.
   public string DefaultPlacement = string.Empty;
@@ -72,6 +87,7 @@ public sealed class OverlayLayoutSettings
     PendingGroup = source.PendingGroup;
     Group = source.Group;
     GroupName = source.GroupName;
+    CopyFieldsFrom(source);
     Text = source.Text?.Clone();
     Shape = source.Shape?.Clone();
     Mod = source.Mod?.Clone();
@@ -91,6 +107,17 @@ public sealed class OverlayLayoutSettings
     GrowFromFormula = source.GrowFromFormula;
   }
 
+  /// <summary>Takes <paramref name="source"/>'s 이동 and 보이기.</summary>
+  public void CopyFieldsFrom(OverlayLayoutSettings source)
+  {
+    MoveX = source.MoveX;
+    MoveY = source.MoveY;
+    MoveXFormula = source.MoveXFormula ?? string.Empty;
+    MoveYFormula = source.MoveYFormula ?? string.Empty;
+    Visible = source.Visible;
+    VisibleFormula = source.VisibleFormula ?? string.Empty;
+  }
+
   public bool SameAs(OverlayLayoutSettings other) =>
     other != null
     && Id == other.Id
@@ -106,6 +133,12 @@ public sealed class OverlayLayoutSettings
     && OffsetY == other.OffsetY
     && GrowFrom == other.GrowFrom
     && (GrowFromFormula ?? string.Empty) == (other.GrowFromFormula ?? string.Empty)
+    && MoveX == other.MoveX
+    && MoveY == other.MoveY
+    && (MoveXFormula ?? string.Empty) == (other.MoveXFormula ?? string.Empty)
+    && (MoveYFormula ?? string.Empty) == (other.MoveYFormula ?? string.Empty)
+    && Visible == other.Visible
+    && (VisibleFormula ?? string.Empty) == (other.VisibleFormula ?? string.Empty)
     && DefaultPlacement == other.DefaultPlacement
     && PendingGroup == other.PendingGroup
     && Group == other.Group

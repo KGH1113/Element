@@ -179,7 +179,7 @@ A **function** is a value too: put values into its slots and one new value comes
 - Adding a text, double-clicking one, pressing Enter on a selected one or **Edit text** in the toolbar opens the editor. The game is hidden behind a black screen with a header (what is edited, Cancel, Done), and the text sits at the size the game draws it.
 - **The text is its own content field.** Under each piece of the text, a thin bracket in its type's color and its type's mark: each run of letters that look the same is one **letters value** (T), each game value its own (# for a number), a function a cursive f before its type's mark (f#, fT). Nothing is drawn over the letters. The picked piece's bracket is the accent; the letters the caret types into light up as they grow. A piece across lines gets a bracket per line.
 - **The caret belongs to letters.** Typing between two values starts new letters. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in. A click on letters picks their whole letters value, as a click on a value picks it; a click on the picked letters puts the caret there, and a quick one more takes a word. With letters selected, the dock's line names them.
-- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity**, **Font** and **Animate on change**. **Element**: **Grow from**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Animation](#animation).
+- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity**, **Font** and **Animate on change**. **Element**: **Grow from**, **Move** and **Visible**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Animation](#animation).
 - Every field opens on the line, which names whose it is ("Whole text › Size", "“FPS” › Font"). Size, Opacity and Animate on change are typed or switched in the input method's place; Text color opens the color picker there and Font the font list. A gradient's color bar and numbers open in the column above, under a back row naming them, with the picked color's square in the input method's place. The field again, Esc or a click elsewhere closes them.
 - A color is a variable: the highlight color (only its opacity is yours), a custom color, or a condition giving colors. See [Colors](#colors).
 - Sizes are what the game draws at 1080p.
@@ -188,7 +188,7 @@ A **function** is a value too: put values into its slots and one new value comes
 
 ## Animation
 
-**Animate on change** in the text editor's column is a true-or-false field: it opens in the dock, where the switch sets it, and the field says whether it is on. Turned on, it makes a value grow for a moment and settle back each time what it shows changes: the combo on every hit, Miss when one happens, the BPM when it changes.
+**Animate on change** in the text editor's column is a true-or-false field: it opens in the dock, where the switch sets it or a condition works it out from values ("only past 100 combo"), and the field says whether it is on. Turned on, it makes a value grow for a moment and settle back each time what it shows changes: the combo on every hit, Miss when one happens, the BPM when it changes.
 
 - **What it acts on.** Values in the selection, or every value in the text when nothing is selected. Typed text never moves. A selection of only text has nothing to move, so the switch reads dimmed and a press says why.
 - **Mixed.** When the selection holds values that move and values that don't, the switch sits halfway; a press turns them all on.
@@ -266,6 +266,11 @@ A shape's fill and border and a text's color can be gradients, as in Figma: line
 - A gradient is always of colors of its own. Made from the highlight color, it starts from that color as a custom one; picking the highlight color for a gradient makes it that one color again.
 - A text's gradient spans the whole text's box, so a gradient on part of a text carries on across it. Colors are worked out at the corners of each character, which is exact for two-color linear gradients.
 - Shapes read their gradient from a small texture built only when it changes, so the game's stock UI shader draws them on every platform. Earlier versions show a gradient's first color.
+
+## Move and Visible
+
+- **Move** (이동) is one row of two number fields, **→** and **↓**, in 1080p pixels, added on top of where the element is placed. Dragging, the arrow keys and lining up still move only the place. Values and functions go in like anywhere else: a range over progress slides the element in.
+- **Visible** (보이기) is a true-or-false field: while it is false the game doesn't draw the element, and the editor's canvas draws it faint so it can still be picked; its order card shows a struck-through eye. A condition works it out from values ("only while Miss is 0").
 
 ## Grow from
 

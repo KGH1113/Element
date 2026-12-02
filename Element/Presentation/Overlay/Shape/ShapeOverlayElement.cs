@@ -142,11 +142,15 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
       Rect.localScale = Vector3.one;
   }
 
+  /// <inheritdoc/>
+  protected override IOverlayNumberSource FieldValues => _preview ? _values?.WithSamples : _values;
+
   public override void SetPreview(bool preview)
   {
     if (_preview == preview)
       return;
     _preview = preview;
+    base.SetPreview(preview);
     if (Shape != null && !_formulas.Mask.IsEmpty)
       Redraw();
   }
@@ -191,6 +195,7 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   public override void Refresh(OverlayValueMask changes, bool settle = false)
   {
     FollowGrowth(changes, _preview ? _values?.WithSamples : _values);
+    FollowFields(changes);
     if (
       _themeVersion != UiTheme.Version
       || changes.Overlaps(_formulas.Mask)

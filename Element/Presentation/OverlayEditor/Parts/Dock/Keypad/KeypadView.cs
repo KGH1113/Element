@@ -16,7 +16,7 @@ internal sealed class KeypadView : View<KeypadViewModel>
     Gap = 8,
     Width = 4 * Key + 3 * Gap,
     // The place every input method has.
-    Height = 302,
+    Height = 356,
     MethodHeight = Height,
     // A key of the pad: four rows fill the place.
     PadKeyHeight = (MethodHeight - 3 * Gap) / 4,

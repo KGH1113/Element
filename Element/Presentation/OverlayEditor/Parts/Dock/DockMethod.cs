@@ -38,10 +38,4 @@ internal enum DockMethod
 
   /// <summary>An image: the pictures of the Images folder, adding more, and how the image looks (fit, tint).</summary>
   Images,
-
-  /// <summary>
-  /// The pointer rests on a function in the values: that function's input
-  /// method, faint and not pressable, as it would be once put in.
-  /// </summary>
-  Preview,
 }

@@ -21,7 +21,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// place in it lists no colors and no true or false; and words are typed at
 /// the caret, so the text itself lists no "Text" to make. A condition's
 /// answer inside a text still does. A group is made with the keypad's ( ),
-/// and a comparison's sign inside its comparison: neither is listed.
+/// and a comparison's sign inside its comparison: neither is listed. Fixed
+/// values aren't either: the place's input method writes them.
 /// </remarks>
 internal sealed class ValuePlace
 {
@@ -75,9 +76,10 @@ internal sealed class ValuePlace
     );
   }
 
-  // A group comes from the keypad's ( ), a sign from its comparison: the list offers neither.
+  // A group comes from the keypad's ( ), a sign from its comparison, and a fixed value (a number, words, a
+  // color…) from the input method of the place's type: the list offers none of them.
   private static bool Offered(OverlayValueDefinition value) =>
-    value.Id != OverlayValueId.MakeGroup && value.Id != OverlayValueId.MakeCompare;
+    value.Category != OverlayValueCategory.Make && value.Id != OverlayValueId.MakeGroup && value.Id != OverlayValueId.MakeCompare;
 
   // A text shows words and numbers: no colors, no true or false, no comparison, no point.
   private static bool InText(OverlayValueDefinition value)

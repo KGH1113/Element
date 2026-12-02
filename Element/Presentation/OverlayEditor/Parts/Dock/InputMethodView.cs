@@ -26,8 +26,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock;
 /// place. With only a text's caret, a keyboard says where the typing goes.
 /// When the line holds a function's slot, the function around it stays on
 /// top folded into a strip (<see cref="FunctionStripView"/>), and the
-/// slot's input method has the rest. While the pointer rests on a function
-/// in the values, that function's input method stands here, faint.
+/// slot's input method has the rest.
 /// Nothing is under it: a value is taken out with the × on its pill on the
 /// line, and the field is done with Enter, Esc or a click elsewhere.
 /// </summary>
@@ -36,9 +35,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   /// <summary>What an input method has under a folded function's strip.</summary>
   public const float FoldedHeight = KeypadView.MethodHeight - FunctionStripView.Height - FunctionStripView.Gap;
 
-  private const float WordsHeight = 52,
-    // A function's input method shown while the pointer rests on it in the values.
-    PreviewOpacity = .42f;
+  private const float WordsHeight = 52;
 
   public InputMethodView(InputDockViewModel vm)
     : base(vm) { }
@@ -58,7 +55,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   // The input method in the place it has. Going into a slot it grows out of that slot's
   // place on the strip; coming back out, the condition settles back around it.
   private View Place(float height) =>
-    Switch(() => VM.Shown.Value, method => Method(method, height))
+    Switch(() => VM.Method.Value, method => Method(method, height))
       .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
       .ScaleEffect(() => VM.BodyScale)
       .Offset(x: () => VM.BodyX, y: () => VM.BodyY)
@@ -73,7 +70,6 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Switch => TrueOrFalse(),
       DockMethod.Compare => Compares(),
       DockMethod.Function => new FunctionFormView(VM.Form, height),
-      DockMethod.Preview => new FunctionFormView(VM.Preview, height).Opacity(PreviewOpacity).AllowsHitTesting(false),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
       DockMethod.Digits => new DigitsView(VM.Digits, VM.Keypad, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),

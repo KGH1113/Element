@@ -4,8 +4,8 @@ using ElementUI;
 namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 
 /// <summary>
-/// One tab over the dock's values: its name and how many of its values fit
-/// where values go now. One with none is dimmed and can't be pressed.
+/// One entry of the values' sidebar: its name and how many of its values
+/// fit where values go now. One with none is dimmed and can't be pressed.
 /// </summary>
 internal sealed class ValueTabViewModel : ViewModel
 {
@@ -19,10 +19,10 @@ internal sealed class ValueTabViewModel : ViewModel
 
   public readonly ValueTab Tab;
 
-  /// <summary>"게임 값", "고정 값", "함수".</summary>
+  /// <summary>"게임 값", "함수".</summary>
   public readonly string Label;
 
-  /// <summary>Names the drawn tab, for the checks: "Values tab Fixed".</summary>
+  /// <summary>Names the drawn entry, for the checks: "Values tab Functions".</summary>
   public readonly string Name;
 
   /// <summary>How many of its values fit where values go now.</summary>

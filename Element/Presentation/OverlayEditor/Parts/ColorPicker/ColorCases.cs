@@ -104,6 +104,17 @@ internal sealed class ColorCases
         ShowPiece(editing, piece, depth);
       return;
     }
+    // An empty place for a color: the picker is its input method, and the first color picked goes in.
+    if (
+      piece == null
+      && editing.Working.IsEmpty
+      && (editing.Kind == OverlayValueType.Color || editing.Kind == OverlayValueType.Paint)
+    )
+    {
+      if (!_onCase || _shown == null || _shownDepth != depth)
+        ShowPiece(editing, OverlayPiece.ColorPiece("#FFFFFF"), depth);
+      return;
+    }
     if (_shown != null || !_onCase)
       ShowWaiting();
   }

@@ -17,17 +17,19 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// </summary>
 internal sealed class ValueFolderViewModel : ViewModel
 {
-  public ValueFolderViewModel(OverlayValueFolder folder, Action<OverlayValueDefinition> pick)
+  /// <param name="jump">The list goes to this section: its entry in the sidebar was pressed.</param>
+  public ValueFolderViewModel(
+    OverlayValueFolder folder,
+    Action<OverlayValueDefinition> pick,
+    Action<ValueFolderViewModel> jump = null
+  )
   {
+    Jump = Command(() => jump?.Invoke(this));
     Key = folder.Key;
     Name = ValueSectionNames.FolderName(folder);
     IsMod = folder.IsMod;
-    Tab = folder.Category switch
-    {
-      OverlayValueCategory.Make => ValueTab.Fixed,
-      OverlayValueCategory.Function => ValueTab.Functions,
-      _ => ValueTab.Game,
-    };
+    Tab = folder.Category == OverlayValueCategory.Function ? ValueTab.Functions : ValueTab.Game;
+    IsFixed = folder.Category == OverlayValueCategory.Make;
     List<ValueChipRow> groups = new();
     List<ValueChipViewModel> all = new();
     foreach (OverlayValueSection section in folder.Sections)
@@ -58,8 +60,17 @@ internal sealed class ValueFolderViewModel : ViewModel
 
   public readonly bool IsMod;
 
-  /// <summary>The tab its values are under: a built-in category of the game's or a mod's under Game.</summary>
+  /// <summary>The sidebar entry its values are under: a built-in category of the game's or a mod's under Game.</summary>
   public readonly ValueTab Tab;
+
+  /// <summary>
+  /// Fixed values (a number, words, a color…): never listed, as each type's
+  /// input method writes them where the place is empty.
+  /// </summary>
+  public readonly bool IsFixed;
+
+  /// <summary>Its entry in the sidebar was pressed: the list goes to it.</summary>
+  public Command Jump { get; }
 
   /// <summary>Its rows: one for a category or a mod with one group, else one per group.</summary>
   public readonly IReadOnlyList<ValueChipRow> Groups;

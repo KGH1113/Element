@@ -778,8 +778,11 @@ internal sealed class FormulaEditing : Observable
   // ---- What input methods set ----
 
   /// <summary>The picked words become <paramref name="words"/>.</summary>
+  /// <summary>The picked words become <paramref name="words"/>; an empty place for words takes them.</summary>
   public void SetText(string words)
   {
+    if (!string.IsNullOrEmpty(words) && PutWhereEmpty(OverlayPiece.TextPiece(words), OverlayValueType.Text, OverlayValueType.Any))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Text || piece.Text == (words ?? ""))
       return;
@@ -790,6 +793,8 @@ internal sealed class FormulaEditing : Observable
   /// <summary>The picked image becomes the one named <paramref name="name"/>.</summary>
   public void SetImage(string name)
   {
+    if (PutWhereEmpty(OverlayPiece.ImagePiece(name ?? ""), OverlayValueType.Image, OverlayValueType.Paint))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Image || piece.Text == (name ?? ""))
       return;
@@ -800,6 +805,8 @@ internal sealed class FormulaEditing : Observable
   /// <summary>The picked color becomes <paramref name="color"/>: one picked by hand, or the highlight color.</summary>
   public void SetColor(OverlayPiece color)
   {
+    if (PutWhereEmpty(color, OverlayValueType.Color, OverlayValueType.Paint))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || !IsColor(piece) || piece.SameAs(color))
       return;
@@ -832,6 +839,8 @@ internal sealed class FormulaEditing : Observable
   /// <summary>The picked point becomes <paramref name="point"/>.</summary>
   public void SetPoint(OverlayGrowth point)
   {
+    if (PutWhereEmpty(OverlayPiece.PointPiece(point), OverlayValueType.Point, OverlayValueType.Point))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Point || piece.Point == point)
       return;
@@ -863,17 +872,24 @@ internal sealed class FormulaEditing : Observable
   /// <summary>The picked true or false becomes <paramref name="value"/>; an empty place for one takes it.</summary>
   public void SetBool(bool value)
   {
-    OverlayPiece piece = SelectedPiece;
-    if (piece == null && Active && Kind == OverlayValueType.Bool && Working.Count == 0)
-    {
-      Put(OverlayPiece.BoolPiece(value));
-      Commit();
+    if (PutWhereEmpty(OverlayPiece.BoolPiece(value), OverlayValueType.Bool, OverlayValueType.Bool))
       return;
-    }
+    OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Bool || piece.Bool == value)
       return;
     piece.Bool = value;
     Commit();
+  }
+
+  // An input method writes a fixed value: where the place is empty and takes <paramref name="a"/> or
+  // <paramref name="b"/>, <paramref name="piece"/> goes in and is picked. False anywhere else.
+  private bool PutWhereEmpty(OverlayPiece piece, OverlayValueType a, OverlayValueType b)
+  {
+    if (!Active || SelectedPiece != null || !Working.IsEmpty || (Kind != a && Kind != b))
+      return false;
+    Put(piece);
+    Commit();
+    return true;
   }
 
   // ---- Functions ----

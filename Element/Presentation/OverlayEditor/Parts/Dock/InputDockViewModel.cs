@@ -63,7 +63,7 @@ internal sealed class InputDockViewModel : ViewModel
     _samples = values?.WithSamples;
     Keyboard = caret;
     Keypad = Own(new KeypadViewModel(actions, editing));
-    Values = Own(new ValueBrowserViewModel(values, actions, editing, caret, Hover));
+    Values = Own(new ValueBrowserViewModel(values, actions, editing, caret));
     Line = Own(new LineViewModel(actions));
     Form = Own(
       new FunctionFormViewModel(
@@ -86,14 +86,11 @@ internal sealed class InputDockViewModel : ViewModel
         actions.Leave
       )
     );
-    // Shown faint while the pointer rests on a function in the values: nothing in it can be pressed.
-    Preview = Own(new FunctionFormViewModel(_ => { }));
     _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
     Digits = Own(new DigitsViewModel(actions.Digits));
     Typing = Computed(() => Owner.Value != null && _editing.Active);
     Method = Computed(() => MethodOf(_editing, Choice.Value));
-    Shown = Computed(() => Previewing.Value ? DockMethod.Preview : Method.Value);
     SwitchOn = Computed(() => PickedBool(_editing));
     CompareOn = Computed(() => PickedCompare(_editing));
     Signs = Computed(() => SignsOf(_editing));
@@ -108,32 +105,6 @@ internal sealed class InputDockViewModel : ViewModel
 
   /// <summary>What the picked piece is edited with.</summary>
   public readonly Computed<DockMethod> Method;
-
-  /// <summary>What the input method's place shows: <see cref="Method"/>, or a function's while one is previewed.</summary>
-  public readonly Computed<DockMethod> Shown;
-
-  /// <summary>The pointer rests on a function in the values: its input method shows faint in the place.</summary>
-  public readonly State<bool> Previewing = new(false);
-
-  /// <summary>The function previewed, as it would be once put in where values go now.</summary>
-  public readonly FunctionFormViewModel Preview;
-
-  /// <summary>
-  /// The pointer came onto <paramref name="value"/> in the values, or left
-  /// it (null). A function's input method is made once as it comes on.
-  /// </summary>
-  public void Hover(OverlayValueDefinition value)
-  {
-    OverlayFunction function = value != null && value.IsFunction ? OverlayFunctions.MadeBy(value.Id) : null;
-    if (function == null)
-    {
-      Previewing.Value = false;
-      return;
-    }
-    OverlayValueType gives = function.FollowsPlace ? Values.Type.Value : function.Gives;
-    Preview.Show(OverlayFunctions.Create(function.Key), gives, null, false, _samples, _highlight(), false, false);
-    Previewing.Value = true;
-  }
 
   /// <summary>
   /// The field open that is picked from a list of its own (a font) and so
@@ -173,8 +144,9 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>The words' field took the keys, or let go of them.</summary>
   public void FocusWords(bool focused) => WordsFocused.Value = focused;
 
-  // The words last picked, so picking others brings the caret to them.
+  // The words last picked, so picking others brings the caret to them; an empty place for words, likewise.
   private OverlayPiece _wordsPicked;
+  private bool _emptyWords;
 
   /// <summary>The picked words, which the keyboard input method types.</summary>
   public string Words
@@ -281,18 +253,24 @@ internal sealed class InputDockViewModel : ViewModel
   {
     Owner.Value = owner;
     Choice.Value = DockMethod.Rest;
-    Previewing.Value = false;
     Values.Closed.Value = false;
     if (!_editing.Active || _editing.Problem == null)
       Alarmed.Value = false;
     Line.Alarmed = Alarmed.Value;
     Line.Show(owner != null ? _editing : null, name, result, whose);
     OverlayPiece picked = _editing.Active ? _editing.SelectedPiece : null;
-    // Words picked: the caret goes into their field, so the keyboard types them at once.
+    // Words picked, or an empty place for words: the caret goes into their field, so the keyboard types at once.
     OverlayPiece words = picked != null && picked.Kind == OverlayPieceKind.Text ? picked : null;
-    if (words != null && words != _wordsPicked)
+    bool emptyWords =
+      owner != null
+      && _editing.Active
+      && picked == null
+      && _editing.Working.IsEmpty
+      && (_editing.Kind == OverlayValueType.Text || _editing.Kind == OverlayValueType.Any);
+    if ((words != null && words != _wordsPicked) || (emptyWords && !_emptyWords))
       WordsFocus.Value++;
     _wordsPicked = words;
+    _emptyWords = emptyWords;
     if (picked != null && picked.Kind == OverlayPieceKind.Function)
       Form.Show(
         picked,
@@ -437,7 +415,6 @@ internal sealed class InputDockViewModel : ViewModel
   {
     Owner.Value = null;
     Choice.Value = method;
-    Previewing.Value = false;
     Values.Closed.Value = true;
     _imagesShown = false;
     Folded.Value = false;
@@ -479,6 +456,8 @@ internal sealed class InputDockViewModel : ViewModel
         OverlayValueType.Color or OverlayValueType.Paint => DockMethod.Color,
         OverlayValueType.Image => DockMethod.Images,
         OverlayValueType.Bool => DockMethod.Switch,
+        // Words, or a text's words or numbers: the keyboard writes them.
+        OverlayValueType.Text or OverlayValueType.Any => DockMethod.Words,
         OverlayValueType.Compare => DockMethod.Compare,
         OverlayValueType.Point => DockMethod.Points,
         OverlayValueType.Font => DockMethod.Fonts,

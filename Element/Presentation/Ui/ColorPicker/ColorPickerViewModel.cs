@@ -39,11 +39,34 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   {
     Reset = Command(ResetColor);
     AddGradient = Command(() => Gradient?.MakeGradient());
+    AddImage = Command(() => _fillWithImage?.Invoke());
     Close = Command(() => CloseRequested?.Invoke());
   }
 
   /// <summary>The color bar over the controls, for overlay colors; null where there is none.</summary>
   public IGradientBar Gradient { get; set; }
+
+  private Action _fillWithImage;
+
+  /// <summary>
+  /// Fills what the color colors with a picture instead (a shape's fill);
+  /// null where only a color goes. While it is set, the picker offers it
+  /// beside making a gradient.
+  /// </summary>
+  public Action FillWithImage
+  {
+    get => _fillWithImage;
+    set
+    {
+      _fillWithImage = value;
+      ImageShown.Value = value != null;
+    }
+  }
+
+  /// <summary>The picker offers filling with a picture.</summary>
+  public readonly State<bool> ImageShown = new(false);
+
+  public Command AddImage { get; }
 
   /// <summary>The picker's close button was pressed; its owner hides it.</summary>
   public Action CloseRequested;

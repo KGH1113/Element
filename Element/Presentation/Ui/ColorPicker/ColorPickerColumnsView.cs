@@ -112,8 +112,24 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
         )
         .Frame(maxWidth: float.PositiveInfinity, height: FieldHeight)
         .Padding(new Insets(8, 0, 0, 0)),
-      If(() => !VM.GradientOn.Value, () => MakeGradient().Padding(new Insets(10, 0, 0, 0)))
+      If(() => !VM.GradientOn.Value, () => MakeGradient().Padding(new Insets(10, 0, 0, 0))),
+      If(() => VM.ImageShown.Value, () => FillWithImage().Padding(new Insets(8, 0, 0, 0)))
     );
+
+  // A shape's fill can be a picture instead: the picture list opens as its input method.
+  private View FillWithImage() =>
+    Button(
+        HStack(
+            spacing: 6,
+            Image(ElementIcons.Of(UiIconKind.Image), 14).Foreground(Colors.Muted),
+            UI.Text(L("이미지로 채우기", "Fill with an image")).Font(Font.Caption.Sized(13)).LineLimit(1)
+          )
+          .Frame(maxWidth: float.PositiveInfinity, height: ButtonHeight),
+        () => VM.AddImage,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(new ButtonSurfaceStyle(UiPalette.EditorControl, ButtonHeight / 2))
+      .Named("Fill with image");
 
   private View MakeGradient() =>
     Button(

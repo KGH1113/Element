@@ -94,6 +94,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // what it asks of it (the actions).
     _numbers = new ShapeNumbers(this, this, values, _history);
     _colors = new ShapeColors(this, this, _numbers, _history, font, reduceMotion);
+    _colors.PickImage = () => ((IInputDockActions)this).Pick(OverlayValueCatalog.Get(OverlayValueId.MakeImage));
     _gradient = new ShapeGradient(this, values, _colors, _preview, _history, StopSelected);
     _grow = new GrowFrom();
     _image = new ShapeImage(this, this, _numbers.Editing, images, _history, _colors);

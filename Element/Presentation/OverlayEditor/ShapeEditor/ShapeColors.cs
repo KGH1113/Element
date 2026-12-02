@@ -79,7 +79,18 @@ internal sealed class ShapeColors
   public bool CasesOpen => _picker.Picker != null && _picker.Picker.Visible;
 
   /// <summary>After every change: the picker edits a case's color while the formula being typed ends in one.</summary>
-  public void Follow() => Cases.Follow(_numbers.Editing, () => Show(keepStop: true));
+  public void Follow()
+  {
+    Cases.Follow(_numbers.Editing, () => Show(keepStop: true));
+    // A place that takes a picture as well as a color (the fill, an answer in it) offers one in the picker.
+    FormulaEditing editing = _numbers.Editing;
+    bool paint = CasesOpen && editing.Active && editing.Kind == OverlayValueType.Paint;
+    if (Picker != null && (Picker.Model.FillWithImage != null) != paint)
+      Picker.Model.FillWithImage = paint ? PickImage : null;
+  }
+
+  /// <summary>Fills the open place with a picture: set by the screen, which puts values in.</summary>
+  public System.Action PickImage { get; set; }
 
   // One undo step with the picker's changes.
   private void WriteColor(OverlayColorSettings color)

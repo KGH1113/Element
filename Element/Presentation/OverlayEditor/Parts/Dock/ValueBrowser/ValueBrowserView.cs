@@ -29,17 +29,17 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// </summary>
 internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
 {
-  public const float SideWidth = 104,
+  public const float SideWidth = 126,
     SideGap = 10,
     // With the hairline and the line over it, as tall as the input method beside it.
     // Under the line between the rows (one unit) and the dock's line.
     Height = InputDockView.Height - 1 - FormulaLineView.Height,
     ListHeight = Height,
     EntryHeight = 28,
-    JumpHeight = 21,
+    JumpHeight = 24,
     RowHeight = 28,
     RowGap = 4,
-    RowMinWidth = 136,
+    RowMinWidth = 160,
     CardGap = 6,
     CardPadding = 7,
     CardScale = .34f,
@@ -138,6 +138,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
               .Font(Font.Caption.Sized(13))
               .Foreground(() => tab.On.Value ? _ink : _muted)
               .LineLimit(1)
+              .LayoutPriority(1)
               .Named("Tab name"),
             Spacer(),
             UI.Text(() => tab.CountText.Value).Font(Font.Caption.Sized(11)).Foreground(_muted).LineLimit(1)
@@ -236,27 +237,28 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     string example = chip.Value.Sample ?? "";
     return Button(
         HStack(
-            spacing: 6,
-            Lead(chip.Value, 14),
-            UI.Text(chip.Label).Font(Font.Caption.Sized(12)).Foreground(_muted).LineLimit(1).Named("Value name"),
+            spacing: 5,
+            Lead(chip.Value, 13),
+            // The name keeps its room first; a reading too long for the rest ends in an ellipsis.
+            UI.Text(chip.Label).Font(Font.Caption.Sized(11)).Foreground(_muted).LineLimit(1).LayoutPriority(1).Named("Value name"),
             Spacer(),
             If(
               () => chip.HasLive.Value,
               () =>
                 UI.Text(() => chip.Live.Value)
-                  .Font(Font.Caption.Sized(13).Bolded())
+                  .Font(Font.Caption.Sized(12).Bolded())
                   .Foreground(_ink)
                   .LineLimit(1)
                   .Named("Value now"),
               () =>
                 UI.Text(example)
-                  .Font(Font.Caption.Sized(13).Bolded())
+                  .Font(Font.Caption.Sized(12).Bolded())
                   .Foreground(_muted)
                   .LineLimit(1)
                   .Named("Value example")
             )
           )
-          .Padding(new Insets(0, 7, 0, 9))
+          .Padding(new Insets(0, 6, 0, 8))
           .Frame(width: _rowWidth, height: RowHeight),
         () => chip.Pick,
         ButtonStyle.Plain
@@ -288,10 +290,12 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
         VStack(
             spacing: 4,
             HAlignment.Leading,
+            // Laid out as large as in its own place, sticking out of the card's frame around its middle, then drawn small.
             new FunctionFormView(card.Form)
+              .FixedSize()
               .AllowsHitTesting(false)
-              .ScaleEffect(CardScale, Alignment.TopLeading)
-              .Frame(width: width, height: height, alignment: Alignment.TopLeading),
+              .ScaleEffect(CardScale, Alignment.Center)
+              .Frame(width: width, height: height),
             HStack(
                 spacing: 5,
                 Lead(chip.Value, 14),

@@ -13,6 +13,23 @@ internal static class FunctionNames
     function == null ? "" : L(function.Korean, function.English);
 
   /// <summary>
+  /// What a function is called where it stands: digits by that name, as on
+  /// its card, whichever way it rounds (the ways are its input method's
+  /// keys); any other function by its own name.
+  /// </summary>
+  public static string Title(OverlayFunction function)
+  {
+    if (function == null)
+      return "";
+    if (function.Family == OverlayFunctions.Round)
+    {
+      OverlayValueDefinition maker = OverlayValueCatalog.Get(function.Maker);
+      return L(maker.KoreanName, maker.EnglishName);
+    }
+    return Name(function);
+  }
+
+  /// <summary>
   /// What a function piece says on its pill: its name, a comparison list
   /// how many comparisons it holds, a comparison what it compares.
   /// </summary>
@@ -36,7 +53,7 @@ internal static class FunctionNames
     }
     if (function.Key == OverlayFunctions.Comparison)
       return Comparison(piece);
-    return Name(function);
+    return Title(function);
   }
 
   /// <summary>What slot <paramref name="slot"/> of <paramref name="owner"/> is called: "최대", "이면".</summary>

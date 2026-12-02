@@ -1,5 +1,7 @@
 # Functions, true or false, and conditions
 
+> **2026-12-02:** clamp, min/max, abs, numtext, rep and pick were removed; round/floor/ceil and numtext became **Digits** (자릿수, `round(value;decimals;whole;commas)`), and steps is shown as **By range** (범위에 따라). See docs/plans/value-cards-plan.md, "Round two".
+
 Decided with the user on 2026-12-01 (F session). The approved mock-ups are
 `function-ims-6c1f.html` and `three-concepts-9d2a.html` in the F chat's scratch folder.
 

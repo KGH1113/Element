@@ -40,6 +40,8 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     Reset = Command(ResetColor);
     AddGradient = Command(() => Gradient?.MakeGradient());
     AddImage = Command(() => _fillWithImage?.Invoke());
+    IntoGradient = Command(() => _toGradient?.Invoke());
+    OwnColor = Command(() => SetSource(false));
     Close = Command(() => CloseRequested?.Invoke());
   }
 
@@ -67,6 +69,30 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   public readonly State<bool> ImageShown = new(false);
 
   public Command AddImage { get; }
+
+  private Action _toGradient;
+
+  /// <summary>
+  /// Makes the color a gradient (an overlay field's whole color, where it can
+  /// be one); null elsewhere. While it is set, the picker offers it.
+  /// </summary>
+  public Action ToGradient
+  {
+    get => _toGradient;
+    set
+    {
+      _toGradient = value;
+      GradientOffered.Value = value != null;
+    }
+  }
+
+  /// <summary>The picker offers making the color a gradient.</summary>
+  public readonly State<bool> GradientOffered = new(false);
+
+  public Command IntoGradient { get; }
+
+  /// <summary>Following the highlight, a color of its own is picked instead.</summary>
+  public Command OwnColor { get; }
 
   /// <summary>The picker's close button was pressed; its owner hides it.</summary>
   public Action CloseRequested;

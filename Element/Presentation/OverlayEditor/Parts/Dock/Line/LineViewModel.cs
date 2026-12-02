@@ -231,7 +231,7 @@ internal sealed class LineViewModel : ViewModel
     vm.Removable = selected && editing.CanRemove;
     vm.Type = OverlayVariableTypes.TypeOf(piece);
     vm.HasSwatch = false;
-    vm.Label = kind == LinePieceKind.Function ? FunctionNames.Name(OverlayFunctions.Of(piece)) : Label(piece);
+    vm.Label = kind == LinePieceKind.Function ? FunctionNames.Title(OverlayFunctions.Of(piece)) : Label(piece);
     vm.Digits = DigitsPattern(piece);
     vm.Blank = (piece.Kind == OverlayPieceKind.Text || piece.Kind == OverlayPieceKind.Image) && piece.Text.Length == 0;
     if (piece.Kind == OverlayPieceKind.Color)

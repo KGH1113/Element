@@ -356,9 +356,10 @@ internal static class OverlayFunctions
         slots[3].Add(OverlayPiece.NumberPiece(60));
         break;
       case Mod:
+        // The combo's last two digits: it counts 0 to 99 over and over.
         Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.Combo));
         slots[1].Clear();
-        slots[1].Add(OverlayPiece.NumberPiece(10));
+        slots[1].Add(OverlayPiece.NumberPiece(100));
         break;
       case All:
       case Any:

@@ -107,6 +107,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _size = new TextSize(this, _text, _formulas);
     _gradient = new TextGradient(this, this, _text, _formulas, _preview, values);
     _color = new TextColor(this, this, _text, _formulas, _gradient, values, uiFont, reduceMotion);
+    // The picker offers a gradient for the whole color as the dock would make one.
+    _color.Cases.Pick = ((IInputDockActions)this).Pick;
     _animate = new TextAnimate(this, _text, _preview);
     _grow = new GrowFrom();
     _fonts = new TextFonts(this, this, _text, _color, _formulas);

@@ -68,8 +68,10 @@ namespace Element.Editor
       OverlayShapeSettings working = Field<OverlayShapeSettings>(images, "_shape");
       PressBar(images, ShapeColorsOf(images).FillButton);
       DockProbe dock = DockOf(images);
-      Assert(dock.Owner == "color" && DockListed(dock, "Value make-image"), "the fill lists Image among what it can be made of");
-      Press(DockChip(dock, "Value make-image"));
+      Pressable fillWithImage = ByName<Pressable>(ShapeColorsOf(images).Picker.Root, "Fill with image");
+      Assert(dock.Owner == "color" && fillWithImage != null && !DockListed(dock, "Value make-image"),
+        "the fill's picker offers filling it with an image; the values don't list one");
+      Press(fillWithImage);
       Settle();
       Call(images, "Render");
       Settle();

@@ -32,7 +32,7 @@ internal sealed class ToneView : View<FunctionFormViewModel>
         HAlignment.Center,
         HStack(
           spacing: 12,
-          Card(VM.Slot(0), 46, 150, false, 110),
+          Card(VM.Slot(0), 46, 150, false, 140, swatch: 22),
           Text("→").Font(Font.Body.Sized(16)).Foreground(Muted),
           RoundedRectangle(10)
             .Fill(() => VM.To.Value)

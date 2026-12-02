@@ -63,16 +63,17 @@ namespace Element.Editor
       RectTransform bar = Field<RectTransform>(picker.Gradient, "_bar");
       Settle();
       Assert(!bar.gameObject.activeInHierarchy, "a solid color has no color bar: " + PathOf(bar));
-      Assert(picker.Root.GetComponentsInChildren<Pressable>(false).All(button => button.name != "Make gradient"),
-        "no button makes a gradient: 그라데이션 is a value in the color's list");
+      Assert(picker.Root.GetComponentsInChildren<Pressable>(false).Count(button => button.name == "Make gradient") == 1
+        && !DockListed(DockOf(shapes), "Value make-gradient"),
+        "the picker offers making a gradient; the values don't list one");
 
       // A new shape follows the highlight.
       Assert(Field<OverlayShapeSettings>(shapes, "_shape").Fill.Highlight && picker.Model.FollowsHighlight, "a new shape's fill follows the highlight");
       SaveFrame(camera, texture, canvases, name + "-gradient-hover");
 
-      // 그라데이션 picked from the list makes a gradient whose new color shows at once.
+      // The picker's Gradient makes a gradient whose new color shows at once.
       DockProbe dock0 = DockOf(shapes);
-      Press(DockChip(dock0, "Value make-gradient"));
+      Press(ByName<Pressable>(picker.Root, "Make gradient"));
       Settle();
       Call(shapes, "Render");
       Settle();
@@ -246,8 +247,10 @@ namespace Element.Editor
       UiColorPicker textPicker = TextColorOf(text).Picker;
       textPicker.Model.SetSource(false);
       Settle();
+      Call(text, "Render");
+      Settle();
       RectTransform textBar = Field<RectTransform>(textPicker.Gradient, "_bar");
-      Press(DockChip(DockOf(text), "Value make-gradient"));
+      Press(ByName<Pressable>(textPicker.Root, "Make gradient"));
       Settle();
       Call(text, "Render");
       Settle();

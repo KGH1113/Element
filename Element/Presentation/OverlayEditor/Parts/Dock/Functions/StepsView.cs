@@ -15,7 +15,7 @@ using Font = ElementUI.Font;
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
-/// 구간: the value on top; under it each step's answer side by side, and a
+/// 범위에 따라: the value on top; under it each step's answer side by side, and a
 /// track under them with a bound between each two. A key adds a step.
 /// </summary>
 internal sealed class StepsView : View<FunctionFormViewModel>
@@ -36,10 +36,12 @@ internal sealed class StepsView : View<FunctionFormViewModel>
     float add = more ? 34 : 0;
     float row = Width - add - (more ? Gap : 0);
     float each = (row - Gap * (answers - 1)) / answers;
-    View[] tiles = new View[answers + 1];
+    // The key that adds a step only while one more can go: no empty place is kept for it.
+    View[] tiles = new View[answers + (more ? 1 : 0)];
     for (int i = 0; i < answers; i++)
       tiles[i] = Card(VM.Slot(1 + 2 * i), 64, each, false, each - 12, 22);
-    tiles[answers] = more ? Add(VM, add, 64) : null;
+    if (more)
+      tiles[answers] = Add(VM, add, 64);
     View[] track = new View[answers + (answers - 1) * 2];
     int at = 0;
     for (int i = 0; i < answers; i++)

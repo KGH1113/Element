@@ -79,3 +79,17 @@ Also changed with it:
 - `make-list` is a Function-category value.
 
 Built on feat/functions after b97e3cd7; not installed until the user tries it.
+
+## Round two (2026-12-02, after trying the tabs)
+
+The user found the cards too sparse, the function rows long and empty, the fixed values too few for a tab of their own, and asked for a sidebar. Mocks: `value-sidebar-5b2c.html`, `function-idea-7c3e.html` (with GPT's six ideas compared).
+
+Decided:
+- **Sidebar** instead of tabs: Game values and Functions with counts; under Game values its categories, a press scrolls there, the one at the top of the list is lit.
+- **Game values** are one-line rows (mark, name, what it reads now), two to five to a line.
+- **Fixed values** are not listed: an empty place opens its type's input method, which writes the value (`FormulaEditing.PutWhereEmpty`). The color picker already makes gradients; a fill's picker offers **Fill with an image**.
+- **Functions** are cards of their own input method, scaled down, filled with the example each comes in with (`OverlayFunctions.Example`); a function put in comes filled the same way. The hover preview went.
+- **Fewer functions**: clamp (map already keeps to its ends), smallest/largest and absolute (rare; a condition does them), repeat words (shapes and element repetition do it better) and pick (by range does it) went. Round, floor, ceil and write number became **Digits** (자릿수): value, decimals, whole digits, commas; it gives a number, written in texts with its padding and commas. Steps is called **By range** (범위에 따라).
+- **Taller lower row**: every input method has 356 units instead of 302.
+
+The concepts stay: a function is a value with its own input method, and a card is that input method, small.

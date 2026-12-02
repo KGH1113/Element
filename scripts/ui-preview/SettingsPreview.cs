@@ -518,8 +518,8 @@ namespace Element.Editor
       Assert(dock.Values.Tab.Value == ValueTab.Game
         && DockChips(dock).Length == dock.Values.GameSections.Sum(section => section.Chips.Count(chip => chip.Fits.Value)) && DockChips(dock).Length > 0,
         "a number opens on the game's values, and the dock lays out every one that fits, section by section: " + DockChips(dock).Length);
-      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.CardHeight) > .5f);
-      Assert(shortChip == null, "every value card, its fill and its press are as tall as a card: "
+      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.RowHeight) > .5f);
+      Assert(shortChip == null, "every value row, its fill and its press are as tall as a row: "
         + (shortChip == null ? "" : shortChip.name + " " + ((RectTransform)shortChip.transform).rect.height));
       Assert(DockKeys(dock).Length == 19 && RemoveKey(dock) != null,
         "the keypad is its sixteen keys under a short row of ( ) and a power, nothing under them; the picked number's pill has its ×");
@@ -617,6 +617,8 @@ namespace Element.Editor
       Press(DockChip(dock, "Value make-condition"));
       Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
       CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
+      // The example's answer taken out with its ×, the keyboard types a new one.
+      Press(RemoveKey(dock));
       ShapeInput shapeKeys = Field<ShapeInput>(shapes, "_input");
       FormulaEditing shapeEditing = Field<ShapeNumbers>(shapes, "_numbers").Editing;
       Assert(shapeKeys.Key(KeyDown(KeyCode.Alpha7, '7')) && shapeEditing.Depth == 1 && shapeEditing.Working.Count == 1 && shapeEditing.Working[0].Text == "7",
@@ -658,11 +660,14 @@ namespace Element.Editor
       Assert(!pickerRect.Overlaps(ScreenRectOf(ShapeRect(shapes))) && dock.Owner == "color"
         && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기" : "Fill"),
         "the shape stays in sight, and the dock points at the picked color: " + dock.Vm.Line.Name);
+      string[] offers = { L("색 고르기", "Pick a color"), L("그라디언트", "Gradient"), L("이미지", "Image") };
       Assert(picker.Model.FollowsHighlight && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root))
-        && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0),
-        "a new shape follows the highlight: the place shows that color, with no note");
+        && picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.text.Length > 0).All(label => offers.Contains(label.text))
+        && picker.Root.GetComponentsInChildren<Pressable>(false).Select(button => button.name).Intersect(new[] { "Own color", "Make gradient", "Fill with image" }).Count() == 3,
+        "a new shape follows the highlight: the place shows that color, with no note; under it, a color of its own, a gradient and a picture are offered");
       SaveFrame(camera, texture, canvases, name + "-shape-color");
-      Press(DockChip(dock, "Value custom-color"));
+      SaveFrame(camera, texture, canvases, name + "-fill-image-button");
+      Press(ByName<Pressable>(picker.Root, "Own color"));
       Settle();
       Call(shapes, "Render");
       Settle();
@@ -1491,7 +1496,7 @@ namespace Element.Editor
       Assert(picker.Visible && colorButton.Active && picker.InCompactPlace
         && Mathf.Abs(pickerRect.xMin - textKeys.xMin) < 1 && Mathf.Abs(pickerRect.xMax - textKeys.xMax) < 1 && Mathf.Abs(pickerRect.yMax - textKeys.yMax) < 1,
         "the color is picked in the keypad's place: " + pickerRect + " / " + textKeys);
-      Press(DockChip(dock, "Value custom-color"));
+      PickOwnColor(picker);
       Settle();
       ColorPickerProbe.Hex(picker.Root).text = "#40C0FF";
       picker.Commit();
@@ -1537,7 +1542,7 @@ namespace Element.Editor
       PressBar(text, colorButton);
       Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == L("선택한 글자 색", "Selected text color"),
         "the color field opens on the picked value");
-      Press(DockChip(dock, "Value custom-color"));
+      PickOwnColor(picker);
       Settle();
       ColorPickerProbe.Hex(picker.Root).text = "#FF8000";
       picker.Commit();
@@ -1745,7 +1750,7 @@ namespace Element.Editor
       Assert(textFont.Value.StartsWith("American") && textFont.Active, "the row takes the selection's font, lit while the list is open: " + textFont.Value);
       Assert(DockOf(text).Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts
         && DockOf(text).Vm.Line.Name == L("폰트", "Font") && DockOf(text).Vm.Line.Whose == "“FPS” ›"
-        && DockListed(DockOf(text), "Value make-condition") && DockListed(DockOf(text), "Value make-pick"),
+        && DockListed(DockOf(text), "Value make-condition") && DockListed(DockOf(text), "Value make-steps"),
         "the line holds the font, and the list offers the functions that give fonts: " + DockOf(text).Vm.Line.Whose);
       SaveFrame(camera, texture, canvases, name + "-text-font");
       // The keyboard is the open font list's: Backspace and letters don't touch the letters whose font is being picked.

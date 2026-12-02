@@ -53,16 +53,7 @@ internal static class FunctionParts
       look =>
         look switch
         {
-          SlotLook.Color => VStack(
-            spacing: between,
-            HAlignment.Center,
-            RoundedRectangle(swatchRadius)
-              .Fill(() => slot.Swatch.Value)
-              .Named("Function swatch")
-              .Frame(width: swatch, height: swatch)
-              .Overlay(RoundedRectangle(swatchRadius).Stroke(() => SwatchEdge, FieldLook.Edge)),
-            Text(() => slot.Caption.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Named("Function caption")
-          ),
+          SlotLook.Color => Colored(slot, widest, swatch, swatchRadius, between),
           SlotLook.Big => Switch(
             () => slot.BigSize.Value,
             size =>
@@ -96,6 +87,24 @@ internal static class FunctionParts
       .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity, alignment: Alignment.TopLeading)
       .AllowsHitTesting(false);
 
+  // A color held: its swatch over its name, or beside it in a low slot, so the name stands in the slot's middle.
+  private static View Colored(FunctionSlotViewModel slot, float widest, float swatch, float radius, float between)
+  {
+    View square = RoundedRectangle(radius)
+      .Fill(() => slot.Swatch.Value)
+      .Named("Function swatch")
+      .Frame(width: swatch, height: swatch)
+      .Overlay(RoundedRectangle(radius).Stroke(() => SwatchEdge, FieldLook.Edge));
+    View name = Text(() => slot.Caption.Value)
+      .Font(Font.Caption.Sized(13))
+      .LineLimit(1)
+      .TextAlignment(TextAlign.Center)
+      .Named("Function caption");
+    return swatch < 40
+      ? HStack(spacing: 8, square, name.Frame(maxWidth: widest > 0 ? widest - swatch - 8 : float.PositiveInfinity))
+      : VStack(spacing: between, HAlignment.Center, square, name.Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity));
+  }
+
   /// <summary>
   /// A slot as a card: its name in the corner, what it holds in the middle,
   /// outlined while it is in the way. One of what repeats has a × in its
@@ -107,12 +116,15 @@ internal static class FunctionParts
     float width = 0,
     bool named = true,
     float widest = 0,
-    float bigSize = 0
+    float bigSize = 0,
+    float swatch = 46
   )
   {
+    // A color's swatch and name fit the card: a low card has a small swatch.
+    float between = swatch < 46 ? 3 : 8;
     View content = named
-      ? ZStack(Held(slot, widest, bigSize: bigSize).Padding(new Insets(14, 6, 0, 6)), Corner(() => slot.Name.Value))
-      : Held(slot, widest, bigSize: bigSize);
+      ? ZStack(Held(slot, widest, swatch, 14, between, bigSize).Padding(new Insets(14, 6, 0, 6)), Corner(() => slot.Name.Value))
+      : Held(slot, widest, swatch, swatch < 46 ? Mathf.Round(swatch * .3f) : 14, between, bigSize);
     View card = Button(
         content.Frame(maxWidth: float.PositiveInfinity, height: height),
         () => slot.Enter,

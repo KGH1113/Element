@@ -94,7 +94,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // what it asks of it (the actions).
     _numbers = new ShapeNumbers(this, this, values, _history);
     _colors = new ShapeColors(this, this, _numbers, _history, font, reduceMotion);
-    _colors.PickImage = () => ((IInputDockActions)this).Pick(OverlayValueCatalog.Get(OverlayValueId.MakeImage));
+    // The picker offers what else the open color can be (a picture, a gradient) as the dock would put it in.
+    _colors.Cases.Pick = ((IInputDockActions)this).Pick;
     _gradient = new ShapeGradient(this, values, _colors, _preview, _history, StopSelected);
     _grow = new GrowFrom();
     _image = new ShapeImage(this, this, _numbers.Editing, images, _history, _colors);

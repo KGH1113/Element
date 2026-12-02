@@ -291,6 +291,16 @@ namespace Element.Editor
       Settle();
     }
 
+    /// <summary>A color of its own in the open picker: while it follows the highlight, its "Pick a color" is pressed.</summary>
+    private static void PickOwnColor(Element.Presentation.Ui.ColorPicker.UiColorPicker picker)
+    {
+      Settle();
+      if (picker.Model.FollowsHighlight)
+        Press(ByName<Pressable>(picker.Root, "Own color"));
+      Settle();
+      Assert(!picker.Model.FollowsHighlight, "the picker picks a color of its own");
+    }
+
     /// <summary>The × on the line's picked piece; null while none shows.</summary>
     private static Pressable RemoveKey(DockProbe dock)
     {
@@ -461,8 +471,8 @@ namespace Element.Editor
         && line.Name == L("기준점", "Grow from") && line.Whose == "" && line.Root.Pieces.Length == 1,
         "the grow point opens in the dock like any field, of the point type: " + line.Whose + line.Name);
       Assert(dock.Vm.Method.Value == DockMethod.Points && grow.Button.Active, "a point's input method is the nine points; the field is lit");
-      Assert(DockListed(dock, "Value make-point") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
-        && !DockListed(dock, "Value make-group"), "only a point or a condition that gives points goes there");
+      Assert(!DockListed(dock, "Value make-point") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
+        && !DockListed(dock, "Value make-group"), "only the functions that give points are listed: a point itself comes from the nine points");
       Pressable[] points = dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Where(point => point.name.StartsWith("Grow from ")).ToArray();
       Assert(points.Select(point => point.name).SequenceEqual(Enumerable.Range(0, 9).Select(i => "Grow from " + (OverlayGrowth)i)),
         "the input method offers the nine points, row by row");

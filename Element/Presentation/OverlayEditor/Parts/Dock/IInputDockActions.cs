@@ -55,7 +55,7 @@ internal interface IInputDockActions
   /// </summary>
   void Hop(int slot);
 
-  /// <summary>Back: one step out of the slot the dock is in, to the function it is a slot of.</summary>
+  /// <summary>The strip's back: out of the function folded over the input method, which is picked again.</summary>
   void Leave();
 
   /// <summary>The picked function becomes <paramref name="key"/>, one of its family.</summary>

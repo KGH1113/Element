@@ -152,53 +152,77 @@ internal static class VariableEditingTests
     Check(saved[0].Serialize() == "if(any({combo}>=100);60;40)" && editing.Problem == null, "and it can go again");
   }
 
-  // Inside a function's slot: which function that is, a step back out of
-  // it, and straight across to another of its slots.
+  // Inside a function's slot: the line holds the variable that function sits
+  // in, laid out; a function further out folds over the input method, and
+  // its strip steps back out of it or straight across to another of its slots.
   private static void TheDockStepsOutAndAcross()
   {
     (FormulaEditing editing, _) = Field(OverlayValueType.Number, "if({combo}>=100;60;if({combo}>=50;30;20))");
     OverlayPiece outer = editing.SelectedPiece;
     Check(
-      editing.Depth == 0 && editing.Around == null && editing.AroundSlot == -1 && !editing.Leave() && !editing.Hop(0),
+      editing.Depth == 0
+        && editing.LineStep == 0
+        && editing.Around == null
+        && editing.AroundSlot == -1
+        && !editing.Leave()
+        && !editing.LeaveFolded()
+        && !editing.Hop(0),
       "at the field there is no function around, nowhere back to and nowhere across"
     );
     editing.Enter(OverlayFunctions.Then);
     Check(
       editing.Depth == 1
-        && editing.Around == outer
-        && editing.AroundSlot == OverlayFunctions.Then
-        && editing.AroundGives == OverlayValueType.Number
+        && editing.LineStep == 0
+        && editing.Around == null
+        && !editing.LeaveFolded()
         && editing.SelectedPiece?.Text == "60",
-      "inside a slot the function around is the one it is a slot of"
+      "inside a slot of a function in the field, the line holds the field with the function laid out: nothing folds"
     );
-    editing.Hop(OverlayFunctions.Otherwise);
+    editing.SelectAt(new[] { new FormulaStep(0, OverlayFunctions.Otherwise) }, 0);
     OverlayPiece inner = editing.SelectedPiece;
     Check(
-      OverlayFunctions.Is(inner, OverlayFunctions.If) && editing.Depth == 1 && editing.AroundSlot == OverlayFunctions.Otherwise,
-      "across goes straight into another slot; an answer that is a condition is picked there"
+      OverlayFunctions.Is(inner, OverlayFunctions.If) && editing.Depth == 1 && editing.LineStep == 0,
+      "another slot of it is a click on the line away; an answer that is a condition is picked there"
     );
     editing.Enter(OverlayFunctions.Test);
-    Check(
-      editing.Depth == 2 && editing.Around == inner && editing.AroundSlot == OverlayFunctions.Test,
-      "inside the inner condition, the nearest one is around"
-    );
     OverlayPiece list = editing.SelectedPiece;
+    Check(
+      editing.Depth == 2
+        && editing.LineStep == 1
+        && editing.Around == outer
+        && editing.AroundSlot == OverlayFunctions.Otherwise
+        && editing.AroundGives == OverlayValueType.Number,
+      "inside the inner condition, the line holds the outer one's answer and the outer one folds over the input method"
+    );
     editing.Enter(0, OverlayFunctions.Right);
     Check(
-      editing.Depth == 3 && editing.Around == list && editing.AroundSlot == 0 && editing.SelectedPiece?.Text == "50",
-      "a row's comparison folds into its list: the list is around, that row lit"
+      editing.Depth == 3
+        && editing.LineStep == 3
+        && editing.Around == list
+        && editing.AroundSlot == 0
+        && editing.SelectedPiece?.Text == "50",
+      "a row's comparison is laid out in its row on the line: the list folds, that row lit"
     );
     Check(
-      editing.Leave() && editing.Depth == 2 && editing.SelectedPiece == list,
-      "back from a row's comparison is the list picked again"
+      editing.LeaveFolded() && editing.Depth == 2 && editing.SelectedPiece == list,
+      "back on the strip is out of the list, the list picked again"
     );
     Check(
-      editing.Leave() && editing.Depth == 1 && editing.Around == outer && editing.SelectedPiece == inner,
-      "back is one step: the inner condition is picked again, inside the outer one's answer"
+      editing.LeaveFolded() && editing.Depth == 0 && editing.Around == null && editing.SelectedPiece == outer,
+      "the strip is now the outer condition: back is out of it, at the field with it picked"
     );
+    editing.Enter(OverlayFunctions.Otherwise);
+    editing.Enter(OverlayFunctions.Then);
+    Check(editing.Around == outer && editing.AroundSlot == OverlayFunctions.Otherwise, "back inside, the outer one folds again");
     Check(
-      editing.Leave() && editing.Depth == 0 && editing.Around == null && editing.SelectedPiece == outer,
-      "and one more step is out at the field, the outer condition picked"
+      editing.Leave() && editing.Depth == 1 && editing.SelectedPiece == editing.Working[0] && editing.LineStep == 0,
+      "Esc is one step: out of the inner condition's slot, the inner condition picked in the outer one's answer"
+    );
+    editing.Enter(OverlayFunctions.Then);
+    editing.Hop(OverlayFunctions.Then);
+    Check(
+      editing.Depth == 1 && editing.Around == null && editing.SelectedPiece?.Text == "60",
+      "across on the strip goes straight into another slot of the folded function"
     );
 
     // What keeps the field from being finished shows on its own function: the dock goes there.
@@ -211,8 +235,11 @@ internal static class VariableEditingTests
     Check(OverlayFunctions.Is(lacking, OverlayFunctions.Comparison), "the empty slot is the inner comparison's");
     unfinished.FaceProblem();
     Check(
-      unfinished.SelectedPiece == lacking && OverlayFunctions.IsList(unfinished.Around) && unfinished.AroundSlot == 0,
-      "from another slot the dock goes to the comparison that lacks something, its list folded over it"
+      unfinished.SelectedPiece == lacking
+        && OverlayFunctions.Is(unfinished.Around, OverlayFunctions.If)
+        && unfinished.AroundSlot == OverlayFunctions.Test
+        && unfinished.LineStep == 2,
+      "from another slot the dock goes to the comparison that lacks something: its list is laid out on the line, the inner condition folded"
     );
   }
 

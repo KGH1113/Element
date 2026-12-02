@@ -42,14 +42,16 @@ Other names considered for 고정 값: 직접 입력 (the line between it and th
 
 ## The line
 
-- A function on the line shows the values put in it. An empty input space is a dashed box with its type mark and name.
-- Clicking an empty box picks that input space straight away, and the tabs and cards follow its type.
-- A function inside a function is folded on the line ("범위 제한 …"). Clicking it goes in.
+- The line holds the variable the innermost function the dock is in sits in (`FormulaEditing.LineStep`). That function is laid out: its mark and name (a click picks it), then its slots, each a click away. An empty slot is a box with its type mark and slot name.
+- Going into a slot keeps the function laid out on the line with that slot ringed; the input method is the slot's. So a function in the field never folds.
+- A function inside a laid-out function's slot is one pill. Going into one of its slots lays it out on the line in turn, and the function around it folds over the input method as a strip (`Around`, the nearest folding function at or before the line's variable).
+- The strip's back leaves the folded function (`LeaveFolded`); Esc still steps one level out (`Leave`); a click on the strip hops into another slot of the folded function (`Hop`).
 - Operators (+ − × ÷ ^) stand between numbers as now.
+- Not drawn dashed: the empty slot keeps the existing thin outline (ElementUI has no dashed stroke).
 
 ## Input methods
 
-Unchanged: keypad, keyboard, color picker, picture list, comparison list, nine points, font list, and each function's own.
+Unchanged: keypad, keyboard, color picker, picture list, nine points, font list, and each function's own (the comparison list is the list function's). True or false is its two keys.
 
 ## Performance
 
@@ -64,9 +66,16 @@ Unchanged: keypad, keyboard, color picker, picture list, comparison list, nine p
 3. The line: dashed empty boxes, a click on a box picks it, folding nested functions.
 4. ui-check frames and the tidy audit, the feature doc, install.
 
-## To decide
+## Decided
 
-1. **Name of the second tab:** 고정 값, 직접 입력, or 숫자·글자·색.
-2. **Values that don't fit:** hidden as now, or shown dimmed.
-3. **Hover preview of functions:** yes or no.
-4. **Nesting on the line:** fold every nested function, or show one level inside and fold below that.
+On 2026-12-02 the user said "한번 구현해봐 그럼" without picking; I built my recommendations:
+1. Second tab: **고정 값** (Fixed values).
+2. Values that don't fit: hidden, as before.
+3. Hover preview of functions: yes, at .42 opacity, not pressable.
+4. Nesting on the line: every function inside a laid-out function's slot is folded into one pill.
+
+Also changed with it:
+- An empty true-or-false shows the true/false keys (pressing one puts it in). The comparison list's start button is gone: the list comes from the Functions tab (one way per action).
+- `make-list` is a Function-category value.
+
+Built on feat/functions after b97e3cd7; not installed until the user tries it.

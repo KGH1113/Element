@@ -515,10 +515,11 @@ namespace Element.Editor
         "the lower row is the line and values beside the input method, ending together, the input method with room over it: " + dockRect + " / " + methodRect);
       Assert(methodRect.xMin >= ScreenRectOf(EditorInspector(shapes).Root).xMin - 1 && methodRect.yMax <= ScreenRectOf(EditorInspector(shapes).Root).yMin + 1,
         "the input method stands under the fields, in their column");
-      Assert(DockChips(dock).Length == dock.Values.Sections.Sum(section => section.Chips.Count(chip => chip.Fits.Value)) && DockChips(dock).Length > 0,
-        "the dock lays out every value that fits, section by section: " + DockChips(dock).Length);
-      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.ChipHeight) > .5f);
-      Assert(shortChip == null, "every value chip, its capsule and its press are as tall as a chip: "
+      Assert(dock.Values.Tab.Value == ValueTab.Game
+        && DockChips(dock).Length == dock.Values.GameSections.Sum(section => section.Chips.Count(chip => chip.Fits.Value)) && DockChips(dock).Length > 0,
+        "a number opens on the game's values, and the dock lays out every one that fits, section by section: " + DockChips(dock).Length);
+      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.CardHeight) > .5f);
+      Assert(shortChip == null, "every value card, its fill and its press are as tall as a card: "
         + (shortChip == null ? "" : shortChip.name + " " + ((RectTransform)shortChip.transform).rect.height));
       Assert(DockKeys(dock).Length == 19 && RemoveKey(dock) != null,
         "the keypad is its sixteen keys under a short row of ( ) and a power, nothing under them; the picked number's pill has its ×");
@@ -612,16 +613,16 @@ namespace Element.Editor
         "a value picked for the border width calculates it in the dock");
       Assert(strokeWidth.IsComputed && strokeWidth.Result.Value == "= 99.5 px",
         "the border width's field shows the value and what it works out to: " + strokeWidth.Result.Value);
-      // A shape's number folds its condition the same way, and Esc steps back out of a slot before it closes the field.
+      // A shape's number lays its condition out on the line the same way, and Esc steps back out of a slot before it closes the field.
       Press(DockChip(dock, "Value make-condition"));
       Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
-      CheckStrip(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, "a shape's border width");
+      CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
       ShapeInput shapeKeys = Field<ShapeInput>(shapes, "_input");
       FormulaEditing shapeEditing = Field<ShapeNumbers>(shapes, "_numbers").Editing;
       Assert(shapeKeys.Key(KeyDown(KeyCode.Alpha7, '7')) && shapeEditing.Depth == 1 && shapeEditing.Working.Count == 1 && shapeEditing.Working[0].Text == "7",
         "the keyboard types into the slot the dock is in");
       Assert(shapeKeys.Key(KeyDown(KeyCode.Escape, '\0')) && shapeEditing.Depth == 0 && !dock.Vm.Folded.Value && dock.Owner == "stroke" && shapes.IsOpen,
-        "Esc steps back out of the slot: the condition unfolds, the border width still open");
+        "Esc steps back out of the slot: the condition is picked, the border width still open");
       Assert(shapeKeys.Key(KeyDown(KeyCode.Escape, '\0')) && dock.Owner == null && shapes.IsOpen, "Esc again closes the field, not the editor");
       // Back to the plain width it was, however many steps that is.
       for (int step = 0; step < 8 && !string.IsNullOrEmpty(Field<OverlayShapeSettings>(shapes, "_shape").StrokeWidthFormula); step++)

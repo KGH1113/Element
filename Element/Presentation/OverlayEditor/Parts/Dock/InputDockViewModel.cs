@@ -1,5 +1,6 @@
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Images;
@@ -22,7 +23,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock;
 /// <summary>
 /// What the input dock shows: on the left its line (the field open and what
 /// it holds) over the values that fit there, on the right the input method
-/// of what is picked. Inside a condition's slot that condition stays over
+/// of what is picked. The line lays out the innermost function the dock is
+/// in; when that function sits in another's slot, the one around stays over
 /// the input method, folded (<see cref="Fold"/>). It says nothing in words:
 /// what can't be finished or can't take what was given shakes (<see cref="Alarm"/>).
 /// </summary>
@@ -61,7 +63,7 @@ internal sealed class InputDockViewModel : ViewModel
     _samples = values?.WithSamples;
     Keyboard = caret;
     Keypad = Own(new KeypadViewModel(actions, editing));
-    Values = Own(new ValueBrowserViewModel(values, actions, editing, caret));
+    Values = Own(new ValueBrowserViewModel(values, actions, editing, caret, Hover));
     Line = Own(new LineViewModel(actions));
     Form = Own(
       new FunctionFormViewModel(
@@ -84,11 +86,14 @@ internal sealed class InputDockViewModel : ViewModel
         actions.Leave
       )
     );
+    // Shown faint while the pointer rests on a function in the values: nothing in it can be pressed.
+    Preview = Own(new FunctionFormViewModel(_ => { }));
     _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
     Digits = Own(new DigitsViewModel(actions.Digits));
     Typing = Computed(() => Owner.Value != null && _editing.Active);
     Method = Computed(() => MethodOf(_editing, Choice.Value));
+    Shown = Computed(() => Previewing.Value ? DockMethod.Preview : Method.Value);
     SwitchOn = Computed(() => PickedBool(_editing));
     CompareOn = Computed(() => PickedCompare(_editing));
     Signs = Computed(() => SignsOf(_editing));
@@ -103,6 +108,32 @@ internal sealed class InputDockViewModel : ViewModel
 
   /// <summary>What the picked piece is edited with.</summary>
   public readonly Computed<DockMethod> Method;
+
+  /// <summary>What the input method's place shows: <see cref="Method"/>, or a function's while one is previewed.</summary>
+  public readonly Computed<DockMethod> Shown;
+
+  /// <summary>The pointer rests on a function in the values: its input method shows faint in the place.</summary>
+  public readonly State<bool> Previewing = new(false);
+
+  /// <summary>The function previewed, as it would be once put in where values go now.</summary>
+  public readonly FunctionFormViewModel Preview;
+
+  /// <summary>
+  /// The pointer came onto <paramref name="value"/> in the values, or left
+  /// it (null). A function's input method is made once as it comes on.
+  /// </summary>
+  public void Hover(OverlayValueDefinition value)
+  {
+    OverlayFunction function = value != null && value.IsFunction ? OverlayFunctions.MadeBy(value.Id) : null;
+    if (function == null)
+    {
+      Previewing.Value = false;
+      return;
+    }
+    OverlayValueType gives = function.FollowsPlace ? Values.Type.Value : function.Gives;
+    Preview.Show(OverlayFunctions.Create(function.Key), gives, null, false, _samples, _highlight(), false, false);
+    Previewing.Value = true;
+  }
 
   /// <summary>
   /// The field open that is picked from a list of its own (a font) and so
@@ -157,9 +188,6 @@ internal sealed class InputDockViewModel : ViewModel
 
   public void PressCompare(char op) => _actions.Press(op);
 
-  /// <summary>An empty true or false starts its comparison list, with one row to fill.</summary>
-  public void StartList() => _actions.Pick(OverlayValueCatalog.Get(OverlayValueId.MakeList));
-
   [Pure]
   private static char PickedCompare(FormulaEditing editing) =>
     editing.Active && editing.SelectedPiece is { Kind: OverlayPieceKind.Compare } piece ? piece.Op : '\0';
@@ -172,9 +200,9 @@ internal sealed class InputDockViewModel : ViewModel
       return SignSet.Numbers;
     System.Collections.Generic.IReadOnlyList<FormulaFrame> path = editing.Path;
     OverlayPiece owner = path.Count > 0 ? path[path.Count - 1].Owner : null;
-    if (!Domain.Overlay.Functions.OverlayFunctions.Is(owner, Domain.Overlay.Functions.OverlayFunctions.Comparison))
+    if (!OverlayFunctions.Is(owner, OverlayFunctions.Comparison))
       return SignSet.Numbers;
-    return OverlayVariableTypes.TypeOf(owner.Slots[Domain.Overlay.Functions.OverlayFunctions.Left]) switch
+    return OverlayVariableTypes.TypeOf(owner.Slots[OverlayFunctions.Left]) switch
     {
       OverlayValueType.Number or OverlayValueType.Any or OverlayValueType.Comparable => SignSet.Numbers,
       OverlayValueType.Text => SignSet.Words,
@@ -200,15 +228,15 @@ internal sealed class InputDockViewModel : ViewModel
   public readonly FunctionFormViewModel Form;
 
   /// <summary>
-  /// The function whose slot the dock is in, folded into a strip over the
-  /// slot's input method; it shows the last one while <see cref="Folded"/> is false.
+  /// The function around the variable the line holds, folded into a strip
+  /// over the input method; it shows the last one while <see cref="Folded"/> is false.
   /// </summary>
   public readonly FunctionFormViewModel Fold;
 
   // The highlight color now, for the colors functions mix.
   private readonly System.Func<Color> _highlight;
 
-  /// <summary>The dock is inside a function's slot: that function is folded over the input method.</summary>
+  /// <summary>The line holds a function's slot: that function is folded over the input method.</summary>
   public readonly State<bool> Folded = new(false);
 
   /// <summary>The picked point among the nine, or Auto.</summary>
@@ -253,6 +281,7 @@ internal sealed class InputDockViewModel : ViewModel
   {
     Owner.Value = owner;
     Choice.Value = DockMethod.Rest;
+    Previewing.Value = false;
     Values.Closed.Value = false;
     if (!_editing.Active || _editing.Problem == null)
       Alarmed.Value = false;
@@ -287,7 +316,7 @@ internal sealed class InputDockViewModel : ViewModel
     int slot = around != null ? _editing.AroundSlot : -1;
     if (around != null)
       Fold.Show(around, _editing.AroundGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
-    Arrive(owner, around != null, slot, around != null ? _editing.Depth : 0);
+    Arrive(owner, around != null, slot, owner != null && _editing.Active ? _editing.Depth : 0, Where());
     Fold.In.Value = slot;
     Folded.Value = around != null;
     Runtime.Probe();
@@ -299,7 +328,19 @@ internal sealed class InputDockViewModel : ViewModel
   private string _shownOwner;
   private bool _shownFolded;
   private int _shownSlot = -1,
-    _shownDepth;
+    _shownDepth,
+    _shownLine,
+    _shownWhere;
+
+  // Where values go now, as one number that changes when the dock goes into, across or out of a slot or a group.
+  private int Where()
+  {
+    if (!_editing.Active)
+      return 0;
+    System.Collections.Generic.IReadOnlyList<FormulaFrame> path = _editing.Path;
+    FormulaFrame last = path[path.Count - 1];
+    return path.Count == 1 ? 0 : (path.Count << 16) | ((last.Outer & 0xFF) << 8) | (last.Slot & 0xFF);
+  }
 
   // Where the input method glides in from: aside, and how small or large.
   private float _fromX,
@@ -347,32 +388,42 @@ internal sealed class InputDockViewModel : ViewModel
     get => _folding ? Mathf.Clamp01(Arrival.Progress * 2) : 1;
   }
 
-  // The same field, somewhere else in it: into a slot or across to another, what is in the
-  // slot grows out of its place on the strip; back out, the condition settles around it.
-  private void Arrive(string owner, bool folded, int slot, int depth)
+  // The same field, somewhere else in it: into a slot or across to another, what is in the slot
+  // grows into place, out of its place on the strip when a function is folded there; back out, the
+  // input method settles from a little larger. The line glides in from a side when it holds another variable.
+  private void Arrive(string owner, bool folded, int slot, int depth, int where)
   {
+    int line = owner != null && _editing.Active ? _editing.LineStep : 0;
     bool moved =
-      owner != null && owner == _shownOwner && (folded != _shownFolded || slot != _shownSlot || depth != _shownDepth);
+      owner != null
+      && owner == _shownOwner
+      && (folded != _shownFolded || slot != _shownSlot || depth != _shownDepth || where != _shownWhere);
     if (moved)
     {
-      bool inward = folded && depth >= _shownDepth;
-      bool across = inward && _shownFolded && depth == _shownDepth;
-      bool marked = Fold.Key.Value == Domain.Overlay.Functions.OverlayFunctions.If && slot != Domain.Overlay.Functions.OverlayFunctions.Test;
-      _fromX = inward ? FunctionStripView.CenterOf(slot, Fold.Slots.Value.Length, marked) - KeypadView.Width / 2 : 0;
-      _fromY = inward ? -(FunctionStripView.Height / 2 + FunctionStripView.Gap + InputMethodView.FoldedHeight / 2) : 0;
-      _fromScale = inward ? .2f : 1.08f;
+      bool deeper = depth > _shownDepth;
+      bool across = depth == _shownDepth;
+      bool strip = folded && slot >= 0 && (deeper || across);
+      bool marked = Fold.Key.Value == OverlayFunctions.If && slot != OverlayFunctions.Test;
+      _fromX = strip ? FunctionStripView.CenterOf(slot, Fold.Slots.Value.Length, marked) - KeypadView.Width / 2 : 0;
+      _fromY = strip ? -(FunctionStripView.Height / 2 + FunctionStripView.Gap + InputMethodView.FoldedHeight / 2) : 0;
+      _fromScale =
+        strip ? .2f
+        : deeper || across ? .92f
+        : 1.08f;
       _folding = folded && !_shownFolded;
       Arrival.Play(across ? .26f : .34f, _reduceMotion);
-      Line.SlideFrom =
-        across ? 0
-        : inward ? 10
-        : -10;
-      Line.Slide.Play(.24f, _reduceMotion);
+      if (line != _shownLine)
+      {
+        Line.SlideFrom = line > _shownLine ? 10 : -10;
+        Line.Slide.Play(.24f, _reduceMotion);
+      }
     }
     _shownOwner = owner;
     _shownFolded = folded;
     _shownSlot = slot;
     _shownDepth = depth;
+    _shownLine = line;
+    _shownWhere = where;
   }
 
   /// <summary>
@@ -386,6 +437,7 @@ internal sealed class InputDockViewModel : ViewModel
   {
     Owner.Value = null;
     Choice.Value = method;
+    Previewing.Value = false;
     Values.Closed.Value = true;
     _imagesShown = false;
     Folded.Value = false;
@@ -426,7 +478,7 @@ internal sealed class InputDockViewModel : ViewModel
       {
         OverlayValueType.Color or OverlayValueType.Paint => DockMethod.Color,
         OverlayValueType.Image => DockMethod.Images,
-        OverlayValueType.Bool => DockMethod.ListStart,
+        OverlayValueType.Bool => DockMethod.Switch,
         OverlayValueType.Compare => DockMethod.Compare,
         OverlayValueType.Point => DockMethod.Points,
         OverlayValueType.Font => DockMethod.Fonts,

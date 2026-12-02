@@ -30,7 +30,7 @@ internal sealed class InputDockView : View<InputDockViewModel>
     : base(vm)
   {
     _width = width;
-    Values = new ValueBrowserView(vm.Values);
+    Values = new ValueBrowserView(vm.Values, width);
   }
 
   /// <summary>The values under the line.</summary>

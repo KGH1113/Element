@@ -21,12 +21,13 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock;
 /// The input method of what is picked, at the bottom of the right column and
 /// always as large: the keypad for a number, a field the keyboard types
 /// words into, two keys for true or false, the six comparisons, the nine
-/// points, a condition's five slots, a value's own number at each count of
-/// decimals. A solid color's picker and the font
-/// list stand in the same place. With only a text's caret, a keyboard says
-/// where the typing goes. Inside a condition's slot, that condition stays
-/// on top folded into a strip (<see cref="ConditionStripView"/>), and the
-/// slot's input method has the rest, grown out of its place on the strip.
+/// points, a function's own, a value's own number at each count of
+/// decimals. A solid color's picker and the font list stand in the same
+/// place. With only a text's caret, a keyboard says where the typing goes.
+/// When the line holds a function's slot, the function around it stays on
+/// top folded into a strip (<see cref="FunctionStripView"/>), and the
+/// slot's input method has the rest. While the pointer rests on a function
+/// in the values, that function's input method stands here, faint.
 /// Nothing is under it: a value is taken out with the × on its pill on the
 /// line, and the field is done with Enter, Esc or a click elsewhere.
 /// </summary>
@@ -35,7 +36,9 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   /// <summary>What an input method has under a folded function's strip.</summary>
   public const float FoldedHeight = KeypadView.MethodHeight - FunctionStripView.Height - FunctionStripView.Gap;
 
-  private const float WordsHeight = 52;
+  private const float WordsHeight = 52,
+    // A function's input method shown while the pointer rests on it in the values.
+    PreviewOpacity = .42f;
 
   public InputMethodView(InputDockViewModel vm)
     : base(vm) { }
@@ -55,7 +58,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   // The input method in the place it has. Going into a slot it grows out of that slot's
   // place on the strip; coming back out, the condition settles back around it.
   private View Place(float height) =>
-    Switch(() => VM.Method.Value, method => Method(method, height))
+    Switch(() => VM.Shown.Value, method => Method(method, height))
       .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
       .ScaleEffect(() => VM.BodyScale)
       .Offset(x: () => VM.BodyX, y: () => VM.BodyY)
@@ -68,9 +71,9 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Rest => VM.Keyboard ? Typing() : Clear(height),
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
-      DockMethod.ListStart => ListStart(),
       DockMethod.Compare => Compares(),
       DockMethod.Function => new FunctionFormView(VM.Form, height),
+      DockMethod.Preview => new FunctionFormView(VM.Preview, height).Opacity(PreviewOpacity).AllowsHitTesting(false),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
       DockMethod.Digits => new DigitsView(VM.Digits, VM.Keypad, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
@@ -130,30 +133,6 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     UiCaret.Show(field);
     field.onSelect.AddListener(_ => field.MoveTextEnd(false));
   }
-
-  // An empty true or false: what a comparison list looks like, all or any on top, and one row to add.
-  private View ListStart() =>
-    VStack(
-        spacing: 8,
-        HStack(
-            spacing: 3,
-            UI.Text(L("모두 맞을 때", "All hold")).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).Frame(maxWidth: float.PositiveInfinity, height: 28),
-            UI.Text(L("하나라도 맞을 때", "Any holds")).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).Frame(maxWidth: float.PositiveInfinity, height: 28)
-          )
-          .Padding(3)
-          .Frame(width: KeypadView.Width, height: 34)
-          .Background(VM.Rest, 10)
-          .Opacity(.5f),
-        Button(
-            Image(ElementIcons.Of(UiIconKind.Add), 14).Foreground(Colors.Muted).Frame(width: KeypadView.Width, height: 40),
-            () => VM.StartList(),
-            ButtonStyle.Plain
-          )
-          .ButtonStyle(new ButtonSurfaceStyle(VM.NoEdge, 10))
-          .Overlay(RoundedRectangle(10).Stroke(VM.FieldEdge, 1.5f).AllowsHitTesting(false))
-          .Named("List start")
-      )
-      .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
 
   private View TrueOrFalse() =>
     HStack(spacing: KeypadView.Gap, Choice(L("참", "True"), true), Choice(L("거짓", "False"), false));

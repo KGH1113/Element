@@ -54,9 +54,13 @@ A value is something the game knows, kept live. It behaves as one character: the
 - **Units are words you type.** Values carry no units, so write `%` after progress or accuracy yourself.
 - **Composite values are built from parts.** Values that combined others are gone. The old progress `0%-48%` is now start, `%-`, current and `%`. The old time `1:27~3:48` is elapsed, `~` and total.
 - **Speed is the tile you are on.** Tile BPM, current BPM and KPS change together the moment you land on a tile. In custom levels from 200 BPM, a pseudo chord (keys so close together they are pressed as one) reads as one beat: current BPM is the chord's, KPS counts its keys, and both stay until the chord is played. A stream of equally short tiles keeps its first reading the same way. Tiles are grouped the way JipperResourcePack groups them.
-- **Adding a value.** Under the preview, both editors list the values that can go where the dock is now: one section per category, then one per mod that adds values, a mod's values in a row per group. In a text, clicking a value adds it at the caret; while a field or a piece is picked, it goes there. Values are only picked, never dragged.
-- **Only what fits.** Only values that can go there are listed, under the mark of the type that goes there. Where none can go (a shape with nothing picked, a font being picked) the list is clear.
-- **What a value reads now.** Each value in the dock shows its current reading after its name, as the overlay would show it, while the game has one.
+- **Adding a value.** Under the line, both editors list the values that can go where the dock is now, under three tabs by where they come from:
+  - **Game values** (게임 값): one section per category, then one per mod that adds values. Each is a card, four to a row, with its type's mark, its name and what it reads now, as the overlay would show it (its example while the game reads nothing).
+  - **Fixed values** (고정 값): what is written or picked in place and stays as written: a number, words, true, false, a color by hand, a gradient, a picture, a point.
+  - **Functions** (함수): one row each, with the slots a new one has (each with its type's mark and name) and, after an arrow, the mark of what it gives. Pointing at a row shows that function's input method, faint, in the input method's place.
+
+  In a text, clicking a value adds it at the caret; while a field or a piece is picked, it goes there. Values are only picked, never dragged.
+- **Only what fits.** Only values that can go there are listed, and each tab says how many of its own fit. A tab with none is dimmed. The tab last pressed opens again while it has anything that fits; otherwise the first tab that has does. Where nothing can go (a shape with nothing picked, a font being picked) the list is clear.
 - **Hovering.** Pointing at a value in the text names it, including its calculation.
 
 ## Calculating
@@ -103,22 +107,21 @@ Every value has a type: **number**, **words**, **color**, **image**, **true or f
 | Words | a field the keyboard types into |
 | Color | the color picker |
 | Image | the picture list |
-| True or false | the comparison list |
+| True or false | two keys, true and false |
 | Point | the nine points |
 | Font | the font list |
 
 A **function** is a value too: put values into its slots and one new value comes out. It counts as the type it gives. Each function has an input method of its own, drawn the way that function reads best.
 
-- **The line is made of pieces.** Each value, number, word or function is a piece, shown as a pill; clicking one picks it. A function's pill leads with a cursive f and the mark of what it gives (f#, fT, f●).
+- **The line is made of pieces.** Each value, number or word is a piece, shown as a pill; clicking one picks it. A function is laid out: a cursive f with the mark of what it gives (f#, fT, f●) and its name, then its slots in a row. An empty slot says what it is ("최대", "이면"); clicking a slot goes into it, clicking the name picks the function. A function inside a function's slot is one pill.
   - A field that holds one value (a number holds one calculation) swaps it for the one picked.
   - A text's value holds pieces side by side, shown one after another.
   - Numbers join with + − × ÷ and ^.
-- **Making values.** **Make** holds what fits of **Custom color**, **Gradient**, **Number**, **Text**, **True**, **False**, **Comparisons** and **Point**. **Functions** lists the functions that give what goes there. A new one is picked at once, with its input method. A text needs no **Text** at its caret: typing makes words.
+- **Making values.** A new fixed value or function is picked at once, with its input method. A text needs no **Text** at its caret: typing makes words.
 - **The keypad** has a short row over its grid: **(** opens a group and goes into it, **)** closes it, **xʸ** raises to a power. A power comes before × and ÷, and powers go from the right: 2^3^2 is 2^9.
-- **Inside a function.** Click any slot to go into it: the line and the input method are that slot's, and the function stays on top, folded into a strip of its slots with the one being filled lit.
-  - A click on another slot of the strip goes straight there.
-  - The round key at the strip's start (or Esc) steps one level back out, and the function unfolds.
-  - A function inside a slot folds the same way, the nearest one on the strip.
+- **Inside a function.** Click any slot to go into it, on the line or in the function's input method. The function stays laid out on the line with that slot ringed, and the input method is the slot's.
+  - Going into a function that sits in another's slot lays it out on the line in turn; the one around it stays on top of the input method, folded into a strip of its slots with that slot lit. A click on another slot of the strip goes straight there; the round key at the strip's start goes back out of it.
+  - **Esc** steps one level back out, the function picked again.
   - **Enter** finishes the field, from however deep inside it.
 - **Can't finish yet.** While an input space doesn't give its type, the element keeps what it had. Nothing is said in words:
   - **Enter** is refused with a shake.
@@ -129,7 +132,7 @@ A **function** is a value too: put values into its slots and one new value comes
 
 ### True or false and conditions
 
-- **True or false** is made with a **comparison list**. On top, it holds when **all** of its comparisons hold or when **any** one does. Under that, each row compares two values: what is compared, its sign in a round key, what it is compared with. A row can also be one true-or-false value alone. ＋ adds a row. To mix all and any, put a comparison list in a row.
+- **True or false** is **true**, **false**, or a **comparison list**, a function in **Functions**. On top, the list holds when **all** of its comparisons hold or when **any** one does. Under that, each row compares two values: what is compared, its sign in a round key, what it is compared with. A row can also be one true-or-false value alone. ＋ adds a row. To mix all and any, put a comparison list in a row.
 - **Signs follow what is compared:**
   - numbers: < ≤ = ≠ ≥ >
   - words: = ≠ and **contains**, ignoring case and spaces at their ends
@@ -139,7 +142,7 @@ A **function** is a value too: put values into its slots and one new value comes
 - **A condition** is a function with three slots: on top **if** with its true or false, under it the two answers side by side, **then** and **otherwise**.
   - Its answers are whatever the place takes.
   - An answer that is one color shows as that color, one number as that number, large.
-  - A round mark on each way says which is which: ✓ leads to the answer for when it holds, ✕ to the other. Both ways always look the same, whatever the values are now; the folded strip marks its answers ✓ and ✕ too.
+  - A round mark on each way says which is which: ✓ leads to the answer for when it holds, ✕ to the other. Both ways always look the same, whatever the values are now; a folded strip marks its answers ✓ and ✕ too.
   - The otherwise also shows while what it tests has no data (before a level starts).
   - In a text's value the answers may stay empty, which shows nothing.
 - **Earlier conditions.** A condition saved before functions (`if(left;sign;right;result;default)`) reads as a condition whose test is a list of that one comparison.
@@ -163,6 +166,7 @@ A **function** is a value too: put values into its slots and one new value comes
 | **Condition** (조건) | true or false, then, otherwise | what the place takes |
 | **Steps** (구간) | a value, then an answer for each step with a bound between each two | what the place takes: the answer of the step the value has reached |
 | **Pick** (골라 쓰기) | a number, then answers counted from 0 | what the place takes: past the last answer, the last |
+| **Comparisons** (비교 목록) | one or more comparisons; two keys turn all into any | true or false |
 
 - **Their input methods:**
   - a range is two bars with knobs where the value stands
@@ -239,7 +243,7 @@ The default layout has a **progress bar** made of three shapes, as JipperResourc
 
 ## Image
 
-A shape's fill can be a picture: **Image** in the fill's list of values (Make) makes it one, and the picture list opens as its input method. A shape filled with a picture is called an image: the order panel and the toolbar name it by its picture's file name ("Star.png"), with Image under it and **Edit image** on the toolbar. Add Element has no row of its own for it: a picture goes in a shape's fill, the one way to make an image. Everything else a shape has still works: rounded corners (all four at half the side crop it round), a border, rotation and grow from, and a triangle or a circle can be filled with a picture as well.
+A shape's fill can be a picture: **Image** under the fill's Fixed values makes it one, and the picture list opens as its input method. A shape filled with a picture is called an image: the order panel and the toolbar name it by its picture's file name ("Star.png"), with Image under it and **Edit image** on the toolbar. Add Element has no row of its own for it: a picture goes in a shape's fill, the one way to make an image. Everything else a shape has still works: rounded corners (all four at half the side crop it round), a border, rotation and grow from, and a triangle or a circle can be filled with a picture as well.
 
 - **The fill is paint.** The shape's **Fill** field holds a color, a gradient or a picture. Text colors and borders take colors only; an image isn't listed there.
 - **The image's input method**, in the keypad's place, has two tabs.

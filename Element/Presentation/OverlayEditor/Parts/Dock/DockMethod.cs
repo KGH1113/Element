@@ -15,11 +15,8 @@ internal enum DockMethod
   /// <summary>Words: typed on the keyboard.</summary>
   Words,
 
-  /// <summary>True or false picked: its two keys.</summary>
+  /// <summary>True or false, picked or still to put in: its two keys.</summary>
   Switch,
-
-  /// <summary>An empty true-or-false place: a comparison list to start, with one row to add.</summary>
-  ListStart,
 
   /// <summary>A comparison: the six of them.</summary>
   Compare,
@@ -41,4 +38,10 @@ internal enum DockMethod
 
   /// <summary>An image: the pictures of the Images folder, adding more, and how the image looks (fit, tint).</summary>
   Images,
+
+  /// <summary>
+  /// The pointer rests on a function in the values: that function's input
+  /// method, faint and not pressable, as it would be once put in.
+  /// </summary>
+  Preview,
 }

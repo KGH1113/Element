@@ -310,7 +310,22 @@ internal sealed class FormulaEditing : Observable
     }
   }
 
-  /// <summary>The step of the path the nearest function the dock is inside of opened; 0 at the field.</summary>
+  /// <summary>
+  /// The step of the path whose variable the line holds: the one the
+  /// innermost function the dock is in sits in, so that function is laid out
+  /// on the line with the open slot in it. 0 at the field, and while the
+  /// dock is in no function.
+  /// </summary>
+  public int LineStep
+  {
+    get
+    {
+      Reading();
+      return LineStart();
+    }
+  }
+
+  /// <summary>The step of the path the function folded over the input method opened; 0 for none.</summary>
   public int HeldStep
   {
     get
@@ -320,7 +335,11 @@ internal sealed class FormulaEditing : Observable
     }
   }
 
-  /// <summary>The function whose slot the dock is in, the nearest one; null at the field.</summary>
+  /// <summary>
+  /// The function folded over the input method: the nearest one around the
+  /// variable the line holds. Null while the line holds the field's own,
+  /// where everything the dock is in shows on the line.
+  /// </summary>
   public OverlayPiece Around
   {
     get
@@ -331,7 +350,7 @@ internal sealed class FormulaEditing : Observable
     }
   }
 
-  /// <summary>Which of <see cref="Around"/>'s slots the dock is in; -1 at the field.</summary>
+  /// <summary>Which of <see cref="Around"/>'s slots the dock is in; -1 for none.</summary>
   public int AroundSlot
   {
     get
@@ -356,10 +375,33 @@ internal sealed class FormulaEditing : Observable
     }
   }
 
-  // The innermost step of the path that is a function's slot; 0 for none.
+  // Where the line starts: the function slot (or the field) holding the innermost function the dock is in.
+  private int LineStart()
+  {
+    int inner = InnerFunction(_path.Count - 1);
+    return inner == 0 ? 0 : InnerFunction(inner - 1);
+  }
+
+  // The innermost function the dock is in, laid out on the line with its slots; null for none.
+  private OverlayPiece LineFunction()
+  {
+    int inner = InnerFunction(_path.Count - 1);
+    return inner > 0 ? _path[inner].Owner : null;
+  }
+
+  // The nearest step at or before <paramref name="from"/> that goes into a function's slot; 0 for none.
+  private int InnerFunction(int from)
+  {
+    for (int i = from; i > 0; i--)
+      if (_path[i].Owner?.Kind == OverlayPieceKind.Function)
+        return i;
+    return 0;
+  }
+
+  // The function folded over the input method: the nearest that folds at or before where the line starts; 0 for none.
   private int Held()
   {
-    for (int i = _path.Count - 1; i > 0; i--)
+    for (int i = LineStart(); i > 0; i--)
       if (Folds(i))
         return i;
     return 0;
@@ -378,8 +420,9 @@ internal sealed class FormulaEditing : Observable
   }
 
   /// <summary>
-  /// One step back out: out of the slot the dock is in, as far as the nearest
-  /// function, which is picked again. False at the field, with no further out.
+  /// One step back out (Esc): out of the slot the dock is in, as far as the
+  /// nearest function, which is picked again. False at the field, with no
+  /// further out.
   /// </summary>
   public bool Leave()
   {
@@ -391,14 +434,29 @@ internal sealed class FormulaEditing : Observable
   }
 
   /// <summary>
-  /// From inside a function's slot straight into slot <paramref name="slot"/>
-  /// of the same function, without coming out in between.
+  /// Out of the function folded over the input method (its strip's back),
+  /// which is picked again. False with none folded.
+  /// </summary>
+  public bool LeaveFolded()
+  {
+    int held = Held();
+    if (held == 0)
+      return false;
+    OutTo(held);
+    Changed();
+    return true;
+  }
+
+  /// <summary>
+  /// From inside the function folded over the input method straight into its
+  /// slot <paramref name="slot"/>, without coming out in between.
   /// </summary>
   public bool Hop(int slot)
   {
-    if (Held() == 0)
+    int held = Held();
+    if (held == 0)
       return false;
-    Unwind();
+    OutTo(held);
     if (CanEnter(slot))
       Open(slot);
     Changed();
@@ -419,6 +477,17 @@ internal sealed class FormulaEditing : Observable
     }
   }
 
+  // Back out until step <paramref name="step"/> is left too, the piece it opened picked, without telling the readers yet.
+  private void OutTo(int step)
+  {
+    while (_path.Count > step)
+    {
+      FormulaFrame left = _path[_path.Count - 1];
+      _path.RemoveAt(_path.Count - 1);
+      _selected = left.Outer;
+    }
+  }
+
   /// <summary>
   /// Goes to where what is in the way (<see cref="Problem"/>) can be seen:
   /// a function's empty slot shows on that function, so it is picked,
@@ -427,7 +496,7 @@ internal sealed class FormulaEditing : Observable
   public void FaceProblem()
   {
     OverlayPiece at = _problem?.Owner;
-    if (at == null || _root == null || at == SelectedPiece || at == Around)
+    if (at == null || _root == null || at == SelectedPiece || at == Around || at == LineFunction())
       return;
     List<FormulaStep> route = new();
     if (Find(_root, at, route, out int index))
@@ -791,9 +860,16 @@ internal sealed class FormulaEditing : Observable
     Commit();
   }
 
+  /// <summary>The picked true or false becomes <paramref name="value"/>; an empty place for one takes it.</summary>
   public void SetBool(bool value)
   {
     OverlayPiece piece = SelectedPiece;
+    if (piece == null && Active && Kind == OverlayValueType.Bool && Working.Count == 0)
+    {
+      Put(OverlayPiece.BoolPiece(value));
+      Commit();
+      return;
+    }
     if (piece == null || piece.Kind != OverlayPieceKind.Bool || piece.Bool == value)
       return;
     piece.Bool = value;

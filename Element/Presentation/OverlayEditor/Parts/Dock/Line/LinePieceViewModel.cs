@@ -7,7 +7,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.Line;
 
 /// <summary>
 /// One piece on the line, at <see cref="Index"/> of the variable
-/// <see cref="Route"/> leads to: a chip, an operator, a condition laid out
+/// <see cref="Route"/> leads to: a chip, an operator, a function laid out
 /// with its slots, or a boxed calculation. A click on it picks it.
 /// </summary>
 internal sealed class LinePieceViewModel : ViewModel
@@ -51,6 +51,6 @@ internal sealed class LinePieceViewModel : ViewModel
   /// <summary>Picked and can be taken out: it shows its ×. What a comparison's or a point's field holds is swapped, never taken out.</summary>
   public bool Removable;
 
-  /// <summary>A condition's slots in order (compared value, comparison, compared with, result, otherwise), or a group's one.</summary>
+  /// <summary>A laid out function's slots in order, or a group's one.</summary>
   public LineSlotViewModel[] Slots = Array.Empty<LineSlotViewModel>();
 }

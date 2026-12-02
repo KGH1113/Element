@@ -13,16 +13,21 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.Line;
 
 /// <summary>
 /// One piece on the line. A value is a pill with its type's mark (a color its
-/// swatch), a condition too: its five slots are its input method's. An
-/// operator is its sign; a group is outlined around what it holds. A click
-/// picks the piece, and the picked one wears a ring in the highlight color.
+/// swatch). A function is laid out: its mark and name, then its slots, each
+/// a click away, an empty one saying what it is; one inside a function's
+/// slot is a pill. An operator is its sign; a group is outlined around what
+/// it holds. A click picks the piece, and the picked one wears a ring in the
+/// highlight color.
 /// </summary>
 internal sealed class LinePieceView : View<LinePieceViewModel>
 {
   public const float ChipHeight = 32;
 
   private const float RemoveSize = 20,
-    OperatorRadius = 8;
+    OperatorRadius = 8,
+    FunctionRadius = 15,
+    // As tall as an empty slot beside it.
+    SlotHeight = 30;
 
   private readonly LineViewModel _line;
   private readonly UiColor _ring = UiPalette.SoftAccent;
@@ -37,8 +42,41 @@ internal sealed class LinePieceView : View<LinePieceViewModel>
     {
       LinePieceKind.Operator => Operator(),
       LinePieceKind.Group => new LineSlotView(VM.Slots[0], _line),
+      LinePieceKind.Function => Function(),
       _ => Chip(),
     };
+
+  // A function laid out: its name is pressed to pick it, and each of its slots after it to go in there.
+  // One rounded shape holds it all, ringed while the function is picked.
+  private View Function()
+  {
+    View[] parts = new View[VM.Slots.Length + 2];
+    parts[0] = Button(
+        HStack(
+            spacing: 6,
+            TypeMarks.Mark(() => VM.Type, () => VM.IsFunction, 18),
+            Text(() => VM.Label).Font(Font.Body.Sized(17)).Foreground(Colors.Foreground).LineLimit(1)
+          )
+          .Padding(new Insets(0, 4, 0, 6))
+          .Frame(height: SlotHeight),
+        () => _line.Pick(VM.Route, VM.Index),
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(SurfaceHover.Of(FunctionRadius - 3))
+      .Named("Function name");
+    for (int i = 0; i < VM.Slots.Length; i++)
+      parts[i + 1] = new LineSlotView(VM.Slots[i], _line);
+    parts[parts.Length - 1] = If(() => VM.Removable, RemoveKey);
+    return HStack(spacing: 4, parts)
+      .Padding(new Insets(3, 3, 3, 3))
+      .Background(FieldLook.Chip, FunctionRadius)
+      .Overlay(
+        RoundedRectangle(FunctionRadius)
+          .Stroke(() => VM.Selected ? _ring : _clear, FieldLook.Ring)
+          .Named("Piece " + VM.Key)
+          .AllowsHitTesting(false)
+      );
+  }
 
   // A pill: its mark or swatch, then what it says. Picked, it wears a ring and keeps its fill, and shows its × to be taken out.
   // The whole pill is the button, so it lights as itself; the × inside is a button of its own.

@@ -22,6 +22,12 @@ internal sealed class ValueFolderViewModel : ViewModel
     Key = folder.Key;
     Name = ValueSectionNames.FolderName(folder);
     IsMod = folder.IsMod;
+    Tab = folder.Category switch
+    {
+      OverlayValueCategory.Make => ValueTab.Fixed,
+      OverlayValueCategory.Function => ValueTab.Functions,
+      _ => ValueTab.Game,
+    };
     List<ValueChipRow> groups = new();
     List<ValueChipViewModel> all = new();
     foreach (OverlayValueSection section in folder.Sections)
@@ -51,6 +57,9 @@ internal sealed class ValueFolderViewModel : ViewModel
   public readonly State<bool> Shown = new(true);
 
   public readonly bool IsMod;
+
+  /// <summary>The tab its values are under: a built-in category of the game's or a mod's under Game.</summary>
+  public readonly ValueTab Tab;
 
   /// <summary>Its rows: one for a category or a mod with one group, else one per group.</summary>
   public readonly IReadOnlyList<ValueChipRow> Groups;

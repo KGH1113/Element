@@ -172,7 +172,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
 
   void IInputDockActions.Hop(int slot) => _formulas.HopSlot(slot);
 
-  void IInputDockActions.Leave() => _formulas.LeaveSlot();
+  void IInputDockActions.Leave() => _formulas.LeaveFolded();
 
   void IInputDockActions.EnterInner(int slot, int inner) => _formulas.EnterInnerSlot(slot, inner);
 

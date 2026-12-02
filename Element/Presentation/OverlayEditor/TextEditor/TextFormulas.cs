@@ -348,13 +348,20 @@ internal sealed class TextFormulas
     _editor.Render();
   }
 
-  /// <summary>Back: one step out of the slot the dock is in; false when it is in none.</summary>
+  /// <summary>Back (Esc): one step out of the slot the dock is in; false when it is in none.</summary>
   public bool LeaveSlot()
   {
     if (!_editing.Active || !_editing.Leave())
       return false;
     _editor.Render();
     return true;
+  }
+
+  /// <summary>The strip's back: out of the function folded over the input method.</summary>
+  public void LeaveFolded()
+  {
+    if (_editing.Active && _editing.LeaveFolded())
+      _editor.Render();
   }
 
   /// <summary>Straight into another slot of the function the dock is inside.</summary>

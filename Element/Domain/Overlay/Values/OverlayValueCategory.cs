@@ -2,8 +2,9 @@ namespace Element.Domain.Overlay.Values;
 
 internal enum OverlayValueCategory
 {
-  // Values made on the spot, each with its input method: a number, words,
-  // true or false, a condition, a group. Never saved as values: put in a
+  // Fixed values, written or picked in place, each with its input method: a
+  // number, words, true or false, a color, a picture, a point. Unlike a
+  // game value it stays as it was written. Never saved as values: put in a
   // variable, each becomes a piece of its own.
   Make,
 

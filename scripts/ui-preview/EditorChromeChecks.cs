@@ -318,25 +318,44 @@ namespace Element.Editor
       return dock.Root.GetComponentsInChildren<Pressable>(false).Where(chip => chip.name.StartsWith("Value ")).ToArray();
     }
 
-    /// <summary>A value's chip in the list: every section shows at once, so a listed value is there to press.</summary>
+    /// <summary>A value's card in the list, its tab opened first: a listed value is there to press.</summary>
     private static Pressable DockChip(DockProbe dock, string name)
     {
+      DockTab(dock, name);
       Pressable[] chips = DockChips(dock);
       if (!chips.Any(chip => chip.name == name))
         throw new System.InvalidOperationException("The list does not show " + name
         + "; listing=" + dock.Values.Listing.Value
+        + ", tab=" + dock.Values.Tab.Value
         + ", listed=" + string.Join(",", chips.Select(chip => chip.name)));
       return chips.Single(chip => chip.name == name);
     }
 
-    /// <summary>Whether a value is listed now: it fits where values go, and so its section shows too.</summary>
+    /// <summary>Opens the tab a value is under, pressing it as the player would, when another is open.</summary>
+    private static void DockTab(DockProbe dock, string name)
+    {
+      Settle();
+      ValueFolderViewModel section = dock.Values.Sections.FirstOrDefault(each => each.Chips.Any(chip => chip.Name == name));
+      if (section == null || dock.Values.Tab.Value == section.Tab)
+        return;
+      Press(ByName<Pressable>(dock.Root, "Values tab " + section.Tab));
+      Settle();
+      Assert(dock.Values.Tab.Value == section.Tab, "a tab with values that fit opens when pressed: " + section.Tab);
+    }
+
+    /// <summary>Whether a value is listed now: it fits where values go, and its tab counts it.</summary>
     private static bool DockListed(DockProbe dock, string name)
     {
       Settle();
       ValueBrowserViewModel values = dock.Values;
       ValueFolderViewModel section = values.Sections.First(each => each.Chips.Any(chip => chip.Name == name));
       bool listed = values.Listing.Value && section.Chips.Single(chip => chip.Name == name).Fits.Value;
-      Assert(!listed || (section.Shown.Value && DockSection(dock, section.Key) != null), "a value that is listed has its section's heading: " + name);
+      Assert(!listed || values.Tabs[(int)section.Tab].Count.Value > 0, "a value that is listed is counted on its tab: " + name);
+      // The game's values stand under their section's heading.
+      Assert(
+        !listed || section.Tab != ValueTab.Game || values.Tab.Value != ValueTab.Game || (section.Shown.Value && DockSection(dock, section.Key) != null),
+        "a game value that is listed has its section's heading: " + name
+      );
       return listed;
     }
 

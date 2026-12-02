@@ -189,7 +189,8 @@ internal static class OverlayValueCatalog
     Function(OverlayValueId.MakeCondition, "make-condition", OverlayValueKind.Any, "조건", "Condition"),
     Maker(OverlayValueId.MakeGroup, "make-group", OverlayValueKind.Any, "묶음", "Group"),
     Maker(OverlayValueId.MakeFalse, "make-false", OverlayValueKind.Bool, "거짓", "False"),
-    Maker(OverlayValueId.MakeList, "make-list", OverlayValueKind.Bool, "비교 목록", "Comparisons"),
+    // A comparison list works out true or false from its rows: a function, listed with the others.
+    Function(OverlayValueId.MakeList, "make-list", OverlayValueKind.Bool, "비교 목록", "Comparisons"),
     Function(OverlayValueId.MakeMap, "make-map", OverlayValueKind.Number, "범위 바꾸기", "Map range"),
     Function(OverlayValueId.MakeClamp, "make-clamp", OverlayValueKind.Number, "범위 제한", "Clamp"),
     Function(OverlayValueId.MakeMinMax, "make-min-max", OverlayValueKind.Number, "최소·최대", "Smallest · largest"),
@@ -395,7 +396,7 @@ internal static class OverlayValueCatalog
       OverlayValueCategory.Judgement => korean ? "판정" : "Judgment",
       OverlayValueCategory.Time => korean ? "시간" : "Time",
       OverlayValueCategory.Speed => korean ? "속도" : "Speed",
-      OverlayValueCategory.Make => korean ? "직접 만들기" : "Make",
+      OverlayValueCategory.Make => korean ? "고정 값" : "Fixed values",
       OverlayValueCategory.Function => korean ? "함수" : "Functions",
       OverlayValueCategory.Song => korean ? "곡·기록" : "Song",
       OverlayValueCategory.Color => korean ? "색" : "Colors",

@@ -99,7 +99,7 @@ internal sealed class KeypadViewModel : ViewModel
   // is something to take back, the rest while the variable takes them.
   [Pure]
   private static bool CanPress(FormulaEditing editing, char key) =>
-    key == '\b' ? editing.CanBackspace : editing.CanPress(key);
+    key == '\b' ? editing.CanErase : editing.CanPress(key);
 
   /// <summary>
   /// Keyboard keys that act like the keypad: digits, point, + - * /,

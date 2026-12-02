@@ -269,8 +269,9 @@ internal sealed class ShapeNumbers
   {
     if (_context.Frame == null)
       return;
+    // The keypad's backspace takes back one step, as the keyboard's does: a digit, a letter, an operator, a value.
     if (key == '\b')
-      _editing.Backspace();
+      _editing.Erase();
     else
       _editing.Press(key);
     _editor.Render();

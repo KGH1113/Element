@@ -648,30 +648,55 @@ internal sealed class FormulaEditing : Observable
       return working.Count == 0 || working.Last.Kind == OverlayPieceKind.Operator;
     if (picked.Kind == OverlayPieceKind.Operator)
       return true;
-    return picked.Kind == OverlayPieceKind.Number && _selected > 0 && working[_selected - 1].Kind == OverlayPieceKind.Operator;
+    // A number, a value or a function picked goes into the group it opens, to calculate on inside it.
+    return Calculable(picked);
   }
 
   // A group closes from inside it once it holds something.
   private bool CanCloseGroup() =>
     _path.Count > 1 && _path[_path.Count - 1].Owner?.Kind == OverlayPieceKind.Group && !Working.IsEmpty;
 
-  // An empty group goes where the number would, and the dock goes into it.
+  // A group opens and the dock goes into it: after an operator, in an empty place or over the number an operator
+  // brought, an empty one; around the picked number, value or function otherwise, which stays picked inside it.
   private void OpenGroup()
   {
-    OverlayPiece group = OverlayPiece.GroupPiece(new OverlayVariable());
     OverlayPiece picked = SelectedPiece;
-    if (picked != null && picked.Kind == OverlayPieceKind.Number)
+    // The number an operator brought, to be typed over, gives its place to an empty group.
+    bool typedOver =
+      picked is { Kind: OverlayPieceKind.Number } && _selected > 0 && Working[_selected - 1].Kind == OverlayPieceKind.Operator;
+    bool around = picked != null && picked.Kind != OverlayPieceKind.Operator && !typedOver;
+    OverlayPiece group = OverlayPiece.GroupPiece(around ? new OverlayVariable(picked) : new OverlayVariable());
+    if (around || typedOver)
       Working.Set(_selected, group);
     else
       InsertAfter(group);
     _typed = true;
     _problem = Check();
     Open(0);
-    _selected = -1;
+    if (!around)
+      _selected = -1;
     Changed();
   }
 
   public bool CanBackspace => Active && SelectedPiece is { Kind: OverlayPieceKind.Number };
+
+  /// <summary>
+  /// Whether backspace (the keyboard's or the keypad's) has a step to take
+  /// back: a digit, a letter, or the picked piece (with nothing picked, the
+  /// last one), an operator among them.
+  /// </summary>
+  public bool CanErase
+  {
+    get
+    {
+      if (!Active || Working.Count == 0)
+        return false;
+      OverlayPiece piece = SelectedPiece ?? Working.Last;
+      return piece.Kind == OverlayPieceKind.Number
+        || piece.Kind == OverlayPieceKind.Text && piece.Text.Length > 0
+        || Kind != OverlayValueType.Compare && Kind != OverlayValueType.Point;
+    }
+  }
 
   /// <summary>
   /// Takes the picked number's last digit away: its last digit leaves 0, and

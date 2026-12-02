@@ -120,7 +120,7 @@ A **function** is a value too: put values into its slots and one new value comes
 - **Making values.** A function comes in filled with a working example for where it goes, and is picked with its input method: a condition on X-Accuracy 100, a range over progress, digits of X-Accuracy, the song title shortened. Every value in it can then be swapped. A text needs no **Text** at its caret: typing makes words.
 - **Wrapping a value.** With a game value, words or a function picked, picking a function puts the picked one into the function's first slot it fits, in its place: X-Accuracy picked, **Digits** makes digits of X-Accuracy. Functions with no slot for it are dimmed meanwhile.
 - **Calculating with a function.** Under a function that gives a number, its input method has the keypad's ÷ × − + in a small row; one goes after the function and the keypad takes over. The keyboard's operators do the same.
-- **The keypad** has a short row over its grid: **(** opens a group and goes into it, **)** closes it, **xʸ** raises to a power. A power comes before × and ÷, and powers go from the right: 2^3^2 is 2^9.
+- **The keypad** has a short row over its grid: **(** opens a group and goes into it (around the picked number, value or function, which stays picked inside), **)** closes it, **xʸ** raises to a power. A power comes before × and ÷, and powers go from the right: 2^3^2 is 2^9.
 - **Inside a function.** Click any slot to go into it, on the line or in the function's input method. The function stays laid out on the line with that slot ringed, and the input method is the slot's.
   - Going into a function that sits in another's slot lays it out on the line in turn; the one around it stays on top of the input method, folded into a strip of its slots with that slot lit. A click on another slot of the strip goes straight there; the round key at the strip's start goes back out of it.
   - **Esc** steps one level back out, the function picked again.
@@ -130,7 +130,7 @@ A **function** is a value too: put values into its slots and one new value comes
   - The dock goes to the function that lacks something, and the slot in the way is outlined.
   - A value that can't go where it was put is refused the same way.
   - Values that can't go where the dock is now are not listed at all.
-- **Keyboard.** Digits, the point, ( ) and + − × ÷ ^ go to the keypad. On a comparison's sign, < > = type signs: > then = makes ≥, < then = makes ≤, and ! makes ≠.
+- **Keyboard.** Digits, the point, ( ) and + − × ÷ ^ go to the keypad. Backspace, the keyboard's or the keypad's, takes back one step: a digit, a letter, an operator or a value. On a comparison's sign, < > = type signs: > then = makes ≥, < then = makes ≤, and ! makes ≠.
 
 ### True or false and conditions
 

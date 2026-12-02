@@ -22,6 +22,8 @@ internal static class VariableEditingTests
     GroupsAndPowers();
     FunctionsStartReady();
     FunctionsWrapThePickedValue();
+    BackspaceInCalculations();
+    GroupsAroundThePicked();
     BackspaceTakesBackOneStep();
   }
 
@@ -320,6 +322,34 @@ internal static class VariableEditingTests
     (FormulaEditing words, OverlayVariable[] written) = Field(OverlayValueType.Any, "\"Acc\"");
     words.Drop(words.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCut));
     Check(written[0].Serialize() == "cut(\"Acc\";10)", "picked words go into a shortening: " + written[0].Serialize());
+  }
+
+  // Backspace, the keyboard's or the keypad's, takes back one step wherever the dock is in a calculation.
+  private static void BackspaceInCalculations()
+  {
+    (FormulaEditing size, OverlayVariable[] sized) = Field(OverlayValueType.Number, "{combo}*2+{miss}");
+    Check(size.CanErase, "with a value picked, backspace has a step to take back");
+    size.Erase();
+    Check(sized[0].Serialize() == "{combo}*2", "the picked value goes with its operator: " + sized[0].Serialize());
+    size.SelectAt(null, 1);
+    Check(size.CanErase && size.SelectedPiece?.Kind == OverlayPieceKind.Operator, "with the operator picked too");
+    size.Erase();
+    Check(sized[0].Serialize() == "combo", "the picked operator goes with the number after it: " + sized[0].Serialize());
+  }
+
+  // ( opens a group around the picked number, value or function, which stays picked inside it.
+  private static void GroupsAroundThePicked()
+  {
+    (FormulaEditing size, OverlayVariable[] sized) = Field(OverlayValueType.Number, "{accuracy}");
+    Check(size.CanPress('('), "a group can open with a value picked");
+    size.Press('(');
+    Check(size.Path.Count == 2 && size.SelectedPiece?.Kind == OverlayPieceKind.Value, "inside it, the value stays picked");
+    foreach (char key in "+1")
+      size.Press(key);
+    size.Press(')');
+    size.Press('*');
+    size.Press('2');
+    Check(sized[0].Serialize() == "({accuracy}+1)*2", "what follows joins it inside, and the group calculates on: " + sized[0].Serialize());
   }
 
   // Backspace on the keyboard: a digit of a number, a letter of words, a value whole.

@@ -529,9 +529,9 @@ namespace Element.Editor
       Rect keysRect = KeypadRect(dock), placeRect = ScreenRectOf(dock.MethodRoot);
       Assert(Mathf.Abs(keysRect.yMin - placeRect.yMin) < 1 && Mathf.Abs(keysRect.yMax - placeRect.yMax) < 1,
         "the keys fill the input method's place: " + keysRect + " / " + placeRect);
-      Assert(DockKeys(dock).Where(key => key.name != "Key (" && key.name != "Key )").All(key => key.IsInteractable())
-        && !DockKey(dock, "Key (").IsInteractable() && !DockKey(dock, "Key )").IsInteractable(),
-        "with a number picked every key can be pressed but ( and ), which open and close a group where one can be");
+      Assert(DockKeys(dock).Where(key => key.name != "Key )").All(key => key.IsInteractable())
+        && DockKey(dock, "Key (").IsInteractable() && !DockKey(dock, "Key )").IsInteractable(),
+        "with a number picked every key can be pressed but ), which closes a group from inside one; ( opens one around the number");
       foreach (TextMeshProUGUI label in dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         if (label.GetComponentInParent<ScrollRect>() != null || label.name == "Formula" || label.richText)

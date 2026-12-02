@@ -161,8 +161,8 @@ internal static class OverlayVariableEvaluator
   ) => Calculate(variable, start, end, source, 0, out result, out isTime);
 
   /// <summary>
-  /// The decimals round, floor or ceil keeps (<paramref name="decimals"/>):
-  /// written in a text, its result shows exactly that many, zeros kept.
+  /// The decimals digits keeps (<paramref name="decimals"/>): written in a
+  /// text, its result shows exactly that many, zeros kept.
   /// False for any other piece, or while its decimals can't be worked out.
   /// </summary>
   public static bool TryFixedDecimals(OverlayPiece piece, IOverlayNumberSource source, out int decimals)
@@ -173,6 +173,34 @@ internal static class OverlayVariableEvaluator
     if (!TryNumber(piece.Slots[1], source, 1, out double digits, out _))
       return false;
     decimals = (int)Math.Max(0, Math.Min(OverlayFunctions.MostDecimals, Math.Floor(digits + 1e-9)));
+    return true;
+  }
+
+  /// <summary>
+  /// How digits writes its number in a text: so many decimals (zeros kept),
+  /// padded with zeros to <paramref name="whole"/> whole digits, with
+  /// <paramref name="commas"/> between thousands or not. False for any other
+  /// piece, or while its decimals can't be worked out.
+  /// </summary>
+  public static bool TryDigitsWriting(
+    OverlayPiece piece,
+    IOverlayNumberSource source,
+    out int decimals,
+    out int whole,
+    out bool commas
+  )
+  {
+    whole = 0;
+    commas = false;
+    if (!TryFixedDecimals(piece, source, out decimals))
+      return false;
+    if (
+      piece.Slots.Length > OverlayFunctions.DigitsWhole
+      && TryNumber(piece.Slots[OverlayFunctions.DigitsWhole], source, 1, out double digits, out _)
+    )
+      whole = (int)Math.Max(0, Math.Min(OverlayFunctions.MostWholeDigits, Math.Floor(digits + 1e-9)));
+    if (piece.Slots.Length > OverlayFunctions.DigitsCommas)
+      commas = TryBool(piece.Slots[OverlayFunctions.DigitsCommas], source, 1, out bool on) && on;
     return true;
   }
 
@@ -385,33 +413,6 @@ internal static class OverlayVariableEvaluator
         number = c + (d - c) * t;
         return true;
       }
-      case OverlayFunctions.Clamp:
-      {
-        if (
-          !Number(slots, 0, out double x, out time)
-          || !Number(slots, 1, out double low, out _)
-          || !Number(slots, 2, out double high, out _)
-        )
-          return false;
-        number = low <= high ? Clamp(x, low, high) : Clamp(x, high, low);
-        return true;
-      }
-      case OverlayFunctions.Min:
-      case OverlayFunctions.Max:
-      {
-        bool smallest = function.Key == OverlayFunctions.Min;
-        for (int s = 0; s < slots.Length; s++)
-        {
-          if (!Number(slots, s, out double each, out bool eachTime))
-            return false;
-          if (s == 0 || (smallest ? each < number : each > number))
-          {
-            number = each;
-            time = eachTime;
-          }
-        }
-        return slots.Length > 0;
-      }
       case OverlayFunctions.Round:
       case OverlayFunctions.Floor:
       case OverlayFunctions.Ceil:
@@ -426,13 +427,6 @@ internal static class OverlayVariableEvaluator
           : function.Key == OverlayFunctions.Ceil ? Math.Ceiling(scaled - nudge)
           : Math.Round(scaled, MidpointRounding.AwayFromZero);
         number = scaled / scale;
-        return true;
-      }
-      case OverlayFunctions.Abs:
-      {
-        if (!Number(slots, 0, out double x, out time))
-          return false;
-        number = Math.Abs(x);
         return true;
       }
       case OverlayFunctions.Mod:
@@ -484,13 +478,6 @@ internal static class OverlayVariableEvaluator
           if (TryNumber(slots[bound], source, depth + 1, out double at, out _) && (value > at || Same(value, at)))
             chosen = slots[bound + 1];
         return chosen;
-      }
-      case OverlayFunctions.Pick when slots.Length >= 2:
-      {
-        if (!TryNumber(slots[0], source, depth + 1, out double number, out _))
-          return slots[1];
-        int index = (int)Clamp(Math.Floor(number + 1e-9), 0, slots.Length - 2);
-        return slots[1 + index];
       }
       default:
         return null;
@@ -798,14 +785,17 @@ internal static class OverlayVariableEvaluator
     OverlayVariable[] slots = piece.Slots;
     switch (function.Key)
     {
-      case OverlayFunctions.NumText when slots.Length == 3:
+      // Digits are written their own way: so many decimals, padded with zeros, with commas or not.
+      case OverlayFunctions.Round:
+      case OverlayFunctions.Floor:
+      case OverlayFunctions.Ceil:
       {
-        if (!TryNumber(slots[0], source, depth + 1, out double number, out _))
+        if (
+          !FunctionNumber(piece, source, depth + 1, out double number, out _)
+          || !TryDigitsWriting(piece, source, out int decimals, out int whole, out bool commas)
+        )
           return false;
-        double digits = TryNumber(slots[1], source, depth + 1, out double d, out _) ? d : 0;
-        bool commas = TryBool(slots[2], source, depth + 1, out bool c) && c;
-        Decimals(slots[0], source, out int decimals, out bool keepZeros);
-        OverlayNumberWriting.Append(output, number, decimals, keepZeros, (int)Math.Floor(digits + 1e-9), commas);
+        OverlayNumberWriting.Append(output, number, decimals, true, whole, commas);
         return true;
       }
       case OverlayFunctions.Cut when slots.Length == 2:
@@ -823,18 +813,6 @@ internal static class OverlayVariableEvaluator
           output.Append('…');
         return true;
       }
-      case OverlayFunctions.Rep when slots.Length == 2:
-      {
-        StringBuilder words = Words(depth, 0);
-        if (!AppendText(words.Clear(), slots[0], source, depth + 1))
-          return false;
-        if (!TryNumber(slots[1], source, depth + 1, out double times, out _))
-          return false;
-        int count = (int)Clamp(Math.Floor(times + 1e-9), 0, OverlayFunctions.MostRepeats);
-        for (int i = 0; i < count; i++)
-          output.Append(words);
-        return true;
-      }
       default:
         return false;
     }
@@ -847,28 +825,6 @@ internal static class OverlayVariableEvaluator
     for (int letter = 0; letter < letters && at < words.Length; letter++)
       at += char.IsHighSurrogate(words[at]) && at + 1 < words.Length ? 2 : 1;
     return at;
-  }
-
-  // How a number is written: a value at the decimals it is read at, round's at its own, anything else up to two.
-  private static void Decimals(OverlayVariable variable, IOverlayNumberSource source, out int decimals, out bool keepZeros)
-  {
-    decimals = 2;
-    keepZeros = false;
-    if (variable == null || variable.Count != 1)
-      return;
-    OverlayPiece only = variable[0];
-    if (only.Kind == OverlayPieceKind.Value)
-    {
-      OverlayValueDefinition value = OverlayValueCatalog.Get(only.Value);
-      decimals = OverlayValueNumbers.DigitsOf(only, value);
-      keepZeros = OverlayValueNumbers.HasOwnDigits(only, value);
-      return;
-    }
-    if (TryFixedDecimals(only, source, out int fixedDecimals))
-    {
-      decimals = fixedDecimals;
-      keepZeros = true;
-    }
   }
 
   // Words the same but for case and spaces at their ends.

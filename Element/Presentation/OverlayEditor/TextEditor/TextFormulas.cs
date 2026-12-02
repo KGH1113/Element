@@ -439,7 +439,7 @@ internal sealed class TextFormulas
   // be filled: a number, words, true or false, a condition or a group.
   private void InsertMade(OverlayValueDefinition value)
   {
-    OverlayPiece piece = FormulaEditing.PieceFor(value);
+    OverlayPiece piece = FormulaEditing.Made(value, OverlayValueType.Any);
     int start = Mathf.Min(_text.Anchor, _text.Caret);
     _text.InsertFormula(new OverlayVariable(piece).Serialize(), start, Mathf.Max(_text.Anchor, _text.Caret));
     OpenChip(start);

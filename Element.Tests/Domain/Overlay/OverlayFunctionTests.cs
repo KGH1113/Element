@@ -39,16 +39,14 @@ internal static class OverlayFunctionTests
     Check(Number("map({combo};0;200;40;300)", numbers) == 235, "a range is brought to another");
     Check(Number("map({combo};0;100;40;300)", numbers) == 300, "and kept inside it");
     Check(Number("map(5;3;3;7;9)") == 7, "a range with no width gives its start");
-    Check(Number("clamp({combo}*2;0;250)", numbers) == 250, "a clamp keeps the value between its ends");
-    Check(Number("clamp(-4;10;0)") == 0, "ends given the wrong way round still hold");
-    Check(Number("min({combo};120;300)", numbers) == 120 && Number("max(1;7;3)") == 7, "smallest and largest");
-    Check(Number("round(2.345;2)") == 2.35 && Number("round(2.5;0)") == 3, "round goes half away from zero");
-    Check(Number("floor(0.29;2)") == .29 && Number("ceil(1.001;1)") == 1.1, "floor and ceil keep exact decimals");
-    Check(Number("abs(3-10)") == 7, "an absolute value");
+    Check(Number("round(2.345;2;0;false)") == 2.35 && Number("round(2.5;0;0;false)") == 3, "digits round half away from zero");
+    Check(Number("floor(0.29;2;0;false)") == .29 && Number("ceil(1.001;1;0;false)") == 1.1, "rounding down and up keep exact decimals");
+    Check(Number("round(2.345;2)") == 2.35, "digits saved before whole digits and commas still read");
+    Check(Number("round(42;0;5;true)*2") == 84, "padding only changes how it is written: it still calculates");
     Check(Number("mod(7;4)") == 3 && Number("mod(-1;4)") == 3, "a remainder never negative for a positive divisor");
     Check(!OverlayVariable.Parse("mod(7;0)").TryNumber(numbers, out _, out _), "nothing divides by zero");
     Check(
-      !OverlayVariable.Parse("clamp({miss};0;10)").TryNumber(numbers, out _, out _),
+      !OverlayVariable.Parse("map({miss};0;10;0;10)").TryNumber(numbers, out _, out _),
       "a value with no data gives no result"
     );
   }
@@ -99,13 +97,11 @@ internal static class OverlayFunctionTests
   {
     Texts source = new() { [OverlayValueId.Combo] = 42 };
     source.Words[OverlayValueId.SongTitle] = "A Dance of Fire and Ice";
-    Check(Words("numtext({combo};4;false)", source) == "0042", "a number padded with zeros");
-    Check(Words("numtext(1234567;0;true)", source) == "1,234,567", "and grouped with commas");
-    Check(Words("numtext(round(3.1;2);0;false)", source) == "3.10", "round keeps its decimals, zeros too");
+    Check(Words("round({combo};0;4;false)", source) == "0042", "digits pad a number with zeros");
+    Check(Words("round(1234567;0;0;true)", source) == "1,234,567", "and group it with commas");
+    Check(Words("round(3.1;2;0;false)", source) == "3.10", "and keep its decimals, zeros too");
     Check(Words("cut({song-title};14)", source) == "A Dance of Fir…", "a long title cut, … after it");
     Check(Words("cut({song-title};99)", source) == "A Dance of Fire and Ice", "a short one kept whole");
-    Check(Words("rep(\"■\";3)", source) == "■■■", "words written over");
-    Check(Words("rep(\"■\";-2)", source) == "", "no fewer than none");
   }
 
   private static void AnswersAreChosen()
@@ -116,12 +112,14 @@ internal static class OverlayFunctionTests
     Check(Number("steps({accuracy};1;95;2;99;3)", numbers) == 3, "a bound reached counts as passed");
     numbers.Remove(OverlayValueId.Accuracy);
     Check(Number("steps({accuracy};1;95;2;99;3)", numbers) == 1, "with no data, the first answer");
-    Check(Number("pick(1;10;20;30)") == 20 && Number("pick(9;10;20;30)") == 30, "picked from 0; past the last, the last");
-    Check(Number("pick(-3;10;20)") == 10, "before the first, the first");
     Check(
-      OverlayVariable.Parse("pick(1;img(\"a.png\");img(\"b.png\"))").TryPaint(numbers, out OverlayPiece picture)
+      Number("steps(1;10;1;20;2;30)") == 20 && Number("steps(9;10;1;20;2;30)") == 30,
+      "a number picks its answer by whole bounds; past the last, the last"
+    );
+    Check(
+      OverlayVariable.Parse("steps(1;img(\"a.png\");1;img(\"b.png\"))").TryPaint(numbers, out OverlayPiece picture)
         && picture.Text == "b.png",
-      "pick gives an image where the place takes one"
+      "steps give an image where the place takes one"
     );
   }
 
@@ -148,17 +146,17 @@ internal static class OverlayFunctionTests
 
   private static void TypesFitWhereTheyGo()
   {
-    Check(Problem("clamp({combo};0;100)", OverlayValueType.Number) == null, "a clamp is a number");
-    Check(Problem("clamp({combo};0;100)", OverlayValueType.Color) != null, "not a color");
+    Check(Problem("round({combo};0;0;false)", OverlayValueType.Number) == null, "digits are a number");
+    Check(Problem("round({combo};0;0;false)", OverlayValueType.Color) != null, "not a color");
     Check(Problem("mix(50;#FFFFFF;#000000)", OverlayValueType.Color) == null, "a mix is a color");
     Check(Problem("mix(50;#FFFFFF;#000000)", OverlayValueType.Paint) == null, "and fills a shape");
     Check(Problem("mix(50;#FFFFFF;3)", OverlayValueType.Color)?.Slot == 2, "its colors must be colors");
     Check(Problem("cut({song-title};5)", OverlayValueType.Any) == null, "words a function writes go in a text");
     Check(Problem("steps({combo};at(TopLeft);50;at(Auto))", OverlayValueType.Point) == null, "steps give points");
-    Check(Problem("pick({combo};font(\"A|Bold\");font(\"B|Bold\"))", OverlayValueType.Font) == null, "pick gives fonts");
+    Check(Problem("steps({combo};font(\"A|Bold\");50;font(\"B|Bold\"))", OverlayValueType.Font) == null, "steps give fonts");
     Check(Problem("if({combo}>1;at(TopLeft);at(Auto))", OverlayValueType.Any) != null, "a point shows in no text");
     Check(Problem("all({combo}>1;#FFFFFF=#FFFFFF)", OverlayValueType.Bool) == null, "a list of comparisons is true or false");
-    Check(Problem("1+clamp({combo};0;9)", OverlayValueType.Number) == null, "a number function calculates");
+    Check(Problem("1+map({combo};0;9;0;9)", OverlayValueType.Number) == null, "a number function calculates");
     Check(
       OverlayVariable.Parse("1+mix(5;#FFFFFF;#000000)").Serialize() == "1",
       "a color one doesn't: it drops out of a calculation, with its operator"

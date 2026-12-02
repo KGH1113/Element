@@ -92,8 +92,8 @@ internal static class VariableEditingTests
     (FormulaEditing editing, OverlayVariable[] saved) = Field(OverlayValueType.Number, "40");
     editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCondition));
     Check(
-      saved[0].Serialize() == "40" && editing.Problem?.Slot == OverlayFunctions.Test,
-      "an unfinished condition isn't taken: the field keeps 40, and the dock says which slot is empty"
+      saved[0].Serialize() == "if(all({accuracy}=100);100;50)" && editing.Problem == null,
+      "a condition comes filled with an example, and the field takes it at once: " + saved[0].Serialize()
     );
     // Every slot is laid out on the line: a click picks it straight away.
     FormulaStep[] Into(params int[] slots)
@@ -105,10 +105,10 @@ internal static class VariableEditingTests
     }
     editing.SelectAt(Into(OverlayFunctions.Test), -1);
     Check(editing.Path.Count == 2 && editing.Kind == OverlayValueType.Bool, "its test is a true-or-false variable");
-    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeList));
+    editing.SelectAt(Into(OverlayFunctions.Test), 0);
     Check(
       OverlayFunctions.IsList(editing.SelectedPiece) && editing.SelectedPiece.Slots.Length == 1,
-      "a comparison list starts with one comparison row"
+      "its test is a comparison list of one row"
     );
     editing.Enter(0, OverlayFunctions.Left);
     Check(editing.Kind == OverlayValueType.Comparable, "what a row compares takes anything that can be compared");
@@ -128,28 +128,20 @@ internal static class VariableEditingTests
     );
     editing.SelectAt(Into(OverlayFunctions.Test, 0, OverlayFunctions.Right), -1);
     Check(editing.Kind == OverlayValueType.Number, "what it compares with follows what it compares: a number");
-    foreach (char key in "100")
-      editing.Press(key);
-    foreach ((int slot, string typed) in new[] { (OverlayFunctions.Then, "60"), (OverlayFunctions.Otherwise, "40") })
-    {
-      editing.SelectAt(Into(slot), -1);
-      foreach (char key in typed)
-        editing.Press(key);
-    }
     Check(
-      editing.Problem == null && saved[0].Serialize() == "if(all({combo}>=100);60;40)",
-      "once every slot fits, the field takes it: " + saved[0].Serialize()
+      editing.Problem == null && saved[0].Serialize() == "if(all({combo}>=100);100;50)",
+      "each value swapped in place, the field keeps up: " + saved[0].Serialize()
     );
     editing.SelectAt(Into(OverlayFunctions.Test), 0);
     editing.SetFunction(OverlayFunctions.Any);
-    Check(saved[0].Serialize() == "if(any({combo}>=100);60;40)", "a list turns from all to any and keeps its rows");
+    Check(saved[0].Serialize() == "if(any({combo}>=100);100;50)", "a list turns from all to any and keeps its rows");
     editing.Grow();
     Check(
       editing.SelectedPiece.Slots.Length == 2 && editing.Problem != null,
       "a row more is a comparison to fill: the field waits for it"
     );
     editing.Shrink(1);
-    Check(saved[0].Serialize() == "if(any({combo}>=100);60;40)" && editing.Problem == null, "and it can go again");
+    Check(saved[0].Serialize() == "if(any({combo}>=100);100;50)" && editing.Problem == null, "and it can go again");
   }
 
   // Inside a function's slot: the line holds the variable that function sits
@@ -263,31 +255,38 @@ internal static class VariableEditingTests
     );
   }
 
-  // A function made from the dock starts with what it can't do without, and the field waits for the rest.
+  // A function made from the dock comes filled with an example that works where it goes; any value in it can be swapped.
   private static void FunctionsStartReady()
   {
     (FormulaEditing editing, OverlayVariable[] saved) = Field(OverlayValueType.Number, "40");
-    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeClamp));
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMap));
     Check(
-      OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Clamp) && editing.Problem?.Slot == 0,
-      "a clamp waits for its value; its ends start at 0 and 100"
+      OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Map)
+        && editing.Problem == null
+        && saved[0].Serialize() == "map({progress-current};0;100;0;100)",
+      "a range comes over progress, from 0–100 to 0–100: " + saved[0].Serialize()
     );
     editing.Enter(0);
     editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.Combo));
-    Check(saved[0].Serialize() == "clamp({combo};0;100)", "then the field takes it: " + saved[0].Serialize());
+    Check(saved[0].Serialize() == "map({combo};0;100;0;100)", "its value swapped for the combo: " + saved[0].Serialize());
     editing.Leave();
-    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMinMax));
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeRound));
     Check(
-      OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Min) && editing.SelectedPiece.Slots.Length == 2,
-      "the smallest of two numbers to start with"
+      saved[0].Serialize() == "round({accuracy};0;0;false)" && editing.SelectedPiece.Slots.Length == 4,
+      "digits come over X-Accuracy, whole, unpadded, without commas: " + saved[0].Serialize()
     );
-    editing.SetFunction(OverlayFunctions.Max);
-    Check(OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Max), "and it turns into the largest in place");
-    (FormulaEditing color, _) = Field(OverlayValueType.Color, "#FFFFFF");
+    editing.SetFunction(OverlayFunctions.Floor);
+    Check(OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Floor), "and round down instead, in place");
+    (FormulaEditing color, OverlayVariable[] colorSaved) = Field(OverlayValueType.Color, "#FFFFFF");
     Check(
       color.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeMix))
-        && !color.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeClamp)),
-      "a color takes a mix, not a clamp"
+        && !color.CanDrop(OverlayValueCatalog.Get(OverlayValueId.MakeRound)),
+      "a color takes a mix, not digits"
+    );
+    color.Drop(color.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCondition));
+    Check(
+      colorSaved[0].Serialize() == "if(all({accuracy}=100);{highlight-color};#FFFFFF)",
+      "a condition in a color: the highlight color at X-Accuracy 100, white otherwise: " + colorSaved[0].Serialize()
     );
   }
 

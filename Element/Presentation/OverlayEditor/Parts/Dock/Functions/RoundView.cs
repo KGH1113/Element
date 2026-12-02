@@ -11,39 +11,45 @@ using Font = ElementUI.Font;
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
-/// 반올림 · 버림 · 올림: three keys turn it into another; under them its
-/// value written to four decimals, solid as far as it keeps and faint
-/// after, as a value's own decimals are chosen; the value under that. The
-/// written number is its decimals' slot.
+/// 자릿수: three keys round it one of three ways (반올림 · 버림 · 올림); under
+/// them what it writes now, the zeros it pads with faint before the number;
+/// under that its four slots as cards: the value, its decimals, how many
+/// whole digits it is padded to, and commas.
 /// </summary>
 internal sealed class RoundView : View<FunctionFormViewModel>
 {
+  private const float CardHeight = 62,
+    ValueWidth = 116;
+
   private readonly float Height;
 
   public RoundView(FunctionFormViewModel vm, float height = KeypadView.MethodHeight)
     : base(vm) => Height = height;
 
-  public override View Body => Build(VM.Slot(1));
-
-  private View Build(FunctionSlotViewModel decimals) =>
+  public override View Body =>
     VStack(
         spacing: 12,
         HAlignment.Center,
         Family(VM),
-        Button(
-            HStack(
-                spacing: 2,
-                Text(() => VM.Solid.Value).Font(Font.Body.Sized(34)).LineLimit(1),
-                Text(() => VM.Faint.Value).Font(Font.Body.Sized(34)).Foreground(Faint).LineLimit(1)
-              )
-              .Frame(width: Width, height: 72),
-            () => decimals.Enter,
-            ButtonStyle.Plain
-          )
-          .ButtonStyle(new ButtonSurfaceStyle(Fill, Radius, hovered: Hover))
-          .Named("Function slot 1")
-          .Frame(width: Width, height: 72),
-        Pill(VM.Slot(0))
+        Written(),
+        HStack(
+          spacing: Gap,
+          Card(VM.Slot(OverlayFunctions.DigitsValue), CardHeight, ValueWidth, true, ValueWidth - 12),
+          Card(VM.Slot(OverlayFunctions.DigitsDecimals), CardHeight, 0, true, 48),
+          Card(VM.Slot(OverlayFunctions.DigitsWhole), CardHeight, 0, true, 48),
+          Card(VM.Slot(OverlayFunctions.DigitsCommas), CardHeight, 0, true, 48)
+        )
       )
       .Frame(width: Width, height: Height);
+
+  // What it writes now, large: the padding faint before the number.
+  private View Written() =>
+    HStack(
+        spacing: 0,
+        Text(() => VM.Faint.Value).Font(Font.Body.Sized(30).Bolded()).Foreground(Faint).LineLimit(1),
+        Text(() => VM.Solid.Value).Font(Font.Body.Sized(30).Bolded()).LineLimit(1)
+      )
+      .Frame(width: Width, height: 64)
+      .Background(UiPalette.Wash(UiPalette.EditorDim, .04f), Radius)
+      .Named("Function written");
 }

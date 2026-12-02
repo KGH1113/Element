@@ -1043,9 +1043,22 @@ internal sealed class FormulaEditing : Observable
     Activate(slot);
     if (!CanDrop(value))
       return FormulaDropResult.Refused;
-    Put(PieceFor(value));
+    Put(Made(value, NeededAt(_selected, Replaces())));
     Commit();
     return FormulaDropResult.Applied;
+  }
+
+  /// <summary>
+  /// The piece a value put where <paramref name="place"/> is asked for
+  /// becomes: a function comes filled with an example that works there, so
+  /// it does something at once; anything else as <see cref="PieceFor"/>.
+  /// </summary>
+  public static OverlayPiece Made(OverlayValueDefinition value, OverlayValueType place)
+  {
+    if (!value.IsFunction)
+      return PieceFor(value);
+    string key = value.Id == OverlayValueId.MakeList ? OverlayFunctions.All : OverlayFunctions.MadeBy(value.Id)?.Key;
+    return OverlayFunctions.Example(key, place) ?? PieceFor(value);
   }
 
   /// <summary>The piece a value becomes: a reference to a live value, or a new piece of a made kind.</summary>

@@ -31,18 +31,12 @@ internal sealed class FunctionFormView : View<FunctionFormViewModel>
       OverlayFunctions.All or OverlayFunctions.Any => new ListView(VM, _height),
       OverlayFunctions.Comparison => new ComparisonView(VM, _height),
       OverlayFunctions.Map => new MapView(VM, _height),
-      OverlayFunctions.Clamp => new ClampView(VM, _height),
-      OverlayFunctions.Min or OverlayFunctions.Max => new MinMaxView(VM, _height),
       OverlayFunctions.Round or OverlayFunctions.Floor or OverlayFunctions.Ceil => new RoundView(VM, _height),
-      OverlayFunctions.Abs => new AbsView(VM, _height),
       OverlayFunctions.Mod => new ModView(VM, _height),
       OverlayFunctions.Mix => new MixView(VM, _height),
       OverlayFunctions.Tone => new ToneView(VM, _height),
-      OverlayFunctions.NumText => new NumTextView(VM, _height),
       OverlayFunctions.Cut => new CutView(VM, _height),
-      OverlayFunctions.Rep => new RepView(VM, _height),
       OverlayFunctions.Steps => new StepsView(VM, _height),
-      OverlayFunctions.Pick => new PickView(VM, _height),
       _ => Spacer().Frame(width: KeypadView.Width, height: _height),
     };
 }

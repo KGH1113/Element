@@ -216,9 +216,6 @@ internal sealed class FunctionFormViewModel : ViewModel
       case OverlayFunctions.Map:
         Knob.Value = Fraction(Number(0), Number(1), Number(2));
         break;
-      case OverlayFunctions.Clamp:
-        Knob.Value = Fraction(Number(0), Number(1), Number(2));
-        break;
       case OverlayFunctions.Mix:
       {
         UiColor[] colors = new UiColor[Math.Max(0, function.Slots.Length - 1)];
@@ -249,11 +246,7 @@ internal sealed class FunctionFormViewModel : ViewModel
       case OverlayFunctions.Round:
       case OverlayFunctions.Floor:
       case OverlayFunctions.Ceil:
-        ShowGhost(function, samples);
-        break;
-      case OverlayFunctions.NumText:
-      case OverlayFunctions.Rep:
-        ShowWords(function, samples, null);
+        ShowDigits(function, samples);
         break;
       case OverlayFunctions.Cut:
         ShowWords(function, samples, function.Slots[0]);
@@ -296,27 +289,32 @@ internal sealed class FunctionFormViewModel : ViewModel
     return new Color(color.R, color.G, color.B, 1);
   }
 
-  // A rounded number at four decimals: solid as far as it keeps, faint after.
-  private void ShowGhost(OverlayPiece function, IOverlayNumberSource samples)
+  // What digits writes now: the zeros and commas it pads with in front, faint, then the number.
+  private void ShowDigits(OverlayPiece function, IOverlayNumberSource samples)
   {
-    double value = _all[0].Number.Value;
-    if (double.IsNaN(value) || !OverlayVariableEvaluator.TryFixedDecimals(function, samples, out int decimals))
+    double value = _all[OverlayFunctions.DigitsValue].Number.Value;
+    _words.Clear();
+    if (
+      double.IsNaN(value)
+      || !OverlayVariableEvaluator.TryNumber(new OverlayVariable(function), samples, out double rounded, out _)
+      || !OverlayVariableEvaluator.TryDigitsWriting(function, samples, out int decimals, out int whole, out bool commas)
+    )
     {
       Solid.Value = "";
       Faint.Value = "";
       return;
     }
-    _words.Clear();
-    OverlayNumberWriting.Append(_words, value, OverlayFunctions.MostDecimals, true, 1, false);
-    string all = _words.ToString();
-    int point = all.IndexOf('.');
-    int keep = point < 0 ? all.Length : decimals == 0 ? point : Math.Min(all.Length, point + 1 + decimals);
-    Solid.Value = all.Substring(0, keep);
-    Faint.Value = all.Substring(keep);
-    FaintFirst.Value = false;
+    OverlayNumberWriting.Append(_words, rounded, decimals, true, whole, commas);
+    string written = _words.ToString();
+    int lead = 0;
+    while (lead < written.Length - 1 && (written[lead] == '0' || written[lead] == ',') && written[lead + 1] != '.')
+      lead++;
+    FaintFirst.Value = true;
+    Faint.Value = written.Substring(0, lead);
+    Solid.Value = written.Substring(lead);
   }
 
-  // What a function of words writes now. A cut shows what it drops, faint; a number its padding, faint, before it.
+  // What a function of words writes now. A cut shows what it drops, faint.
   private void ShowWords(OverlayPiece function, IOverlayNumberSource samples, OverlayVariable whole)
   {
     _words.Clear();
@@ -341,17 +339,6 @@ internal sealed class FunctionFormViewModel : ViewModel
         Faint.Value = all.Length > kept.Length ? all.Substring(kept.Length) : "";
         return;
       }
-    }
-    if (function.Text == OverlayFunctions.NumText)
-    {
-      // The zeros and commas in front of the first digit that isn't zero are the padding.
-      int lead = 0;
-      while (lead < written.Length - 1 && (written[lead] == '0' || written[lead] == ',') && written[lead + 1] != '.')
-        lead++;
-      FaintFirst.Value = true;
-      Faint.Value = written.Substring(0, lead);
-      Solid.Value = written.Substring(lead);
-      return;
     }
     Solid.Value = written;
   }

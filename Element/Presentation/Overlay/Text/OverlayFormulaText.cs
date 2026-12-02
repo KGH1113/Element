@@ -127,10 +127,10 @@ internal static class OverlayFormulaText
       case OverlayValueType.Number:
         if (!OverlayVariableEvaluator.TryNumber(alone, source, out double number, out bool time))
           return;
-        if (OverlayVariableEvaluator.TryFixedDecimals(piece, source, out int decimals))
+        // Digits writes its number its own way: so many decimals, padded, with commas or not.
+        if (OverlayVariableEvaluator.TryDigitsWriting(piece, source, out int decimals, out int whole, out bool commas))
         {
-          long scaled = (long)Math.Round(number * Math.Pow(10, decimals), MidpointRounding.AwayFromZero);
-          output.AppendScaled(scaled, decimals, true);
+          Domain.Overlay.Functions.OverlayNumberWriting.Append(output, number, decimals, true, whole, commas);
           return;
         }
         AppendResult(output, number, time);

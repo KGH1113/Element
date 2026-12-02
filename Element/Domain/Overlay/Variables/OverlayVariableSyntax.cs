@@ -369,6 +369,9 @@ internal static class OverlayVariableSyntax
     OverlayVariable[] slots = new OverlayVariable[fitting];
     for (int i = 0; i < fitting; i++)
       slots[i] = i < count ? read[i] : new OverlayVariable();
+    // Saved by an earlier build with fewer slots: the new ones take their start (digits' whole digits and commas).
+    if (count < fitting)
+      OverlayFunctions.FillDefaults(function.Key, slots);
     // A comparison stands in a list of comparisons wherever true or false is asked for, but in a list itself.
     if (function.Key != OverlayFunctions.All && function.Key != OverlayFunctions.Any)
       for (int i = 0; i < slots.Length; i++)

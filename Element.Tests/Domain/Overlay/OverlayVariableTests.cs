@@ -39,7 +39,7 @@ internal static class OverlayVariableTests
       "if(all({accuracy}>=100);{highlight-color};#FFFFFF)",
       "\"x\" ({combo}*2)",
       "if(any({miss}=0;{combo}>100);\"FC\";)",
-      "clamp({combo}*2;0;300)",
+      "round({combo}*2;1;4;true)",
       "mix({progress-current};#FF5A5F;{highlight-color})",
       "{combo}^2",
     };

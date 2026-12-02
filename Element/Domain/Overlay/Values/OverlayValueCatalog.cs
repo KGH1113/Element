@@ -7,7 +7,7 @@ namespace Element.Domain.Overlay.Values;
 // ids after them for the rest of the session. Changed on the main thread only.
 internal static class OverlayValueCatalog
 {
-  public const int BuiltInCount = (int)OverlayValueId.MakePick + 1;
+  public const int BuiltInCount = (int)OverlayValueId.MakeSteps + 1;
 
   /// <summary>Built-in and added values together; one value mask holds them all.</summary>
   public const int Capacity = OverlayValueMask.Capacity;
@@ -192,18 +192,12 @@ internal static class OverlayValueCatalog
     // A comparison list works out true or false from its rows: a function, listed with the others.
     Function(OverlayValueId.MakeList, "make-list", OverlayValueKind.Bool, "비교 목록", "Comparisons"),
     Function(OverlayValueId.MakeMap, "make-map", OverlayValueKind.Number, "범위 바꾸기", "Map range"),
-    Function(OverlayValueId.MakeClamp, "make-clamp", OverlayValueKind.Number, "범위 제한", "Clamp"),
-    Function(OverlayValueId.MakeMinMax, "make-min-max", OverlayValueKind.Number, "최소·최대", "Smallest · largest"),
-    Function(OverlayValueId.MakeRound, "make-round", OverlayValueKind.Number, "반올림", "Round"),
-    Function(OverlayValueId.MakeAbs, "make-abs", OverlayValueKind.Number, "절댓값", "Absolute"),
+    Function(OverlayValueId.MakeRound, "make-round", OverlayValueKind.Number, "자릿수", "Digits"),
     Function(OverlayValueId.MakeMod, "make-mod", OverlayValueKind.Number, "나머지", "Remainder"),
     Function(OverlayValueId.MakeMix, "make-mix", OverlayValueKind.Color, "섞기", "Mix"),
     Function(OverlayValueId.MakeTone, "make-tone", OverlayValueKind.Color, "색 조절", "Adjust color"),
-    Function(OverlayValueId.MakeNumText, "make-numtext", OverlayValueKind.Text, "숫자 쓰기", "Write number"),
     Function(OverlayValueId.MakeCut, "make-cut", OverlayValueKind.Text, "글자 자르기", "Shorten"),
-    Function(OverlayValueId.MakeRep, "make-rep", OverlayValueKind.Text, "여러 번 쓰기", "Repeat words"),
-    Function(OverlayValueId.MakeSteps, "make-steps", OverlayValueKind.Any, "구간", "Steps"),
-    Function(OverlayValueId.MakePick, "make-pick", OverlayValueKind.Any, "골라 쓰기", "Pick"),
+    Function(OverlayValueId.MakeSteps, "make-steps", OverlayValueKind.Any, "범위에 따라", "By range"),
   };
 
   private static readonly List<OverlayValueDefinition> Definitions = new(BuiltInDefinitions);

@@ -28,28 +28,36 @@ internal static class OverlayFunctions
     Round = "round",
     Floor = "floor",
     Ceil = "ceil",
-    Min = "min",
-    Max = "max",
     Map = "map",
-    Clamp = "clamp",
-    Abs = "abs",
     Mod = "mod",
     Mix = "mix",
     Tone = "tone",
-    NumText = "numtext",
     Cut = "cut",
-    Rep = "rep",
-    Steps = "steps",
-    Pick = "pick";
+    Steps = "steps";
 
-  /// <summary>The most decimals round, floor and ceil keep.</summary>
+  /// <summary>Digits' slots: the number, its decimals, how many whole digits it is padded to, commas or not.</summary>
+  public const int DigitsValue = 0,
+    DigitsDecimals = 1,
+    DigitsWhole = 2,
+    DigitsCommas = 3;
+
+  /// <summary>The most decimals digits keeps.</summary>
   public const int MostDecimals = 4;
 
-  /// <summary>The most times words are written over.</summary>
-  public const int MostRepeats = 200;
+  /// <summary>The most whole digits a number is padded to.</summary>
+  public const int MostWholeDigits = 12;
 
+  // In the order the dock lists them: the ones used most first.
   private static readonly OverlayFunction[] Ordered =
   {
+    new(
+      If,
+      OverlayValueId.MakeCondition,
+      "조건",
+      "Condition",
+      OverlayValueType.Any,
+      new[] { Typed(OverlayValueType.Bool, "참·거짓", "True or false"), Answer("이면", "Then"), Answer("아니면", "Otherwise") }
+    ),
     new(
       Map,
       OverlayValueId.MakeMap,
@@ -66,74 +74,6 @@ internal static class OverlayFunctions
       }
     ),
     new(
-      Clamp,
-      OverlayValueId.MakeClamp,
-      "범위 제한",
-      "Clamp",
-      OverlayValueType.Number,
-      new[] { Number("값", "Value"), Number("최소", "Lowest"), Number("최대", "Highest") }
-    ),
-    new(
-      Min,
-      OverlayValueId.MakeMinMax,
-      "최소",
-      "Smallest",
-      OverlayValueType.Number,
-      null,
-      new[] { Number("값", "Value") },
-      2,
-      8,
-      "minmax"
-    ),
-    new(
-      Max,
-      OverlayValueId.MakeMinMax,
-      "최대",
-      "Largest",
-      OverlayValueType.Number,
-      null,
-      new[] { Number("값", "Value") },
-      2,
-      8,
-      "minmax"
-    ),
-    new(
-      Round,
-      OverlayValueId.MakeRound,
-      "반올림",
-      "Round",
-      OverlayValueType.Number,
-      new[] { Number("값", "Value"), Number("자리 수", "Decimals") },
-      family: "round"
-    ),
-    new(
-      Floor,
-      OverlayValueId.MakeRound,
-      "버림",
-      "Round down",
-      OverlayValueType.Number,
-      new[] { Number("값", "Value"), Number("자리 수", "Decimals") },
-      family: "round"
-    ),
-    new(
-      Ceil,
-      OverlayValueId.MakeRound,
-      "올림",
-      "Round up",
-      OverlayValueType.Number,
-      new[] { Number("값", "Value"), Number("자리 수", "Decimals") },
-      family: "round"
-    ),
-    new(Abs, OverlayValueId.MakeAbs, "절댓값", "Absolute", OverlayValueType.Number, new[] { Number("값", "Value") }),
-    new(
-      Mod,
-      OverlayValueId.MakeMod,
-      "나머지",
-      "Remainder",
-      OverlayValueType.Number,
-      new[] { Number("값", "Value"), Number("나눌 수", "Divide by") }
-    ),
-    new(
       Mix,
       OverlayValueId.MakeMix,
       "섞기",
@@ -143,6 +83,28 @@ internal static class OverlayFunctions
       new[] { Typed(OverlayValueType.Color, "색", "Color") },
       2,
       8
+    ),
+    new(
+      Steps,
+      OverlayValueId.MakeSteps,
+      "범위에 따라",
+      "By range",
+      OverlayValueType.Any,
+      new[] { Number("값", "Value"), Answer("답", "Answer") },
+      new[] { Number("경계", "Bound"), Answer("답", "Answer") },
+      1,
+      15
+    ),
+    Digits(Round, "반올림", "Round"),
+    Digits(Floor, "버림", "Round down"),
+    Digits(Ceil, "올림", "Round up"),
+    new(
+      Cut,
+      OverlayValueId.MakeCut,
+      "글자 자르기",
+      "Shorten",
+      OverlayValueType.Text,
+      new[] { Typed(OverlayValueType.Text, "글자", "Words"), Number("최대 길이", "Longest") }
     ),
     new(
       Tone,
@@ -159,63 +121,12 @@ internal static class OverlayFunctions
       }
     ),
     new(
-      NumText,
-      OverlayValueId.MakeNumText,
-      "숫자 쓰기",
-      "Write number",
-      OverlayValueType.Text,
-      new[]
-      {
-        Number("숫자", "Number"),
-        Number("자릿수", "Digits"),
-        Typed(OverlayValueType.Bool, "쉼표", "Commas"),
-      }
-    ),
-    new(
-      Cut,
-      OverlayValueId.MakeCut,
-      "글자 자르기",
-      "Shorten",
-      OverlayValueType.Text,
-      new[] { Typed(OverlayValueType.Text, "글자", "Words"), Number("최대 길이", "Longest") }
-    ),
-    new(
-      Rep,
-      OverlayValueId.MakeRep,
-      "여러 번 쓰기",
-      "Repeat words",
-      OverlayValueType.Text,
-      new[] { Typed(OverlayValueType.Text, "글자", "Words"), Number("횟수", "Times") }
-    ),
-    new(
-      If,
-      OverlayValueId.MakeCondition,
-      "조건",
-      "Condition",
-      OverlayValueType.Any,
-      new[] { Typed(OverlayValueType.Bool, "참·거짓", "True or false"), Answer("이면", "Then"), Answer("아니면", "Otherwise") }
-    ),
-    new(
-      Steps,
-      OverlayValueId.MakeSteps,
-      "구간",
-      "Steps",
-      OverlayValueType.Any,
-      new[] { Number("값", "Value"), Answer("답", "Answer") },
-      new[] { Number("경계", "Bound"), Answer("답", "Answer") },
-      1,
-      15
-    ),
-    new(
-      Pick,
-      OverlayValueId.MakePick,
-      "골라 쓰기",
-      "Pick",
-      OverlayValueType.Any,
-      new[] { Number("번호", "Number") },
-      new[] { Answer("답", "Answer") },
-      2,
-      16
+      Mod,
+      OverlayValueId.MakeMod,
+      "나머지",
+      "Remainder",
+      OverlayValueType.Number,
+      new[] { Number("값", "Value"), Number("나눌 수", "Divide by") }
     ),
     new(
       All,
@@ -255,6 +166,25 @@ internal static class OverlayFunctions
       }
     ),
   };
+
+  // Digits: a number kept to so many decimals, rounded one of three ways; written in a text, padded with zeros
+  // to so many whole digits, with commas or not. It still gives a number, so it goes into calculations too.
+  private static OverlayFunction Digits(string key, string korean, string english) =>
+    new(
+      key,
+      OverlayValueId.MakeRound,
+      korean,
+      english,
+      OverlayValueType.Number,
+      new[]
+      {
+        Number("값", "Value"),
+        Number("소수 자리", "Decimals"),
+        Number("정수 자리", "Whole digits"),
+        Typed(OverlayValueType.Bool, "쉼표", "Commas"),
+      },
+      family: "round"
+    );
 
   private static readonly Dictionary<string, OverlayFunction> ByKey = CreateIndex();
 
@@ -320,52 +250,170 @@ internal static class OverlayFunctions
     OverlayVariable[] slots = new OverlayVariable[function.StartCount];
     for (int i = 0; i < slots.Length; i++)
       slots[i] = new OverlayVariable();
+    FillDefaults(key, slots);
+    return OverlayPiece.FunctionPiece(key, slots);
+  }
+
+  /// <summary>
+  /// Puts a start in the slots of <paramref name="key"/> that are empty where
+  /// an empty one couldn't work: the ends of a range, a comparison's sign,
+  /// digits' decimals. A function saved by an earlier build with fewer slots
+  /// gets them too.
+  /// </summary>
+  public static void FillDefaults(string key, OverlayVariable[] slots)
+  {
     switch (key)
     {
       case Map:
         Fill(slots, 1, 0, 100, 0, 100);
         break;
-      case Clamp:
-        Fill(slots, 1, 0, 100);
-        break;
       case Round:
       case Floor:
       case Ceil:
-        Fill(slots, 1, 0);
+        Fill(slots, DigitsDecimals, 0, 0);
+        if (slots.Length > DigitsCommas && slots[DigitsCommas].IsEmpty)
+          slots[DigitsCommas].Add(OverlayPiece.BoolPiece(false));
         break;
       case Mod:
         Fill(slots, 1, 2);
         break;
       case Mix:
-        slots[1].Add(OverlayPiece.ColorPiece("#FFFFFF"));
-        slots[2].Add(OverlayPiece.ValuePiece(OverlayValueId.HighlightColor));
+        if (slots.Length > 2 && slots[1].IsEmpty && slots[2].IsEmpty)
+        {
+          slots[1].Add(OverlayPiece.ColorPiece("#FFFFFF"));
+          slots[2].Add(OverlayPiece.ValuePiece(OverlayValueId.HighlightColor));
+        }
         break;
       case Tone:
         Fill(slots, 1, 0, 100, 100);
         break;
-      case NumText:
-        Fill(slots, 1, 0);
-        slots[2].Add(OverlayPiece.BoolPiece(false));
-        break;
       case Cut:
         Fill(slots, 1, 10);
-        break;
-      case Rep:
-        slots[0].Add(OverlayPiece.TextPiece("■"));
         break;
       case Steps:
         Fill(slots, 2, 50);
         break;
       case All:
       case Any:
-        slots[0].Add(Create(Comparison));
+        if (slots.Length > 0 && slots[0].IsEmpty)
+          slots[0].Add(Create(Comparison));
         break;
       case Comparison:
-        slots[Sign].Add(OverlayPiece.ComparePiece('='));
+        if (slots.Length > Sign && slots[Sign].IsEmpty)
+          slots[Sign].Add(OverlayPiece.ComparePiece('='));
         break;
     }
-    return OverlayPiece.FunctionPiece(key, slots);
   }
+
+  /// <summary>
+  /// A new function piece of <paramref name="key"/> filled with an example
+  /// that works where it goes (<paramref name="place"/>: what that place
+  /// takes), so it does something the moment it is put in: a condition on
+  /// X-Accuracy 100, a range over progress, the song title shortened. Each
+  /// value in it can then be swapped for another.
+  /// </summary>
+  public static OverlayPiece Example(string key, OverlayValueType place)
+  {
+    OverlayPiece piece = Create(key);
+    if (piece == null)
+      return null;
+    OverlayVariable[] slots = piece.Slots;
+    switch (key)
+    {
+      case If:
+        slots[Test].Clear();
+        slots[Test].Add(ListOf(OverlayValueId.Accuracy, 100));
+        Put(slots[Then], ExampleAnswer(place, 2));
+        Put(slots[Otherwise], ExampleAnswer(place, 0));
+        break;
+      case Map:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.ProgressCurrent));
+        break;
+      case Mix:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.ProgressCurrent));
+        break;
+      case Steps:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.Accuracy));
+        slots[2].Clear();
+        slots[2].Add(OverlayPiece.NumberPiece(95));
+        piece = InsertBound(piece, 99);
+        slots = piece.Slots;
+        Put(slots[1], ExampleAnswer(place, 0));
+        Put(slots[3], ExampleAnswer(place, 1));
+        Put(slots[5], ExampleAnswer(place, 2));
+        break;
+      case Round:
+      case Floor:
+      case Ceil:
+        Put(slots[DigitsValue], OverlayPiece.ValuePiece(OverlayValueId.Accuracy));
+        break;
+      case Cut:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.SongTitle));
+        break;
+      case Tone:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.HighlightColor));
+        slots[3].Clear();
+        slots[3].Add(OverlayPiece.NumberPiece(60));
+        break;
+      case Mod:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.Combo));
+        slots[1].Clear();
+        slots[1].Add(OverlayPiece.NumberPiece(10));
+        break;
+      case All:
+      case Any:
+        slots[0].Clear();
+        slots[0].Add(Compare(OverlayValueId.Miss, 0));
+        break;
+    }
+    return piece;
+  }
+
+  // One more bound and answer at the end of steps, the bound at <paramref name="bound"/>.
+  private static OverlayPiece InsertBound(OverlayPiece steps, double bound)
+  {
+    OverlayVariable[] slots = new OverlayVariable[steps.Slots.Length + 2];
+    for (int i = 0; i < steps.Slots.Length; i++)
+      slots[i] = steps.Slots[i];
+    slots[slots.Length - 2] = new OverlayVariable(OverlayPiece.NumberPiece(bound));
+    slots[slots.Length - 1] = new OverlayVariable();
+    return OverlayPiece.FunctionPiece(Steps, slots);
+  }
+
+  // An example answer of the place's type, the lowest (0) to the highest (2): numbers grow, colors warm to the
+  // highlight, words climb B, A, S; true or false is false then true. Null where no example fits (an image, a font).
+  private static OverlayPiece ExampleAnswer(OverlayValueType place, int level) =>
+    place switch
+    {
+      OverlayValueType.Number => OverlayPiece.NumberPiece(level == 0 ? 50 : level == 1 ? 75 : 100),
+      OverlayValueType.Color or OverlayValueType.Paint => level == 2
+        ? OverlayPiece.ValuePiece(OverlayValueId.HighlightColor)
+        : OverlayPiece.ColorPiece(level == 0 ? "#FFFFFF" : "#FFD166"),
+      OverlayValueType.Text or OverlayValueType.Any => OverlayPiece.TextPiece(level == 0 ? "B" : level == 1 ? "A" : "S"),
+      OverlayValueType.Bool => OverlayPiece.BoolPiece(level > 0),
+      _ => null,
+    };
+
+  private static void Put(OverlayVariable slot, OverlayPiece piece)
+  {
+    if (piece == null)
+      return;
+    slot.Clear();
+    slot.Add(piece);
+  }
+
+  // A comparison of a value with a number by =.
+  private static OverlayPiece Compare(OverlayValueId value, double than) =>
+    OverlayPiece.FunctionPiece(
+      Comparison,
+      new OverlayVariable(OverlayPiece.ValuePiece(value)),
+      new OverlayVariable(OverlayPiece.ComparePiece('=')),
+      new OverlayVariable(OverlayPiece.NumberPiece(than))
+    );
+
+  // A list of one comparison of a value with a number by =.
+  private static OverlayPiece ListOf(OverlayValueId value, double than) =>
+    OverlayPiece.FunctionPiece(All, new OverlayVariable(Compare(value, than)));
 
   /// <summary>
   /// A condition comparing <paramref name="left"/> by <paramref name="sign"/>
@@ -385,10 +433,12 @@ internal static class OverlayFunctions
     return OverlayPiece.FunctionPiece(If, new OverlayVariable(list), then, otherwise);
   }
 
+  // Numbers in the slots from <paramref name="from"/> on, each only where the slot is empty.
   private static void Fill(OverlayVariable[] slots, int from, params double[] numbers)
   {
     for (int i = 0; i < numbers.Length && from + i < slots.Length; i++)
-      slots[from + i].Add(OverlayPiece.NumberPiece(numbers[i]));
+      if (slots[from + i].IsEmpty)
+        slots[from + i].Add(OverlayPiece.NumberPiece(numbers[i]));
   }
 
   private static Dictionary<string, OverlayFunction> CreateIndex()

@@ -132,7 +132,7 @@ internal static class FieldChips
   private static string FontLabel(string key)
   {
     if (string.IsNullOrEmpty(key))
-      return L("기본", "Default");
+      return L("기본 글꼴", "Default font");
     int bar = key.IndexOf('|');
     return bar > 0 ? key.Substring(0, bar) : key;
   }

@@ -195,7 +195,7 @@ internal sealed class TextFonts
     if (font == null)
       return L("여러 개", "Mixed");
     if (font.Length == 0)
-      return L("기본", "Default");
+      return L("기본 글꼴", "Default font");
     string name = OverlayFonts.DisplayName(font);
     return name.Length > FontLabelLength ? name.Substring(0, FontLabelLength - 1).TrimEnd() + "…" : name;
   }

@@ -317,7 +317,7 @@ internal sealed class LineViewModel : ViewModel
       case OverlayPieceKind.Function:
         return FunctionNames.Label(piece);
       case OverlayPieceKind.Font:
-        return string.IsNullOrEmpty(piece.Text) ? L("기본", "Default") : piece.Text.Split('|')[0];
+        return string.IsNullOrEmpty(piece.Text) ? L("기본 글꼴", "Default font") : piece.Text.Split('|')[0];
       case OverlayPieceKind.Image:
         // Called by its file's name, as the folder has it.
         return piece.Text;

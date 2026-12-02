@@ -95,11 +95,13 @@ namespace Element.Editor
       Assert(formulas.Editing.Working.Count == 0 && dock.Vm.Method.Value == DockMethod.Switch,
         "the list taken out, the empty test has the two keys of true or false: " + dock.Vm.Method.Value);
       CheckLineFunction(dock, OverlayFunctions.Test, L("참·거짓", "True or false"), "the size's condition");
-      // The game has no true or false: its entry is dimmed and can't be pressed, so the functions open.
+      // The values hold no true or false: their entry counts none, so the functions open; it can still be looked through.
+      dock.Tick();
+      Settle();
       Pressable gameTab = ByName<Pressable>(dock.Root, "Values tab Game");
-      Assert(dock.Values.Tabs[(int)ValueTab.Game].Count.Value == 0 && !gameTab.IsInteractable() && DrawnOpacity(gameTab.transform) < .5f
+      Assert(dock.Values.Tabs[(int)ValueTab.Game].Count.Value == 0 && gameTab.IsInteractable()
         && dock.Values.Tab.Value == ValueTab.Functions && dock.Values.Tabs[(int)ValueTab.Functions].Count.Value == 3,
-        "the game's entry counts none for a true or false: dimmed, it can't be pressed, and the functions open: "
+        "the values' entry counts none for a true or false, and the functions open: "
           + dock.Values.Tab.Value + " " + string.Join(",", dock.Values.Tabs.Select(tab => tab.Count.Value)));
       Assert(DockListed(dock, "Value make-list") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
         && !DockListed(dock, "Value make-bool") && !DockListed(dock, "Value make-compare"),
@@ -360,15 +362,19 @@ namespace Element.Editor
         "the color picker stands under the strip, in the rest of the place: " + colorStrip + " / " + pickerPlace + " / " + methodBottom);
       CheckStrip(dock, OverlayFunctions.Otherwise, "a condition in the color's answer");
       SaveFrame(camera, texture, canvases, name + "-variable-strip-color");
-      // The sky blue goes back in its place: the inner condition taken out with its ×, the picker writes into the empty answer.
+      // The sky blue goes back in its place: the inner condition taken out with its ×, a color of its own picked from the list.
       Press(StripBack(dock));
       Press(ForkSlot(dock, OverlayFunctions.Otherwise));
       Press(RemoveKey(dock));
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(formulas.Editing.Working.Count == 0 && color.Cases.OnCase && picker.Visible && dock.Vm.Method.Value == DockMethod.Color,
-        "an empty color answer has the picker as its input method, waiting on white");
+      Assert(formulas.Editing.Working.Count == 0 && color.Cases.OnCase && picker.Visible && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root)) && dock.Vm.Method.Value == DockMethod.Color,
+        "an empty color answer: the picker waits for a color value from the list");
+      Press(DockChip(dock, "Value custom-color"));
+      Settle();
+      Call(text, "Render");
+      Settle();
       ColorPickerProbe.Hex(picker.Root).text = "#5AC8FA";
       picker.Commit();
       Settle();
@@ -381,7 +387,7 @@ namespace Element.Editor
 
       CheckDockKeyboard(text, dock, picker);
       CheckWordsAndEmptyValue(text, dock, camera, texture, canvases, name);
-      CheckValueDigits(text, dock, camera, texture, canvases, name);
+      CheckDigitsFunction(text, dock, camera, texture, canvases, name);
 
       // A color doesn't go in the text: at the caret none is listed.
       Call(text, "CloseOpen");
@@ -468,7 +474,7 @@ namespace Element.Editor
       {
         PressBar(text, color.Button);
         Settle();
-        PickOwnColor(color.Picker);
+        PickOwnColor(dock, color.Picker);
         color.Picker.Model.PickSaturationValue(.6f, .7f);
         Settle();
         Call(text, "CloseOpen");
@@ -958,156 +964,92 @@ namespace Element.Editor
       part == null ? 0 : part.GetComponentsInChildren<RectTransform>(false).Count(box => box.name == "Blank words");
 
     /// <summary>
-    /// A value with decimals, picked, is its own input method: its number
-    /// written out to four decimals in the middle of a card, solid as far as it
-    /// is read and faint past it, the operators under it. A digit pressed is
-    /// where it ends: what a condition compares and a text writes; on the line
-    /// its pill says it quietly ("0.0").
+    /// A value picked in the text is a number for the keypad. A function picked
+    /// with it takes it in: only functions with a slot for it can be picked,
+    /// and digits take it as their value, in its place. Digits' input method
+    /// writes its number place by place: a decimal pressed keeps that many, a
+    /// faint zero in front pads to it, a digit of its own pads none, the point
+    /// writes it whole; round, down or up is one of three. Under the text the
+    /// value that is a function is marked with an f before its type.
     /// </summary>
-    private static void CheckValueDigits(TextEditorScreen text, DockProbe dock, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    private static void CheckDigitsFunction(TextEditorScreen text, DockProbe dock, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
     {
       TextDocumentEditing document = TextDocumentOf(text);
       TextFormulas formulas = TextFormulasOf(text);
-      PropertyButtonViewModel size = Field<TextSize>(text, "_size").Button;
       TextMeshProUGUI previewText = TextPreviewOf(text).Text;
       Call(text, "CloseOpen");
       Settle();
-
-      // In a condition: progress, compared with 0.
-      PressBar(text, size);
-      Settle();
-      Press(DockChip(dock, "Value make-condition"));
-      Press(DockSlot(dock, OverlayFunctions.Test));
-      Press(DockChip(dock, "Value make-list"));
-      Press(RowPart(dock, "left", 0));
-      Press(DockChip(dock, "Value progress-current"));
-      Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Digits && dock.Vm.Folded.Value && formulas.Editing.SelectedPiece?.Value == OverlayValueId.ProgressCurrent,
-        "progress picked in what a row compares has its own input method: its number");
-      Assert(Written(dock) == "48.0000" && Solid(dock) == "48" && dock.Vm.Digits.Read == 0,
-        "its number written out to four decimals (the example 48), solid as far as it is read, whole as the game shows it: " + Written(dock) + " / " + Solid(dock));
-      Rect card = ScreenRectOf(DigitsCard(dock)), strip = ScreenRectOf(StripOf(dock)), place = ScreenRectOf(dock.MethodRoot);
-      Rect[] glyphs = DigitsGlyphs(dock).Select(glyph => ScreenRectOf((RectTransform)glyph.transform)).ToArray();
-      Rect[] operators = new[] { "Key ÷", "Key ×", "Key −", "Key +" }.Select(key => ScreenRectOf((RectTransform)DockKey(dock, key).transform)).ToArray();
-      Assert(card.yMax <= strip.yMin - 1 && Mathf.Abs(card.xMin - place.xMin) < 1 && Mathf.Abs(card.xMax - place.xMax) < 1
-        && operators.All(op => op.yMax <= card.yMin + .5f && op.yMin >= place.yMin - .5f && Mathf.Abs(op.center.y - operators[0].center.y) < .5f),
-        "the number's card spans the place under the strip, the operators under it at the bottom: " + card + " / " + strip);
-      Assert(Enumerable.Range(0, glyphs.Length - 1).All(i => glyphs[i].xMax <= glyphs[i + 1].xMin + .5f)
-        && glyphs.All(glyph => Mathf.Abs(glyph.height - card.height) < 1 && card.Contains(glyph.center)),
-        "its parts stand in a row, each as tall as the card to be pressed: " + string.Join(" ", glyphs.Select(glyph => glyph.ToString())));
-      TextMeshProUGUI[] inks = DigitsGlyphs(dock).Select(glyph => glyph.GetComponentInChildren<TextMeshProUGUI>()).ToArray();
-      foreach (TextMeshProUGUI ink in inks)
-        ink.ForceMeshUpdate();
-      float left = inks.Min(ink => RectTransformUtility.WorldToScreenPoint(null, ink.rectTransform.TransformPoint(ink.textBounds.min)).x),
-        right = inks.Max(ink => RectTransformUtility.WorldToScreenPoint(null, ink.rectTransform.TransformPoint(ink.textBounds.max)).x);
-      float unit = card.height / (KeypadView.MethodHeight - FunctionStripView.Height - FunctionStripView.Gap - KeypadView.KeyHeightIn(InputMethodView.FoldedHeight) - KeypadView.Gap);
-      Assert(Mathf.Abs((left + right) / 2 - card.center.x) < 2 && inks.All(ink => !ink.isTextTruncated && ink.fontSize <= 40),
-        "the number stands in the middle of its card, smaller than the mock's: " + (left + right) / 2 + " / " + card.center.x + " · size " + inks[0].fontSize);
-      Assert(inks.Skip(3).All(ink => ink.GetComponentInParent<CanvasGroup>() != null || true), "drawn");
-      SaveFrame(camera, texture, canvases, name + "-variable-digits");
-      // Under the pointer a digit turns the highlight color, with nothing drawn behind it.
-      Pressable third = DigitsKey(dock, 3);
-      third.OnPointerEnter(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
-      Settle();
-      UnityEngine.UI.Graphic[] behind = third.GetComponentsInChildren<UnityEngine.UI.Graphic>(false).Where(part => !(part is TMP_Text)).ToArray();
-      Assert(behind.All(part => part.color.a < .01f),
-        "a digit under the pointer has no fill behind it: " + string.Join(" ", behind.Select(part => part.name + " " + part.color.a)));
-      third.OnPointerExit(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current));
-      Settle();
-      // One decimal: pressed where it stands; compared at it, so 0.1 is not 0; the pill says so.
-      Press(DigitsKey(dock, 1));
-      Settle();
-      LinePieceViewModel progressPill = dock.Vm.Line.Root.Pieces[0].Slots[OverlayFunctions.Left].Pieces.Single();
-      Assert(formulas.Editing.SelectedPiece.Digits == 1 && dock.Vm.Digits.Read == 1 && Solid(dock) == "48.0" && Written(dock) == "48.0000"
-        && progressPill.Digits == "0.0" && dock.Vm.Method.Value == DockMethod.Digits,
-        "the first decimal pressed: read to it, solid to it; its pill in the comparison on the line says 0.0: " + Solid(dock) + " / " + progressPill.Digits);
-      Assert(dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Digits" && label.text == "0.0"),
-        "it is said quietly after the value's name on the line");
-      // The point reads it whole again.
-      Press(DigitsKey(dock, -1));
-      Settle();
-      Assert(formulas.Editing.SelectedPiece.Digits == -1 && Solid(dock) == "48", "the point pressed reads it whole, as it shows: back to its own");
-      Press(DigitsKey(dock, 1));
-      Press(StripBack(dock));
-      Press(RowPart(dock, "sign", 0));
-      Press(DockKey(dock, "Key ≠"));
-      Press(StripBack(dock));
-      Press(RowPart(dock, "right", 0));
-      Press(DockKey(dock, "Key 0"));
-      Press(StripBack(dock));
-      Press(LineFunctionName(dock));
-      Press(DockSlot(dock, OverlayFunctions.Then));
-      Press(RemoveKey(dock));
-      foreach (string key in new[] { "Key 6", "Key 0" })
-        Press(DockKey(dock, key));
-      Press(DockSlot(dock, OverlayFunctions.Otherwise));
-      Press(RemoveKey(dock));
-      foreach (string key in new[] { "Key 4", "Key 0" })
-        Press(DockKey(dock, key));
-      Settle();
-      Assert(document.Document[0].SizeFormula == "if(all({progress-current:1}!=0);60;40)", "the size saves progress read at one decimal: " + document.Document[0].SizeFormula);
-      Press(LineFunctionName(dock));
-      Press(DockSlot(dock, OverlayFunctions.Test));
-      Settle();
-      Assert(dock.Vm.Form.Slot(0).LeftBrief.Value.Length > 0 && dock.Vm.Form.Key.Value == OverlayFunctions.All, "the list's row shows what it compares");
-      Press(LineFunctionName(dock));
-      Settle();
-      SaveFrame(camera, texture, canvases, name + "-variable-digits-fork");
-      Finish(text);
-      document.Undo();
-      Call(text, "CloseOpen");
-      Settle();
-
-      // In the text: X-Accuracy written at four decimals, zeros kept; back at its own two it is its name alone.
       int accuracy = Enumerable.Range(0, document.Document.Count).First(i => document.Document[i].IsValue && document.Document[i].Value == "accuracy");
       formulas.OpenChip(accuracy);
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Digits && !dock.Vm.Folded.Value && dock.Vm.Digits.Read == 2 && Solid(dock) == "99.50" && Written(dock) == "99.5000",
-        "X-Accuracy picked in the text: read at its own two decimals, as the overlay shows it: " + Solid(dock));
-      Rect wholeCard = ScreenRectOf(DigitsCard(dock));
-      Assert(wholeCard.height > card.height && DigitsGlyphs(dock).All(glyph => glyph.GetComponentInChildren<TextMeshProUGUI>().fontSize <= 40),
-        "with the whole place the card is taller; the number no larger than 40");
-      SaveFrame(camera, texture, canvases, name + "-variable-digits-text");
-      Press(DigitsKey(dock, 4));
+      Assert(dock.Vm.Method.Value == DockMethod.Keypad && formulas.Editing.SelectedPiece?.Value == OverlayValueId.Accuracy,
+        "X-Accuracy picked in the text: a number, the keypad its input method");
+      Press(ByName<Pressable>(dock.Root, "Values tab Functions"));
+      Settle();
+      Pressable[] cards = DockChips(dock);
+      Assert(cards.Single(card => card.name == "Value make-map").IsInteractable() && cards.Single(card => card.name == "Value make-round").IsInteractable()
+        && !cards.Single(card => card.name == "Value make-mix").IsInteractable(),
+        "with a number picked, the functions with a slot for it can be picked; a mix is dimmed in its place");
+      SaveFrame(camera, texture, canvases, name + "-wrap-function");
+      Press(DockChip(dock, "Value make-round"));
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(document.Document[accuracy].Value == "{accuracy:4}" && previewText.text.Contains("99.5000"),
-        "the fourth decimal pressed, the text writes it at four, zeros kept: " + document.Document[accuracy].Value);
-      Press(DigitsKey(dock, 2));
+      string Formula() => document.Document[accuracy].Value;
+      Assert(Formula() == "round({accuracy};0;0;false)" && dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Round,
+        "digits picked while X-Accuracy is picked take it as their value, in its place: " + Formula());
+      Pressable Place(string place)
+      {
+        Settle();
+        return dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(part => part.name == place);
+      }
+      string[] faint = dock.Vm.Form.Whole.Where(glyph => glyph.Shown.Value && !glyph.Solid.Value).Select(glyph => glyph.Name).ToArray();
+      Assert(faint.Length == 2 && dock.Vm.Form.Point.Shown.Value && dock.Vm.Form.Decimals.All(glyph => glyph.Shown.Value && !glyph.Solid.Value),
+        "its number offers two zeros in front and four decimals, faint: " + string.Join(",", faint));
+      Press(Place("Digit decimal 2"));
       Settle();
       Call(text, "Render");
-      Assert(document.Document[accuracy].Value == "accuracy" && previewText.text.Contains("99.5") && !previewText.text.Contains("99.50"),
-        "back at its own count it is the value alone again: " + document.Document[accuracy].Value);
-      // An operator carries on a calculation from it.
-      Press(DockKey(dock, "Key ×"));
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Keypad && formulas.Editing.Working.Count == 3, "× joins a number to it, which the keypad types");
-      document.Undo();
+      Assert(Formula() == "round({accuracy};2;0;false)" && previewText.text.Contains("99.50"),
+        "the second decimal pressed keeps two, zeros too: " + Formula());
+      // The nearest faint zero in front: the number is padded to it.
+      Press(Place(dock.Vm.Form.Whole.First(glyph => glyph.Shown.Value && !glyph.Solid.Value).Name));
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(Formula() == "round({accuracy};2;3;false)" && previewText.text.Contains("099.50"),
+        "a faint zero in front pressed pads the number to it: " + Formula());
+      SaveFrame(camera, texture, canvases, name + "-fn-round");
+      Press(Place("Digit whole 1"));
+      Settle();
+      Assert(Formula() == "round({accuracy};2;0;false)", "a digit of its own pressed pads none: " + Formula());
+      Press(Place("Digit point"));
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(Formula() == "round({accuracy};0;0;false)" && previewText.text.Contains("100"), "the point pressed writes it whole: " + Formula());
+      Assert(dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Digits way"),
+        "round, down or up is chosen in one control of three");
+      dock.Vm.Form.FamilyIndex = 1;
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(Formula() == "floor({accuracy};0;0;false)" && previewText.text.Contains("99") && !previewText.text.Contains("100"),
+        "rounding down instead keeps 99: " + Formula());
+      // Under the text, the value that is a function wears f before its type's glyph.
       Call(text, "CloseOpen");
       Settle();
-      Assert(document.Document[accuracy].Value == "accuracy", "the text is as it was: " + document.Document[accuracy].Value);
-    }
-
-    // The digits input method's parts, in order: the whole part, the point, the four decimals.
-    private static Pressable[] DigitsGlyphs(DockProbe dock)
-    {
+      Call(text, "Render");
       Settle();
-      return dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Where(key => key.name.StartsWith("Digits ")).ToArray();
+      UiIcon f = previewText.GetComponentsInChildren<UiIcon>(false).FirstOrDefault(icon => icon.name == "Function" && icon.enabled);
+      Assert(f != null, "the value that is a function is marked f# under the text");
+      SaveFrame(camera, texture, canvases, name + "-text-function-mark");
+      for (int step = 0; step < 8 && document.Document[accuracy].Value != "accuracy"; step++)
+        document.Undo();
+      Call(text, "CloseOpen");
+      Settle();
+      Assert(document.Document[accuracy].Value == "accuracy", "undone, the text is as it was: " + document.Document[accuracy].Value);
     }
-
-    // The part that reads the picked value at <paramref name="digits"/> decimals; -1 for the point.
-    private static Pressable DigitsKey(DockProbe dock, int digits) =>
-      DigitsGlyphs(dock).Single(key => key.name == (digits < 0 ? "Digits point" : "Digits " + digits));
-
-    private static RectTransform DigitsCard(DockProbe dock) =>
-      dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).First(part => part.name == "Digits number");
-
-    // The number as written, and its solid part.
-    private static string Written(DockProbe dock) => string.Concat(dock.Vm.Digits.Glyphs.Select(glyph => glyph.Text.Value));
-
-    private static string Solid(DockProbe dock) =>
-      string.Concat(dock.Vm.Digits.Glyphs.Where(glyph => glyph.Solid.Value).Select(glyph => glyph.Text.Value));
 
     private static Event KeyDown(KeyCode code, char character) => new() { type = EventType.KeyDown, keyCode = code, character = character };
 

@@ -138,11 +138,15 @@ internal sealed class ValueBrowserViewModel : ViewModel
   /// <summary>The categories under the values' entry open or close: what follows them slides along.</summary>
   public readonly EditorArrival Fold = new();
 
-  /// <summary>Which way the categories went last: 1 opening, −1 closing.</summary>
-  public float FoldSign { get; private set; } = 1;
+  private float _foldSign = 1;
 
-  /// <summary>How many categories the values' entry holds, open or not.</summary>
-  public int CategoryCount => _game.Count;
+  /// <summary>Which way the categories went last: 1 opening, −1 closing. Read with <see cref="Fold"/>'s progress.</summary>
+  public float FoldSign
+  {
+    [Pure]
+    get => _foldSign;
+  }
+
 
   /// <summary>Every section of every tab, in order.</summary>
   public IReadOnlyList<ValueFolderViewModel> Sections => _folders;
@@ -241,7 +245,7 @@ internal sealed class ValueBrowserViewModel : ViewModel
     if (Tab.Value != shown)
     {
       // The values' categories open under its entry, or close, and the functions' entry slides along.
-      FoldSign = shown == ValueTab.Game ? 1 : -1;
+      _foldSign = shown == ValueTab.Game ? 1 : -1;
       Fold.Play(.26f, _reduceMotion);
     }
     Tab.Value = shown;

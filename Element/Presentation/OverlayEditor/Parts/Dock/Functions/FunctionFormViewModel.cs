@@ -160,6 +160,7 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// <summary>Which of its family the function is: round, down or up for digits. Set, it becomes that one.</summary>
   public int FamilyIndex
   {
+    [Pure]
     get
     {
       FamilyKey[] family = Family.Value;

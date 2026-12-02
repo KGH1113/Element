@@ -165,7 +165,18 @@ namespace Element.Editor
       public string ResultText => Vm.Line.Result;
       public bool IsTyping => ElementUI.Ugui.Keyboard.IsTaken;
       public bool Contains(Vector2 screen) => Panel.Contains(screen);
-      public void Tick() => Panel.Tick();
+      /// <summary>
+      /// Catches up with the dock. The values' sidebar folding and the list gliding to a category are brought to
+      /// rest first: the batch editor's clock stands still within a check, so they would never get there.
+      /// </summary>
+      public void Tick()
+      {
+        if (Vm.Values.Fold.Running)
+          Vm.Values.Fold.Play(0);
+        if (Vm.Values.Glide.Running)
+          Vm.Values.Glide.Play(0);
+        Panel.Tick();
+      }
 
       /// <summary>The dock has no caret of its own any more: what is typed shows on its piece.</summary>
       public void Blink(bool visible) { }
@@ -291,12 +302,12 @@ namespace Element.Editor
       Settle();
     }
 
-    /// <summary>A color of its own in the open picker: while it follows the highlight, its "Pick a color" is pressed.</summary>
-    private static void PickOwnColor(Element.Presentation.Ui.ColorPicker.UiColorPicker picker)
+    /// <summary>A color of its own in the open picker: while it follows the highlight, the dock's Custom color is picked.</summary>
+    private static void PickOwnColor(DockProbe dock, Element.Presentation.Ui.ColorPicker.UiColorPicker picker)
     {
       Settle();
       if (picker.Model.FollowsHighlight)
-        Press(ByName<Pressable>(picker.Root, "Own color"));
+        Press(DockChip(dock, "Value custom-color"));
       Settle();
       Assert(!picker.Model.FollowsHighlight, "the picker picks a color of its own");
     }
@@ -338,7 +349,11 @@ namespace Element.Editor
         + "; listing=" + dock.Values.Listing.Value
         + ", tab=" + dock.Values.Tab.Value
         + ", listed=" + string.Join(",", chips.Select(chip => chip.name)));
-      return chips.Single(chip => chip.name == name);
+      Pressable found = chips.Single(chip => chip.name == name);
+      if (!found.IsInteractable())
+        throw new System.InvalidOperationException("The list shows " + name + " dimmed: it can't go where values go now"
+        + "; type=" + dock.Values.Type.Value + ", tab=" + dock.Values.Tab.Value);
+      return found;
     }
 
     /// <summary>Opens the tab a value is under, pressing it as the player would, when another is open.</summary>
@@ -349,6 +364,8 @@ namespace Element.Editor
       if (section == null || dock.Values.Tab.Value == section.Tab)
         return;
       Press(ByName<Pressable>(dock.Root, "Values tab " + section.Tab));
+      Settle();
+      dock.Tick();
       Settle();
       Assert(dock.Values.Tab.Value == section.Tab, "a tab with values that fit opens when pressed: " + section.Tab);
     }

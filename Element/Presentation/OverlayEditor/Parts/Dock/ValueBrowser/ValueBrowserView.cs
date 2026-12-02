@@ -44,7 +44,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     RowMinWidth = 184,
     CardGap = 6,
     CardPadding = 7,
-    CardScale = .34f,
+    CardScale = .36f,
     CardNameHeight = 22,
     SectionGap = 10,
     HeadingHeight = 20,
@@ -113,25 +113,28 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
   // categories fade in from above and the functions' entry slides down to its place; closing, it slides back up.
   private View Sidebar()
   {
-    List<View> parts = new() { Entry(VM.Tabs[(int)ValueTab.Game]) };
-    for (int i = 0; i < VM.GameSections.Count; i++)
-    {
-      ValueFolderViewModel folder = VM.GameSections[i];
-      parts.Add(
+    // The categories take what room the two entries leave, scrolling when there are more (mods add theirs).
+    float pitch = JumpHeight + SideSpacing,
+      block = Mathf.Min(VM.GameSections.Count * pitch - SideSpacing, Height - 2 * EntryHeight - 2 * SideSpacing);
+    View[] jumps = new View[VM.GameSections.Count];
+    for (int i = 0; i < jumps.Length; i++)
+      jumps[i] = JumpEntry(VM.GameSections[i]);
+    return VStack(
+        spacing: SideSpacing,
+        HAlignment.Leading,
+        Entry(VM.Tabs[(int)ValueTab.Game]),
         If(
           () => VM.Tab.Value == ValueTab.Game,
           () =>
-            JumpEntry(folder)
-              .Transition(Transition.Opacity.CombinedWith(Transition.Offset(y: -6)), ElementUI.Motion.EaseOut(.22f))
-        )
-      );
-    }
-    float pitch = JumpHeight + SideSpacing;
-    parts.Add(
-      Entry(VM.Tabs[(int)ValueTab.Functions])
-        .Offset(y: () => -VM.FoldSign * VM.CategoryCount * pitch * (1 - VM.Fold.Progress))
-    );
-    return VStack(spacing: SideSpacing, HAlignment.Leading, parts.ToArray())
+            ScrollView(VStack(spacing: SideSpacing, HAlignment.Leading, jumps))
+              .Configure<ScrollRect>(scroll => UiScrollCues.Add(scroll, UiPalette.EditorDim, 0))
+              .Named("Jumps")
+              .Frame(width: SideWidth, height: block)
+              .Transition(Transition.Opacity.CombinedWith(Transition.Offset(y: -8)), ElementUI.Motion.EaseOut(.22f))
+        ),
+        Entry(VM.Tabs[(int)ValueTab.Functions])
+          .Offset(y: () => -VM.FoldSign * (block + SideSpacing) * (1 - VM.Fold.Progress))
+      )
       .Frame(width: SideWidth, height: Height, alignment: Alignment.TopLeading);
   }
 
@@ -301,7 +304,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
             HStack(
                 spacing: 5,
                 Lead(chip.Value, 15),
-                UI.Text(chip.Label).Font(Font.Caption.Sized(14)).Foreground(_ink).LineLimit(1).Named("Value name")
+                UI.Text(chip.Label).Font(Font.Caption.Sized(13)).Foreground(_ink).LineLimit(1).Named("Value name")
               )
               .Frame(width: width, height: CardNameHeight, alignment: Alignment.Leading)
           )

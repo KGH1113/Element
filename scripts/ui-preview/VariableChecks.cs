@@ -282,8 +282,8 @@ namespace Element.Editor
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(color.Cases.OnCase && picker.Model.FollowsHighlight && color.Title == ColorCases.CaseTitle,
-        "the picker shows the answer's color, the highlight color: " + color.Title);
+      Assert(color.Cases.OnCase && picker.Root.GetComponent<CanvasGroup>() is { alpha: 0, blocksRaycasts: false },
+        "the highlight color has nothing to edit: with it picked in the answer, the picker rests");
       Press(DockSlot(dock, OverlayFunctions.Otherwise));
       Settle();
       Call(text, "Render");
@@ -369,8 +369,9 @@ namespace Element.Editor
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(formulas.Editing.Working.Count == 0 && color.Cases.OnCase && picker.Visible && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root)) && dock.Vm.Method.Value == DockMethod.Color,
-        "an empty color answer: the picker waits for a color value from the list");
+      Assert(formulas.Editing.Working.Count == 0 && color.Cases.OnCase && picker.Visible
+        && picker.Root.GetComponent<CanvasGroup>() is { alpha: 0, blocksRaycasts: false } && dock.Vm.Method.Value == DockMethod.Color,
+        "an empty color answer: the picker rests, waiting for a color value from the list");
       Press(DockChip(dock, "Value custom-color"));
       Settle();
       Call(text, "Render");

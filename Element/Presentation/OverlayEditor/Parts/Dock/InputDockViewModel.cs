@@ -277,7 +277,9 @@ internal sealed class InputDockViewModel : ViewModel
         _samples,
         _highlight(),
         _editing.CanGrow,
-        _editing.CanShrink
+        _editing.CanShrink,
+        // A function that gives a number can be calculated with: × after it, as the keyboard's * does.
+        _editing.CanPress('*')
       );
     else if (picked != null && picked.Kind == OverlayPieceKind.Point)
       Points.Show(picked.Point, Anchor9.Center);

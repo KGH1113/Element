@@ -146,6 +146,9 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// <summary>The faint part leads (a number's zeros) rather than follows (what a cut drops).</summary>
   public readonly State<bool> FaintFirst = new(false);
 
+  /// <summary>It gives a number that can be calculated with where it sits: the keypad's operators stand under it.</summary>
+  public readonly State<bool> Calculates = new(false);
+
   /// <summary>How many places a remainder goes round, for its ring; 0 for none drawn.</summary>
   public readonly State<int> Ring = new(0);
 
@@ -206,12 +209,14 @@ internal sealed class FunctionFormViewModel : ViewModel
     IOverlayNumberSource samples,
     Color highlight,
     bool canGrow,
-    bool canShrink
+    bool canShrink,
+    bool calculates = false
   )
   {
     OverlayFunction definition = OverlayFunctions.Of(function);
     if (definition == null)
       return;
+    Calculates.Value = calculates;
     Key.Value = definition.Key;
     Gives.Value = definition.FollowsPlace ? gives : definition.Gives;
     CanGrow.Value = canGrow;

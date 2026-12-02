@@ -942,7 +942,10 @@ namespace Element.Editor
     private static void CheckForkMarks(DockProbe dock, string what)
     {
       Settle();
-      RectTransform yesMark = ByName<RectTransform>(dock.MethodRoot, "Condition mark true"), noMark = ByName<RectTransform>(dock.MethodRoot, "Condition mark false");
+      // The input method shown: one kept hidden (with or without the operators' row) has marks of the same names.
+      RectTransform[] shown = dock.MethodRoot.GetComponentsInChildren<RectTransform>(false);
+      RectTransform yesMark = shown.FirstOrDefault(part => part.name == "Condition mark true"),
+        noMark = shown.FirstOrDefault(part => part.name == "Condition mark false");
       Assert(yesMark != null && noMark != null && yesMark.gameObject.activeInHierarchy && noMark.gameObject.activeInHierarchy,
         what + ": the fork's two ways are marked");
       Assert(yesMark.GetComponentInChildren<UiIcon>().Kind == UiIconKind.Check && noMark.GetComponentInChildren<UiIcon>().Kind == UiIconKind.Close,
@@ -1037,6 +1040,23 @@ namespace Element.Editor
       Settle();
       Assert(Formula() == "floor({accuracy};0;0;false)" && previewText.text.Contains("99") && !previewText.text.Contains("100"),
         "rounding down instead keeps 99: " + Formula());
+      // Digits give a number: the keypad's operators stand small under them, and × with a 2 calculates with the result.
+      Assert(dock.Vm.Form.Calculates.Value && dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Any(key => key.name == "Key ×"),
+        "under digits, the keypad's operators stand small");
+      Press(DockKey(dock, "Key ×"));
+      Press(DockKey(dock, "Key 2"));
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(Formula() == "floor({accuracy};0;0;false)*2", "× under digits goes after them, and the keypad types the 2: " + Formula());
+      SaveFrame(camera, texture, canvases, name + "-fn-calculate");
+      // Backspace takes the 2 and the × back: digits alone again, a function under the text.
+      Press(DockKey(dock, "Key backspace"));
+      Press(DockKey(dock, "Key backspace"));
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(Formula() == "floor({accuracy};0;0;false)", "two backspaces leave digits alone again: " + Formula());
       // Under the text, the value that is a function wears f before its type's glyph.
       Call(text, "CloseOpen");
       Settle();

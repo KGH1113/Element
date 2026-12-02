@@ -67,7 +67,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
       DockMethod.Compare => Compares(),
-      DockMethod.Function => new FunctionFormView(VM.Form, height),
+      DockMethod.Function => new FunctionFormView(VM.Form, height, VM.Keypad),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
       DockMethod.Images => Clear(height),

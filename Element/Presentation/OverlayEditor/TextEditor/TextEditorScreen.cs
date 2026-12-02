@@ -13,6 +13,7 @@ using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
@@ -66,6 +67,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
   private readonly TextFonts _fonts;
   private readonly TextAnimate _animate;
   private readonly GrowFrom _grow;
+  private readonly ElementPlace _place = new();
 
   // The grow-from point and the font list; Esc and a press elsewhere close them.
   private readonly PopoverStack _popovers = new();
@@ -113,6 +115,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _grow = new GrowFrom();
     _fonts = new TextFonts(this, this, _text, _color, _formulas);
     _formulas.Use(_size, _fonts, _color, _gradient, _animate, _grow);
+    _formulas.UsePlace(_place);
     _pointer = new TextPointerInput(this, this, _text, _formulas, _map, _color, _fonts, _gradient);
     _keyboard = new TextKeyboardInput(this, this, _text, _formulas, _map, _preview);
   }
@@ -217,6 +220,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _text.Open(element.Settings?.Text);
     _formulas.Reset();
     _grow.Open(element);
+    _place.Open(element);
     _toolStart = _toolEnd = -1;
     Build();
     Input.imeCompositionMode = IMECompositionMode.On;
@@ -238,7 +242,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
-      () => _text.Edited || _grow.Changed
+      () => _text.Edited || _grow.Changed || _place.Changed
     );
     _preview.Build(_frame, _element);
     _zoom.Build(_frame.Ui, _frame.Frame);
@@ -276,7 +280,12 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       _color.BuildOpacityButton(),
       _fonts.BuildButton(),
       _animate.BuildButton(() => _formulas.Activate(TextFormulas.GrowKey)),
-      _grow.BuildButton(() => _formulas.Activate(GrowFrom.Key))
+      _grow.BuildButton(() => _formulas.Activate(GrowFrom.Key)),
+      _place.BuildMoveButton(
+        () => _formulas.Activate(ElementPlace.MoveXKey),
+        () => _formulas.Activate(ElementPlace.MoveYKey)
+      ),
+      _place.BuildVisibleButton(() => _formulas.Activate(ElementPlace.VisibleKey))
     );
     _grow.Button.Section.Value = L("요소", "Element");
   }
@@ -478,6 +487,11 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _animate.Show(_formulas.Field == TextFormulas.GrowKey);
     _fonts.ShowButton();
     _grow.ShowButton(_formulas.Edits(GrowFrom.Key, out OverlayVariable point), point, _values.WithSamples);
+    string placed = ElementPlace.Owns(_formulas.Field) ? _formulas.Field : null;
+    OverlayVariable placedTyped = null;
+    if (placed != null)
+      _formulas.Edits(placed, out placedTyped);
+    _place.ShowButtons(placed, placedTyped, _values.WithSamples);
     _color.ShowOpacity();
   }
 
@@ -579,7 +593,10 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     }
     // Where it grows from is part of its placement, saved with the text.
     if (commit && element?.Settings != null)
+    {
       _grow.Save(element, _values);
+      _place.Save(element);
+    }
     Input.imeCompositionMode = IMECompositionMode.Auto;
     _color.DisposePicker();
     _frame.Dispose();

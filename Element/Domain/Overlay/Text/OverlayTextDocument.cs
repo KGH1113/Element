@@ -38,7 +38,9 @@ internal sealed class OverlayTextDocument
       {
         string formula = Formula(run.Value);
         if (formula.Length > 0)
-          document._items.Add(OverlayTextItem.ValueItem(formula, color, size, sizeFormula, font, run.Animate));
+          document._items.Add(
+            OverlayTextItem.ValueItem(formula, color, size, sizeFormula, font, run.Animate, Formula(run.AnimateFormula))
+          );
       }
       else
         AppendCharacters(document._items, run.Text, color, size, sizeFormula, font);
@@ -66,6 +68,7 @@ internal sealed class OverlayTextDocument
         run.SizeFormula = item.SizeFormula;
         run.Font = item.Font;
         run.Animate = item.Animate;
+        run.AnimateFormula = item.AnimateFormula;
         runs.Add(run);
       }
       else
@@ -325,6 +328,36 @@ internal sealed class OverlayTextDocument
         _items[i] = _items[i].WithAnimate(animate);
   }
 
+  /// <summary>The range's values grow while <paramref name="formula"/> holds.</summary>
+  public void SetAnimateFormula(int start, int end, string formula)
+  {
+    Order(ref start, ref end);
+    for (int i = start; i < end; i++)
+      if (_items[i].IsValue)
+        _items[i] = _items[i].WithAnimateFormula(formula);
+  }
+
+  /// <summary>
+  /// The formula all of the range's values grow by; empty while they follow a
+  /// plain switch, or differ, or there are none.
+  /// </summary>
+  public string AnimateFormula(int start, int end)
+  {
+    Order(ref start, ref end);
+    string shared = null;
+    for (int i = start; i < end; i++)
+    {
+      if (!_items[i].IsValue)
+        continue;
+      string formula = _items[i].AnimateFormula;
+      if (shared == null)
+        shared = formula;
+      else if (shared != formula)
+        return string.Empty;
+    }
+    return shared ?? string.Empty;
+  }
+
   public OverlayAnimateState AnimateState(int start, int end)
   {
     Order(ref start, ref end);
@@ -333,8 +366,9 @@ internal sealed class OverlayTextDocument
     for (int i = start; i < end; i++)
       if (_items[i].IsValue)
       {
-        on |= _items[i].Animate;
-        off |= !_items[i].Animate;
+        bool grows = _items[i].Animate || _items[i].AnimateFormula.Length > 0;
+        on |= grows;
+        off |= !grows;
       }
     return on && off ? OverlayAnimateState.Mixed
       : on ? OverlayAnimateState.On

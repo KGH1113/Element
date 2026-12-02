@@ -22,4 +22,7 @@ internal sealed class OverlayCompiledRun
 
   // Cases that give the run another color while they hold; null for none.
   public OverlayVariable Cases;
+
+  // Whether a value run grows, worked out from values; null while the run's plain Animate says it.
+  public OverlayVariable Animate;
 }

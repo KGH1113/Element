@@ -440,6 +440,17 @@ internal sealed class UiIcon : UiVectorGraphic
         Stroke(mesh, 2.1f);
         Line(mesh, 8.6f, 10.2f, 15.6f, 10.2f, 2f);
         break;
+      case UiIconKind.Hidden:
+        // An eye, its lids two curves meeting at the corners, the pupil, and a stroke across it.
+        BeginPath();
+        Bezier(3, 12, 6.5f, 6.5f, 17.5f, 6.5f, 21, 12, true);
+        Stroke(mesh);
+        BeginPath();
+        Bezier(3, 12, 6.5f, 17.5f, 17.5f, 17.5f, 21, 12, true);
+        Stroke(mesh);
+        Arc(mesh, 12, 12, 2.6f, 0, 360);
+        Line(mesh, 5, 19, 19, 5, 2.2f);
+        break;
       case UiIconKind.Power:
         // An x on the line, a small y raised after it.
         Line(mesh, 4.5f, 10, 12.5f, 20, 2.4f);

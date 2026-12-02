@@ -11,6 +11,7 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.Graphics;
 using UnityEngine;
@@ -66,6 +67,11 @@ internal sealed class ShapeNumbers
   public PropertyButtonViewModel StrokeWidth => _strokeWidth;
 
   /// <summary>The gradient reads and writes its own numbers; the grow point and the image's switches are fields of their own types.</summary>
+  /// <summary>The element's 이동 and 보이기, which open in the dock like the column's other fields.</summary>
+  public void UsePlace(ElementPlace place) => _place = place;
+
+  private ElementPlace _place;
+
   public void Use(ShapeGradient gradient, GrowFrom grow, ShapeImage image)
   {
     _gradient = gradient;
@@ -92,6 +98,8 @@ internal sealed class ShapeNumbers
   {
     if (key == GrowFrom.Key)
       return _grow.Slot;
+    if (_place?.Slot(key) is { } placed)
+      return placed;
     FormulaSlot image = _image?.Slot(key);
     if (image != null)
       return image;
@@ -362,6 +370,7 @@ internal sealed class ShapeNumbers
   public string Name(string key) =>
     ShapeImage.Owns(key) ? ShapeImage.Name(key)
     : key == GrowFrom.Key ? L("기준점", "Grow from")
+    : ElementPlace.Owns(key) ? ElementPlace.Name(key)
     : _gradient.Name(Kind(key, out _))
       ?? Kind(key, out int index) switch
       {
@@ -379,6 +388,8 @@ internal sealed class ShapeNumbers
   {
     if (key == GrowFrom.Key)
       return _grow.Result(_values.WithSamples, _editing.Active ? _editing.Root : null);
+    if (ElementPlace.Owns(key))
+      return _place.Result(key, _editing.Active ? _editing.Root : _place.Slot(key).Read(), _values.WithSamples);
     // A switch says itself on its pill.
     if (ShapeImage.Owns(key))
       return null;

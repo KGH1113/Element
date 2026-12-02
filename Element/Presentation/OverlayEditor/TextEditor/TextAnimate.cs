@@ -11,9 +11,10 @@ namespace Element.Presentation.OverlayEditor.TextEditor;
 /// <summary>
 /// The column's "바뀔 때 애니메이션" field, a true-or-false one: values in the
 /// selection (or the whole text) grow briefly each time what they show
-/// changes. A click opens it in the dock, where the switch sets it; turning
-/// it on plays the growth once on the preview. Letters alone have nothing to
-/// grow, and saying 참 then says so.
+/// changes. A click opens it in the dock, where the switch sets it, or a
+/// condition works it out from values; turning it on plays the growth once
+/// on the preview. Letters alone have nothing to grow, and saying 참 then
+/// says so.
 /// </summary>
 internal sealed class TextAnimate
 {
@@ -57,18 +58,36 @@ internal sealed class TextAnimate
   private OverlayVariable Read()
   {
     _text.Range(out int start, out int end);
+    string formula = _text.Document.AnimateFormula(start, end);
+    if (formula.Length > 0)
+      return OverlayVariable.Parse(formula);
     return new OverlayVariable(
       OverlayPiece.BoolPiece(_text.Document.AnimateState(start, end) == OverlayAnimateState.On)
     );
   }
 
-  // Only a plain 참 or 거짓 is kept: growth is a switch of the text's values.
+  // A plain 참 or 거짓 switches the range's values; anything else (a condition) is kept, worked out live.
   private void Write(OverlayVariable variable)
   {
-    if (variable.Count != 1 || variable[0].Kind != OverlayPieceKind.Bool)
+    if (variable.IsEmpty)
       return;
-    bool animate = variable[0].Bool;
     _text.Range(out int start, out int end);
+    if (variable.Count != 1 || variable[0].Kind != OverlayPieceKind.Bool)
+    {
+      if (_text.Document.AnimateState(start, end) == OverlayAnimateState.NoValues)
+      {
+        _editor.Refuse();
+        return;
+      }
+      string formula = variable.Serialize();
+      if (_text.Document.AnimateFormula(start, end) == formula)
+        return;
+      // Edits of the condition within a second make one undo step.
+      _text.RememberFormula(TextFormulas.GrowKey);
+      _text.Document.SetAnimateFormula(start, end, formula);
+      return;
+    }
+    bool animate = variable[0].Bool;
     OverlayAnimateState state = _text.Document.AnimateState(start, end);
     if (state == OverlayAnimateState.NoValues)
     {
@@ -77,7 +96,7 @@ internal sealed class TextAnimate
         _editor.Refuse();
       return;
     }
-    if (state == (animate ? OverlayAnimateState.On : OverlayAnimateState.Off))
+    if (state == (animate ? OverlayAnimateState.On : OverlayAnimateState.Off) && _text.Document.AnimateFormula(start, end).Length == 0)
       return;
     _text.Remember(false);
     _text.Document.SetAnimate(start, end, animate);

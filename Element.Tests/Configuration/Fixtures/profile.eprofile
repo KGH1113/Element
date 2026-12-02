@@ -126,6 +126,12 @@
         <OffsetY>0.5</OffsetY>
         <GrowFrom>Auto</GrowFrom>
         <GrowFromFormula>GrowFromFormula</GrowFromFormula>
+        <MoveX>0.5</MoveX>
+        <MoveY>0.5</MoveY>
+        <MoveXFormula>MoveXFormula</MoveXFormula>
+        <MoveYFormula>MoveYFormula</MoveYFormula>
+        <Visible>true</Visible>
+        <VisibleFormula>VisibleFormula</VisibleFormula>
         <DefaultPlacement>DefaultPlacement</DefaultPlacement>
         <PendingGroup>PendingGroup</PendingGroup>
         <Group>Group</Group>
@@ -186,6 +192,7 @@
               <SizeFormula>SizeFormula</SizeFormula>
               <Font>Font</Font>
               <Animate>true</Animate>
+              <AnimateFormula>AnimateFormula</AnimateFormula>
             </OverlayTextRun>
           </Runs>
         </Text>

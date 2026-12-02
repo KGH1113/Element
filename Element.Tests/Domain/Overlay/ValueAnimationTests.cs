@@ -25,6 +25,7 @@ internal static class ValueAnimationTests
     RangeSaysWhetherItsValuesAnimate();
     NewValuesFollowTheNearestValue();
     AnimationSurvivesRunsAndSaving();
+    ConditionsDecideGrowthAndAreKept();
     CombosKeepGrowingAfterTheUpdate();
     ShownChangesCountOnlyNewText();
   }
@@ -84,6 +85,29 @@ internal static class ValueAnimationTests
     Check(!letters.TypingAnimate(3), "a text without values adds still ones");
     int caret = document.InsertValue(8, 8, "miss", null, animate: document.TypingAnimate(8));
     Check(caret == 9 && document[8].Animate, "the editor passes it on");
+  }
+
+  // Growth worked out from values: a condition is kept on the values, saved and read back, and a plain switch
+  // set later replaces it.
+  private static void ConditionsDecideGrowthAndAreKept()
+  {
+    OverlayTextDocument document = FpsAndCombo();
+    const string formula = "if(all({combo}>=100);true;false)";
+    document.SetAnimateFormula(7, 8, formula);
+    Check(document[7].AnimateFormula == formula && !document[7].Animate, "the combo grows by its condition");
+    Check(document[4].AnimateFormula.Length == 0, "the FPS keeps its own switch");
+    Check(document.AnimateFormula(7, 8) == formula, "the range says the condition it grows by");
+    Check(document.AnimateFormula(0, document.Count) == "", "a range whose values differ has none to say");
+    Check(document.AnimateState(7, 8) == OverlayAnimateState.On, "a value with a condition counts as growing");
+    List<OverlayTextRun> runs = document.ToRuns();
+    OverlayTextRun combo = runs.Single(run => run.Value == "combo");
+    Check(combo.AnimateFormula == formula && combo.Clone().SameAs(combo), "the run keeps the condition, and a copy too");
+    Check(OverlayTextDocument.FromRuns(runs).SameAs(document), "reading the runs back gives the same text");
+    OverlayTextRun plain = combo.Clone();
+    plain.AnimateFormula = "";
+    Check(!plain.SameAs(combo), "the condition counts as a change to the text");
+    document.SetAnimate(7, 8, true);
+    Check(document[7].Animate && document[7].AnimateFormula.Length == 0, "a plain switch replaces the condition");
   }
 
   private static void AnimationSurvivesRunsAndSaving()

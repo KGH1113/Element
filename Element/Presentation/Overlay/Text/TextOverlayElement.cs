@@ -159,11 +159,16 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   private float BaseScale =>
     _hasLegacy && OverlayElementDefaults.TryGet(_legacyKey, out OverlayDefaultElement element) ? element.BaseScale : 1f;
 
+  /// <inheritdoc/>
+  protected override Element.Domain.Overlay.Variables.IOverlayNumberSource FieldValues =>
+    _preview ? _values?.WithSamples : _values;
+
   public override void SetPreview(bool preview)
   {
     if (_preview == preview)
       return;
     _preview = preview;
+    base.SetPreview(preview);
     // Examples and live values swapping places is no change to grow on.
     Render(true);
   }
@@ -176,6 +181,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   public override void Refresh(OverlayValueMask changes, bool settle = false)
   {
     FollowGrowth(changes, _preview ? _values?.WithSamples : _values);
+    FollowFields(changes);
     // Size formulas give pixels as drawn, so they follow the element's scale.
     if (
       changes.Overlaps(ValueMask)

@@ -11,46 +11,100 @@ using Font = ElementUI.Font;
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
-/// 자릿수: three keys round it one of three ways (반올림 · 버림 · 올림); under
-/// them what it writes now, the zeros it pads with faint before the number;
-/// under that its four slots as cards: the value across the place, then its
-/// decimals, how many whole digits it is padded to, and commas.
+/// 자릿수: on top the value it writes, as a card; under it the number it
+/// writes now, place by place, on a quiet card. Each place is pressed where
+/// it stands: a faint zero in front pads the number to it, a digit of its
+/// own pads none, the point writes it whole, a decimal writes it to that
+/// place; under the pointer a place lights. Under the number one of three
+/// is chosen, rounding, down or up, and last the commas, a place a value
+/// goes like the value on top.
 /// </summary>
 internal sealed class RoundView : View<FunctionFormViewModel>
 {
-  private const float CardHeight = 58;
+  private const float ValueHeight = 58,
+    ChoiceHeight = 36,
+    CommasHeight = 52,
+    Spacing = 10,
+    // What a place is beyond what is written: there, but plainly not taken.
+    FaintPlace = .28f;
 
-  private readonly float Height;
+
+  private readonly float Height,
+    _number,
+    _size;
+  // In the language shown when it is drawn.
+  private readonly string[] _ways = Names();
+  private readonly UiColor _ink = UiPalette.Foreground;
+  private readonly UiColor _hot = UiPalette.SoftAccent;
 
   public RoundView(FunctionFormViewModel vm, float height = KeypadView.MethodHeight)
-    : base(vm) => Height = height;
+    : base(vm)
+  {
+    Height = height;
+    _number = height - ValueHeight - ChoiceHeight - CommasHeight - Spacing * 3;
+    _size = _number < 140 ? 32 : 38;
+  }
 
   public override View Body =>
     VStack(
-        spacing: 12,
+        spacing: Spacing,
         HAlignment.Center,
-        Family(VM),
-        Written(),
-        VStack(
-          spacing: Gap,
-          Card(VM.Slot(OverlayFunctions.DigitsValue), CardHeight, Width, true, Width - 24),
-          HStack(
-            spacing: Gap,
-            Card(VM.Slot(OverlayFunctions.DigitsDecimals), CardHeight, 0, true, 80),
-            Card(VM.Slot(OverlayFunctions.DigitsWhole), CardHeight, 0, true, 80),
-            Card(VM.Slot(OverlayFunctions.DigitsCommas), CardHeight, 0, true, 80)
-          )
-        )
+        Card(VM.Slot(OverlayFunctions.DigitsValue), ValueHeight, Width, true, Width - 24),
+        Number(),
+        UI.Picker("", _ways, Binding.Create(() => VM.FamilyIndex, value => VM.FamilyIndex = value))
+          .Frame(width: Width, height: ChoiceHeight)
+          .Named("Digits way"),
+        Card(VM.Slot(OverlayFunctions.DigitsCommas), CommasHeight, Width, true, Width - 24)
       )
-      .Frame(width: Width, height: Height);
+      .Frame(width: Width, height: Height, alignment: Alignment.Top);
 
-  // What it writes now, large: the padding faint before the number.
-  private View Written() =>
-    HStack(
-        spacing: 0,
-        Text(() => VM.Faint.Value).Font(Font.Body.Sized(30).Bolded()).Foreground(Faint).LineLimit(1),
-        Text(() => VM.Solid.Value).Font(Font.Body.Sized(30).Bolded()).LineLimit(1).Named("Function written")
+  // The number, place by place, in the middle of a quiet card: the whole places (the ones last), the point, the decimals.
+  private View Number()
+  {
+    View[] places = new View[VM.Whole.Length + 1 + VM.Decimals.Length];
+    int at = 0;
+    for (int place = VM.Whole.Length - 1; place >= 0; place--)
+      places[at++] = Place(VM.Whole[place]);
+    places[at++] = Place(VM.Point);
+    foreach (DigitGlyphViewModel glyph in VM.Decimals)
+      places[at++] = Place(glyph);
+    return ZStack(
+        RoundedRectangle(Radius).Fill(UiPalette.Wash(UiPalette.EditorDim, .04f)).Named("Digits number"),
+        HStack(spacing: 0, places)
       )
-      .Frame(width: Width, height: 64)
-      .Background(UiPalette.Wash(UiPalette.EditorDim, .04f), Radius);
+      .Frame(width: Width, height: _number, alignment: Alignment.Center);
+  }
+
+  // One place, pressed where it stands, as tall as the card so it is easy to hit.
+  private View Place(DigitGlyphViewModel glyph) =>
+    If(
+      () => glyph.Shown.Value,
+      () =>
+        Button(
+            Text(() => glyph.Text.Value)
+              .Font(Font.Body.Sized(_size).Bolded())
+              .Foreground(() => glyph.Hot.Value ? _hot : _ink)
+              .Opacity(() => glyph.Solid.Value ? 1f : FaintPlace)
+              .LineLimit(1)
+              // Room for each glyph's drawn edge, so neighbours never sit on each other.
+              .Padding(0, 2.5f)
+              .Frame(height: _number, alignment: Alignment.Center),
+            () => glyph.Pick,
+            ButtonStyle.Plain
+          )
+          // No fill behind a place, hovered or pressed: the digit itself turns the highlight color.
+          .ButtonStyle(new ButtonSurfaceStyle(NoEdge, 0, hovered: NoEdge, pressed: NoEdge))
+          .OnHover(glyph.Hover)
+          .Named(glyph.Name)
+    );
+
+  // The three ways, in their family's order: round, round down, round up.
+  private static string[] Names()
+  {
+    System.Collections.Generic.List<OverlayFunction> family = OverlayFunctions.Family(OverlayFunctions.Round);
+    string[] names = new string[family.Count];
+    for (int i = 0; i < names.Length; i++)
+      names[i] = Formula.FunctionNames.Name(family[i]);
+    return names;
+  }
 }

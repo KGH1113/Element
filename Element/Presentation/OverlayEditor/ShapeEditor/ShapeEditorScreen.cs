@@ -151,7 +151,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
 
   void IInputDockActions.Point(OverlayGrowth point) => Edit(editing => editing.SetPoint(point));
 
-  void IInputDockActions.Digits(int digits) => Edit(editing => editing.SetDigits(digits));
+  void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _numbers.EnterSlot(slot);
 

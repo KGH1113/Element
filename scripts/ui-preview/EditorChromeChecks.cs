@@ -210,7 +210,7 @@ namespace Element.Editor
 
       public void Point(OverlayGrowth point) { }
 
-      public void Digits(int digits) { }
+      public void SetSlot(int slot, double number) { }
 
       public void Enter(int slot) { }
 

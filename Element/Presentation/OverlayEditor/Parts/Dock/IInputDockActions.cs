@@ -34,8 +34,8 @@ internal interface IInputDockActions
   /// <summary>The nine points: the picked point becomes <paramref name="point"/>.</summary>
   void Point(OverlayGrowth point);
 
-  /// <summary>The picked value's own number: it is read at <paramref name="digits"/> decimals.</summary>
-  void Digits(int digits);
+  /// <summary>Slot <paramref name="slot"/> of the picked function now holds <paramref name="number"/>: digits' decimals and whole digits, pressed on its number.</summary>
+  void SetSlot(int slot, double number);
 
   /// <summary>
   /// A slot of the picked function clicked in its input method: the dock

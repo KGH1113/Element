@@ -849,23 +849,21 @@ internal sealed class FormulaEditing : Observable
   }
 
   /// <summary>
-  /// The picked value is read at <paramref name="digits"/> decimals here: in
-  /// a condition it is compared at them, in a text written at them. Its own
-  /// decimals are none of its own.
+  /// Slot <paramref name="slot"/> of the picked function holds
+  /// <paramref name="number"/> alone now: how many decimals or whole digits
+  /// digits keep, pressed on the number its input method writes.
   /// </summary>
-  public void SetDigits(int digits)
+  public void SetSlot(int slot, double number)
   {
     OverlayPiece piece = SelectedPiece;
-    if (piece == null || piece.Kind != OverlayPieceKind.Value)
+    if (piece == null || piece.Kind != OverlayPieceKind.Function || slot < 0 || slot >= piece.Slots.Length)
       return;
-    OverlayValueDefinition value = OverlayValueCatalog.Get(piece.Value);
-    if (!value.HasDigits)
+    OverlayVariable held = piece.Slots[slot];
+    string text = OverlayVariable.NumberText(number);
+    if (held.Count == 1 && held[0].Kind == OverlayPieceKind.Number && held[0].Text == text)
       return;
-    int chosen = Math.Max(0, Math.Min(value.MostDigits, digits));
-    int kept = chosen == value.Digits ? -1 : chosen;
-    if (piece.Digits == kept)
-      return;
-    piece.Digits = kept;
+    held.Clear();
+    held.Add(OverlayPiece.NumberPiece(text));
     Commit();
   }
 

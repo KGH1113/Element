@@ -33,6 +33,10 @@ internal sealed class FunctionFormViewModel : ViewModel
   private static readonly FieldChip[] Nothing = Array.Empty<FieldChip>();
   private readonly FunctionSlotViewModel[] _all = new FunctionSlotViewModel[MostSlots];
   private readonly Action<string> _setFunction;
+  private readonly Action<int, double> _setSlot;
+
+  /// <summary>The most whole digits digits' number offers, padding zeros among them.</summary>
+  public const int MostWholeShown = 8;
   private readonly StringBuilder _words = new(64);
 
   /// <param name="enter">Goes into one of the function's slots.</param>
@@ -41,16 +45,26 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// <param name="grow">One more of what repeats in it.</param>
   /// <param name="shrink">The group of repeating slots a slot is in goes.</param>
   /// <param name="enterInner">Goes into a slot, then into a slot of the comparison it holds.</param>
+  /// <param name="setSlot">A slot holds a number now: digits' decimals or whole digits, pressed on its number.</param>
   public FunctionFormViewModel(
     Action<int> enter,
     Action leave = null,
     Action<string> setFunction = null,
     Action grow = null,
     Action<int> shrink = null,
-    Action<int, int> enterInner = null
+    Action<int, int> enterInner = null,
+    Action<int, double> setSlot = null
   )
   {
     _setFunction = setFunction;
+    _setSlot = setSlot;
+    Whole = new DigitGlyphViewModel[MostWholeShown];
+    for (int place = 0; place < Whole.Length; place++)
+      Whole[place] = Own(new DigitGlyphViewModel("Digit whole " + (place + 1), Press));
+    Point = Own(new DigitGlyphViewModel("Digit point", Press));
+    Decimals = new DigitGlyphViewModel[OverlayFunctions.MostDecimals];
+    for (int place = 0; place < Decimals.Length; place++)
+      Decimals[place] = Own(new DigitGlyphViewModel("Digit decimal " + (place + 1), Press));
     Leave = Command(() => leave?.Invoke());
     Grow = Command(() => grow?.Invoke());
     for (int slot = 0; slot < MostSlots; slot++)
@@ -134,6 +148,41 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// <summary>How many places a remainder goes round, for its ring; 0 for none drawn.</summary>
   public readonly State<int> Ring = new(0);
 
+  /// <summary>Digits' whole places, the ones first: a padding zero is pressed to pad that far, a digit to pad none.</summary>
+  public readonly DigitGlyphViewModel[] Whole;
+
+  /// <summary>Digits' point: pressed, the number is written whole.</summary>
+  public readonly DigitGlyphViewModel Point;
+
+  /// <summary>Digits' decimal places: pressed, the number is written to that one.</summary>
+  public readonly DigitGlyphViewModel[] Decimals;
+
+  /// <summary>Which of its family the function is: round, down or up for digits. Set, it becomes that one.</summary>
+  public int FamilyIndex
+  {
+    get
+    {
+      FamilyKey[] family = Family.Value;
+      for (int i = 0; i < family.Length; i++)
+        if (family[i].Key == Key.Value)
+          return i;
+      return 0;
+    }
+    set
+    {
+      FamilyKey[] family = Family.Value;
+      if (value >= 0 && value < family.Length && family[value].Key != Key.Value)
+        _setFunction?.Invoke(family[value].Key);
+    }
+  }
+
+  // A place of digits' number pressed: the slot it stands for takes its count.
+  private void Press(DigitGlyphViewModel glyph)
+  {
+    if (glyph.Slot >= 0 && glyph.Shown.Value)
+      _setSlot?.Invoke(glyph.Slot, glyph.Number);
+  }
+
   /// <summary>
   /// Shows <paramref name="function"/>, which gives <paramref name="gives"/>
   /// where it sits. <paramref name="problem"/> is what keeps the field from
@@ -183,7 +232,11 @@ internal sealed class FunctionFormViewModel : ViewModel
       row.Removable.Value = canShrink && definition.GroupStart(slot) >= 0;
       row.Number.Value =
         samples != null && held.TryNumber(samples, out double number, out _) ? number : double.NaN;
-      ShowHeld(row, held, type);
+      // Digits' commas are a place a value goes, drawn as its pill like the value above.
+      if (definition.Family == OverlayFunctions.Round && slot == OverlayFunctions.DigitsCommas)
+        ShowPills(row, held, type, 2);
+      else
+        ShowHeld(row, held, type);
       ShowComparison(row, only);
       row.Bad.Value =
         alarmed
@@ -289,29 +342,73 @@ internal sealed class FunctionFormViewModel : ViewModel
     return new Color(color.R, color.G, color.B, 1);
   }
 
-  // What digits writes now: the zeros and commas it pads with in front, faint, then the number.
+  // Digits' number as it writes it, place by place: whole digits (padding zeros solid as far as it pads, two more
+  // offered faint), the point, and the decimals (solid as far as it keeps, the rest of the value's own faint).
   private void ShowDigits(OverlayPiece function, IOverlayNumberSource samples)
   {
-    double value = _all[OverlayFunctions.DigitsValue].Number.Value;
-    _words.Clear();
-    if (
-      double.IsNaN(value)
-      || !OverlayVariableEvaluator.TryNumber(new OverlayVariable(function), samples, out double rounded, out _)
-      || !OverlayVariableEvaluator.TryDigitsWriting(function, samples, out int decimals, out int whole, out bool commas)
-    )
+    double raw = _all[OverlayFunctions.DigitsValue].Number.Value;
+    int decimals = 0,
+      whole = 0;
+    bool commas = false;
+    double rounded = 0;
+    bool known =
+      !double.IsNaN(raw)
+      && OverlayVariableEvaluator.TryNumber(new OverlayVariable(function), samples, out rounded, out _)
+      && OverlayVariableEvaluator.TryDigitsWriting(function, samples, out decimals, out whole, out commas);
+    if (!known)
     {
-      Solid.Value = "";
-      Faint.Value = "";
+      foreach (DigitGlyphViewModel glyph in Whole)
+        Place(glyph, glyph == Whole[0] ? "—" : "", true, glyph == Whole[0], -1, 0);
+      Place(Point, "", false, false, -1, 0);
+      foreach (DigitGlyphViewModel glyph in Decimals)
+        Place(glyph, "", false, false, -1, 0);
       return;
     }
-    OverlayNumberWriting.Append(_words, rounded, decimals, true, whole, commas);
+    _words.Clear();
+    OverlayNumberWriting.Append(_words, rounded, decimals, true, 1, false);
     string written = _words.ToString();
-    int lead = 0;
-    while (lead < written.Length - 1 && (written[lead] == '0' || written[lead] == ',') && written[lead + 1] != '.')
-      lead++;
-    FaintFirst.Value = true;
-    Faint.Value = written.Substring(0, lead);
-    Solid.Value = written.Substring(lead);
+    _words.Clear();
+    OverlayNumberWriting.Append(_words, raw, OverlayFunctions.MostDecimals, true, 1, false);
+    string fine = _words.ToString();
+    bool negative = written.StartsWith("-", StringComparison.Ordinal);
+    int point = written.IndexOf('.'),
+      finePoint = fine.IndexOf('.');
+    string digits = written.Substring(negative ? 1 : 0, (point < 0 ? written.Length : point) - (negative ? 1 : 0));
+    int natural = digits.Length,
+      length = Math.Min(MostWholeShown, Math.Max(natural, whole)),
+      offered = Math.Min(MostWholeShown, length + 2);
+    for (int place = 1; place <= MostWholeShown; place++)
+    {
+      bool solid = place <= length;
+      string text = (place <= natural ? digits[natural - place] : '0').ToString();
+      if (commas && solid && place > 1 && (place - 1) % 3 == 0)
+        text += ",";
+      if (negative && place == length)
+        text = "−" + text;
+      // A digit of its own pads nothing; a zero in front pads to its place.
+      Place(Whole[place - 1], text, solid, place <= offered, OverlayFunctions.DigitsWhole, place <= natural ? 0 : place);
+    }
+    Place(Point, ".", decimals > 0, true, OverlayFunctions.DigitsDecimals, 0);
+    for (int place = 1; place <= Decimals.Length; place++)
+    {
+      bool solid = place <= decimals;
+      char shown =
+        solid && point >= 0 && point + place < written.Length ? written[point + place]
+        : finePoint >= 0 && finePoint + place < fine.Length ? fine[finePoint + place]
+        : '0';
+      Place(Decimals[place - 1], shown.ToString(), solid, true, OverlayFunctions.DigitsDecimals, place);
+    }
+  }
+
+  private static void Place(DigitGlyphViewModel glyph, string text, bool solid, bool shown, int slot, double number)
+  {
+    glyph.Text.Value = text;
+    glyph.Solid.Value = solid;
+    glyph.Shown.Value = shown;
+    glyph.Slot = slot;
+    glyph.Number = number;
+    if (!shown)
+      glyph.Hot.Value = false;
   }
 
   // What a function of words writes now. A cut shows what it drops, faint.

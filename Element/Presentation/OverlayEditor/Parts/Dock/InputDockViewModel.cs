@@ -6,7 +6,6 @@ using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
-using Element.Presentation.OverlayEditor.Parts.Dock.Digits;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
@@ -72,7 +71,8 @@ internal sealed class InputDockViewModel : ViewModel
         actions.SetFunction,
         actions.Grow,
         actions.Shrink,
-        actions.EnterInner
+        actions.EnterInner,
+        actions.SetSlot
       )
     );
     // On the strip a click on the slot the dock is already in does nothing.
@@ -88,7 +88,6 @@ internal sealed class InputDockViewModel : ViewModel
     );
     _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
-    Digits = Own(new DigitsViewModel(actions.Digits));
     Typing = Computed(() => Owner.Value != null && _editing.Active);
     Method = Computed(() => MethodOf(_editing, Choice.Value));
     SwitchOn = Computed(() => PickedBool(_editing));
@@ -214,8 +213,6 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>The picked point among the nine, or Auto.</summary>
   public readonly GrowPickerViewModel Points;
 
-  /// <summary>The picked value's own number at each count of decimals.</summary>
-  public readonly DigitsViewModel Digits;
 
   /// <summary>An image's input method: the pictures it can be and how it looks; null in an editor without images.</summary>
   public ImageLibraryViewModel Images { get; private set; }
@@ -284,8 +281,6 @@ internal sealed class InputDockViewModel : ViewModel
       );
     else if (picked != null && picked.Kind == OverlayPieceKind.Point)
       Points.Show(picked.Point, Anchor9.Center);
-    else if (picked != null && picked.Kind == OverlayPieceKind.Value && OverlayValueCatalog.Get(picked.Value).HasDigits)
-      Digits.Show(picked, _samples);
     bool images = picked != null && picked.Kind == OverlayPieceKind.Image && Images != null;
     if (images)
       Images.Show(picked.Text, !_imagesShown);
@@ -473,8 +468,6 @@ internal sealed class InputDockViewModel : ViewModel
       OverlayPieceKind.Function => DockMethod.Function,
       OverlayPieceKind.Image => DockMethod.Images,
       OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeGradient => DockMethod.Gradient,
-      // A value with decimals is its own number, read at so many of them.
-      OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).HasDigits => DockMethod.Digits,
       OverlayPieceKind.Color => DockMethod.Color,
       OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).IsColor => DockMethod.Color,
       _ => DockMethod.Keypad,

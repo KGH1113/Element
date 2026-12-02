@@ -1,6 +1,5 @@
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
-using Element.Presentation.OverlayEditor.Parts.Dock.Digits;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
@@ -21,8 +20,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock;
 /// The input method of what is picked, at the bottom of the right column and
 /// always as large: the keypad for a number, a field the keyboard types
 /// words into, two keys for true or false, the six comparisons, the nine
-/// points, a function's own, a value's own number at each count of
-/// decimals. A solid color's picker and the font list stand in the same
+/// points, a function's own. A solid color's picker and the font list stand in the same
 /// place. With only a text's caret, a keyboard says where the typing goes.
 /// When the line holds a function's slot, the function around it stays on
 /// top folded into a strip (<see cref="FunctionStripView"/>), and the
@@ -71,7 +69,6 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Compare => Compares(),
       DockMethod.Function => new FunctionFormView(VM.Form, height),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
-      DockMethod.Digits => new DigitsView(VM.Digits, VM.Keypad, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
       DockMethod.Images => Clear(height),
       // The color picker itself stands here, over this place; so does the font list. A gradient's tool is above.

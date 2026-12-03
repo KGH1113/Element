@@ -24,6 +24,9 @@ internal static class GameHooks
   /// <summary>Read on SkyHook's native thread too.</summary>
   public static ChatterBlocker Chatter { get; set; }
 
+  /// <summary>The keys the overlay's "눌린 키" follows; read on SkyHook's native thread too.</summary>
+  public static OverlayKeyFeed OverlayKeys { get; set; }
+
   public static EffectsController Effects { get; set; }
 
   public static GuardedEditorTweaks EditorTweaks { get; set; }
@@ -39,6 +42,7 @@ internal static class GameHooks
     HitTextHide = null;
     KeyLimiter = null;
     Chatter = null;
+    OverlayKeys = null;
     Effects = null;
     EditorTweaks = null;
     PlanetAppearance = null;

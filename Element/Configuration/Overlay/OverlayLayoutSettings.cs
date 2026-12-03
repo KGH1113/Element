@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Element.Configuration.Overlay;
 
@@ -48,6 +49,14 @@ public sealed class OverlayLayoutSettings
   public bool Visible = true;
   public string VisibleFormula = string.Empty;
 
+  // 잔상: how long what the element draws each frame stays where it was drawn,
+  // in seconds; 0 for none. Worked out when its formula is set.
+  public float Afterimage;
+  public string AfterimageFormula = string.Empty;
+
+  // The element's storages: values it keeps, changed by their own conditions.
+  public List<OverlayStorageSettings> Storages = new();
+
   // A text converted from a built-in overlay sits where that overlay did until
   // it is moved. Empty for elements added in the editor.
   public string DefaultPlacement = string.Empty;
@@ -91,6 +100,28 @@ public sealed class OverlayLayoutSettings
     Text = source.Text?.Clone();
     Shape = source.Shape?.Clone();
     Mod = source.Mod?.Clone();
+    Storages = CopyStorages(source.Storages);
+  }
+
+  public static List<OverlayStorageSettings> CopyStorages(List<OverlayStorageSettings> storages)
+  {
+    List<OverlayStorageSettings> copy = new();
+    if (storages != null)
+      foreach (OverlayStorageSettings storage in storages)
+        if (storage != null)
+          copy.Add(storage.Clone());
+    return copy;
+  }
+
+  private static bool SameStorages(List<OverlayStorageSettings> a, List<OverlayStorageSettings> b)
+  {
+    int count = a?.Count ?? 0;
+    if (count != (b?.Count ?? 0))
+      return false;
+    for (int i = 0; i < count; i++)
+      if (!(a[i]?.SameAs(b[i]) ?? b[i] == null))
+        return false;
+    return true;
   }
 
   public void CopyPlacementFrom(OverlayLayoutSettings source)
@@ -107,9 +138,11 @@ public sealed class OverlayLayoutSettings
     GrowFromFormula = source.GrowFromFormula;
   }
 
-  /// <summary>Takes <paramref name="source"/>'s 이동 and 보이기.</summary>
+  /// <summary>Takes <paramref name="source"/>'s 이동, 보이기 and 잔상.</summary>
   public void CopyFieldsFrom(OverlayLayoutSettings source)
   {
+    Afterimage = source.Afterimage;
+    AfterimageFormula = source.AfterimageFormula ?? string.Empty;
     MoveX = source.MoveX;
     MoveY = source.MoveY;
     MoveXFormula = source.MoveXFormula ?? string.Empty;
@@ -139,6 +172,9 @@ public sealed class OverlayLayoutSettings
     && (MoveYFormula ?? string.Empty) == (other.MoveYFormula ?? string.Empty)
     && Visible == other.Visible
     && (VisibleFormula ?? string.Empty) == (other.VisibleFormula ?? string.Empty)
+    && Afterimage == other.Afterimage
+    && (AfterimageFormula ?? string.Empty) == (other.AfterimageFormula ?? string.Empty)
+    && SameStorages(Storages, other.Storages)
     && DefaultPlacement == other.DefaultPlacement
     && PendingGroup == other.PendingGroup
     && Group == other.Group

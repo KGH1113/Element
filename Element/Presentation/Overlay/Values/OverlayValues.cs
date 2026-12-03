@@ -11,7 +11,7 @@ namespace Element.Presentation.Overlay.Values;
 /// that use a value redraw only when it changed. Setting an unchanged value
 /// costs no allocation and redraws nothing.
 /// </summary>
-internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource
+internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, IOverlayDatumSource
 {
   // Room for every value the catalog can hold, so values other mods add
   // later never resize these.
@@ -23,6 +23,9 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource
   // A value with decimals as last set, at the most decimals any place reads it: it changed only when this did.
   private readonly long[] _finest = new long[OverlayValueCatalog.Capacity];
   private readonly StringBuilder _written = new(32);
+
+  // Values a number or words can't hold (the keys held down, a storage of any type), kept whole; made on first use.
+  private readonly OverlayDatum[] _datum = new OverlayDatum[OverlayValueCatalog.Capacity];
   private OverlayValueMask _dirty;
   private long _stampNow;
 
@@ -109,8 +112,43 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource
       return;
     _has[(int)id] = false;
     _text[(int)id].Clear();
+    _datum[(int)id]?.Clear();
     Changed(id);
   }
+
+  /// <summary>
+  /// A value of any type, kept whole (<paramref name="value"/>), with what it
+  /// shows in a text (<paramref name="shown"/>) and its number for
+  /// calculations (NaN for none). Unchanged, it costs no allocation and
+  /// redraws nothing.
+  /// </summary>
+  public void SetDatum(OverlayValueId id, OverlayDatum value, StringBuilder shown, double number)
+  {
+    OverlayDatum kept = _datum[(int)id] ??= new OverlayDatum();
+    if (
+      _has[(int)id]
+      && kept.SameAs(value)
+      && Same(_text[(int)id], shown)
+      && (_number[(int)id] == number || (double.IsNaN(number) && double.IsNaN(_number[(int)id])))
+    )
+      return;
+    kept.CopyFrom(value);
+    _text[(int)id].Clear().Append(shown);
+    _number[(int)id] = number;
+    _has[(int)id] = true;
+    Changed(id);
+  }
+
+  public bool TryGetDatum(OverlayValueId id, out OverlayDatum datum)
+  {
+    datum = _datum[(int)id];
+    return _has[(int)id] && datum != null && datum.Has;
+  }
+
+  /// <summary>When value <paramref name="id"/> last changed, on the scale of <see cref="Stamp"/>; 0 for never.</summary>
+  public long StampOf(OverlayValueId id) => _stamp[(int)id];
+
+  public void AppendKey(string name, StringBuilder output) => output.Append(OverlayKeyLabels.Label(name));
 
   private void Changed(OverlayValueId id)
   {
@@ -190,11 +228,29 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource
     }
   }
 
-  private sealed class SampleNumbers : IOverlayNumberSource, IOverlayTextSource
+  private sealed class SampleNumbers : IOverlayNumberSource, IOverlayTextSource, IOverlayDatumSource
   {
     private readonly OverlayValues _live;
+    private readonly OverlayDatum _keys = new();
 
-    public SampleNumbers(OverlayValues live) => _live = live;
+    public SampleNumbers(OverlayValues live)
+    {
+      _live = live;
+      // The keys held down, as the editor shows them while no level plays.
+      _keys.SetList();
+      _keys.AddItem().SetWords(OverlayValueType.Key, "D");
+      _keys.AddItem().SetWords(OverlayValueType.Key, "K");
+    }
+
+    public bool TryGetDatum(OverlayValueId id, out OverlayDatum datum)
+    {
+      if (_live.TryGetDatum(id, out datum))
+        return true;
+      datum = id == OverlayValueId.PressedKeys ? _keys : null;
+      return datum != null;
+    }
+
+    public void AppendKey(string name, StringBuilder output) => _live.AppendKey(name, output);
 
     public bool TryAppendText(OverlayValueId id, StringBuilder output)
     {

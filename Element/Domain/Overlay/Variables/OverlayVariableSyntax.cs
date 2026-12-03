@@ -147,6 +147,26 @@ internal static class OverlayVariableSyntax
           Write(builder, piece.Slots[0]);
           builder.Append(')');
           break;
+        case OverlayPieceKind.Time:
+          builder.Append("time(");
+          AppendQuoted(builder, piece.Text);
+          builder.Append(')');
+          break;
+        case OverlayPieceKind.Key:
+          builder.Append("key(");
+          AppendQuoted(builder, piece.Text);
+          builder.Append(')');
+          break;
+        case OverlayPieceKind.List:
+          builder.Append("list(");
+          for (int s = 0; s < piece.Slots.Length; s++)
+          {
+            if (s > 0)
+              builder.Append(';');
+            Write(builder, piece.Slots[s]);
+          }
+          builder.Append(')');
+          break;
       }
     }
   }
@@ -248,6 +268,22 @@ internal static class OverlayVariableSyntax
       if (Word(text, at, "font("))
       {
         variable.Add(OverlayPiece.FontPiece(ReadNamed(text, ref at, 5)));
+        continue;
+      }
+      if (Word(text, at, "time("))
+      {
+        variable.Add(OverlayPiece.TimePiece(ReadNamed(text, ref at, 5)));
+        continue;
+      }
+      if (Word(text, at, "key("))
+      {
+        variable.Add(OverlayPiece.KeyPiece(ReadNamed(text, ref at, 4)));
+        continue;
+      }
+      if (Word(text, at, "list(") && depth < MaxDepth)
+      {
+        at += 5;
+        variable.Add(ReadList(text, ref at, depth));
         continue;
       }
       if (c == '#')
@@ -380,6 +416,26 @@ internal static class OverlayVariableSyntax
     return OverlayPiece.FunctionPiece(function.Key, slots);
   }
 
+  // A list's items, one variable each, to the closing parenthesis; "list()" is an empty list.
+  private static OverlayPiece ReadList(string text, ref int at, int depth)
+  {
+    System.Collections.Generic.List<OverlayVariable> items = new();
+    while (true)
+    {
+      OverlayVariable item = ReadVariable(text, ref at, depth + 1);
+      if (!item.IsEmpty || (at < text.Length && text[at] == ';'))
+        items.Add(item);
+      if (at < text.Length && text[at] == ';')
+      {
+        at++;
+        continue;
+      }
+      break;
+    }
+    Close(text, ref at);
+    return OverlayPiece.ListPiece(items.ToArray());
+  }
+
   // Pieces with a sign between them are a comparison of the two sides.
   private static OverlayVariable Compared(OverlayVariable variable)
   {
@@ -510,8 +566,9 @@ internal static class OverlayVariableSyntax
   private static bool Calculable(OverlayPiece piece) =>
     piece.Kind switch
     {
-      OverlayPieceKind.Number => true,
-      OverlayPieceKind.Value => OverlayValueCatalog.Get(piece.Value).IsNumeric,
+      OverlayPieceKind.Number or OverlayPieceKind.Time => true,
+      // A storage's type is known once its element is read; until then it may well be a number.
+      OverlayPieceKind.Value => OverlayValueCatalog.Get(piece.Value).IsNumeric || OverlayValueCatalog.Get(piece.Value).IsStorage,
       OverlayPieceKind.Function => OverlayFunctions.Of(piece) is { } f
         && (f.Gives == OverlayValueType.Number || f.FollowsPlace),
       OverlayPieceKind.Group => true,
@@ -568,6 +625,20 @@ internal static class OverlayVariableSyntax
           builder.Append('(');
           DescribeInto(builder, piece.Slots[0], name, words, depth + 1);
           builder.Append(')');
+          break;
+        case OverlayPieceKind.Time:
+        case OverlayPieceKind.Key:
+          builder.Append(piece.Text);
+          break;
+        case OverlayPieceKind.List when depth < MaxDepth:
+          builder.Append('[');
+          for (int s = 0; s < piece.Slots.Length; s++)
+          {
+            if (s > 0)
+              builder.Append(", ");
+            DescribeInto(builder, piece.Slots[s], name, words, depth + 1);
+          }
+          builder.Append(']');
           break;
       }
     }

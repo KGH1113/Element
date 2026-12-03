@@ -7,7 +7,7 @@ namespace Element.Domain.Overlay.Values;
 // ids after them for the rest of the session. Changed on the main thread only.
 internal static class OverlayValueCatalog
 {
-  public const int BuiltInCount = (int)OverlayValueId.MakeDefaultFont + 1;
+  public const int BuiltInCount = (int)OverlayValueId.MakeStorageRef + 1;
 
   /// <summary>Built-in and added values together; one value mask holds them all.</summary>
   public const int Capacity = OverlayValueMask.Capacity;
@@ -20,6 +20,7 @@ internal static class OverlayValueCatalog
     OverlayValueCategory.Judgement,
     OverlayValueCategory.Time,
     OverlayValueCategory.Speed,
+    OverlayValueCategory.Keys,
     OverlayValueCategory.Song,
     OverlayValueCategory.System,
     OverlayValueCategory.Color,
@@ -210,6 +211,57 @@ internal static class OverlayValueCatalog
       string.Empty,
       double.NaN
     ),
+    // The clock: seconds of the day, to the microsecond; while a video renders it moves a video frame at a time.
+    new(
+      OverlayValueId.Clock,
+      "clock",
+      OverlayValueCategory.Time,
+      OverlayValueKind.Time,
+      "현재 시각",
+      "Clock",
+      "14:32:05",
+      52325
+    ),
+    // How long the frame just drawn took, in seconds: what to move by each frame.
+    Fraction(
+      OverlayValueId.FrameTime,
+      "frame-time",
+      OverlayValueCategory.Time,
+      "프레임 시간",
+      "Frame time",
+      0.0069,
+      4,
+      OverlayRounding.Nearest
+    ),
+    new(
+      OverlayValueId.PressedKeys,
+      "pressed-keys",
+      OverlayValueCategory.Keys,
+      OverlayValueKind.List,
+      "눌린 키",
+      "Keys held",
+      "D K",
+      double.NaN
+    ),
+    Number(OverlayValueId.HitCount, "hit-count", OverlayValueCategory.Judgement, "판정 횟수", "Judgments", 132),
+    Text(OverlayValueId.LastHit, "last-hit", OverlayValueCategory.Judgement, "방금 판정", "Last judgment", "Pure Perfect"),
+    // Never saved as a value: put in, it becomes a key registered by pressing it.
+    new(
+      OverlayValueId.MakeKey,
+      "make-key",
+      OverlayValueCategory.Keys,
+      OverlayValueKind.Key,
+      "키",
+      "Key",
+      string.Empty,
+      double.NaN
+    ),
+    Maker(OverlayValueId.MakeTime, "make-time", OverlayValueKind.Time, "시각", "Time"),
+    Maker(OverlayValueId.MakeItems, "make-items", OverlayValueKind.List, "리스트", "List"),
+    Function(OverlayValueId.MakeTimeText, "make-time-text", OverlayValueKind.Text, "시각 쓰기", "Write time"),
+    Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool, "포함", "Includes"),
+    Function(OverlayValueId.MakeChanged, "make-changed", OverlayValueKind.Bool, "방금 바뀜", "Just changed"),
+    Function(OverlayValueId.MakeStorageRef, "make-storage-ref", OverlayValueKind.Any, "다른 요소의 저장공간", "Another element's storage"),
   };
 
   private static readonly List<OverlayValueDefinition> Definitions = new(BuiltInDefinitions);
@@ -241,11 +293,83 @@ internal static class OverlayValueCatalog
   {
     if (TryGet(key, out definition))
       return true;
-    if (!IsExtensionKey(key) || Definitions.Count >= Capacity)
+    bool storage = IsStorageKey(key);
+    if ((!storage && !IsExtensionKey(key)) || Definitions.Count >= Capacity)
       return false;
-    definition = Missing(NextId(), key, null, null, null);
+    definition = storage ? MissingStorage(NextId(), key, null, null) : Missing(NextId(), key, null, null, null);
     Add(definition);
     return true;
+  }
+
+  /// <summary>
+  /// The key a storage is read by in formulas: <c>@element|storage</c>, the
+  /// element's id (which may hold a slash) and the storage's own key.
+  /// </summary>
+  public static string StorageKey(string element, string storage) => "@" + element + "|" + storage;
+
+  /// <summary>Whether <paramref name="key"/> names a storage (<see cref="StorageKey"/>).</summary>
+  public static bool IsStorageKey(string key)
+  {
+    if (string.IsNullOrEmpty(key) || key.Length < 4 || key[0] != '@')
+      return false;
+    int bar = key.LastIndexOf('|');
+    return bar > 1 && bar < key.Length - 1 && key.IndexOf('}') < 0 && key.IndexOf(':') < 0;
+  }
+
+  /// <summary>
+  /// Adds an element's storage, or renames it or changes its type: a formula
+  /// already reading the key keeps reading it. The element is its group, so
+  /// the dock can name whose it is. Null when the catalog is full.
+  /// </summary>
+  public static OverlayValueDefinition RegisterStorage(
+    string element,
+    string elementName,
+    string storage,
+    string name,
+    OverlayValueKind kind
+  )
+  {
+    string key = StorageKey(element, storage);
+    OverlayValueId id;
+    if (ByKey.TryGetValue(key, out OverlayValueDefinition existing))
+      id = existing.Id;
+    else if (Definitions.Count < Capacity)
+      id = NextId();
+    else
+      return null;
+    OverlayValueGroup owner = new(element, elementName, elementName, elementName);
+    OverlayValueDefinition definition = new(
+      id,
+      key,
+      OverlayValueCategory.Storage,
+      kind,
+      name,
+      name,
+      string.Empty,
+      double.NaN,
+      owner
+    );
+    if (
+      existing != null
+      && existing.Available
+      && existing.Kind == kind
+      && existing.KoreanName == name
+      && existing.Group?.SourceName == owner.SourceName
+    )
+      return existing;
+    if (existing != null)
+      Replace(definition);
+    else
+      Add(definition);
+    return definition;
+  }
+
+  /// <summary>A storage was deleted, or its element was: formulas reading it keep its name and show nothing.</summary>
+  public static void WithdrawStorage(string key)
+  {
+    if (!TryGet(key, out OverlayValueDefinition value) || value.Category != OverlayValueCategory.Storage || !value.Available)
+      return;
+    Replace(MissingStorage(value.Id, key, value.Group, value.KoreanName, value.Kind));
   }
 
   /// <summary>
@@ -286,7 +410,7 @@ internal static class OverlayValueCatalog
       koreanName,
       englishName,
       sample,
-      kind is OverlayValueKind.Text or OverlayValueKind.Color ? double.NaN : sampleNumber,
+      kind is OverlayValueKind.Number or OverlayValueKind.Time ? sampleNumber : double.NaN,
       group
     );
     if (existing != null)
@@ -328,12 +452,18 @@ internal static class OverlayValueCatalog
         );
       sections.Add(new OverlayValueSection(category, null, values));
     }
+    // Storages stand in one place of their own; the dock lists the ones of the element being edited.
+    List<OverlayValueDefinition> storages = new();
+    for (int i = BuiltInCount; i < Definitions.Count; i++)
+      if (Definitions[i].Category == OverlayValueCategory.Storage && Definitions[i].Available)
+        storages.Add(Definitions[i]);
+    sections.Add(new OverlayValueSection(OverlayValueCategory.Storage, null, storages));
     List<OverlayValueGroup> groups = new();
     List<List<OverlayValueDefinition>> grouped = new();
     for (int i = BuiltInCount; i < Definitions.Count; i++)
     {
       OverlayValueDefinition value = Definitions[i];
-      if (!value.Available || value.Group == null)
+      if (!value.Available || value.Group == null || value.Category == OverlayValueCategory.Storage)
         continue;
       int index = groups.IndexOf(value.Group);
       if (index < 0)
@@ -407,6 +537,8 @@ internal static class OverlayValueCatalog
       OverlayValueCategory.Song => korean ? "곡·기록" : "Song",
       OverlayValueCategory.Color => korean ? "색" : "Colors",
       OverlayValueCategory.Font => korean ? "글꼴" : "Fonts",
+      OverlayValueCategory.Keys => korean ? "키" : "Keys",
+      OverlayValueCategory.Storage => korean ? "저장공간" : "Storage",
       _ => korean ? "시스템" : "System",
     };
 
@@ -493,6 +625,26 @@ internal static class OverlayValueCatalog
       string.Empty,
       double.NaN,
       group,
+      false
+    );
+
+  private static OverlayValueDefinition MissingStorage(
+    OverlayValueId id,
+    string key,
+    OverlayValueGroup owner,
+    string name,
+    OverlayValueKind kind = OverlayValueKind.Any
+  ) =>
+    new(
+      id,
+      key,
+      OverlayValueCategory.Storage,
+      kind,
+      name ?? key,
+      name ?? key,
+      string.Empty,
+      double.NaN,
+      owner,
       false
     );
 

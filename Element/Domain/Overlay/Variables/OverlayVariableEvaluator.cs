@@ -362,6 +362,9 @@ internal static class OverlayVariableEvaluator
       case OverlayPieceKind.Number:
         number = piece.NumberValue;
         return true;
+      case OverlayPieceKind.Time:
+        time = true;
+        return OverlayTimes.TryParse(piece.Text, out number);
       case OverlayPieceKind.Value:
         OverlayValueDefinition value = OverlayValueCatalog.Get(piece.Value);
         if (!value.IsNumeric || source == null || !source.TryGetNumber(piece.Value, out number))
@@ -508,13 +511,18 @@ internal static class OverlayVariableEvaluator
       case OverlayPieceKind.Compare when type == OverlayValueType.Compare:
       case OverlayPieceKind.Point when type == OverlayValueType.Point:
       case OverlayPieceKind.Font when type == OverlayValueType.Font:
+      case OverlayPieceKind.Key when type == OverlayValueType.Key && only.Text.Length > 0:
         piece = only;
         return true;
       case OverlayPieceKind.Value
         when (type == OverlayValueType.Color || type == OverlayValueType.Paint)
-          && OverlayValueCatalog.Get(only.Value).IsColor:
+          && OverlayValueCatalog.Get(only.Value).IsColor
+          && !OverlayValueCatalog.Get(only.Value).IsStorage:
         piece = only;
         return true;
+      case OverlayPieceKind.Value when Kept(only.Value, source, out OverlayDatum kept) && OverlayVariableTypes.Fits(type, kept.Type):
+        piece = kept.Piece;
+        return piece != null;
       case OverlayPieceKind.Function:
         OverlayVariable chosen = Chosen(only, source, depth);
         return chosen != null && TrySingle(chosen, source, depth + 1, type, out piece);
@@ -543,6 +551,11 @@ internal static class OverlayVariableEvaluator
     {
       case OverlayPieceKind.Color:
         return OverlayColorMath.TryHex(only.Text, out color);
+      case OverlayPieceKind.Value when OverlayValueCatalog.Get(only.Value).IsStorage:
+        if (!Kept(only.Value, source, out OverlayDatum kept) || kept.Type != OverlayValueType.Color)
+          return false;
+        color = kept.Rgba;
+        return true;
       case OverlayPieceKind.Value when OverlayValueCatalog.Get(only.Value).IsColor:
         color = highlight.WithAlpha(1);
         return true;
@@ -657,6 +670,21 @@ internal static class OverlayVariableEvaluator
         return true;
       case OverlayFunctions.Comparison when slots.Length == 3:
         return Compare(slots, source, depth, out value);
+      case OverlayFunctions.Has when slots.Length == 2:
+      {
+        OverlayDatum item = Scratch(depth, 1);
+        if (
+          !TryList(slots[0], source, depth + 1, Scratch(depth, 0), out OverlayDatum list)
+          || !TryDatum(slots[1], source, depth + 1, item)
+        )
+          return false;
+        value = list.Holds(item);
+        return true;
+      }
+      case OverlayFunctions.Changed:
+        // Only a storage's conditions know what changed just now; anywhere else nothing just did.
+        value = source is IOverlayChangeSource changes && changes.JustChanged(piece);
+        return true;
       default:
         return false;
     }
@@ -673,6 +701,7 @@ internal static class OverlayVariableEvaluator
     switch (OverlayVariableTypes.TypeOf(left))
     {
       case OverlayValueType.Number:
+      case OverlayValueType.Time:
       {
         if (
           !TryNumber(left, source, depth + 1, out double a, out _)
@@ -714,6 +743,15 @@ internal static class OverlayVariableEvaluator
           return false;
         return Equal(sign.Op, a == b, out value);
       }
+      case OverlayValueType.Key:
+      case OverlayValueType.List:
+      {
+        OverlayDatum a = Scratch(depth, 0),
+          b = Scratch(depth, 1);
+        if (!TryDatum(left, source, depth + 1, a) || !TryDatum(right, source, depth + 1, b))
+          return false;
+        return Equal(sign.Op, a.SameAs(b, true), out value);
+      }
       case OverlayValueType.Image:
       case OverlayValueType.Point:
       case OverlayValueType.Font:
@@ -741,6 +779,162 @@ internal static class OverlayVariableEvaluator
     return sign == '=' || sign == '≠';
   }
 
+  // ---- Kept values, lists ----
+
+  /// <summary>
+  /// Works a variable out whole into <paramref name="into"/>, whatever its
+  /// type: a number, a time, words, true or false, a color, an image, a
+  /// font, a point, a key or a list. False while something it reads has no
+  /// data, or for pieces side by side.
+  /// </summary>
+  public static bool TryDatum(OverlayVariable variable, IOverlayNumberSource source, OverlayDatum into) =>
+    TryDatum(variable, source, 0, into);
+
+  // What value <paramref name="id"/> holds when it can't be a number or words: a list, a key, a storage's color.
+  private static bool Kept(OverlayValueId id, IOverlayNumberSource source, out OverlayDatum datum)
+  {
+    datum = null;
+    OverlayValueKind kind = OverlayValueCatalog.Get(id).Kind;
+    if (kind is OverlayValueKind.Number or OverlayValueKind.Time or OverlayValueKind.Text)
+      return false;
+    return source is IOverlayDatumSource kept && kept.TryGetDatum(id, out datum) && datum != null && datum.Has;
+  }
+
+  private static bool TryDatum(OverlayVariable variable, IOverlayNumberSource source, int depth, OverlayDatum into)
+  {
+    into.Clear();
+    if (variable == null || variable.IsEmpty || depth > MaxDepth || variable.SegmentEnd(0) != variable.Count)
+      return false;
+    OverlayValueType type = OverlayVariableTypes.TypeOf(variable);
+    if (type == OverlayValueType.Any && variable.Count == 1)
+    {
+      // A storage or a function giving whatever its place takes: what it holds now says.
+      OverlayPiece only = variable[0];
+      if (only.Kind == OverlayPieceKind.Value && Kept(only.Value, source, out OverlayDatum held))
+      {
+        into.CopyFrom(held);
+        return true;
+      }
+      if (only.Kind == OverlayPieceKind.Function && OverlayFunctions.Of(only)?.FollowsPlace == true)
+        return TryDatum(Chosen(only, source, depth), source, depth + 1, into);
+    }
+    switch (type)
+    {
+      case OverlayValueType.Number:
+      case OverlayValueType.Time:
+        if (!TryNumber(variable, source, depth, out double number, out bool time))
+          return false;
+        into.SetNumber(number, time || type == OverlayValueType.Time);
+        return true;
+      case OverlayValueType.Text:
+      {
+        StringBuilder words = Words(depth, 1);
+        if (!AppendText(words.Clear(), variable, source, depth))
+          return false;
+        into.SetWords(OverlayValueType.Text, words);
+        return true;
+      }
+      case OverlayValueType.Bool:
+        if (!TryBool(variable, source, depth, out bool yes))
+          return false;
+        into.SetBool(yes);
+        return true;
+      case OverlayValueType.Color:
+      {
+        OverlayRgba highlight = source is IOverlayTextSource words ? words.Highlight : new OverlayRgba(1, 1, 1, 1);
+        if (!TryRgba(variable, source, highlight, depth, out OverlayRgba color))
+          return false;
+        into.SetColor(color);
+        return true;
+      }
+      case OverlayValueType.Point:
+        if (!TrySingle(variable, source, depth, type, out OverlayPiece point))
+          return false;
+        into.SetPoint(point.Point);
+        return true;
+      case OverlayValueType.Image:
+      case OverlayValueType.Font:
+      case OverlayValueType.Key:
+        if (!TrySingle(variable, source, depth, type, out OverlayPiece named))
+          return false;
+        into.SetWords(type, named.Text);
+        return true;
+      case OverlayValueType.List:
+        if (!TryList(variable, source, depth, into, out OverlayDatum list))
+          return false;
+        if (!ReferenceEquals(list, into))
+          into.CopyFrom(list);
+        return true;
+      default:
+        // Something whose type shows only when worked out: a number first, then words.
+        if (TryNumber(variable, source, depth, out double any, out bool anyTime))
+        {
+          into.SetNumber(any, anyTime);
+          return true;
+        }
+        StringBuilder anyWords = Words(depth, 1);
+        if (!AppendText(anyWords.Clear(), variable, source, depth))
+          return false;
+        into.SetWords(OverlayValueType.Text, anyWords);
+        return true;
+    }
+  }
+
+  /// <summary>
+  /// The list a variable gives: a list typed out (its items worked out into
+  /// <paramref name="scratch"/>), the keys held down or a storage holding a
+  /// list (read where they are kept), or the answer a function chooses.
+  /// </summary>
+  private static bool TryList(
+    OverlayVariable variable,
+    IOverlayNumberSource source,
+    int depth,
+    OverlayDatum scratch,
+    out OverlayDatum list
+  )
+  {
+    list = null;
+    if (variable == null || variable.Count != 1 || depth > MaxDepth)
+      return false;
+    OverlayPiece only = variable[0];
+    switch (only.Kind)
+    {
+      case OverlayPieceKind.List:
+        scratch.SetList();
+        foreach (OverlayVariable slot in only.Slots)
+        {
+          OverlayDatum item = scratch.AddItem();
+          // An item with nothing yet stays in its place, holding nothing.
+          TryDatum(slot, source, depth + 1, item);
+        }
+        list = scratch;
+        return true;
+      case OverlayPieceKind.Value:
+        if (!Kept(only.Value, source, out OverlayDatum kept) || kept.Type != OverlayValueType.List)
+          return false;
+        list = kept;
+        return true;
+      case OverlayPieceKind.Function:
+        OverlayVariable chosen = Chosen(only, source, depth);
+        return chosen != null && TryList(chosen, source, depth + 1, scratch, out list);
+      case OverlayPieceKind.Group:
+        return TryList(only.Slots[0], source, depth + 1, scratch, out list);
+      default:
+        return false;
+    }
+  }
+
+  // Values worked out whole to compare or look up, two kept for each depth, so nothing allocates.
+  [ThreadStatic]
+  private static OverlayDatum[] _scratch;
+
+  private static OverlayDatum Scratch(int depth, int which)
+  {
+    _scratch ??= new OverlayDatum[(MaxDepth + 2) * 2];
+    int index = Math.Min(depth, MaxDepth + 1) * 2 + which;
+    return _scratch[index] ??= new OverlayDatum();
+  }
+
   // ---- Words ----
 
   private static StringBuilder Words(int depth, int which)
@@ -762,6 +956,18 @@ internal static class OverlayVariableEvaluator
         return true;
       case OverlayPieceKind.Value when OverlayValueCatalog.Get(only.Value).Kind == OverlayValueKind.Text:
         return source is IOverlayTextSource words && words.TryAppendText(only.Value, output);
+      case OverlayPieceKind.Time:
+        output.Append(only.Text);
+        return true;
+      case OverlayPieceKind.Key when only.Text.Length > 0:
+        if (source is IOverlayDatumSource keys)
+          keys.AppendKey(only.Text, output);
+        else
+          output.Append(only.Text);
+        return true;
+      case OverlayPieceKind.Value when Kept(only.Value, source, out OverlayDatum kept) && kept.Type == OverlayValueType.Key:
+        ((IOverlayDatumSource)source).AppendKey(kept.Words.ToString(), output);
+        return true;
       case OverlayPieceKind.Group:
         return AppendText(output, only.Slots[0], source, depth + 1);
       case OverlayPieceKind.Function:
@@ -796,6 +1002,13 @@ internal static class OverlayVariableEvaluator
         )
           return false;
         OverlayNumberWriting.Append(output, number, decimals, true, whole, commas);
+        return true;
+      }
+      case OverlayFunctions.TimeText when slots.Length == 1:
+      {
+        if (!TryNumber(slots[0], source, depth + 1, out double seconds, out _))
+          return false;
+        output.AppendClock(seconds);
         return true;
       }
       case OverlayFunctions.Cut when slots.Length == 2:

@@ -74,14 +74,18 @@ internal sealed class OverlayValueDefinition
 
   public bool IsExtension => Category == OverlayValueCategory.Extension;
 
-  /// <summary>Made on the spot rather than read: a number, words, a function, a custom color, a gradient, a picture, the default font.</summary>
+  /// <summary>Made on the spot rather than read: a number, words, a function, a custom color, a gradient, a picture, the default font, a key.</summary>
   public bool IsMaker =>
     Category == OverlayValueCategory.Make
     || Category == OverlayValueCategory.Function
     || Id == OverlayValueId.CustomColor
     || Id == OverlayValueId.MakeGradient
     || Id == OverlayValueId.MakeImage
-    || Id == OverlayValueId.MakeDefaultFont;
+    || Id == OverlayValueId.MakeDefaultFont
+    || Id == OverlayValueId.MakeKey;
+
+  /// <summary>An element's storage: kept by that element, changed by its conditions.</summary>
+  public bool IsStorage => Category == OverlayValueCategory.Storage;
 
   /// <summary>It makes a function: put in a variable, it becomes a function piece with slots.</summary>
   public bool IsFunction => Category == OverlayValueCategory.Function;

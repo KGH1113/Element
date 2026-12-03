@@ -17,9 +17,15 @@ internal sealed class ReplayRenderProvider
   public const string Id = "Element.Render";
 
   private readonly IRenderOverlay _overlay;
+  private readonly Action<KeyCode, bool> _overlayKeys;
   private bool _rendering;
 
-  public ReplayRenderProvider(IRenderOverlay overlay) => _overlay = overlay;
+  /// <param name="overlayKeys">Where the recorded keys also go for the overlay's "눌린 키"; null for nowhere.</param>
+  public ReplayRenderProvider(IRenderOverlay overlay, Action<KeyCode, bool> overlayKeys = null)
+  {
+    _overlay = overlay;
+    _overlayKeys = overlayKeys;
+  }
 
   public void OnReplayBegin(bool render)
   {
@@ -49,7 +55,10 @@ internal sealed class ReplayRenderProvider
     // A key Unity cannot name means nothing to ElementNote without the platform
     // it was recorded on, so ElementNote would skip it anyway.
     if (_rendering && key != KeyCode.None)
+    {
       _overlay.Input(key.ToString(), down, ticks);
+      _overlayKeys?.Invoke(key, down);
+    }
   }
 
   // TUFReplay asks for these only while it renders.

@@ -560,6 +560,73 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   /// <summary>보이기 as the element keeps it: its variable, or one true or false.</summary>
   public OverlayVariable VisibleVariable => _fields.VisibleVariable;
 
+  /// <summary>잔상 as the element keeps it: its variable, or one number of seconds.</summary>
+  public OverlayVariable AfterimageVariable => _fields.AfterimageVariable;
+
+  /// <summary>잔상 is this from now on (seconds): a plain number is kept as such, anything else worked out with the values.</summary>
+  public void SetAfterimage(OverlayVariable afterimage)
+  {
+    if (Settings == null)
+      return;
+    OverlayElementFields.StoreAfterimage(Settings, afterimage);
+    ReadFields();
+    FollowAfterimage();
+  }
+
+  // ---- 잔상 ----
+
+  private OverlayAfterimage _afterimage;
+  private UnityEngine.Canvas.WillRenderCanvases _drawAfterimage;
+  private bool _afterimageHooked;
+
+  /// <summary>What the element drew this frame, for its 잔상: its mesh, and what draws it. Null while it draws nothing.</summary>
+  protected virtual Mesh DrawnMesh => null;
+
+  protected virtual Material DrawnMaterial => null;
+
+  protected virtual Texture DrawnTexture => null;
+
+  // Copies are taken after the canvas is rebuilt, so the mesh and the place are this frame's.
+  private void FollowAfterimage()
+  {
+    bool wanted = _fields.Afterimage > 0 || (_afterimage != null && _afterimage.Alive);
+    if (wanted == _afterimageHooked || Rect == null)
+      return;
+    _drawAfterimage ??= DrawAfterimage;
+    if (wanted)
+      UnityEngine.Canvas.willRenderCanvases += _drawAfterimage;
+    else
+      UnityEngine.Canvas.willRenderCanvases -= _drawAfterimage;
+    _afterimageHooked = wanted;
+  }
+
+  private void DrawAfterimage()
+  {
+    if (Rect == null)
+    {
+      FollowAfterimage();
+      return;
+    }
+    if (_afterimage == null)
+    {
+      GameObject trail = new("Afterimage", typeof(RectTransform), typeof(CanvasRenderer));
+      trail.layer = Rect.gameObject.layer;
+      RectTransform rect = (RectTransform)trail.transform;
+      rect.SetParent(Rect, false);
+      rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+      rect.anchoredPosition = Vector2.zero;
+      rect.sizeDelta = Vector2.zero;
+      _afterimage = trail.AddComponent<OverlayAfterimage>();
+    }
+    double now = FieldValues != null && FieldValues.TryGetNumber(OverlayValueId.Clock, out double clock) ? clock : 0;
+    float seconds = _fields.Afterimage;
+    if (seconds > 0 && _shown && Rect.gameObject.activeInHierarchy)
+      _afterimage.Take(DrawnMesh, Rect, now);
+    _afterimage.Draw(now, seconds, DrawnMaterial, DrawnTexture);
+    if (seconds <= 0 && !_afterimage.Alive)
+      FollowAfterimage();
+  }
+
   /// <summary>
   /// 이동 → and ↓ and 보이기 are these from now on: a plain number or true or
   /// false is kept as such; anything else is worked out now and each time
@@ -581,6 +648,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   {
     _fields.Read(Settings, FieldValues);
     _shown = _fields.Shown;
+    FollowAfterimage();
   }
 
   // What the fields give with the values read now; true when that differs from before.
@@ -588,6 +656,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   {
     bool changed = _fields.WorkOut(FieldValues);
     _shown = _fields.Shown;
+    FollowAfterimage();
     return changed;
   }
 
@@ -819,6 +888,9 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
 
   public virtual void Dispose()
   {
+    if (_afterimageHooked && _drawAfterimage != null)
+      UnityEngine.Canvas.willRenderCanvases -= _drawAfterimage;
+    _afterimageHooked = false;
     if (Rect != null)
       UiFactory.Destroy(Rect.gameObject);
     Rect = null;

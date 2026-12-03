@@ -8,4 +8,7 @@ namespace Element.Application.Rendering;
 internal interface IRenderVideo
 {
   bool IsRendering { get; }
+
+  /// <summary>Game frames a second while it renders: the in-game frame rate the renderer set.</summary>
+  int FramesPerSecond { get; }
 }

@@ -82,6 +82,12 @@ internal sealed class TextOverlayElement : OverlayElementTarget
 
   public override string Label => L("텍스트", "Text");
 
+  protected override Mesh DrawnMesh => _text != null && _text.textInfo != null && _text.textInfo.characterCount > 0 ? _text.mesh : null;
+
+  protected override Material DrawnMaterial => _text != null ? _text.materialForRendering : null;
+
+  protected override Texture DrawnTexture => _text != null ? _text.mainTexture : null;
+
   /// <summary>
   /// The words it shows now, without their look, cut short when long: what a
   /// list of elements calls it. "Text" while it shows nothing.

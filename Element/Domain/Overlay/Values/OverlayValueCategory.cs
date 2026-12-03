@@ -15,6 +15,8 @@ internal enum OverlayValueCategory
   Judgement,
   Time,
   Speed,
+  // The keyboard: the keys held down, and a key registered by pressing it.
+  Keys,
   Song,
   System,
 
@@ -33,4 +35,7 @@ internal enum OverlayValueCategory
   // Values another mod adds through ElementKit. The dock shows them under
   // their group's own name.
   Extension,
+  // An element's storages: values kept by the element and changed by its
+  // conditions. Added while the overlay runs, like a mod's values.
+  Storage,
 }

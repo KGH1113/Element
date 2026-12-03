@@ -74,6 +74,7 @@ internal sealed class ModRuntime : IDisposable
   private AttemptTracker _attempts;
   private HitTextHideSync _hitTextSync;
   private OverlayRuntime _overlay;
+  private OverlayKeyFeed _overlayKeys;
   private KeyViewerCovers _covers;
   private Canvas.WillRenderCanvases _coverCanvases;
   private SettingsUiRuntime _settingsUi;
@@ -123,6 +124,8 @@ internal sealed class ModRuntime : IDisposable
         );
       GameHooks.Trackpad = _trackpad;
       GameHooks.Chatter = _main.Chatter;
+      _overlayKeys = new OverlayKeyFeed(() => _offlineRender.IsRendering);
+      GameHooks.OverlayKeys = _overlayKeys;
       _editorTweaks = new GuardedEditorTweaks(_main.Settings.Gameplay.Editor, _main.LogException);
       GameHooks.EditorTweaks = _editorTweaks;
       _planetAppearance = new GuardedPlanetAppearance(_main.Settings.Gameplay.Planets, _main.LogException);
@@ -154,6 +157,7 @@ internal sealed class ModRuntime : IDisposable
         _replayedAttempts,
         _offlineRender
       );
+      _overlay.Canvas.Keys.Events = _overlayKeys;
       _nativeViewers = new ElementNoteNativeViewers(
         NativeViewerPlatform.IsSupported,
         () => NativeViewerPlatform.CreateHost(_main.RuntimePath),
@@ -447,7 +451,7 @@ internal sealed class ModRuntime : IDisposable
       new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_counterIpc, _recordedKeyCounts)),
     };
     if (_render != null)
-      providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render)));
+      providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys == null ? null : _overlayKeys.OnReplay)));
     return providers.ToArray();
   }
 

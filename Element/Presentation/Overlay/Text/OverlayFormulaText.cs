@@ -92,6 +92,21 @@ internal static class OverlayFormulaText
       case OverlayPieceKind.Group:
         Append(output, piece.Slots[0], values, samples, depth + 1);
         break;
+      case OverlayPieceKind.Time:
+        output.Append(piece.Text);
+        break;
+      case OverlayPieceKind.Key:
+        output.Append(OverlayKeyLabels.Label(piece.Text));
+        break;
+      case OverlayPieceKind.List:
+        // Its items one after another, as the keys held down show.
+        for (int i = 0; i < piece.Slots.Length; i++)
+        {
+          if (i > 0)
+            output.Append(' ');
+          Append(output, piece.Slots[i], values, samples, depth + 1);
+        }
+        break;
     }
   }
 

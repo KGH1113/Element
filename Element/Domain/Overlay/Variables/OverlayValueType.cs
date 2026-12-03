@@ -36,7 +36,19 @@ internal enum OverlayValueType
   /// <summary>
   /// What one side of a comparison takes: one value of any type that can be
   /// compared (a number or a calculation, words, a color, an image, true or
-  /// false, a point, a font), never pieces side by side.
+  /// false, a point, a font, a time, a key, a list), never pieces side by side.
   /// </summary>
   Comparable,
+
+  /// <summary>
+  /// A time in seconds: the clock, a song's time, one typed as 14:30:00.
+  /// It is a number too, so it goes into calculations and number places.
+  /// </summary>
+  Time,
+
+  /// <summary>A key of the keyboard, registered by pressing it.</summary>
+  Key,
+
+  /// <summary>Items of any types in a row, such as the keys held down.</summary>
+  List,
 }

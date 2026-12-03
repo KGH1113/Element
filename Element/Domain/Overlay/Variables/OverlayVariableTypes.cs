@@ -38,13 +38,21 @@ internal static class OverlayVariableTypes
     needed == OverlayValueType.Any
     || found == OverlayValueType.Any
     || needed == found
+    // A time is a number of seconds, and a number of seconds a time.
+    || (IsNumber(needed) && IsNumber(found))
     || (needed == OverlayValueType.Paint && (found == OverlayValueType.Color || found == OverlayValueType.Image))
     || (needed == OverlayValueType.Comparable && Comparable(found));
+
+  /// <summary>A number or a time: what calculations take and give.</summary>
+  public static bool IsNumber(OverlayValueType type) => type is OverlayValueType.Number or OverlayValueType.Time;
 
   /// <summary>Whether values of <paramref name="type"/> can be compared: anything but a sign, a fill or pieces side by side.</summary>
   public static bool Comparable(OverlayValueType type) =>
     type
       is OverlayValueType.Number
+        or OverlayValueType.Time
+        or OverlayValueType.Key
+        or OverlayValueType.List
         or OverlayValueType.Text
         or OverlayValueType.Color
         or OverlayValueType.Image
@@ -56,7 +64,7 @@ internal static class OverlayVariableTypes
   public static bool SignFits(char sign, OverlayValueType type) =>
     type switch
     {
-      OverlayValueType.Number => sign is '<' or '≤' or '=' or '≠' or '≥' or '>',
+      OverlayValueType.Number or OverlayValueType.Time => sign is '<' or '≤' or '=' or '≠' or '≥' or '>',
       OverlayValueType.Text => sign is '=' or '≠' or '~',
       OverlayValueType.Any or OverlayValueType.Comparable => true,
       _ => sign is '=' or '≠',
@@ -66,7 +74,10 @@ internal static class OverlayVariableTypes
   public static OverlayValueType TypeOf(OverlayValueDefinition value) =>
     value.Kind switch
     {
-      OverlayValueKind.Number or OverlayValueKind.Time => OverlayValueType.Number,
+      OverlayValueKind.Number => OverlayValueType.Number,
+      OverlayValueKind.Time => OverlayValueType.Time,
+      OverlayValueKind.Key => OverlayValueType.Key,
+      OverlayValueKind.List => OverlayValueType.List,
       OverlayValueKind.Color => OverlayValueType.Color,
       OverlayValueKind.Bool => OverlayValueType.Bool,
       OverlayValueKind.Any => OverlayValueType.Any,
@@ -144,6 +155,12 @@ internal static class OverlayVariableTypes
         return OverlayValueType.Image;
       case OverlayPieceKind.Font:
         return OverlayValueType.Font;
+      case OverlayPieceKind.Time:
+        return OverlayValueType.Time;
+      case OverlayPieceKind.Key:
+        return OverlayValueType.Key;
+      case OverlayPieceKind.List:
+        return OverlayValueType.List;
       case OverlayPieceKind.Value:
         return TypeOf(OverlayValueCatalog.Get(piece.Value));
       case OverlayPieceKind.Function:
@@ -232,7 +249,7 @@ internal static class OverlayVariableTypes
             ? inner
             : new OverlayTypeProblem(inner.Kind, inner.Piece, inner.Needed, inner.Found, slot, owner);
         OverlayValueType found = TypeOf(piece, depth);
-        if (calculation && found != OverlayValueType.Number && found != OverlayValueType.Any)
+        if (calculation && !IsNumber(found) && found != OverlayValueType.Any)
           return new OverlayTypeProblem(
             OverlayTypeProblemKind.NotNumber,
             piece,
@@ -262,11 +279,25 @@ internal static class OverlayVariableTypes
     return null;
   }
 
-  // What is inside a piece: a function's slots, a group's variable.
+  // What is inside a piece: a function's slots, a group's variable, a list's items.
   private static OverlayTypeProblem CheckPiece(OverlayPiece piece, OverlayValueType needed, int depth)
   {
     switch (piece.Kind)
     {
+      // Each item of a list is one value of any type; an item with nothing in it is left out.
+      case OverlayPieceKind.List:
+        foreach (OverlayVariable item in piece.Slots)
+        {
+          OverlayTypeProblem inner = Check(item, OverlayValueType.Comparable, true, null, -1, depth + 1);
+          if (inner != null)
+            return inner;
+        }
+        return null;
+      // A key is there once one is pressed.
+      case OverlayPieceKind.Key when string.IsNullOrEmpty(piece.Text):
+        return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Key, -1, null);
+      case OverlayPieceKind.Time when !OverlayTimes.TryParse(piece.Text, out _):
+        return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Time, -1, null);
       case OverlayPieceKind.Function:
         return CheckFunction(piece, needed, depth);
       case OverlayPieceKind.Group:

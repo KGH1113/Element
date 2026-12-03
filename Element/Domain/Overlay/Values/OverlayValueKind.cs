@@ -27,4 +27,10 @@ internal enum OverlayValueKind
 
   /// <summary>A font.</summary>
   Font,
+
+  /// <summary>A key of the keyboard.</summary>
+  Key,
+
+  /// <summary>Items in a row, such as the keys held down.</summary>
+  List,
 }

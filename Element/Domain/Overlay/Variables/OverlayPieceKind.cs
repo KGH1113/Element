@@ -42,4 +42,13 @@ internal enum OverlayPieceKind
 
   /// <summary>A variable inside a variable: a calculation in a text, for one.</summary>
   Group,
+
+  /// <summary>A time as typed on the time keypad, such as "14:30:00" or "1:27.5".</summary>
+  Time,
+
+  /// <summary>A key, by its Unity key name ("K", "Semicolon"); empty until one is pressed.</summary>
+  Key,
+
+  /// <summary>A list: each slot holds one item, of any type.</summary>
+  List,
 }

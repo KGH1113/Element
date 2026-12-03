@@ -33,7 +33,10 @@ internal static class OverlayFunctions
     Mix = "mix",
     Tone = "tone",
     Cut = "cut",
-    Steps = "steps";
+    Steps = "steps",
+    TimeText = "timetext",
+    Has = "has",
+    Changed = "changed";
 
   /// <summary>Digits' slots: the number, its decimals, how many whole digits it is padded to, commas or not.</summary>
   public const int DigitsValue = 0,
@@ -164,6 +167,36 @@ internal static class OverlayFunctions
         Typed(OverlayValueType.Compare, "기호", "Sign"),
         new OverlayFunctionSlot("오른쪽", "Right", OverlaySlotRule.LikeSlot, like: Left),
       }
+    ),
+    new(
+      TimeText,
+      OverlayValueId.MakeTimeText,
+      "시각 쓰기",
+      "Write time",
+      OverlayValueType.Text,
+      new[] { Typed(OverlayValueType.Time, "시각", "Time") }
+    ),
+    new(
+      Has,
+      OverlayValueId.MakeHas,
+      "포함",
+      "Includes",
+      OverlayValueType.Bool,
+      new[]
+      {
+        Typed(OverlayValueType.List, "리스트", "List"),
+        new OverlayFunctionSlot("찾을 값", "Value", OverlaySlotRule.Comparable),
+      }
+    ),
+    // True only at the moment what it watches changes: a storage's condition, run after each game event.
+    new(
+      Changed,
+      OverlayValueId.MakeChanged,
+      "방금 바뀜",
+      "Just changed",
+      OverlayValueType.Bool,
+      new[] { new OverlayFunctionSlot("지켜볼 값", "Watch", OverlaySlotRule.Comparable) },
+      needsClock: true
     ),
   };
 
@@ -366,6 +399,16 @@ internal static class OverlayFunctions
         slots[0].Clear();
         slots[0].Add(Compare(OverlayValueId.Miss, 0));
         break;
+      case TimeText:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.Clock));
+        break;
+      case Has:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.PressedKeys));
+        Put(slots[1], OverlayPiece.KeyPiece("K"));
+        break;
+      case Changed:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.Combo));
+        break;
     }
     return piece;
   }
@@ -392,6 +435,8 @@ internal static class OverlayFunctions
         : OverlayPiece.ColorPiece(level == 0 ? "#FFFFFF" : "#FFD166"),
       OverlayValueType.Text or OverlayValueType.Any => OverlayPiece.TextPiece(level == 0 ? "B" : level == 1 ? "A" : "S"),
       OverlayValueType.Bool => OverlayPiece.BoolPiece(level > 0),
+      OverlayValueType.Time => OverlayPiece.TimePiece(level == 0 ? "0:00" : level == 1 ? "0:30" : "1:00"),
+      OverlayValueType.Key => OverlayPiece.KeyPiece(level == 0 ? "D" : level == 1 ? "F" : "J"),
       _ => null,
     };
 

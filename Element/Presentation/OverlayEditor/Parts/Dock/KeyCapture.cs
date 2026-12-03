@@ -18,6 +18,8 @@ internal static class KeyCapture
   public static bool TryPressed(out string name)
   {
     name = null;
+    if (!Input.anyKeyDown)
+      return false;
     foreach (KeyCode key in Keyboard)
       if (Input.GetKeyDown(key))
       {

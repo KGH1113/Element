@@ -117,6 +117,8 @@ internal static class FieldChips
           HasSwatch = true,
           Swatch = OverlayTextComposer.ParseHex(piece.Text),
         };
+      case OverlayPieceKind.Time:
+        return new FieldChip(key, piece.Text, OverlayValueType.Time) { Blank = piece.Text.Length == 0 };
       case OverlayPieceKind.Key:
         return new FieldChip(key, LineViewModel.Label(piece), OverlayValueType.Key) { Blank = piece.Text.Length == 0 };
       case OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).IsColor && !OverlayValueCatalog.Get(piece.Value).IsStorage:

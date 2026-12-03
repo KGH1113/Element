@@ -347,6 +347,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     // While it asks whether to throw the edit away, the keys and clicks are the question's.
     if (_frame.Asking)
       return;
+    // What each storage holds now, as the preview runs.
+    _storages.FollowNow(_values);
     // A key open takes the next key pressed on the keyboard.
     if (_formulas.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
       ((IInputDockActions)this).Key(pressed);

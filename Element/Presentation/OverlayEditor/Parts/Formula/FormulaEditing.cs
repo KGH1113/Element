@@ -1239,7 +1239,7 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.MakeKey => OverlayPiece.KeyPiece(""),
       // A storage of another element, to be picked from their list.
       OverlayValueId.MakeStorageRef => OverlayPiece.ValuePiece(OverlayValueId.MakeStorageRef),
-      OverlayValueId.MakeTime => OverlayPiece.TimePiece("0:00"),
+      OverlayValueId.MakeTime => OverlayPiece.TimePiece(""),
       _ when value.IsFunction => OverlayFunctions.Create(OverlayFunctions.MadeBy(value.Id)?.Key),
       _ => OverlayPiece.ValuePiece(value.Id),
     };

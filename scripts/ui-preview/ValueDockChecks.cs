@@ -407,14 +407,24 @@ namespace Element.Editor
       foreach (Pressable card in cards)
       {
         FunctionCardViewModel model = values.Cards.Single(each => each.Chip.Name == card.name);
-        string key = Element.Domain.Overlay.Functions.OverlayFunctions.MadeBy(model.Chip.Value.Id).Key;
         Pressable[] inside = card.GetComponentsInChildren<Pressable>(false).Where(part => part != card).ToArray();
         Rect cardRect = ScreenRectOf((RectTransform)card.transform), nameRect = ScreenRectOf(ByName<TextMeshProUGUI>(card.transform, "Value name").rectTransform);
-        Assert(model.Form.Key.Value == key && model.Form.Slots.Value.Length > 0, where + ": " + card.name + " shows its own function: " + model.Form.Key.Value);
+        if (model.PicksStorage)
+        {
+          // Another element's storage has no form: the card draws the list it picks from.
+          RectTransform list = ByName<RectTransform>(card.transform, "Storage list");
+          Assert(list != null && cardRect.Contains(ScreenRectOf(list).center),
+            where + ": " + card.name + " draws the storages it picks from, small, inside the card");
+        }
+        else
+        {
+          string key = Element.Domain.Overlay.Functions.OverlayFunctions.MadeBy(model.Chip.Value.Id).Key;
+          Assert(model.Form.Key.Value == key && model.Form.Slots.Value.Length > 0, where + ": " + card.name + " shows its own function: " + model.Form.Key.Value);
+        }
         Pressable stray = inside.FirstOrDefault(part => !(ScreenRectOf((RectTransform)part.transform).yMin >= nameRect.yMax - .5f
             && cardRect.Contains(ScreenRectOf((RectTransform)part.transform).center)
             && part.GetComponentsInParent<CanvasGroup>(true).Any(group => !group.blocksRaycasts)));
-        Assert(inside.Length > 0 && stray == null,
+        Assert((inside.Length > 0 || model.PicksStorage) && stray == null,
           where + ": " + card.name + "'s input method stands small over its name, inside the card, and none of it takes a press: "
             + (stray == null ? "" : stray.name + " " + ScreenRectOf((RectTransform)stray.transform) + " in " + cardRect + " over " + nameRect));
       }

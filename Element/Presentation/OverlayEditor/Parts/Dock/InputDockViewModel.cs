@@ -214,21 +214,6 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>Every other element that keeps storages, each with them, for picking one.</summary>
   public readonly State<StorageGroup[]> StorageGroups = new(System.Array.Empty<StorageGroup>());
 
-  /// <summary>One element's storages in the list to pick from.</summary>
-  public sealed class StorageGroup
-  {
-    public StorageGroup(string element, string name, OverlayValueDefinition[] storages)
-    {
-      Element = element;
-      Name = name;
-      Storages = storages;
-    }
-
-    public readonly string Element;
-    public readonly string Name;
-    public readonly OverlayValueDefinition[] Storages;
-  }
-
   /// <summary>Puts <paramref name="value"/> where the dock has open: a key of a type, a storage picked.</summary>
   public void Make(OverlayValueDefinition value) => _actions.Pick(value);
 
@@ -336,7 +321,7 @@ internal sealed class InputDockViewModel : ViewModel
       Points.Show(picked.Point, Anchor9.Center);
     KeyShown.Value = picked is { Kind: OverlayPieceKind.Key } ? Overlay.Values.OverlayKeyLabels.Label(picked.Text) : "";
     if (picked is { Kind: OverlayPieceKind.Value } && picked.Value == OverlayValueId.MakeStorageRef)
-      StorageGroups.Value = GroupsOf(_editing.ElementId);
+      StorageGroups.Value = StorageGroup.Others(_editing.ElementId, _elementName);
     bool images = picked != null && picked.Kind == OverlayPieceKind.Image && Images != null;
     if (images)
       Images.Show(picked.Text, !_imagesShown);
@@ -492,28 +477,6 @@ internal sealed class InputDockViewModel : ViewModel
   protected override void OnDisposed() => Arrival.Dispose();
 
   // Every storage of every other element, element by element in the order they came.
-  private StorageGroup[] GroupsOf(string own)
-  {
-    System.Collections.Generic.List<StorageGroup> groups = new();
-    System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<OverlayValueDefinition>> by = new();
-    foreach (OverlayValueDefinition value in OverlayValueCatalog.All)
-    {
-      if (!value.IsStorage || !value.Available || value.Group == null || value.Group.Source == own)
-        continue;
-      if (!by.TryGetValue(value.Group.Source, out System.Collections.Generic.List<OverlayValueDefinition> list))
-      {
-        by[value.Group.Source] = list = new();
-        groups.Add(null);
-        int at = groups.Count - 1;
-        groups[at] = new StorageGroup(value.Group.Source, _elementName?.Invoke(value.Group.Source) ?? value.Group.Source, null);
-      }
-      list.Add(value);
-    }
-    for (int i = 0; i < groups.Count; i++)
-      groups[i] = new StorageGroup(groups[i].Element, groups[i].Name, by[groups[i].Element].ToArray());
-    return groups.ToArray();
-  }
-
   // What the picked piece is edited with; an empty variable has its type's.
   [Pure]
   private static DockMethod MethodOf(FormulaEditing editing, DockMethod choice)

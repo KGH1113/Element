@@ -78,7 +78,7 @@ internal sealed class ValuePlace
 
   // A group comes from the keypad's ( ), a sign from its comparison, and a fixed value (a number, words, a
   // color…) from the input method of the place's type: the list offers none of them.
-  // An element's own storages are listed; another's is picked through "다른 요소의 저장공간". "방금 바뀜" only goes
+  // An element's own storages are listed; another's is picked through "다른 저장공간". "방금 바뀜" only goes
   // in a storage's condition, which runs at each moment something changes.
   private static bool Offered(OverlayValueDefinition value, FormulaEditing editing) =>
     value.Category != OverlayValueCategory.Make

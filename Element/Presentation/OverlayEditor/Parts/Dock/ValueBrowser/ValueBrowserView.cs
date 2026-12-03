@@ -317,7 +317,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
             spacing: 4,
             HAlignment.Leading,
             // Laid out as large as in its own place, sticking out of the card's frame around its middle, then drawn small.
-            new FunctionFormView(card.Form)
+            (card.PicksStorage ? StorageParts.List(card.Storages, null, KeypadView.MethodHeight) : new FunctionFormView(card.Form))
               .FixedSize()
               .AllowsHitTesting(false)
               .ScaleEffect(CardScale, Alignment.Center)

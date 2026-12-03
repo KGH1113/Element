@@ -111,50 +111,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   }
 
   // Another element's storage: each element by its name, its storages as keys under it.
-  private View Storages(float height) =>
-    ScrollView(
-        VStack(
-          spacing: 10,
-          HAlignment.Leading,
-          ForEach(() => VM.StorageGroups.Value, group => group.Element, group => StorageGroup(group.Value))
-        )
-      )
-      .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top);
-
-  private View StorageGroup(InputDockViewModel.StorageGroup group)
-  {
-    View[] storages = new View[group.Storages.Length];
-    for (int i = 0; i < storages.Length; i++)
-    {
-      Domain.Overlay.Values.OverlayValueDefinition storage = group.Storages[i];
-      storages[i] = Button(
-          HStack(
-              spacing: 6,
-              TypeMarks.Mark(OverlayVariableTypes.TypeOf(storage), 16),
-              Text(storage.KoreanName).Font(Font.Caption.Sized(13)).LineLimit(1)
-            )
-            .Padding(new Insets(0, 8, 0, 10))
-            .Frame(height: 32),
-          () => VM.PickStorage(storage),
-          ButtonStyle.Plain
-        )
-        .ButtonStyle(new ButtonSurfaceStyle(UiPalette.EditorControl, 10, hovered: UiPalette.Wash(UiPalette.EditorDim, .1f)))
-        .Named("Storage " + storage.Key);
-    }
-    return VStack(
-        spacing: 6,
-        HAlignment.Leading,
-        HStack(
-          spacing: 6,
-          Image(ElementIcons.Of(UiIconKind.Layers), 14).Foreground(UiPalette.Muted),
-          Text(group.Name).Font(Font.Caption.Sized(13).Bolded()).Foreground(UiPalette.Muted).LineLimit(1)
-        ),
-        Flow(6, storages)
-      )
-      .Padding(new Insets(10, 12, 10, 12))
-      .Frame(width: KeypadView.Width, alignment: Alignment.TopLeading)
-      .Background(UiPalette.Wash(UiPalette.EditorDim, .04f), 14);
-  }
+  private View Storages(float height) => StorageParts.List(VM.StorageGroups, VM.PickStorage, height);
 
   // One key cap: empty and outlined while it waits for a key, the key's name once one is pressed.
   // Pressing another key changes it; Esc alone closes without one.

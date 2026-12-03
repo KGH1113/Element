@@ -261,7 +261,7 @@ internal static class OverlayValueCatalog
     Function(OverlayValueId.MakeTimeText, "make-time-text", OverlayValueKind.Text, "시각 쓰기", "Write time"),
     Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool, "포함", "Includes"),
     Function(OverlayValueId.MakeChanged, "make-changed", OverlayValueKind.Bool, "방금 바뀜", "Just changed"),
-    Function(OverlayValueId.MakeStorageRef, "make-storage-ref", OverlayValueKind.Any, "다른 요소의 저장공간", "Another element's storage"),
+    Function(OverlayValueId.MakeStorageRef, "make-storage-ref", OverlayValueKind.Any, "다른 저장공간", "Pick storage"),
     Function(OverlayValueId.MakeCount, "make-count", OverlayValueKind.Number, "개수", "Count"),
   };
 

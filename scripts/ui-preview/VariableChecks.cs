@@ -100,12 +100,13 @@ namespace Element.Editor
       Settle();
       Pressable gameTab = ByName<Pressable>(dock.Root, "Values tab Game");
       Assert(dock.Values.Tabs[(int)ValueTab.Game].Count.Value == 0 && gameTab.IsInteractable()
-        && dock.Values.Tab.Value == ValueTab.Functions && dock.Values.Tabs[(int)ValueTab.Functions].Count.Value == 3,
+        && dock.Values.Tab.Value == ValueTab.Functions && dock.Values.Tabs[(int)ValueTab.Functions].Count.Value == 5,
         "the values' entry counts none for a true or false, and the functions open: "
           + dock.Values.Tab.Value + " " + string.Join(",", dock.Values.Tabs.Select(tab => tab.Count.Value)));
-      Assert(DockListed(dock, "Value make-list") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
+      Assert(DockListed(dock, "Value make-list") && DockListed(dock, "Value make-condition") && DockListed(dock, "Value make-has")
+        && DockListed(dock, "Value make-storage-ref") && !DockListed(dock, "Value make-changed") && !DockListed(dock, "Value combo")
         && !DockListed(dock, "Value make-bool") && !DockListed(dock, "Value make-compare"),
-        "true or false lists the functions that give one (a condition, steps, the comparison list); no numbers, and true and false come from their keys");
+        "true or false lists the functions that give one (a condition, steps, the comparison list, 포함, another storage); not 방금 바뀜 outside a storage's condition, no numbers, and true and false come from their keys");
       SaveFrame(camera, texture, canvases, name + "-variable-strip");
       SaveFrame(camera, texture, canvases, name + "-line-function");
       // Enter while a slot that must hold something is empty: refused with a shake, the slot outlined.

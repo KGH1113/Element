@@ -40,7 +40,17 @@ internal sealed class ElementStorages
   private readonly List<PropertyButtonViewModel> _rows = new();
   private readonly Dictionary<string, PropertyButtonViewModel> _byKey = new();
   private readonly Dictionary<string, PropertyButtonViewModel> _now = new();
+  // Each 지금 row's value and the change it last showed: followed each frame without building a key.
+  private readonly List<Now> _following = new();
   private readonly StringBuilder _shown = new(64);
+
+  private struct Now
+  {
+    public PropertyButtonViewModel Row;
+    public OverlayValueId Id;
+    public bool Known;
+    public long Stamp;
+  }
 
   /// <summary>Whether <paramref name="key"/> is one of a storage's fields.</summary>
   public static bool Owns(string key) => key != null && key.StartsWith(Prefix, StringComparison.Ordinal);
@@ -81,6 +91,7 @@ internal sealed class ElementStorages
     if (_element != null)
       _runtime?.Preview(_element.Id, null);
     _element = null;
+    _following.Clear();
   }
 
   /// <summary>The dock's way to read and write the field <paramref name="key"/>; null for another.</summary>
@@ -181,7 +192,8 @@ internal sealed class ElementStorages
       {
         string when = Key(key, WhenField, i),
           put = Key(key, ValueField, i);
-        PropertyButtonViewModel whenPart = new("Storage " + when, L("만약", "If"), () => activate(when), field: OverlayValueType.Bool);
+        // The row says 만약; its first part is the condition itself, the second → what the storage becomes.
+        PropertyButtonViewModel whenPart = new("Storage " + when, "", () => activate(when), field: OverlayValueType.Bool);
         PropertyButtonViewModel putPart = new("Storage " + put, "→", () => activate(put), field: TypeOf(storage));
         _byKey[when] = whenPart;
         _byKey[put] = putPart;
@@ -252,18 +264,36 @@ internal sealed class ElementStorages
     }
     foreach (KeyValuePair<string, PropertyButtonViewModel> part in _byKey)
       Show(part.Value, part.Key, open, typed, values);
+    _following.Clear();
     foreach (KeyValuePair<string, PropertyButtonViewModel> now in _now)
-    {
-      _shown.Clear();
-      if (
+      _following.Add(
         _element != null
         && OverlayValueCatalog.TryGet(OverlayValueCatalog.StorageKey(_element.Id, now.Key), out OverlayValueDefinition value)
-        && values != null
-        && values.TryAppendText(value.Id, _shown)
-      )
-        now.Value.Set(_shown.ToString(), true, false);
+          ? new Now { Row = now.Value, Id = value.Id, Known = true }
+          : new Now { Row = now.Value }
+      );
+    FollowNow(values, true);
+  }
+
+  /// <summary>
+  /// The 지금 rows follow what their storages hold as the preview runs; a row
+  /// is written again only when its storage changed. Once a frame.
+  /// </summary>
+  public void FollowNow(OverlayValues values, bool always = false)
+  {
+    for (int i = 0; i < _following.Count; i++)
+    {
+      Now now = _following[i];
+      long stamp = now.Known && values != null ? values.StampOf(now.Id) : 0;
+      if (!always && stamp == now.Stamp)
+        continue;
+      now.Stamp = stamp;
+      _following[i] = now;
+      _shown.Clear();
+      if (now.Known && values != null && values.TryAppendText(now.Id, _shown))
+        now.Row.Set(_shown.ToString(), true, false);
       else
-        now.Value.Set("", false, false);
+        now.Row.Set("", false, false);
     }
   }
 

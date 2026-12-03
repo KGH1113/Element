@@ -63,12 +63,12 @@ internal sealed class InspectorRowView : View<PropertyButtonViewModel>
       .Background(RoundedRectangle(InspectorRowStyle.Radius).Fill(InspectorRowStyle.Fill).Named(VM.Name));
   }
 
-  // One part: its letters, then what it holds as chips and what that works out to.
+  // One part: its letters (none when the row's name says it), then what it holds as chips and what that works out to.
   private static View Part(PropertyButtonViewModel part) =>
     Button(
         HStack(
             spacing: 4,
-            Text(part.Label).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1),
+            part.Label.Length > 0 ? Text(part.Label).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1) : null,
             HStack(spacing: 4, ForEach(() => part.Chips.Value, chip => chip.Identity, chip => new FieldChipView(chip))),
             Text(() => part.Result.Value)
               .Font(Font.Caption.Sized(13).Bolded())

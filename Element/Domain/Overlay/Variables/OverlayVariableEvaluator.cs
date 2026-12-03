@@ -432,6 +432,13 @@ internal static class OverlayVariableEvaluator
         number = scaled / scale;
         return true;
       }
+      case OverlayFunctions.Count when slots.Length == 1:
+      {
+        if (!TryList(slots[0], source, depth + 1, Scratch(depth, 0), out OverlayDatum counted))
+          return false;
+        number = counted.Count;
+        return true;
+      }
       case OverlayFunctions.Mod:
       {
         if (!Number(slots, 0, out double x, out time) || !Number(slots, 1, out double n, out _) || n == 0)
@@ -899,7 +906,12 @@ internal static class OverlayVariableEvaluator
     OverlayPiece only = variable[0];
     switch (only.Kind)
     {
-      case OverlayPieceKind.List:
+      case OverlayPieceKind.Value:
+        if (!Kept(only.Value, source, out OverlayDatum kept) || kept.Type != OverlayValueType.List)
+          return false;
+        list = kept;
+        return true;
+      case OverlayPieceKind.Function when OverlayFunctions.Is(only, OverlayFunctions.Items):
         scratch.SetList();
         foreach (OverlayVariable slot in only.Slots)
         {
@@ -908,11 +920,6 @@ internal static class OverlayVariableEvaluator
           TryDatum(slot, source, depth + 1, item);
         }
         list = scratch;
-        return true;
-      case OverlayPieceKind.Value:
-        if (!Kept(only.Value, source, out OverlayDatum kept) || kept.Type != OverlayValueType.List)
-          return false;
-        list = kept;
         return true;
       case OverlayPieceKind.Function:
         OverlayVariable chosen = Chosen(only, source, depth);

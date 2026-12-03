@@ -86,14 +86,6 @@ internal sealed class OverlayPiece
   /// <summary>A key by its Unity key name; empty while it waits for one to be pressed.</summary>
   public static OverlayPiece KeyPiece(string name) => new(OverlayPieceKind.Key) { Text = name ?? string.Empty };
 
-  /// <summary>A list holding <paramref name="items"/>, one variable each.</summary>
-  public static OverlayPiece ListPiece(params OverlayVariable[] items)
-  {
-    OverlayVariable[] own = new OverlayVariable[items?.Length ?? 0];
-    for (int i = 0; i < own.Length; i++)
-      own[i] = items[i] ?? new OverlayVariable();
-    return new OverlayPiece(OverlayPieceKind.List) { Slots = own };
-  }
 
 
   /// <summary>A function's slot <paramref name="index"/> joins at <paramref name="index"/>, an empty one.</summary>

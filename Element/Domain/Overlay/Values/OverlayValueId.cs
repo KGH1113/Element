@@ -64,4 +64,5 @@ internal enum OverlayValueId
   MakeHas,
   MakeChanged,
   MakeStorageRef,
+  MakeCount,
 }

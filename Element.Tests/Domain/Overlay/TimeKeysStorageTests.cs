@@ -39,7 +39,7 @@ internal static class TimeKeysStorageTests
         OverlayVariable.Parse(text).Serialize() == text,
         "saves as read: " + text + " → " + OverlayVariable.Parse(text).Serialize()
       );
-    Check(OverlayVariable.Parse("list()")[0].Slots.Length == 0, "an empty list stays a list");
+    Check(OverlayVariable.Parse("count(list(1;2;3))").TryNumber(new OverlayVariableTests_Numbers(), out double three, out _) && three == 3, "개수 counts a list's items");
   }
 
   private static void TimesAreNumbers()

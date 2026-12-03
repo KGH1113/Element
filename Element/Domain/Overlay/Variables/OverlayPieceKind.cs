@@ -48,7 +48,4 @@ internal enum OverlayPieceKind
 
   /// <summary>A key, by its Unity key name ("K", "Semicolon"); empty until one is pressed.</summary>
   Key,
-
-  /// <summary>A list: each slot holds one item, of any type.</summary>
-  List,
 }

@@ -159,8 +159,6 @@ internal static class OverlayVariableTypes
         return OverlayValueType.Time;
       case OverlayPieceKind.Key:
         return OverlayValueType.Key;
-      case OverlayPieceKind.List:
-        return OverlayValueType.List;
       case OverlayPieceKind.Value:
         return TypeOf(OverlayValueCatalog.Get(piece.Value));
       case OverlayPieceKind.Function:
@@ -279,20 +277,11 @@ internal static class OverlayVariableTypes
     return null;
   }
 
-  // What is inside a piece: a function's slots, a group's variable, a list's items.
+  // What is inside a piece: a function's slots, a group's variable.
   private static OverlayTypeProblem CheckPiece(OverlayPiece piece, OverlayValueType needed, int depth)
   {
     switch (piece.Kind)
     {
-      // Each item of a list is one value of any type; an item with nothing in it is left out.
-      case OverlayPieceKind.List:
-        foreach (OverlayVariable item in piece.Slots)
-        {
-          OverlayTypeProblem inner = Check(item, OverlayValueType.Comparable, true, null, -1, depth + 1);
-          if (inner != null)
-            return inner;
-        }
-        return null;
       // A key is there once one is pressed.
       case OverlayPieceKind.Key when string.IsNullOrEmpty(piece.Text):
         return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Key, -1, null);

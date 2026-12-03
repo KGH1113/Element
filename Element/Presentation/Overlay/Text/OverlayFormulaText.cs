@@ -98,15 +98,6 @@ internal static class OverlayFormulaText
       case OverlayPieceKind.Key:
         output.Append(OverlayKeyLabels.Label(piece.Text));
         break;
-      case OverlayPieceKind.List:
-        // Its items one after another, as the keys held down show.
-        for (int i = 0; i < piece.Slots.Length; i++)
-        {
-          if (i > 0)
-            output.Append(' ');
-          Append(output, piece.Slots[i], values, samples, depth + 1);
-        }
-        break;
     }
   }
 
@@ -139,6 +130,12 @@ internal static class OverlayFormulaText
         if (OverlayVariableEvaluator.TryBool(alone, source, out bool holds))
           output.Append(holds ? Ui.Theme.UiLocale.L("참", "true") : Ui.Theme.UiLocale.L("거짓", "false"));
         return;
+      case OverlayValueType.List:
+        // Its items one after another, as the keys held down show.
+        _list ??= new OverlayDatum();
+        if (OverlayVariableEvaluator.TryDatum(alone, source, _list))
+          OverlayStorages.Show(output, _list);
+        return;
       case OverlayValueType.Number:
         if (!OverlayVariableEvaluator.TryNumber(alone, source, out double number, out bool time))
           return;
@@ -152,6 +149,9 @@ internal static class OverlayFormulaText
         return;
     }
   }
+
+  [ThreadStatic]
+  private static OverlayDatum _list;
 
   // One piece as a variable of its own, to work it out alone; one kept for each depth, so nothing allocates.
   [ThreadStatic]

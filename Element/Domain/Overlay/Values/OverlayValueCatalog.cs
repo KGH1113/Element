@@ -7,7 +7,7 @@ namespace Element.Domain.Overlay.Values;
 // ids after them for the rest of the session. Changed on the main thread only.
 internal static class OverlayValueCatalog
 {
-  public const int BuiltInCount = (int)OverlayValueId.MakeStorageRef + 1;
+  public const int BuiltInCount = (int)OverlayValueId.MakeCount + 1;
 
   /// <summary>Built-in and added values together; one value mask holds them all.</summary>
   public const int Capacity = OverlayValueMask.Capacity;
@@ -257,11 +257,12 @@ internal static class OverlayValueCatalog
       double.NaN
     ),
     Maker(OverlayValueId.MakeTime, "make-time", OverlayValueKind.Time, "시각", "Time"),
-    Maker(OverlayValueId.MakeItems, "make-items", OverlayValueKind.List, "리스트", "List"),
+    Function(OverlayValueId.MakeItems, "make-items", OverlayValueKind.List, "리스트", "List"),
     Function(OverlayValueId.MakeTimeText, "make-time-text", OverlayValueKind.Text, "시각 쓰기", "Write time"),
     Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool, "포함", "Includes"),
     Function(OverlayValueId.MakeChanged, "make-changed", OverlayValueKind.Bool, "방금 바뀜", "Just changed"),
     Function(OverlayValueId.MakeStorageRef, "make-storage-ref", OverlayValueKind.Any, "다른 요소의 저장공간", "Another element's storage"),
+    Function(OverlayValueId.MakeCount, "make-count", OverlayValueKind.Number, "개수", "Count"),
   };
 
   private static readonly List<OverlayValueDefinition> Definitions = new(BuiltInDefinitions);

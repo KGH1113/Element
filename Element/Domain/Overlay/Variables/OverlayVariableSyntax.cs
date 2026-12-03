@@ -157,16 +157,6 @@ internal static class OverlayVariableSyntax
           AppendQuoted(builder, piece.Text);
           builder.Append(')');
           break;
-        case OverlayPieceKind.List:
-          builder.Append("list(");
-          for (int s = 0; s < piece.Slots.Length; s++)
-          {
-            if (s > 0)
-              builder.Append(';');
-            Write(builder, piece.Slots[s]);
-          }
-          builder.Append(')');
-          break;
       }
     }
   }
@@ -278,12 +268,6 @@ internal static class OverlayVariableSyntax
       if (Word(text, at, "key("))
       {
         variable.Add(OverlayPiece.KeyPiece(ReadNamed(text, ref at, 4)));
-        continue;
-      }
-      if (Word(text, at, "list(") && depth < MaxDepth)
-      {
-        at += 5;
-        variable.Add(ReadList(text, ref at, depth));
         continue;
       }
       if (c == '#')
@@ -414,26 +398,6 @@ internal static class OverlayVariableSyntax
         if (function.SlotAt(i)?.Type == OverlayValueType.Bool)
           slots[i] = Listed(slots[i]);
     return OverlayPiece.FunctionPiece(function.Key, slots);
-  }
-
-  // A list's items, one variable each, to the closing parenthesis; "list()" is an empty list.
-  private static OverlayPiece ReadList(string text, ref int at, int depth)
-  {
-    System.Collections.Generic.List<OverlayVariable> items = new();
-    while (true)
-    {
-      OverlayVariable item = ReadVariable(text, ref at, depth + 1);
-      if (!item.IsEmpty || (at < text.Length && text[at] == ';'))
-        items.Add(item);
-      if (at < text.Length && text[at] == ';')
-      {
-        at++;
-        continue;
-      }
-      break;
-    }
-    Close(text, ref at);
-    return OverlayPiece.ListPiece(items.ToArray());
   }
 
   // Pieces with a sign between them are a comparison of the two sides.
@@ -629,16 +593,6 @@ internal static class OverlayVariableSyntax
         case OverlayPieceKind.Time:
         case OverlayPieceKind.Key:
           builder.Append(piece.Text);
-          break;
-        case OverlayPieceKind.List when depth < MaxDepth:
-          builder.Append('[');
-          for (int s = 0; s < piece.Slots.Length; s++)
-          {
-            if (s > 0)
-              builder.Append(", ");
-            DescribeInto(builder, piece.Slots[s], name, words, depth + 1);
-          }
-          builder.Append(']');
           break;
       }
     }

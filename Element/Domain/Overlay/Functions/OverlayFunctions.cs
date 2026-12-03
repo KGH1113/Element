@@ -36,7 +36,9 @@ internal static class OverlayFunctions
     Steps = "steps",
     TimeText = "timetext",
     Has = "has",
-    Changed = "changed";
+    Changed = "changed",
+    Items = "list",
+    Count = "count";
 
   /// <summary>Digits' slots: the number, its decimals, how many whole digits it is padded to, commas or not.</summary>
   public const int DigitsValue = 0,
@@ -187,6 +189,26 @@ internal static class OverlayFunctions
         Typed(OverlayValueType.List, "리스트", "List"),
         new OverlayFunctionSlot("찾을 값", "Value", OverlaySlotRule.Comparable),
       }
+    ),
+    // Items of any type in a row: a list made by hand.
+    new(
+      Items,
+      OverlayValueId.MakeItems,
+      "리스트",
+      "List",
+      OverlayValueType.List,
+      null,
+      new[] { new OverlayFunctionSlot("항목", "Item", OverlaySlotRule.Comparable) },
+      0,
+      32
+    ),
+    new(
+      Count,
+      OverlayValueId.MakeCount,
+      "개수",
+      "Count",
+      OverlayValueType.Number,
+      new[] { Typed(OverlayValueType.List, "리스트", "List") }
     ),
     // True only at the moment what it watches changes: a storage's condition, run after each game event.
     new(
@@ -408,6 +430,16 @@ internal static class OverlayFunctions
         break;
       case Changed:
         Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.Combo));
+        break;
+      case Items:
+        piece = OverlayPiece.FunctionPiece(
+          Items,
+          new OverlayVariable(OverlayPiece.KeyPiece("D")),
+          new OverlayVariable(OverlayPiece.KeyPiece("K"))
+        );
+        break;
+      case Count:
+        Put(slots[0], OverlayPiece.ValuePiece(OverlayValueId.PressedKeys));
         break;
     }
     return piece;

@@ -45,12 +45,17 @@ A value is something the game knows, kept live. It behaves as one character: the
 | Category | Values |
 | --- | --- |
 | Progress | Start, current |
-| Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, Pure Perfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale |
-| Time | Elapsed, total |
+| Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, Pure Perfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale, Judgments (all of them counted), Last judgment |
+| Time | Elapsed, total, Clock, Frame time |
 | Speed | Tile BPM, current BPM, keys per second |
+| Keys | Keys held, Key |
+| Storage | The edited element's own storages (see [Storage](#storage)) |
 | Song | Song title, attempts, full attempts |
 | System | FPS |
 
+- **Clock and frame time.** The clock (현재 시각) is the time of day to the microsecond, counting on past midnight rather than jumping back. The frame time (프레임 시간) is how long the frame just drawn took, in seconds: multiply a speed by it to move or grow something by what one frame covers. While OrbitRender renders a video, both follow the video's in-game frames (the in-game FPS the render was set to), not the slower screen; FPS reads that frame rate too.
+- **Keys held** (눌린 키) is a list of the keys down now, in the order they went down, as the game sees them (after the chatter blocker; the game's own input while async input is off; a rendered replay's recorded keys while it renders). In a text it shows their names, "D K". **Key** (키) is a key of your own: put in, its input method waits for a key, and the next key pressed on the keyboard is it (Shift, Enter and Backspace too; Esc closes without one). Pressing another changes it.
+- **Judgments and the last judgment.** Judgments (판정 횟수) counts every judgment of this attempt, so it moves with each hit; the last judgment (방금 판정) is the judgment just made, by its name ("Pure Perfect", "Perfect −", "Miss"), for a comparison with words.
 - **Units are words you type.** Values carry no units, so write `%` after progress or accuracy yourself.
 - **Composite values are built from parts.** Values that combined others are gone. The old progress `0%-48%` is now start, `%-`, current and `%`. The old time `1:27~3:48` is elapsed, `~` and total.
 - **Speed is the tile you are on.** Tile BPM, current BPM and KPS change together the moment you land on a tile. In custom levels from 200 BPM, a pseudo chord (keys so close together they are pressed as one) reads as one beat: current BPM is the chord's, KPS counts its keys, and both stay until the chord is played. A stream of equally short tiles keeps its first reading the same way. Tiles are grouped the way JipperResourcePack groups them.
@@ -90,7 +95,7 @@ The text and shape editors are two rows with one line across between them: above
 ## Input spaces, values and functions
 
 Every property of an element is a **field** (칸). In the editors' columns, each field shows:
-- its type's mark: # number, T words, ● color, ◐ true or false, ⊡ point, Aa font
+- its type's mark: # number, T words, ● color, ◐ true or false, ⊡ point, Aa font, a clock for a time, a keyboard for a key, rows for a list
 - its name
 - what it holds, as chips
 - "= result", when that is worked out
@@ -163,7 +168,14 @@ A **function** is a value too: put values into its slots and one new value comes
 | **Adjust color** (색 조절) | a color, a hue turn in degrees, saturation and brightness in percent | a color |
 | **Remainder** (나머지) | a value, what it is divided by | a number, never negative for a positive divisor |
 | **Comparisons** (비교 목록) | one or more comparisons; two keys turn all into any | true or false |
+| **Write time** (시각 쓰기) | a time | words: the time of day as HH:MM:SS |
+| **List** (리스트) | items of any type, one under another; a key adds one | a list |
+| **Count** (개수) | a list | a number: how many items it holds |
+| **Includes** (포함) | a list, a value to look for | true or false: whether an item is that value, compared as a comparison compares |
+| **Just changed** (방금 바뀜) | a value, a calculation or a comparison | true or false: true at the moment it changes. Offered only in a storage's conditions |
+| **Pick storage** (다른 저장공간) | picked from a list of the elements that keep storages, each with them | what that storage holds |
 
+- **Times.** A time is a number of seconds, so it goes into calculations and number places (the clock minus a time is how many seconds ago it was), and a number goes where a time does. A time typed by hand uses the time keypad: the number keys and a colon, "14:30:00", "1:27.5".
 - **Their input methods:**
   - a range is two bars with knobs where the value stands
   - a mix is the gradient tool's color bar
@@ -180,25 +192,33 @@ A **function** is a value too: put values into its slots and one new value comes
 - Adding a text, double-clicking one, pressing Enter on a selected one or **Edit text** in the toolbar opens the editor. The game is hidden behind a black screen with a header (what is edited, Cancel, Done), and the text sits at the size the game draws it.
 - **The text is its own content field.** Under each piece of the text, a thin bracket in its type's color and its type's mark: each run of letters that look the same is one **letters value** (T), each game value its own (# for a number), a function a cursive f before its type's mark (f#, fT). Nothing is drawn over the letters. The picked piece's bracket is the accent; the letters the caret types into light up as they grow. A piece across lines gets a bracket per line.
 - **The caret belongs to letters.** Typing between two values starts new letters. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in. A click on letters picks their whole letters value, as a click on a value picks it; a click on the picked letters puts the caret there, and a quick one more takes a word. With letters selected, the dock's line names them.
-- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity**, **Font** and **Animate on change**. **Element**: **Grow from**, **Move** and **Visible**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Animation](#animation).
-- Every field opens on the line, which names whose it is ("Whole text › Size", "“FPS” › Font"). Size, Opacity and Animate on change are typed or switched in the input method's place; Text color opens the color picker there and Font the font list. A gradient's color bar and numbers open in the column above, under a back row naming them, with the picked color's square in the input method's place. The field again, Esc or a click elsewhere closes them.
+- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity** and **Font**. **Element**: **Grow from**, **Move**, **Visible** and **Afterimage**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Storage](#storage).
+- Every field opens on the line, which names whose it is ("Whole text › Size", "“FPS” › Font"). Size and Opacity are typed in the input method's place; Text color opens the color picker there and Font the font list. A gradient's color bar and numbers open in the column above, under a back row naming them, with the picked color's square in the input method's place. The field again, Esc or a click elsewhere closes them.
 - A color is a variable: the highlight color (only its opacity is yours), a custom color, or a condition giving colors. See [Colors](#colors).
 - Sizes are what the game draws at 1080p.
 - ⌘/Ctrl + Enter or Esc finishes and saves, as Done does; only Cancel leaves without saving. A text left empty is removed.
 - Only texts that use a changed value are redrawn, so values that update every hit cost no more than before.
 
-## Animation
+## Storage
 
-**Animate on change** in the text editor's column is a true-or-false field: it opens in the dock, where the switch sets it or a condition works it out from values ("only past 100 combo"), and the field says whether it is on. Turned on, it makes a value grow for a moment and settle back each time what it shows changes: the combo on every hit, Miss when one happens, the BPM when it changes.
+A **storage** (저장공간) is a value an element keeps: it remembers what happened, which no game value does (the Pure Perfects in a row, the time a value last changed, the best combo).
 
-- **What it acts on.** Values in the selection, or every value in the text when nothing is selected. Typed text never moves. A selection of only text has nothing to move, so the switch reads dimmed and a press says why.
-- **Mixed.** When the selection holds values that move and values that don't, the switch sits halfway; a press turns them all on.
-- **Turning it on** plays it once on the text in the editor.
-- **New values** follow the nearest value in the text, the one before the caret first. In a text without values they start still.
-- **What counts as a change** is the text as shown. Elapsed time changes every frame but reads differently once a second, so it grows once a second. Accuracy that rounds to the same two decimals doesn't grow.
-- **When it stays still.** A value that appears (the game had no data yet) or goes away doesn't grow, and neither does anything when a level starts or restarts. A combo that breaks to 0 grows, as any change does.
-- Each value grows around its own middle; the text's place, size and selection outline stay as they are, and a gradient keeps its colors while a value grows.
-- The built-in combo has it on. Texts from before this switch keep their combos growing; nothing else starts moving.
+- **Where.** Both editors have the storage panel left of the preview. Each storage is a group of rows:
+  - **Name** (이름), typed on the keyboard.
+  - **First** (처음): what it holds when a level starts or starts again. Empty, its input method is a key for each type (number, words, true or false, color, time, key, list); what goes in decides the storage's type. A value or a function goes in too ("the clock").
+  - **Now** (지금): what it holds now, as it runs while the editor is open.
+  - **If → value** (만약 → 값), one row per condition: a true-or-false field and the value the storage takes while it is true. **Add condition** adds one; **Remove storage** takes the storage away; **Add storage** at the end adds one.
+- **How it runs.** At every moment (once a frame, and once after each hit and each key pressed or let go, so two hits in one frame are two moments) every condition is checked, storages and conditions top to bottom, each seeing what the ones before it did. While a condition holds, the storage takes its value. A level starting puts every storage back to its first value; that is no change.
+- **Just changed.** A condition needs "the moment this happened" more than "while this is so": **Just changed** (방금 바뀜) is true only at the moment what it watches changes (a value, a calculation, a comparison). "Pure Perfects in a row": first 0; if just changed(Judgments) → if(last judgment = Pure Perfect, the storage + 1, 0).
+- **Reading it.** An element's storages are listed in the values under **Storage**, like any value; another element's is picked with **Pick storage**. A text or shape using one redraws when it changes. Saved as `{@element|key}`.
+- A condition with nothing in it is not kept when the editor closes. Cancel puts the element's storages back as they were.
+
+## Afterimage
+
+**Afterimage** (잔상) is a number field of the **Element** group in both editors, in seconds. Above 0, each frame the element leaves a copy of what it draws where it drew it, and each copy goes away when it is that many seconds old. Moving the element (with Move and a value) draws a trail: a key viewer lane is a short bar moving up the lane over and over, `↓ = −remainder(clock × 400, 240)`, shown while its key is held, `opacity = condition(includes(keys held, K) → 100, otherwise 0)`, with an afterimage of 0.75 s. The copies are as far apart as the element moves in a frame; a height of `400 × frame time` closes the gaps.
+
+- An element that doesn't move or change leaves no new copies, and one fully clear leaves none.
+- The copies stay in place when the element moves on, and are drawn over the element's own spot in the order list.
 
 ## Colors
 
@@ -287,6 +307,7 @@ A key viewer takes its place in the [order](#order-and-groups) like other elemen
 
 ## Settings from earlier versions
 
+- **Animate on change (settings version 12):** a value that grew when it changed keeps growing. Its element gets a storage, "… 바뀐 때", whose first value is 0:00 and which takes the clock whenever the value just changed; the value's size grows by about a third from that moment and settles back over half a second, exactly its old size once settled. One that grew only under a condition grows only while it holds. The built-in combo comes this way.
 - **Before layers (settings version 11):** elements drew by kind, shapes behind other mods' elements, those behind texts, key viewers over everything. The first load puts the saved list in that order, so everything looks as before, and starts the progress bar and the combo as groups.
 
 - **Before 1.1:** the fixed overlays are converted on the first load into texts with the same values, colors and places. A moved overlay keeps its anchor, offset and size. The combo becomes two texts, "Perfect" and the number, placed where the old combo was. Values that used to fade toward the highlight color (progress, accuracy, BPM) now use the highlight color directly. The labels in front of them ("Progress |", "Music Time |") keep following the game's language until the text is edited; editing turns them into plain words.

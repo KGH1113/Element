@@ -51,6 +51,8 @@ namespace Element.Editor
           OffsetY = 300,
         });
         OverlayElementMigration.Migrate(layouts);
+        // As loading old settings does: what grew on change becomes a storage and a size.
+        OverlayElementMigration.ConvertAnimations(layouts);
         host.ConfigureLayouts(layouts);
         host.SetLayoutPreview(true);
         Canvas.ForceUpdateCanvases();

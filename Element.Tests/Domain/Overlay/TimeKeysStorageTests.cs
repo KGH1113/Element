@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Text;
+using Element.Application.Settings;
+using Element.Configuration;
 using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Values;
@@ -21,6 +24,7 @@ internal static class TimeKeysStorageTests
     ClockMovesOnceAFrameAndFollowsRenders();
     StoragesStartRunAndWatch();
     StoragesOfEveryType();
+    OldCombosGrowOnce();
   }
 
   private static void PiecesSaveAndRead()
@@ -159,6 +163,21 @@ internal static class TimeKeysStorageTests
     );
     Check(OverlayVariable.Parse("{@e|t}*2").TryNumber(values, out double twice, out _) && twice == 120, "and calculates");
     OverlayValueCatalog.ForgetExtensions();
+  }
+
+  // Settings from before 1.1 get the built-ins added in today's form, and the combos that always grew are marked
+  // to grow; the combo added already grows by its storage, so it keeps one storage and one growth.
+  private static void OldCombosGrowOnce()
+  {
+    ElementSettings old = new() { SettingsVersion = 0, OverlayLayouts = new List<OverlayLayoutSettings>() };
+    SettingsMigrator.Migrate(old);
+    OverlayLayoutSettings combo = old.OverlayLayouts.Find(layout => layout.Id == OverlayElementDefaults.ComboId);
+    Check(combo != null && combo.Storages.Count == 1, "a combo added by an update has one storage: " + combo?.Storages.Count);
+    OverlayTextRun number = combo.Text.Runs.Find(run => run.IsValue);
+    Check(
+      !number.Animate && number.SizeFormula.Split(new[] { "map(" }, System.StringSplitOptions.None).Length == 3,
+      "and grows once: " + number.SizeFormula
+    );
   }
 
   private static void Hit(OverlayValues values, OverlayStorages storages, string judgment, int count)

@@ -65,7 +65,8 @@ internal static class OverlayElementMigration
   /// <summary>
   /// Before animation could be turned on per value, every combo grew on each
   /// hit, even inside a calculation. Those values keep doing so; nothing else
-  /// starts moving.
+  /// starts moving. An element with storages was added by this same update
+  /// in today's form, already growing by its storage.
   /// </summary>
   public static void AnimateCombos(List<OverlayLayoutSettings> layouts)
   {
@@ -74,7 +75,7 @@ internal static class OverlayElementMigration
     foreach (OverlayLayoutSettings layout in layouts)
     {
       List<OverlayTextRun> runs = layout?.Text?.Runs;
-      if (runs == null)
+      if (runs == null || layout.Storages is { Count: > 0 })
         continue;
       foreach (OverlayTextRun run in runs)
         if (run != null && run.IsValue && OverlayVariable.Parse(run.Value).Mask.Contains(OverlayValueId.Combo))
@@ -140,11 +141,15 @@ internal static class OverlayElementMigration
     }
   }
 
-  // How large the element draws: its own scale once moved, a built-in's at its first place.
+  // How large the element draws: its own scale once moved, a built-in's at its first place. A combo converted
+  // from before 1.1 is fitted on its first layout to its old scale times the built-in's.
   private static float ScaleOf(OverlayLayoutSettings layout)
   {
+    float builtIn = OverlayElementDefaults.TryGet(layout.DefaultPlacement, out OverlayDefaultElement built) ? built.BaseScale : 1;
     if (!layout.Customized)
-      return OverlayElementDefaults.TryGet(layout.DefaultPlacement, out OverlayDefaultElement built) ? built.BaseScale : 1;
+      return builtIn;
+    if (!string.IsNullOrEmpty(layout.PendingGroup))
+      return (layout.Scale > 0 ? layout.Scale : 1) * builtIn;
     float scale = layout.Scale > 0 ? layout.Scale : 1;
     return Layout.OverlayLayoutPosition.IsAnchored(layout) ? scale : Math.Max(.2f, Math.Min(5f, scale));
   }

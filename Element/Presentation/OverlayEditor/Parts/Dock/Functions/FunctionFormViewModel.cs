@@ -318,6 +318,28 @@ internal sealed class FunctionFormViewModel : ViewModel
       case OverlayFunctions.Cut:
         ShowWords(function, samples, function.Slots[0]);
         break;
+      case OverlayFunctions.TimeText:
+      {
+        System.Text.StringBuilder written = new();
+        Solid.Value = OverlayVariableEvaluator.TryAppendText(written, new OverlayVariable(function), samples)
+          ? written.ToString()
+          : "";
+        break;
+      }
+      case OverlayFunctions.Has:
+        Solid.Value = OverlayVariableEvaluator.TryBool(new OverlayVariable(function), samples, out bool holds)
+          ? (holds ? FormulaWords.Current.Yes : FormulaWords.Current.No)
+          : "";
+        break;
+      case OverlayFunctions.Count:
+        Solid.Value = OverlayVariableEvaluator.TryNumber(new OverlayVariable(function), samples, out double count, out _)
+          ? OverlayVariable.NumberText(count)
+          : "";
+        break;
+      case OverlayFunctions.Changed:
+        // Only a storage's condition sees a moment of change; here there is nothing to show.
+        Solid.Value = "";
+        break;
     }
   }
 

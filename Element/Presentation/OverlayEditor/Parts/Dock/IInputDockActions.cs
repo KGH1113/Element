@@ -34,6 +34,9 @@ internal interface IInputDockActions
   /// <summary>The nine points: the picked point becomes <paramref name="point"/>.</summary>
   void Point(OverlayGrowth point);
 
+  /// <summary>A key pressed on the keyboard, by Unity's name for it, goes into the key open.</summary>
+  void Key(string name);
+
   /// <summary>Slot <paramref name="slot"/> of the picked function now holds <paramref name="number"/>: digits' decimals and whole digits, pressed on its number.</summary>
   void SetSlot(int slot, double number);
 

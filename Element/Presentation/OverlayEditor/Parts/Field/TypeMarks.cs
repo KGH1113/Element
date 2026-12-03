@@ -22,6 +22,8 @@ internal static class TypeMarks
   private static readonly Color NumberInk = new(.56f, .72f, 1f),
     TextInk = new(.58f, .86f, .65f),
     BoolInk = new(.79f, .68f, 1f),
+    TimeInk = new(.98f, .78f, .48f),
+    KeyInk = new(.62f, .88f, .9f),
     PlainInk = new(.85f, .85f, .87f),
     // Letters that are a word ("Aa") read as words do, in the foreground.
     WordInk = new(.95f, .95f, .96f);
@@ -36,6 +38,8 @@ internal static class TypeMarks
       OverlayValueType.Number => NumberInk,
       OverlayValueType.Text => TextInk,
       OverlayValueType.Bool => BoolInk,
+      OverlayValueType.Time => TimeInk,
+      OverlayValueType.Key => KeyInk,
       _ => PlainInk,
     };
 
@@ -49,6 +53,9 @@ internal static class TypeMarks
       OverlayValueType.Color or OverlayValueType.Paint => "●",
       OverlayValueType.Compare => "<>",
       OverlayValueType.Font => "Aa",
+      OverlayValueType.Time => "◷",
+      OverlayValueType.Key => "⌨",
+      OverlayValueType.List => "≡",
       _ => "*",
     };
 
@@ -64,6 +71,9 @@ internal static class TypeMarks
     : type == OverlayValueType.Compare ? Drawn(UiIconKind.CompareType, InkColor(type), size)
     : type == OverlayValueType.Point ? Drawn(UiIconKind.PlaceType, InkColor(type), size)
     : type == OverlayValueType.Image ? Drawn(UiIconKind.Image, InkColor(type), size)
+    : type == OverlayValueType.Time ? Drawn(UiIconKind.Clock, InkColor(type), size)
+    : type == OverlayValueType.Key ? Drawn(UiIconKind.Keyboard, InkColor(type), size)
+    : type == OverlayValueType.List ? Drawn(UiIconKind.List, InkColor(type), size)
     : type == OverlayValueType.Font ? Letter("Aa", size)
     : Letters(Glyph(type), InkColor(type), size);
 
@@ -138,7 +148,10 @@ internal static class TypeMarks
       One(OverlayValueType.Compare),
       One(OverlayValueType.Point),
       One(OverlayValueType.Font),
-      One(OverlayValueType.Comparable)
+      One(OverlayValueType.Comparable),
+      One(OverlayValueType.Time),
+      One(OverlayValueType.Key),
+      One(OverlayValueType.List)
     );
   }
 

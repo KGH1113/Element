@@ -35,4 +35,10 @@ internal enum DockMethod
 
   /// <summary>An image: the pictures of the Images folder, adding more, and how the image looks (fit, tint).</summary>
   Images,
+
+  /// <summary>A time: the keypad with a colon, typing hours, minutes and seconds.</summary>
+  Time,
+
+  /// <summary>A key: one key cap that takes the next key pressed on the keyboard.</summary>
+  Key,
 }

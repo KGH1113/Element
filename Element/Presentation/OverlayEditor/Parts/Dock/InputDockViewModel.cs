@@ -62,6 +62,7 @@ internal sealed class InputDockViewModel : ViewModel
     _samples = values?.WithSamples;
     Keyboard = caret;
     Keypad = Own(new KeypadViewModel(actions, editing));
+    TimeKeypad = Own(new KeypadViewModel(actions, editing, time: true));
     Values = Own(new ValueBrowserViewModel(values, actions, editing, caret, reduceMotion));
     Line = Own(new LineViewModel(actions));
     Form = Own(
@@ -190,6 +191,12 @@ internal sealed class InputDockViewModel : ViewModel
 
   public readonly KeypadViewModel Keypad;
 
+  /// <summary>The keypad of a time: the colon over the grid.</summary>
+  public readonly KeypadViewModel TimeKeypad;
+
+  /// <summary>How the key picked shows ("K", ";"); empty while it waits for one to be pressed.</summary>
+  public readonly State<string> KeyShown = new("");
+
   /// <summary>The values that fit where values go now.</summary>
   public readonly ValueBrowserViewModel Values;
 
@@ -290,6 +297,7 @@ internal sealed class InputDockViewModel : ViewModel
       );
     else if (picked != null && picked.Kind == OverlayPieceKind.Point)
       Points.Show(picked.Point, Anchor9.Center);
+    KeyShown.Value = picked is { Kind: OverlayPieceKind.Key } ? Overlay.Values.OverlayKeyLabels.Label(picked.Text) : "";
     bool images = picked != null && picked.Kind == OverlayPieceKind.Image && Images != null;
     if (images)
       Images.Show(picked.Text, !_imagesShown);
@@ -465,6 +473,10 @@ internal sealed class InputDockViewModel : ViewModel
         OverlayValueType.Compare => DockMethod.Compare,
         OverlayValueType.Point => DockMethod.Points,
         OverlayValueType.Font => DockMethod.Fonts,
+        OverlayValueType.Time => DockMethod.Time,
+        OverlayValueType.Key => DockMethod.Key,
+        // A list is made by its function, from the list of values.
+        OverlayValueType.List => DockMethod.Rest,
         _ => DockMethod.Keypad,
       };
     return piece.Kind switch
@@ -476,6 +488,8 @@ internal sealed class InputDockViewModel : ViewModel
       OverlayPieceKind.Font => DockMethod.Fonts,
       OverlayPieceKind.Function => DockMethod.Function,
       OverlayPieceKind.Image => DockMethod.Images,
+      OverlayPieceKind.Time => DockMethod.Time,
+      OverlayPieceKind.Key => DockMethod.Key,
       OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeGradient => DockMethod.Gradient,
       OverlayPieceKind.Color => DockMethod.Color,
       OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).IsColor => DockMethod.Color,

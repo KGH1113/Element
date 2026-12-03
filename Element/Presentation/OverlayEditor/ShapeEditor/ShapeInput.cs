@@ -85,6 +85,9 @@ internal sealed class ShapeInput
       _editor.Escape();
       return _context.Frame != null;
     }
+    // A key open takes whatever key is pressed next (KeyCapture): none of them does what it would otherwise.
+    if (_numbers.Editing.TakesKey)
+      return true;
     // Enter: what is open is done, refused while a number doesn't fit yet.
     if (EditorKeys.IsEnter(code))
     {

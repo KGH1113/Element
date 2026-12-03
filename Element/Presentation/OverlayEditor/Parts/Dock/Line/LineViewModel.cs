@@ -321,6 +321,10 @@ internal sealed class LineViewModel : ViewModel
       case OverlayPieceKind.Image:
         // Called by its file's name, as the folder has it.
         return piece.Text;
+      case OverlayPieceKind.Time:
+        return piece.Text;
+      case OverlayPieceKind.Key:
+        return Overlay.Values.OverlayKeyLabels.Label(piece.Text);
       default:
         return "";
     }

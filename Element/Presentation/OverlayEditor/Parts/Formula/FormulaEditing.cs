@@ -545,7 +545,12 @@ internal sealed class FormulaEditing : Observable
         && (picked != null ? picked.Kind == OverlayPieceKind.Compare && picked.Op != key : working.Count == 0);
     if (IsCompare(key))
       return false;
-    if (kind != OverlayValueType.Number && kind != OverlayValueType.Any && kind != OverlayValueType.Comparable)
+    // A time is typed on the keypad with its colons: "14:30:00".
+    if (picked is { Kind: OverlayPieceKind.Time } || (kind == OverlayValueType.Time && picked == null && working.Count == 0))
+      return CanTypeTime(picked, key);
+    if (key == ':')
+      return false;
+    if (kind != OverlayValueType.Number && kind != OverlayValueType.Any && kind != OverlayValueType.Comparable && kind != OverlayValueType.Time)
       return false;
     if (char.IsDigit(key) || key == '.')
     {
@@ -586,6 +591,15 @@ internal sealed class FormulaEditing : Observable
       return Back();
     OverlayVariable working = Working;
     OverlayPiece picked = SelectedPiece;
+    if (picked is { Kind: OverlayPieceKind.Time } || (Kind == OverlayValueType.Time && picked == null && working.Count == 0))
+    {
+      if (picked is { Kind: OverlayPieceKind.Time })
+        picked.Text += key;
+      else
+        Put(OverlayPiece.TimePiece(key == ':' ? "0:" : key == '.' ? "0." : key.ToString()));
+      Commit();
+      return true;
+    }
     if (Kind == OverlayValueType.Compare)
     {
       if (picked != null)
@@ -632,6 +646,22 @@ internal sealed class FormulaEditing : Observable
     }
     Commit();
     return true;
+  }
+
+  // A digit, a point or a colon fits a time while it still reads as one: at most hours, minutes and seconds, decimals last.
+  private static bool CanTypeTime(OverlayPiece picked, char key)
+  {
+    if (!char.IsDigit(key) && key != '.' && key != ':')
+      return false;
+    string text = (picked?.Text ?? "") + key;
+    if (text.Length > 12)
+      return false;
+    if (key == ':' && text.IndexOf('.') >= 0)
+      return false;
+    string seconds = text.Substring(text.LastIndexOf(':') + 1);
+    if (key == '.' && seconds.IndexOf('.') != seconds.Length - 1)
+      return false;
+    return OverlayTimes.TryParse(text.EndsWith(":") || text.EndsWith(".") ? text + "0" : text, out _);
   }
 
   // A group opens where a number could start: in an empty place, after an operator, or over the number an operator brought.
@@ -693,6 +723,7 @@ internal sealed class FormulaEditing : Observable
         return false;
       OverlayPiece piece = SelectedPiece ?? Working.Last;
       return piece.Kind == OverlayPieceKind.Number
+        || piece.Kind == OverlayPieceKind.Time
         || piece.Kind == OverlayPieceKind.Text && piece.Text.Length > 0
         || Kind != OverlayValueType.Compare && Kind != OverlayValueType.Point;
     }
@@ -737,6 +768,12 @@ internal sealed class FormulaEditing : Observable
     OverlayPiece piece = working[_selected];
     if (piece.Kind == OverlayPieceKind.Number)
       return Backspace();
+    if (piece.Kind == OverlayPieceKind.Time && piece.Text.Length > 1)
+    {
+      piece.Text = piece.Text.Substring(0, piece.Text.Length - 1);
+      Commit();
+      return true;
+    }
     if (piece.Kind == OverlayPieceKind.Text && piece.Text.Length > 0)
     {
       // A letter outside the basic plane is two chars: both go.
@@ -814,6 +851,27 @@ internal sealed class FormulaEditing : Observable
     piece.Text = words ?? "";
     Commit();
   }
+
+  /// <summary>
+  /// The key pressed (<paramref name="name"/>, Unity's name for it) goes in:
+  /// into the picked key, or where a key is asked for and nothing is yet.
+  /// </summary>
+  public void SetKey(string name)
+  {
+    if (string.IsNullOrEmpty(name))
+      return;
+    if (PutWhereEmpty(OverlayPiece.KeyPiece(name), OverlayValueType.Key, OverlayValueType.Key))
+      return;
+    OverlayPiece piece = SelectedPiece;
+    if (piece == null || piece.Kind != OverlayPieceKind.Key || piece.Text == name)
+      return;
+    piece.Text = name;
+    Commit();
+  }
+
+  /// <summary>Whether the picked piece, or the empty place, takes a key pressed now.</summary>
+  public bool TakesKey =>
+    Active && (SelectedPiece is { Kind: OverlayPieceKind.Key } || (SelectedPiece == null && Working.IsEmpty && Kind == OverlayValueType.Key));
 
   /// <summary>The picked image becomes the one named <paramref name="name"/>.</summary>
   public void SetImage(string name)
@@ -1166,6 +1224,8 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.CustomColor => OverlayPiece.ColorPiece("#FFFFFF"),
       OverlayValueId.MakeImage => OverlayPiece.ImagePiece(""),
       OverlayValueId.MakeDefaultFont => OverlayPiece.FontPiece(""),
+      OverlayValueId.MakeKey => OverlayPiece.KeyPiece(""),
+      OverlayValueId.MakeTime => OverlayPiece.TimePiece("0:00"),
       _ when value.IsFunction => OverlayFunctions.Create(OverlayFunctions.MadeBy(value.Id)?.Key),
       _ => OverlayPiece.ValuePiece(value.Id),
     };

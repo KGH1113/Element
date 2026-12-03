@@ -38,7 +38,8 @@ internal sealed class KeypadViewModel : ViewModel
 
   /// <param name="actions">Where a pressed key goes.</param>
   /// <param name="editing">The variable open: what it can take next lets a key be pressed.</param>
-  public KeypadViewModel(IInputDockActions actions, FormulaEditing editing)
+  /// <param name="time">The keypad of a time: over the grid, the colon between hours, minutes and seconds.</param>
+  public KeypadViewModel(IInputDockActions actions, FormulaEditing editing, bool time = false)
   {
     KeypadKeyViewModel[] keys = new KeypadKeyViewModel[Layout.Length];
     for (int i = 0; i < keys.Length; i++)
@@ -59,6 +60,11 @@ internal sealed class KeypadViewModel : ViewModel
       );
     }
     Keys = keys;
+    if (time)
+    {
+      Short = new[] { Own(new KeypadKeyViewModel("Key colon", ":", ':', true, () => actions.Press(':'), () => CanPress(editing, ':'))) };
+      return;
+    }
     // Over the grid, a short row: a group opens and closes, and a power.
     Short = new[]
     {
@@ -120,7 +126,7 @@ internal sealed class KeypadViewModel : ViewModel
       key = c == ',' ? '.' : c;
       return true;
     }
-    if (c == '(' || c == ')')
+    if (c == '(' || c == ')' || c == ':')
     {
       key = c;
       return true;

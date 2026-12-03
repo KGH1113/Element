@@ -68,6 +68,9 @@ internal sealed class FunctionFormView : View<FunctionFormViewModel>
       OverlayFunctions.Tone => new ToneView(VM, height),
       OverlayFunctions.Cut => new CutView(VM, height),
       OverlayFunctions.Steps => new StepsView(VM, height),
+      OverlayFunctions.TimeText or OverlayFunctions.Has or OverlayFunctions.Count or OverlayFunctions.Changed =>
+        new ResultView(VM, height),
+      OverlayFunctions.Items => new ItemsView(VM, height),
       _ => Spacer().Frame(width: KeypadView.Width, height: height),
     };
 }

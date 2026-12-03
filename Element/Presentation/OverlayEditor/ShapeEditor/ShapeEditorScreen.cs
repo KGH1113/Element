@@ -154,6 +154,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
 
   void IInputDockActions.Point(OverlayGrowth point) => Edit(editing => editing.SetPoint(point));
 
+  void IInputDockActions.Key(string name) => Edit(editing => editing.SetKey(name));
+
   void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _numbers.EnterSlot(slot);
@@ -347,6 +349,9 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // While it asks whether to throw the edit away, the keys and clicks are the question's.
     if (_frame.Asking)
       return;
+    // A key open takes the next key pressed on the keyboard.
+    if (_numbers.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
+      ((IInputDockActions)this).Key(pressed);
     UiColorPicker picker = _colors.Picker;
     if (picker.Visible && picker.IsTyping)
     {

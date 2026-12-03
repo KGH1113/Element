@@ -451,6 +451,21 @@ internal sealed class UiIcon : UiVectorGraphic
         Arc(mesh, 12, 12, 2.6f, 0, 360);
         Line(mesh, 5, 19, 19, 5, 2.2f);
         break;
+      case UiIconKind.Clock:
+        // A round face, its hands at ten past twelve.
+        Arc(mesh, 12, 12, 8, 0, 360);
+        Line(mesh, 12, 12, 12, 6.8f, 2.2f);
+        Line(mesh, 12, 12, 15.6f, 14, 2.2f);
+        break;
+      case UiIconKind.List:
+        // Three rows, a dot before each.
+        for (int row = 0; row < 3; row++)
+        {
+          float y = 7 + row * 5;
+          Dot(mesh, 5.5f, y, 1.4f);
+          Line(mesh, 9.5f, y, 19.5f, y, 2.2f);
+        }
+        break;
       case UiIconKind.Pointer:
         // The mouse's arrow: its tip up left, its tail down to the right.
         BeginPath();

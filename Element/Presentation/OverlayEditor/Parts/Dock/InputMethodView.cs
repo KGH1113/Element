@@ -7,6 +7,7 @@ using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
+using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementUI;
 using TMPro;
@@ -71,12 +72,31 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Points => new GrowKeysView(VM.Points, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
       DockMethod.Images => Clear(height),
+      DockMethod.Time => new KeypadView(VM.TimeKeypad, KeypadView.GridKeyHeightIn(height)),
+      DockMethod.Key => KeyCap(height),
       // The color picker itself stands here, over this place; so does the font list. A gradient's tool is above.
       DockMethod.Color or DockMethod.Fonts or DockMethod.Gradient => Clear(height),
       _ => new KeypadView(VM.Keypad, KeypadView.GridKeyHeightIn(height)),
     };
 
   private static View Clear(float height) => Spacer().Frame(width: KeypadView.Width, height: height);
+
+  // One key cap: empty and outlined while it waits for a key, the key's name once one is pressed.
+  // Pressing another key changes it; Esc alone closes without one.
+  private View KeyCap(float height) =>
+    VStack(
+        spacing: 18,
+        Text(() => VM.KeyShown.Value)
+          .Font(Font.Body.Sized(34).Bolded())
+          .Foreground(UiPalette.Foreground)
+          .LineLimit(1)
+          .TextAlignment(TextAlign.Center)
+          .Frame(width: 132, height: 104)
+          .Background(UiPalette.EditorControl, 18, new UnityEngine.Color(1, 1, 1, .22f))
+          .Named("Key cap"),
+        Image(ElementIcons.Of(UiIconKind.Keyboard), 26).Foreground(UiPalette.Muted)
+      )
+      .Frame(width: KeypadView.Width, height: height);
 
   // With nothing open in a shape's editor, the keypad stands faintly where an input method will.
   private static View Keys(float height)

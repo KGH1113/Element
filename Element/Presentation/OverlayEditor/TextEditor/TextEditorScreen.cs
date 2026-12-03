@@ -169,6 +169,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
 
   void IInputDockActions.Point(OverlayGrowth point) => Edit(editing => editing.SetPoint(point));
 
+  void IInputDockActions.Key(string name) => Edit(editing => editing.SetKey(name));
+
   void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _formulas.EnterSlot(slot);
@@ -325,6 +327,9 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     // While it asks whether to throw the edit away, the keys and clicks are the question's.
     if (_frame.Asking)
       return;
+    // A key open takes the next key pressed on the keyboard.
+    if (_formulas.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
+      ((IInputDockActions)this).Key(pressed);
     UiColorPicker picker = _color.Picker;
     if (picker.Visible && picker.IsTyping)
     {

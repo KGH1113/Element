@@ -22,6 +22,9 @@ internal static class FormulaRefusals
       OverlayValueType.Paint => L("색·이미지", "a color or an image"),
       OverlayValueType.Font => L("글꼴", "a font"),
       OverlayValueType.Comparable => L("비교할 값", "something to compare"),
+      OverlayValueType.Time => L("시각", "a time"),
+      OverlayValueType.Key => L("키", "a key"),
+      OverlayValueType.List => L("리스트", "a list"),
       _ => L("아무거나", "anything"),
     };
 

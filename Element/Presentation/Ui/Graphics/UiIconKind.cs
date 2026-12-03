@@ -131,4 +131,10 @@ internal enum UiIconKind
 
   /// <summary>The mouse's arrow: something here is clicked.</summary>
   Pointer,
+
+  /// <summary>A clock face: a time.</summary>
+  Clock,
+
+  /// <summary>Three rows with a dot before each: a list.</summary>
+  List,
 }

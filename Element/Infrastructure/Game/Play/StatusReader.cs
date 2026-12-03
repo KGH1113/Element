@@ -14,10 +14,13 @@ internal sealed class StatusReader : IStatusSource
 
   public StatusReader(IRenderVideo video) => _video = video;
 
-  public void ResetRunState()
+  // The game starts a checkpoint play before its planet reaches the checkpoint (a
+  // custom level moves it two frames later, the editor never hides the overlay
+  // between plays), so the start tile comes from the play, not from the planet.
+  public void BeginRun(int startFloor)
   {
     _songStarted = false;
-    _startProgress = ReadCurrentProgress();
+    _startProgress = ProgressAt(startFloor);
   }
 
   public StatusSnapshot ReadMetrics(StatusSnapshot current)
@@ -81,13 +84,12 @@ internal sealed class StatusReader : IStatusSource
     return current.WithTime(true, (int)mapTime, Math.Max(0, (int)totalTime), RDString.language);
   }
 
-  private static float ReadCurrentProgress()
+  private static float ProgressAt(int floor)
   {
-    scrController controller = scrController.instance;
     scrLevelMaker levelMaker = scrLevelMaker.instance;
-    if (controller == null || levelMaker == null || levelMaker.listFloors == null || levelMaker.listFloors.Count == 0)
+    if (levelMaker == null || levelMaker.listFloors == null || levelMaker.listFloors.Count == 0)
       return 0f;
 
-    return Mathf.Clamp01((float)controller.currentSeqID / levelMaker.listFloors.Count);
+    return Mathf.Clamp01((float)floor / levelMaker.listFloors.Count);
   }
 }

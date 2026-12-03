@@ -41,6 +41,13 @@ internal sealed class OverlayCoordinator : IDisposable
     _all = new IOverlayFeature[] { judgement, status, bpm, combo, timingScale, attempt };
   }
 
+  /// <summary>A play starts on this tile, shown or not; the next Show draws it.</summary>
+  public void BeginRun(int startFloor)
+  {
+    if (!_disposed)
+      _status.BeginRun(startFloor);
+  }
+
   public void Show()
   {
     if (_disposed)

@@ -335,6 +335,7 @@ namespace Element.Editor
       CheckGradients(editor, host, camera, texture, canvases, name);
       CheckVariables(editor, host, camera, texture, canvases, name);
       CheckElementFields(editor, host, camera, texture, canvases, name);
+      CheckTimeStorage(editor, host, camera, texture, canvases, name);
       CheckModElements(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
 
       var beforeReset = new LayoutSnapshot(host.LayoutSettings);
@@ -1298,9 +1299,9 @@ namespace Element.Editor
       // 이동's → and ↓ are two presses in one row, then 보이기 and 잔상.
       Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 9
         && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0
-        && new[] { "Move x", "Move y", "Visible" }.All(part => barButtons.Any(button => button.name == part))
+        && new[] { "Move x", "Move y", "Visible", "Afterimage" }.All(part => barButtons.Any(button => button.name == part))
         && textPlace.MoveButton.Parts.Length == 2,
-        "size, color, opacity, font, growing, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
+        "size, color, opacity, font, the grow point, 이동, 보이기 and 잔상 are fields in one column: " + barButtons.Length);
       Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));
@@ -1308,8 +1309,8 @@ namespace Element.Editor
         "the properties stand in a column above the keypad, as wide as it: " + formatRect + " / " + keypadColumn);
       Assert(ScreenRectOf(TextPreviewOf(text).Text.rectTransform).xMax < formatRect.xMin, "the text stays left of the column");
       string[] textLabels = Korean(name)
-        ? new[] { "크기", "글자 색", "불투명도", "폰트", "바뀔 때 애니메이션", "기준점" }
-        : new[] { "Size", "Text color", "Opacity", "Font", "Animate on change", "Grow from" };
+        ? new[] { "크기", "글자 색", "불투명도", "폰트", "기준점" }
+        : new[] { "Size", "Text color", "Opacity", "Font", "Grow from" };
       for (int i = 0; i < textBar.Length; i++)
       {
         Pressable drawn = BarButton(text, textBar[i]);

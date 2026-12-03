@@ -41,7 +41,7 @@ namespace Element.Presentation.OverlayEditor.TextEditor;
 /// <see cref="TextLayoutMap"/>, <see cref="TextMarks"/>), what the dock types
 /// (<see cref="TextFormulas"/>), the bar's <see cref="TextFonts"/>,
 /// <see cref="TextSize"/>, <see cref="TextColor"/> with <see cref="TextGradient"/>
-/// and <see cref="TextAnimate"/>, and the input (<see cref="TextPointerInput"/>,
+/// and the input (<see cref="TextPointerInput"/>,
 /// <see cref="TextKeyboardInput"/>), with the bar, the
 /// grow point and undo it shares with the shape editor. It tells the input
 /// dock what is edited on every render (<see cref="TextFormulas.Refresh"/>),
@@ -67,7 +67,6 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
   private readonly TextGradient _gradient;
   private readonly TextColor _color;
   private readonly TextFonts _fonts;
-  private readonly TextAnimate _animate;
   private readonly GrowFrom _grow;
   private readonly ElementPlace _place = new();
   private readonly ElementStorages _storages = new();
@@ -113,10 +112,9 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _size = new TextSize(this, _text, _formulas);
     _gradient = new TextGradient(this, this, _text, _formulas, _preview, values);
     _color = new TextColor(this, this, _text, _formulas, _gradient, values, uiFont, reduceMotion);
-    _animate = new TextAnimate(this, _text, _preview);
     _grow = new GrowFrom();
     _fonts = new TextFonts(this, this, _text, _color, _formulas);
-    _formulas.Use(_size, _fonts, _color, _gradient, _animate, _grow);
+    _formulas.Use(_size, _fonts, _color, _gradient, _grow);
     _formulas.UsePlace(_place);
     _formulas.UseStorages(_storages);
     _pointer = new TextPointerInput(this, this, _text, _formulas, _map, _color, _fonts, _gradient);
@@ -290,7 +288,6 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       _color.BuildButton(),
       _color.BuildOpacityButton(),
       _fonts.BuildButton(),
-      _animate.BuildButton(() => _formulas.Activate(TextFormulas.GrowKey)),
       _grow.BuildButton(() => _formulas.Activate(GrowFrom.Key)),
       _place.BuildMoveButton(
         () => _formulas.Activate(ElementPlace.MoveXKey),
@@ -519,7 +516,6 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _size.Show();
     _color.ShowButton();
     _color.ShowOpacityButton();
-    _animate.Show(_formulas.Field == TextFormulas.GrowKey);
     _fonts.ShowButton();
     _grow.ShowButton(_formulas.Edits(GrowFrom.Key, out OverlayVariable point), point, _values.WithSamples);
     string placed = ElementPlace.Owns(_formulas.Field) ? _formulas.Field : null;

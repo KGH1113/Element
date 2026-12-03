@@ -155,7 +155,12 @@ internal static class OverlayElementDefaults
     if (element.IsShape)
       settings.Shape = element.CreateShape();
     else
+    {
       settings.Text = new OverlayTextSettings { Runs = element.CreateRuns() };
+      // The combo grows on every hit: a storage of when it last changed, and its size from that.
+      settings.Storages = new List<OverlayStorageSettings>();
+      OverlayElementMigration.ConvertAnimation(settings);
+    }
   }
 
   private static float Inside => ProgressBarWidth - ProgressBarEdge * 2;

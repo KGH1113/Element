@@ -83,6 +83,90 @@ internal static class OverlayElementMigration
   }
 
   /// <summary>
+  /// "바뀔 때 애니메이션" is gone: a value that grew when it changed keeps
+  /// growing as a storage and a size. The element gets a storage, "… 바뀐
+  /// 때", that takes the clock each time the value changes; the value's size
+  /// grows by a third from that moment and settles back over half a second,
+  /// the curve it grew by before, exactly its old size again once settled.
+  /// A grow that held only under a condition grows only while it holds.
+  /// </summary>
+  public static void ConvertAnimations(List<OverlayLayoutSettings> layouts)
+  {
+    if (layouts == null)
+      return;
+    foreach (OverlayLayoutSettings layout in layouts)
+      ConvertAnimation(layout);
+  }
+
+  /// <summary><see cref="ConvertAnimations"/> for one element.</summary>
+  public static void ConvertAnimation(OverlayLayoutSettings layout)
+  {
+    List<OverlayTextRun> runs = layout?.Text?.Runs;
+    if (runs == null || string.IsNullOrEmpty(layout.Id))
+      return;
+    layout.Storages ??= new List<OverlayStorageSettings>();
+    for (int i = 0; i < runs.Count; i++)
+    {
+      OverlayTextRun run = runs[i];
+      if (run == null)
+        continue;
+      bool grows = run.Animate || !string.IsNullOrEmpty(run.AnimateFormula);
+      string condition = run.AnimateFormula ?? string.Empty;
+      run.Animate = false;
+      run.AnimateFormula = string.Empty;
+      if (!grows || !run.IsValue)
+        continue;
+      OverlayVariable value = OverlayVariable.Parse(run.Value);
+      if (value.IsEmpty)
+        continue;
+      string key = FreeKey(layout.Storages, "grow" + i);
+      layout.Storages.Add(
+        new OverlayStorageSettings
+        {
+          Key = key,
+          Name = NameOf(value) + " 바뀐 때",
+          Initial = "time(\"0:00\")",
+          Rules = { new OverlayStorageRule { When = "changed(" + value.Serialize() + ")", Value = "{clock}" } },
+        }
+      );
+      string since = "({clock}-{" + OverlayValueCatalog.StorageKey(layout.Id, key) + "})";
+      string size = string.IsNullOrEmpty(run.SizeFormula)
+        ? Number((run.Size > 0 ? run.Size : OverlayElementDefaults.TextSize) * ScaleOf(layout))
+        : "(" + run.SizeFormula + ")";
+      // 1 + 30/78 × 2^(−10 × the half second gone by), brought to exactly 1 as the half second ends.
+      string grown =
+        size + "*(1+0.3846*2^(-20*map(" + since + ";0;0.5;0;0.5))*map(" + since + ";0;0.5;1;0))";
+      run.SizeFormula = string.IsNullOrEmpty(condition) ? grown : "if(" + condition + ";" + grown + ";" + size + ")";
+    }
+  }
+
+  // How large the element draws: its own scale once moved, a built-in's at its first place.
+  private static float ScaleOf(OverlayLayoutSettings layout)
+  {
+    if (!layout.Customized)
+      return OverlayElementDefaults.TryGet(layout.DefaultPlacement, out OverlayDefaultElement built) ? built.BaseScale : 1;
+    float scale = layout.Scale > 0 ? layout.Scale : 1;
+    return Layout.OverlayLayoutPosition.IsAnchored(layout) ? scale : Math.Max(.2f, Math.Min(5f, scale));
+  }
+
+  private static string Number(float value) =>
+    Math.Round(value, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+  // A value as a storage's name says it: its own name, or "값" for a calculation.
+  private static string NameOf(OverlayVariable value) =>
+    value.Count == 1 && value[0].Kind == OverlayPieceKind.Value
+      ? OverlayValueCatalog.Get(value[0].Value).KoreanName
+      : "값";
+
+  private static string FreeKey(List<OverlayStorageSettings> storages, string wanted)
+  {
+    string key = wanted;
+    for (int n = 2; storages.Exists(storage => storage.Key == key); n++)
+      key = wanted + "-" + n;
+    return key;
+  }
+
+  /// <summary>
   /// A text color that followed a value becomes a color variable of nested
   /// conditions, the highest stop outermost: "the value ≥ this stop's number"
   /// gives that stop's color, and its default is the stops below it, down to

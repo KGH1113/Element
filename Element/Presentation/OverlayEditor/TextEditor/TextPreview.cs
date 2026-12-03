@@ -32,7 +32,6 @@ internal sealed class TextPreview
   private readonly List<OverlayColorSettings> _composedGradients = new();
   private TextOverlayElement _element;
   private TextMeshProUGUI _preview;
-  private OverlayTextPulse _previewPulse;
   private OverlayTextGradients _previewGradients;
   private float _previewScale = 1;
   private int _fontVersion = -1;
@@ -44,9 +43,6 @@ internal sealed class TextPreview
   }
 
   public TextMeshProUGUI Text => _preview;
-
-  /// <summary>Plays a value's growth on the preview.</summary>
-  public OverlayTextPulse Pulse => _previewPulse;
 
   /// <summary>How much larger than in the game it is drawn.</summary>
   public float Shown { get; private set; } = 1;
@@ -100,8 +96,6 @@ internal sealed class TextPreview
     _fontVersion = element.Fonts.Version;
     _preview.textWrappingMode = TextWrappingModes.NoWrap;
     _preview.overflowMode = TextOverflowModes.Overflow;
-    _previewPulse = preview.gameObject.AddComponent<OverlayTextPulse>();
-    _previewPulse.Initialize(_preview);
     _previewGradients = preview.gameObject.AddComponent<OverlayTextGradients>();
     _previewGradients.Initialize(_preview);
   }

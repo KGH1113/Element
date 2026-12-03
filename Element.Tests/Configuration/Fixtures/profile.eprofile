@@ -4,7 +4,7 @@
   <ModVersion>1.2.3</ModVersion>
   <Name>Sample</Name>
   <Content>
-    <SettingsVersion>11</SettingsVersion>
+    <SettingsVersion>12</SettingsVersion>
     <HighlightColor>HighlightColor</HighlightColor>
     <OverlayFont>OverlayFont</OverlayFont>
     <Gameplay>

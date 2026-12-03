@@ -1291,11 +1291,11 @@ namespace Element.Editor
       RectTransform format = EditorBarRoot(text);
       PropertyButtonViewModel sizeButton = Field<TextSize>(text, "_size").Button, colorButton = TextColorOf(text).Button,
         textGrow = Grow(text).Button, fontButton = Field<TextFonts>(text, "_fonts").Button,
-        animateButton = Field<TextAnimate>(text, "_animate").Button, opacityButton = TextColorOf(text).OpacityButton;
-      PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, animateButton, textGrow };
+        opacityButton = TextColorOf(text).OpacityButton;
+      PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, textGrow };
       Pressable[] barButtons = format.GetComponentsInChildren<Pressable>(true);
       Element.Presentation.OverlayEditor.Parts.Place.ElementPlace textPlace = Field<Element.Presentation.OverlayEditor.Parts.Place.ElementPlace>(text, "_place");
-      // 이동's → and ↓ are two presses in one row, then 보이기.
+      // 이동's → and ↓ are two presses in one row, then 보이기 and 잔상.
       Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 9
         && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0
         && new[] { "Move x", "Move y", "Visible" }.All(part => barButtons.Any(button => button.name == part))
@@ -1339,43 +1339,6 @@ namespace Element.Editor
       Assert(sizeButton.Value.Length > 0 && !sizeButton.IsComputed, "the size button shows the size");
       SaveFrame(camera, texture, canvases, name + "-text");
 
-      // Growing on change is a true-or-false field: the dock's switch sets it,
-      // for the values in the selection or the whole text.
-      OverlayTextPulse previewPulse = TextPreviewOf(text).Pulse;
-      Assert(!document[6].Animate, "FPS starts still");
-      OverlayVariableWords said = FormulaWords.Current;
-      Assert(animateButton.Value == said.No, "the field says it is off: " + animateButton.Value);
-      PressBar(text, animateButton);
-      Assert(dock.Owner == TextFormulas.GrowKey && dock.Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Switch && animateButton.Active,
-        "the field opens in the dock, set with the switch");
-      Press(ByName<Pressable>(dock.MethodRoot, "Switch true"));
-      Settle();
-      document = TextDocumentOf(text).Document;
-      Assert(document[6].Animate && previewPulse.Playing, "the switch makes FPS grow on each change and shows it once");
-      Assert(screen.ViewModel.NoticeText.Length == 0, "nothing is said in words: the text itself shows the growth");
-      Assert(animateButton.Value == said.Yes, "the field says it is on: " + animateButton.Value);
-      SaveFrame(camera, texture, canvases, name + "-text-animate");
-      previewPulse.Stop();
-      Finish(text);
-      SetField(TextDocumentOf(text), "_caretIndex", 3); SetField(TextDocumentOf(text), "_anchor", 0);
-      Call(text, "Render");
-      PressBar(text, animateButton);
-      int refused = dock.Vm.Line.Shake.Asked;
-      Press(ByName<Pressable>(dock.MethodRoot, "Switch true"));
-      Settle();
-      document = TextDocumentOf(text).Document;
-      Assert(document[6].Animate && dock.Vm.Line.Shake.Asked == refused + 1 && screen.ViewModel.NoticeText.Length == 0,
-        "letters alone stay as they are: the switch is refused with a shake, not a sentence");
-      Finish(text);
-      SetField(TextDocumentOf(text), "_caretIndex", 7); SetField(TextDocumentOf(text), "_anchor", 7);
-      Call(text, "Render");
-      PressBar(text, animateButton);
-      Press(ByName<Pressable>(dock.MethodRoot, "Switch false"));
-      Settle();
-      document = TextDocumentOf(text).Document;
-      Assert(!document[6].Animate && !previewPulse.Playing, "the switch turns it off without moving anything");
-      Finish(text);
-      Assert(dock.Owner == null && !animateButton.Active, "Enter lets the dock rest");
       preferences.ReduceUiMotion = true;
 
       // With nothing being calculated, a value from the dock goes in at the caret.

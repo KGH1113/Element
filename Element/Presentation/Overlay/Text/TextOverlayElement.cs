@@ -30,10 +30,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   private readonly OverlayContentGeometry _geometry;
   private readonly StringBuilder _builder = new(128);
   private readonly List<OverlayCompiledRun> _runs = new();
-  private readonly OverlayTextPulse _pulse;
   private readonly OverlayTextGradients _gradients;
-  private readonly List<(int Start, int Length)> _animated = new();
-  private readonly OverlayShownValues _shown = new();
   private bool _preview;
   private bool _hasLegacy;
   private LegacyOverlayPlacement _legacy;
@@ -73,8 +70,6 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       false,
       ContentSizeChanged
     );
-    _pulse = Rect.gameObject.AddComponent<OverlayTextPulse>();
-    _pulse.Initialize(_text);
     _gradients = Rect.gameObject.AddComponent<OverlayTextGradients>();
     _gradients.Initialize(_text);
     _text.OnPreRenderText += _laidOut;
@@ -142,8 +137,6 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     ValueMask = OverlayTextComposer.Compile(Settings.Text.Runs, _runs, _gradients);
     _hasSizeFormula = _runs.Exists(run => run.Size != null);
     // Edited runs start over: what they showed before is no change to grow on.
-    _pulse.Stop();
-    _shown.Clear();
     Render();
   }
 
@@ -215,7 +208,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       if (_text.fontSharedMaterial != _fonts.DefaultMaterial)
         _text.fontSharedMaterial = _fonts.DefaultMaterial;
     }
-    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _renderedScale, _fonts, _animated);
+    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _renderedScale, _fonts);
     _gradients.SetSource(_preview ? _values?.WithSamples : _values, UiTheme.Accent);
     string before = _text.text;
     _text.Assign(_builder);
@@ -233,23 +226,9 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       if (Rect.sizeDelta != preferred)
         Rect.sizeDelta = preferred;
     }
-    PulseChanged(settle);
   }
 
-  // An animated value that shows something new grows. The links in the text
-  // are the animated values that show something, in order.
-  private void PulseChanged(bool settle)
-  {
-    int link = 0;
-    for (int slot = 0; slot < _animated.Count; slot++)
-    {
-      (int start, int length) = _animated[slot];
-      if (_shown.Update(slot, _builder, start, length) && !settle && Enabled)
-        _pulse.Play(link);
-      if (length > 0)
-        link++;
-    }
-  }
+
 
   // All three only count up, so the sum changes whenever one does. A copy of
   // an atlas arriving lets glyphs traced as boxes trace their shape.

@@ -28,7 +28,6 @@ internal sealed class TextFormulas
   public const string SizeKey = "size",
     FontKey = "font",
     OpacityKey = "opacity",
-    GrowKey = "grow",
     PositionKey = "position",
     AngleKey = "angle";
 
@@ -41,7 +40,6 @@ internal sealed class TextFormulas
   private TextSize _size;
   private TextFonts _fonts;
   private TextColor _color;
-  private TextAnimate _animate;
   private TextGradient _gradient;
   private GrowFrom _grow;
   private string _fieldSlot;
@@ -74,13 +72,12 @@ internal sealed class TextFormulas
   public int EditedValue => ChipOpen(out int index) ? index : -1;
 
   /// <summary>The fields the dock can open besides values.</summary>
-  public void Use(TextSize size, TextFonts fonts, TextColor color, TextGradient gradient, TextAnimate animate, GrowFrom grow)
+  public void Use(TextSize size, TextFonts fonts, TextColor color, TextGradient gradient, GrowFrom grow)
   {
     _size = size;
     _fonts = fonts;
     _color = color;
     _gradient = gradient;
-    _animate = animate;
     _grow = grow;
   }
 
@@ -116,8 +113,6 @@ internal sealed class TextFormulas
       return _fonts.Slot;
     if (_fieldSlot == OpacityKey)
       return _color.OpacitySlot;
-    if (_fieldSlot == GrowKey)
-      return _animate.Slot;
     if (_fieldSlot == GrowFrom.Key)
       return _grow.Slot;
     if (_place?.Slot(_fieldSlot) is { } placed)
@@ -225,7 +220,6 @@ internal sealed class TextFormulas
       ?? (
         _fieldSlot == SizeKey ? L("크기", "Size")
         : _fieldSlot == FontKey ? L("폰트", "Font")
-        : _fieldSlot == GrowKey ? L("바뀔 때 애니메이션", "Animate on change")
         : _fieldSlot == OpacityKey ? L("불투명도", "Opacity")
         : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")
         : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
@@ -282,12 +276,6 @@ internal sealed class TextFormulas
       return _place.Result(_fieldSlot, formula, _values.WithSamples);
     if (ElementStorages.Owns(_fieldSlot))
       return _storages.Result(_fieldSlot, formula, _values);
-    if (_fieldSlot == GrowKey)
-      return formula.TryBool(_values.WithSamples, out bool grows)
-        ? grows
-          ? FormulaWords.Current.Yes
-          : FormulaWords.Current.No
-        : null;
     if (_fieldSlot == null)
     {
       // One number or some words typed by hand read the same as their result.

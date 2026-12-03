@@ -30,6 +30,11 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   private readonly StringBuilder _shown = new(64);
   private long _seen;
   private int _settles = int.MinValue;
+  private IReadOnlyList<OverlayLayoutSettings> _layouts;
+
+  // An editor's storages while it is open, run in place of what that element keeps.
+  private string _previewElement;
+  private List<OverlayStorageSettings> _preview;
 
   public OverlayStorages(OverlayValues values)
   {
@@ -47,6 +52,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   /// </summary>
   public void Configure(IReadOnlyList<OverlayLayoutSettings> layouts)
   {
+    _layouts = layouts;
     Dictionary<string, Storage> before = new();
     foreach (Storage storage in _storages)
       before[storage.Key] = storage;
@@ -56,9 +62,12 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     if (layouts != null)
       foreach (OverlayLayoutSettings layout in layouts)
       {
-        if (layout == null || !layout.Enabled || layout.Storages == null || string.IsNullOrEmpty(layout.Id))
+        if (layout == null || !layout.Enabled || string.IsNullOrEmpty(layout.Id))
           continue;
-        foreach (OverlayStorageSettings settings in layout.Storages)
+        List<OverlayStorageSettings> kept = layout.Id == _previewElement ? _preview : layout.Storages;
+        if (kept == null)
+          continue;
+        foreach (OverlayStorageSettings settings in kept)
         {
           if (settings == null || string.IsNullOrEmpty(settings.Key))
             continue;
@@ -108,6 +117,18 @@ internal sealed class OverlayStorages : IOverlayChangeSource
       watch.Look(_source);
     _seen = _values.Stamp;
     _settles = _values.Settles;
+  }
+
+  /// <summary>
+  /// While an editor is open: <paramref name="element"/>'s storages run as
+  /// <paramref name="storages"/>, as they are being edited; null runs what
+  /// the element keeps again.
+  /// </summary>
+  public void Preview(string element, List<OverlayStorageSettings> storages)
+  {
+    _previewElement = storages == null ? null : element;
+    _preview = storages;
+    Configure(_layouts);
   }
 
   /// <summary>Everything back to its first value, as when a level starts.</summary>

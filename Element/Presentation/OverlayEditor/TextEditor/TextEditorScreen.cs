@@ -14,6 +14,8 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Place;
+using Element.Presentation.OverlayEditor.Parts.Property;
+using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
@@ -68,6 +70,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
   private readonly TextAnimate _animate;
   private readonly GrowFrom _grow;
   private readonly ElementPlace _place = new();
+  private readonly ElementStorages _storages = new();
+  private StoragePanel _storagePanel;
 
   // The grow-from point and the font list; Esc and a press elsewhere close them.
   private readonly PopoverStack _popovers = new();
@@ -114,6 +118,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _fonts = new TextFonts(this, this, _text, _color, _formulas);
     _formulas.Use(_size, _fonts, _color, _gradient, _animate, _grow);
     _formulas.UsePlace(_place);
+    _formulas.UseStorages(_storages);
     _pointer = new TextPointerInput(this, this, _text, _formulas, _map, _color, _fonts, _gradient);
     _keyboard = new TextKeyboardInput(this, this, _text, _formulas, _map, _preview);
   }
@@ -224,6 +229,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _formulas.Reset();
     _grow.Open(element);
     _place.Open(element);
+    _storages.Open(element, _values.Storages);
+    _formulas.Editing.ElementId = element.Id;
     _toolStart = _toolEnd = -1;
     Build();
     Input.imeCompositionMode = IMECompositionMode.On;
@@ -245,7 +252,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
-      () => _text.Edited || _grow.Changed || _place.Changed
+      () => _text.Edited || _grow.Changed || _place.Changed || _storages.Changed
     );
     _preview.Build(_frame, _element);
     _zoom.Build(_frame.Ui, _frame.Frame);
@@ -261,6 +268,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     _color.LayOutAbove(_dockPanel);
     BuildInspector();
+    _storagePanel = new StoragePanel(_frame, _dockPanel, StorageRows());
     _fonts.Build(_frame, _element.Fonts, _reduceMotion());
     _grow.Build(_frame);
     _popovers.Clear();
@@ -293,6 +301,17 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     );
     _grow.Button.Section.Value = L("요소", "Element");
   }
+
+  // The storage panel's rows; made again as storages and conditions come and go.
+  private System.Collections.Generic.IReadOnlyList<PropertyButtonViewModel> StorageRows() =>
+    _storages.BuildRows(
+      key => _formulas.Activate(key),
+      () =>
+      {
+        _storagePanel?.Show(StorageRows());
+        Render();
+      }
+    );
 
   // The column's back row: the rows come back, with whatever the tool had open.
   private void CloseTool()
@@ -436,7 +455,16 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _bottomTop = _dockPanel.Top;
     // The text keeps to the space left of the property column, or of an open
     // picker; it glides aside as the picker opens, and back as it closes.
-    _space.Measure(_frame, _color.Picker, _dockPanel, _inspector, _reduceMotion(), out float left, out float right);
+    _space.Measure(
+      _frame,
+      _color.Picker,
+      _dockPanel,
+      _inspector,
+      _reduceMotion(),
+      out float left,
+      out float right,
+      StoragePanel.RightEdge + 24
+    );
     _preview.Draw(
       left,
       right,
@@ -499,6 +527,11 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     if (placed != null)
       _formulas.Edits(placed, out placedTyped);
     _place.ShowButtons(placed, placedTyped, _values.WithSamples);
+    string stored = ElementStorages.Owns(_formulas.Field) ? _formulas.Field : null;
+    OverlayVariable storedTyped = null;
+    if (stored != null)
+      _formulas.Edits(stored, out storedTyped);
+    _storages.ShowRows(stored, storedTyped, _values);
     _color.ShowOpacity();
   }
 
@@ -553,11 +586,15 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       _dockPanel.Contains(screen)
       || _popovers.Contains(screen)
       || _inspector.Contains(screen)
+      || (_storagePanel != null && _storagePanel.Contains(screen))
       || PopoverPlacement.Contains(_color.Picker.Root, screen)
     )
       return false;
     Vector2 at = _frame.ToFrame(screen);
-    return at.y >= EditorFramePanel.TopBar && at.y < _bottomTop - 18 && at.x < _inspector.Left - 8;
+    return at.y >= EditorFramePanel.TopBar
+      && at.y < _bottomTop - 18
+      && at.x < _inspector.Left - 8
+      && at.x > StoragePanel.RightEdge + 8;
   }
 
   // Undo or redo put an earlier text back; the keypad reads the restored formula afresh.
@@ -603,7 +640,10 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     {
       _grow.Save(element, _values);
       _place.Save(element);
+      _storages.Save(element);
     }
+    else
+      _storages.Close();
     Input.imeCompositionMode = IMECompositionMode.Auto;
     _color.DisposePicker();
     _frame.Dispose();

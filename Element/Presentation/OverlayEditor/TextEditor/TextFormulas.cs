@@ -87,6 +87,11 @@ internal sealed class TextFormulas
   /// <summary>The element's 이동 and 보이기, which open in the dock like the column's other fields.</summary>
   public void UsePlace(ElementPlace place) => _place = place;
 
+  /// <summary>The element's storages, whose fields open here too.</summary>
+  public void UseStorages(ElementStorages storages) => _storages = storages;
+
+  private ElementStorages _storages;
+
   private ElementPlace _place;
 
   /// <summary>Nothing open, as when the editor opens.</summary>
@@ -117,6 +122,8 @@ internal sealed class TextFormulas
       return _grow.Slot;
     if (_place?.Slot(_fieldSlot) is { } placed)
       return placed;
+    if (_storages?.Slot(_fieldSlot) is { } stored)
+      return stored;
     if (ChipOpen(out int index))
       return ChipSlot(index);
     // With nothing else open, the open color picker's color is what the dock types.
@@ -222,12 +229,14 @@ internal sealed class TextFormulas
         : _fieldSlot == OpacityKey ? L("불투명도", "Opacity")
         : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")
         : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
+        : ElementStorages.Owns(_fieldSlot) ? _storages.Name(_fieldSlot)
         : owner == ColorCases.Key ? _color.OwnTitle
         : L("고른 값", "Picked value")
       );
     // A look is somebody's: the whole text's, the selected letters' or the picked value's. The grow point is the element's.
     bool look =
-      (_fieldSlot != null && _fieldSlot != GrowFrom.Key && !ElementPlace.Owns(_fieldSlot)) || owner == ColorCases.Key;
+      (_fieldSlot != null && _fieldSlot != GrowFrom.Key && !ElementPlace.Owns(_fieldSlot) && !ElementStorages.Owns(_fieldSlot))
+      || owner == ColorCases.Key;
     dock.Show(owner, name, DockResult(), look ? LookOwner() + " ›" : null);
   }
 
@@ -271,6 +280,8 @@ internal sealed class TextFormulas
       return _grow.Result(_values.WithSamples, formula);
     if (ElementPlace.Owns(_fieldSlot))
       return _place.Result(_fieldSlot, formula, _values.WithSamples);
+    if (ElementStorages.Owns(_fieldSlot))
+      return _storages.Result(_fieldSlot, formula, _values);
     if (_fieldSlot == GrowKey)
       return formula.TryBool(_values.WithSamples, out bool grows)
         ? grows

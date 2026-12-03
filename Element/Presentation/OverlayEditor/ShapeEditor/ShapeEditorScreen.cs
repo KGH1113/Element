@@ -16,6 +16,7 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Place;
+using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.ColorPicker;
@@ -61,6 +62,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly ShapeImage _image;
   private readonly GrowFrom _grow;
   private readonly ElementPlace _place = new();
+  private readonly ElementStorages _storages = new();
+  private StoragePanel _storagePanel;
   private int _imagesSeen = -1;
 
   // The grow-from point; Esc and a press elsewhere close it.
@@ -102,6 +105,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _colors.UsePicture(() => _preview.Picture);
     _numbers.Use(_gradient, _grow, _image);
     _numbers.UsePlace(_place);
+    _numbers.UseStorages(_storages);
     ShapeFieldList fields = new(_measures, _colors, _gradient);
     _input = new ShapeInput(this, this, _numbers, _colors, _gradient, _measures, fields, _history);
   }
@@ -257,6 +261,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _opening = _shape.Clone();
     _grow.Open(element);
     _place.Open(element);
+    _storages.Open(element, _values.Storages);
+    _numbers.Editing.ElementId = element.Id;
     _history.Clear();
     _numbers.Field = null;
     _numbers.Editing.Deactivate();
@@ -279,7 +285,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
-      () => !_shape.SameAs(_opening) || _grow.Changed || _place.Changed
+      () => !_shape.SameAs(_opening) || _grow.Changed || _place.Changed || _storages.Changed
     );
     _preview.Build(_frame);
     _zoom.Build(_frame.Ui, _frame.Frame);
@@ -289,6 +295,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _dock.UseImages(_images, _image, _image.BuildFields());
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     BuildInspector();
+    _storagePanel = new StoragePanel(_frame, _dockPanel, StorageRows());
     _colors.BuildPicker(_frame, _dockPanel);
     _gradient.BuildPicker(_frame.Ui, _reduceMotion());
     _grow.Build(_frame);
@@ -315,6 +322,17 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _place.BuildMoveButton(() => Activate(ElementPlace.MoveXKey), () => Activate(ElementPlace.MoveYKey)),
       _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey)),
       _place.BuildAfterimageButton(() => Activate(ElementPlace.AfterimageKey))
+    );
+
+  // The storage panel's rows; made again as storages and conditions come and go.
+  private System.Collections.Generic.IReadOnlyList<PropertyButtonViewModel> StorageRows() =>
+    _storages.BuildRows(
+      Activate,
+      () =>
+      {
+        _storagePanel?.Show(StorageRows());
+        Render();
+      }
     );
 
   // The element's own group: where it grows from, 이동 and 보이기.
@@ -405,7 +423,16 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _numbers.Sync(_colors.CasesOpen ? _colors.Cases.Slot : null);
     _colors.Follow();
     // The shape centers in the space left of the property column, or of an open picker.
-    _space.Measure(_frame, _colors.Picker, _dockPanel, _inspector, _reduceMotion(), out float left, out float right);
+    _space.Measure(
+      _frame,
+      _colors.Picker,
+      _dockPanel,
+      _inspector,
+      _reduceMotion(),
+      out float left,
+      out float right,
+      StoragePanel.RightEdge + 24
+    );
     _preview.Draw(
       _shape,
       _elementScale,
@@ -469,6 +496,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _grow.ShowButton(growing, growing && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
     string placed = ElementPlace.Owns(_numbers.Field) ? _numbers.Field : null;
     _place.ShowButtons(placed, placed != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
+    string stored = ElementStorages.Owns(_numbers.Field) ? _numbers.Field : null;
+    _storages.ShowRows(stored, stored != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values);
     _colors.PlacePicker(_dockPanel, _inspector.ToolTop);
     _inspector.Show(OpenTool(), _colors.Picker.Visible && !_colors.Picker.InCompactPlace ? _colors.Picker.Root : null);
   }
@@ -597,7 +626,10 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       }
       _grow.Save(element, _values);
       _place.Save(element);
+      _storages.Save(element);
     }
+    else
+      _storages.Close();
     _colors.DisposePicker();
     _frame.Dispose();
     _frame = null;

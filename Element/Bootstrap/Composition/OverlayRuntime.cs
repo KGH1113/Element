@@ -107,6 +107,9 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   /// <summary>The fonts overlay texts draw with; null without the bundled font.</summary>
   public OverlayFonts Fonts => _fonts;
 
+  /// <summary>A play starts on this tile, shown or not; the next Show draws it.</summary>
+  public void BeginRun(int startFloor) => _coordinator?.BeginRun(startFloor);
+
   public void Show()
   {
     Canvas?.SetVisible(true);

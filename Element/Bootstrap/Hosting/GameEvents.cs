@@ -23,6 +23,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
   private readonly Func<bool> _settingsOpen;
 
   private readonly Action<int> _beginAttempt;
+  private readonly Action<int> _beginRun;
   private readonly Action _endAttempt;
   private readonly Action _show;
   private readonly Action _hide;
@@ -60,6 +61,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
     _recording = recording;
     _settingsOpen = settingsOpen;
     _beginAttempt = startFloor => attempts?.Begin(startFloor);
+    _beginRun = overlay.BeginRun;
     _endAttempt = () => attempts?.End();
     _show = session.Show;
     _hide = session.Hide;
@@ -98,6 +100,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
   public void BeginGameplay(int startFloor)
   {
     _guard.Run("Count attempt", _beginAttempt, startFloor);
+    _guard.Run("Start overlay run", _beginRun, startFloor);
     _guard.Run("Show overlay", _show);
   }
 

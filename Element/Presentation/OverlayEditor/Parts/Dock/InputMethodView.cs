@@ -63,7 +63,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   private View Method(DockMethod method, float height) =>
     method switch
     {
-      DockMethod.Rest => VM.Keyboard ? Typing() : Clear(height),
+      DockMethod.Rest => VM.Keyboard ? Typing() : Keys(height),
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
       DockMethod.Compare => Compares(),
@@ -77,6 +77,27 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     };
 
   private static View Clear(float height) => Spacer().Frame(width: KeypadView.Width, height: height);
+
+  // With nothing open in a shape's editor, the keypad stands faintly where an input method will.
+  private static View Keys(float height)
+  {
+    float key = KeypadView.GridKeyHeightIn(height);
+    View[] rows = new View[5];
+    rows[0] = Row(KeypadView.ShortHeight);
+    for (int i = 1; i < rows.Length; i++)
+      rows[i] = Row(key);
+    return VStack(spacing: KeypadView.Gap, rows)
+      .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
+      .AllowsHitTesting(false);
+
+    View Row(float tall)
+    {
+      View[] keys = new View[4];
+      for (int k = 0; k < keys.Length; k++)
+        keys[k] = Capsule().Fill(InputDockView.IdleFill).Named("Input method idle").Frame(maxWidth: float.PositiveInfinity, height: tall);
+      return HStack(spacing: KeypadView.Gap, keys);
+    }
+  }
 
   // The text itself has the keys: a keyboard, and three words.
   private static View Typing() =>

@@ -557,11 +557,11 @@ namespace Element.Editor
         Settle();
         if (!open)
         {
-          // Nothing open: no values and no words; the keys rest.
+          // Nothing open: no values to press, only the dock standing faintly with a pointer and a few words; no keys to press.
           Assert(!panel.Root.GetComponentsInChildren<Pressable>(false).Any(chip => chip.name.StartsWith("Value "))
-            && !panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0)
+            && panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.text.Length > 0).All(label => label.text == L("칸을 눌러 편집", "Click a field to edit"))
             && method.Root.GetComponentsInChildren<Pressable>(false).All(key => !key.IsInteractable()),
-            name + ": with nothing open the dock is clear, and its keys rest");
+            name + ": with nothing open the dock stands faintly, saying to click a field, and its keys rest");
           SaveFrame(camera, target, new[] { canvas }, name);
           return;
         }

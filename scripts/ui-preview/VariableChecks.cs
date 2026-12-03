@@ -439,6 +439,18 @@ namespace Element.Editor
           Rect title = ScreenRectOf((RectTransform)ByName<Pressable>(dock.Root, "Function name").transform);
           Assert(title.xMin >= line.xMin - .5f && title.xMax <= line.xMax + .5f,
             "a long function on the line keeps its name in view: " + title + " in " + line);
+          UnityEngine.UI.ScrollRect lineScroll = FormulaLine(dock).GetComponentInParent<UnityEngine.UI.ScrollRect>() ?? FormulaLine(dock).GetComponentInChildren<UnityEngine.UI.ScrollRect>();
+          RectTransform lineView = lineScroll.viewport != null ? lineScroll.viewport : (RectTransform)lineScroll.transform;
+          // The batch editor runs no frames: the wheel's end-of-frame look at the line is run once by hand.
+          Call(lineScroll.GetComponent<Element.Presentation.Ui.Widgets.UiSidewaysWheel>(), "LateUpdate");
+          bool wider = lineScroll.content.rect.width > lineView.rect.width + .5f;
+          bool rightFades = lineScroll.GetComponentsInChildren<Element.Presentation.Ui.Widgets.UiEdgeFadeGraphic>(false)
+            .Any(fade => fade.name == "Right fade" && fade.enabled);
+          Assert(lineScroll.GetComponent<Element.Presentation.Ui.Widgets.UiSidewaysWheel>() != null && !lineScroll.vertical && wider == rightFades,
+            "the wheel scrolls the line sideways, and its right side fades exactly while more of it lies there: wider " + wider + ", fades " + rightFades
+              + "; content " + lineScroll.content.rect.width + " (" + lineScroll.content.name + "), view " + lineView.rect.width + " (" + lineView.name + ")"
+              + ", fades: " + string.Join(", ", lineScroll.GetComponentsInChildren<Element.Presentation.Ui.Widgets.UiEdgeFadeGraphic>(true)
+                .Select(fade => fade.name + " " + fade.Strength + " " + fade.enabled + " under " + fade.transform.parent.name)));
           SaveFrame(camera, texture, canvases, name + "-line-long-function");
         }
         Call(text, "CloseOpen");

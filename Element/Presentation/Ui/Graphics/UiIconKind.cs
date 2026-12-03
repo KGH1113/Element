@@ -128,4 +128,7 @@ internal enum UiIconKind
 
   /// <summary>An eye struck through: not shown.</summary>
   Hidden,
+
+  /// <summary>The mouse's arrow: something here is clicked.</summary>
+  Pointer,
 }

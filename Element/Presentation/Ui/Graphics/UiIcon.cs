@@ -451,6 +451,18 @@ internal sealed class UiIcon : UiVectorGraphic
         Arc(mesh, 12, 12, 2.6f, 0, 360);
         Line(mesh, 5, 19, 19, 5, 2.2f);
         break;
+      case UiIconKind.Pointer:
+        // The mouse's arrow: its tip up left, its tail down to the right.
+        BeginPath();
+        PathPoint(6, 3);
+        PathPoint(6, 18.5f);
+        PathPoint(10, 14.8f);
+        PathPoint(12.8f, 20.8f);
+        PathPoint(15.4f, 19.6f);
+        PathPoint(12.6f, 13.8f);
+        PathPoint(18, 13.6f);
+        Stroke(mesh, 2, true);
+        break;
       case UiIconKind.Power:
         // An x on the line, a small y raised after it.
         Line(mesh, 4.5f, 10, 12.5f, 20, 2.4f);

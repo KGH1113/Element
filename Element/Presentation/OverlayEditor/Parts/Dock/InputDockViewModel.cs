@@ -89,6 +89,7 @@ internal sealed class InputDockViewModel : ViewModel
     _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
     Typing = Computed(() => Owner.Value != null && _editing.Active);
+    Idle = Computed(() => !Keyboard && Owner.Value == null && Choice.Value == DockMethod.Rest);
     Method = Computed(() => MethodOf(_editing, Choice.Value));
     SwitchOn = Computed(() => PickedBool(_editing));
     CompareOn = Computed(() => PickedCompare(_editing));
@@ -231,6 +232,12 @@ internal sealed class InputDockViewModel : ViewModel
 
   /// <summary>Something is open in the dock and the keypad has it.</summary>
   public readonly Computed<bool> Typing;
+
+  /// <summary>
+  /// Nothing is open, and no caret types anywhere (a shape's editor): the
+  /// dock shows faintly what will stand in it, and a field is to be clicked.
+  /// </summary>
+  public readonly Computed<bool> Idle;
 
   /// <summary>What the dock edits, such as "width" or "value:3"; null while nothing is.</summary>
   public readonly State<string> Owner = new(null);

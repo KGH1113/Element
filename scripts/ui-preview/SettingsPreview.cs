@@ -428,10 +428,12 @@ namespace Element.Editor
       Assert(dock.Root.gameObject.activeInHierarchy && dock.MethodRoot.gameObject.activeInHierarchy && dock.Owner == null && !dock.Vm.Line.Open
         && DockKeys(dock).All(key => !key.IsInteractable()) && !DockKeys(dock).Any(key => key.name == "Key 7")
         && !dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Input rest"),
-        "the input dock is always there, resting: a clear line, no keypad and no words, until a field is clicked");
-      Assert(!dock.Values.Listing.Value && DockChips(dock).Length == 0
-        && !dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0),
-        "with no field picked the left of the dock is clear: no values, and no sentence saying what to do");
+        "the input dock is always there, resting: a clear line, no keypad to press, until a field is clicked");
+      Assert(!dock.Values.Listing.Value && DockChips(dock).Length == 0 && dock.Vm.Idle.Value
+        && dock.Root.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Dock idle")
+        && dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Input method idle"),
+        "with no field picked, the dock stands faintly as it will be, with a pointer and a few words to click a field");
+      SaveFrame(camera, texture, canvases, name + "-shape-idle");
       FormulaFieldView widthField = Measures(shapes).WidthField, heightField = Measures(shapes).HeightField;
       Assert(widthField.Text == "160" && heightField.Text == "160", "W and H show the size in pixels");
       Rect restingDock = ScreenRectOf(dock.Root);

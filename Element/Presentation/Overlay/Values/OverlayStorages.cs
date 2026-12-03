@@ -107,6 +107,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     foreach (Watch watch in _watches)
       watch.Look(_source);
     _seen = _values.Stamp;
+    _settles = _values.Settles;
   }
 
   /// <summary>Everything back to its first value, as when a level starts.</summary>

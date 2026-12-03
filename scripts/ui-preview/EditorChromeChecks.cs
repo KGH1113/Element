@@ -223,6 +223,8 @@ namespace Element.Editor
 
       public void Key(string name) { }
 
+      public void PickStorage(OverlayValueDefinition storage) { }
+
       public void SetSlot(int slot, double number) { }
 
       public void Enter(int slot) { }

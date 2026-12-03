@@ -58,7 +58,7 @@ internal sealed class ValuePlace
       return new ValuePlace(
         OverlayValueType.Any,
         caret
-          ? value => InText(value) && value.Id != OverlayValueId.MakeText && Offered(value)
+          ? value => InText(value) && value.Id != OverlayValueId.MakeText && Offered(value, editing)
           : null
       );
     OverlayValueType type = editing.Kind;
@@ -69,7 +69,7 @@ internal sealed class ValuePlace
     return new ValuePlace(
       type,
       value =>
-        Offered(value)
+        Offered(value, editing)
         && editing.CanDrop(value)
         && (type != OverlayValueType.Any || InText(value))
         && !(text && value.Id == OverlayValueId.MakeText)
@@ -78,13 +78,25 @@ internal sealed class ValuePlace
 
   // A group comes from the keypad's ( ), a sign from its comparison, and a fixed value (a number, words, a
   // color…) from the input method of the place's type: the list offers none of them.
-  private static bool Offered(OverlayValueDefinition value) =>
-    value.Category != OverlayValueCategory.Make && value.Id != OverlayValueId.MakeGroup && value.Id != OverlayValueId.MakeCompare;
+  // An element's own storages are listed; another's is picked through "다른 요소의 저장공간". "방금 바뀜" only goes
+  // in a storage's condition, which runs at each moment something changes.
+  private static bool Offered(OverlayValueDefinition value, FormulaEditing editing) =>
+    value.Category != OverlayValueCategory.Make
+    && value.Id != OverlayValueId.MakeGroup
+    && value.Id != OverlayValueId.MakeCompare
+    && (value.Id != OverlayValueId.MakeChanged || (editing.Active && editing.Slot?.Watches == true))
+    && (!value.IsStorage || value.Group?.Source == editing.ElementId);
 
   // A text shows words and numbers: no colors, no true or false, no comparison, no point.
   private static bool InText(OverlayValueDefinition value)
   {
     OverlayValueType type = OverlayVariableTypes.TypeOf(value);
-    return type == OverlayValueType.Number || type == OverlayValueType.Text || type == OverlayValueType.Any;
+    return type
+      is OverlayValueType.Number
+        or OverlayValueType.Text
+        or OverlayValueType.Any
+        or OverlayValueType.Time
+        or OverlayValueType.Key
+        or OverlayValueType.List;
   }
 }

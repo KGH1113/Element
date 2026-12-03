@@ -3,6 +3,7 @@ using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
+using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
@@ -74,12 +75,86 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Images => Clear(height),
       DockMethod.Time => new KeypadView(VM.TimeKeypad, KeypadView.GridKeyHeightIn(height)),
       DockMethod.Key => KeyCap(height),
+      DockMethod.Kinds => Kinds(height),
+      DockMethod.Storages => Storages(height),
       // The color picker itself stands here, over this place; so does the font list. A gradient's tool is above.
       DockMethod.Color or DockMethod.Fonts or DockMethod.Gradient => Clear(height),
       _ => new KeypadView(VM.Keypad, KeypadView.GridKeyHeightIn(height)),
     };
 
   private static View Clear(float height) => Spacer().Frame(width: KeypadView.Width, height: height);
+
+  // A storage's first value, empty: a key for each type, its mark and its name; a press makes one of it.
+  private View Kinds(float height)
+  {
+    View[] keys = new View[InputDockViewModel.KindKeys.Length];
+    for (int i = 0; i < keys.Length; i++)
+    {
+      Domain.Overlay.Values.OverlayValueDefinition kind = InputDockViewModel.KindKeys[i];
+      OverlayValueType type = OverlayVariableTypes.TypeOf(kind);
+      keys[i] = Button(
+          HStack(
+              spacing: 8,
+              TypeMarks.Mark(type, 20),
+              Text(FormulaRefusals.TypeName(type)).Font(Font.Body.Sized(15)).LineLimit(1),
+              Spacer()
+            )
+            .Padding(new Insets(0, 12, 0, 12))
+            .Frame(maxWidth: float.PositiveInfinity, height: 44),
+          () => VM.Make(kind),
+          ButtonStyle.Plain
+        )
+        .ButtonStyle(new ButtonSurfaceStyle(UiPalette.EditorControl, 12, hovered: UiPalette.Wash(UiPalette.EditorDim, .1f)))
+        .Named("Kind " + kind.Key);
+    }
+    return Grid(2, 8, keys).Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top);
+  }
+
+  // Another element's storage: each element by its name, its storages as keys under it.
+  private View Storages(float height) =>
+    ScrollView(
+        VStack(
+          spacing: 10,
+          HAlignment.Leading,
+          ForEach(() => VM.StorageGroups.Value, group => group.Element, group => StorageGroup(group.Value))
+        )
+      )
+      .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top);
+
+  private View StorageGroup(InputDockViewModel.StorageGroup group)
+  {
+    View[] storages = new View[group.Storages.Length];
+    for (int i = 0; i < storages.Length; i++)
+    {
+      Domain.Overlay.Values.OverlayValueDefinition storage = group.Storages[i];
+      storages[i] = Button(
+          HStack(
+              spacing: 6,
+              TypeMarks.Mark(OverlayVariableTypes.TypeOf(storage), 16),
+              Text(storage.KoreanName).Font(Font.Caption.Sized(13)).LineLimit(1)
+            )
+            .Padding(new Insets(0, 8, 0, 10))
+            .Frame(height: 32),
+          () => VM.PickStorage(storage),
+          ButtonStyle.Plain
+        )
+        .ButtonStyle(new ButtonSurfaceStyle(UiPalette.EditorControl, 10, hovered: UiPalette.Wash(UiPalette.EditorDim, .1f)))
+        .Named("Storage " + storage.Key);
+    }
+    return VStack(
+        spacing: 6,
+        HAlignment.Leading,
+        HStack(
+          spacing: 6,
+          Image(ElementIcons.Of(UiIconKind.Layers), 14).Foreground(UiPalette.Muted),
+          Text(group.Name).Font(Font.Caption.Sized(13).Bolded()).Foreground(UiPalette.Muted).LineLimit(1)
+        ),
+        Flow(6, storages)
+      )
+      .Padding(new Insets(10, 12, 10, 12))
+      .Frame(width: KeypadView.Width, alignment: Alignment.TopLeading)
+      .Background(UiPalette.Wash(UiPalette.EditorDim, .04f), 14);
+  }
 
   // One key cap: empty and outlined while it waits for a key, the key's name once one is pressed.
   // Pressing another key changes it; Esc alone closes without one.

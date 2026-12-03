@@ -869,6 +869,18 @@ internal sealed class FormulaEditing : Observable
     Commit();
   }
 
+  /// <summary>The element whose fields are edited: its storages are the ones the list offers.</summary>
+  public string ElementId { get; set; } = "";
+
+  /// <summary>The picked piece becomes <paramref name="piece"/>, in its place.</summary>
+  public void ReplacePicked(OverlayPiece piece)
+  {
+    if (!Active || piece == null || _selected < 0 || _selected >= Working.Count)
+      return;
+    Working.Set(_selected, piece);
+    Commit();
+  }
+
   /// <summary>Whether the picked piece, or the empty place, takes a key pressed now.</summary>
   public bool TakesKey =>
     Active && (SelectedPiece is { Kind: OverlayPieceKind.Key } || (SelectedPiece == null && Working.IsEmpty && Kind == OverlayValueType.Key));
@@ -1225,6 +1237,8 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.MakeImage => OverlayPiece.ImagePiece(""),
       OverlayValueId.MakeDefaultFont => OverlayPiece.FontPiece(""),
       OverlayValueId.MakeKey => OverlayPiece.KeyPiece(""),
+      // A storage of another element, to be picked from their list.
+      OverlayValueId.MakeStorageRef => OverlayPiece.ValuePiece(OverlayValueId.MakeStorageRef),
       OverlayValueId.MakeTime => OverlayPiece.TimePiece("0:00"),
       _ when value.IsFunction => OverlayFunctions.Create(OverlayFunctions.MadeBy(value.Id)?.Key),
       _ => OverlayPiece.ValuePiece(value.Id),

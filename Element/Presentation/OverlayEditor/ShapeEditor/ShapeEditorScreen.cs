@@ -156,6 +156,9 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
 
   void IInputDockActions.Key(string name) => Edit(editing => editing.SetKey(name));
 
+  void IInputDockActions.PickStorage(OverlayValueDefinition storage) =>
+    Edit(editing => editing.ReplacePicked(OverlayPiece.ValuePiece(storage.Id)));
+
   void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _numbers.EnterSlot(slot);
@@ -310,7 +313,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _colors.BuildStrokeOpacity(),
       ElementRow(_grow.BuildButton(() => Activate(GrowFrom.Key))),
       _place.BuildMoveButton(() => Activate(ElementPlace.MoveXKey), () => Activate(ElementPlace.MoveYKey)),
-      _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey))
+      _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey)),
+      _place.BuildAfterimageButton(() => Activate(ElementPlace.AfterimageKey))
     );
 
   // The element's own group: where it grows from, 이동 and 보이기.

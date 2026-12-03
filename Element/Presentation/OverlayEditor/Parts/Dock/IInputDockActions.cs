@@ -37,6 +37,9 @@ internal interface IInputDockActions
   /// <summary>A key pressed on the keyboard, by Unity's name for it, goes into the key open.</summary>
   void Key(string name);
 
+  /// <summary>Another element's storage, picked from their list, takes the place of the one to pick.</summary>
+  void PickStorage(OverlayValueDefinition storage);
+
   /// <summary>Slot <paramref name="slot"/> of the picked function now holds <paramref name="number"/>: digits' decimals and whole digits, pressed on its number.</summary>
   void SetSlot(int slot, double number);
 

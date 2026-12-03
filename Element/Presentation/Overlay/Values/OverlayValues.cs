@@ -36,6 +36,12 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, 
     WithSamples = new SampleNumbers(this);
   }
 
+  /// <summary>What an element is called, by its id, as the order panel calls it; null for none such.</summary>
+  public System.Func<string, string> ElementName { get; set; }
+
+  /// <summary>Every element's storages, as they run; the editors preview their storages through it.</summary>
+  public OverlayStorages Storages { get; set; }
+
   /// <summary>Live numbers, falling back to each value's example for the editor.</summary>
   public IOverlayNumberSource WithSamples { get; }
 

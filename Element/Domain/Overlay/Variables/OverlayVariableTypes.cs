@@ -282,6 +282,9 @@ internal static class OverlayVariableTypes
   {
     switch (piece.Kind)
     {
+      // Another element's storage is there once one is picked.
+      case OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeStorageRef:
+        return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Any, -1, null);
       // A key is there once one is pressed.
       case OverlayPieceKind.Key when string.IsNullOrEmpty(piece.Text):
         return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Key, -1, null);

@@ -171,6 +171,9 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
 
   void IInputDockActions.Key(string name) => Edit(editing => editing.SetKey(name));
 
+  void IInputDockActions.PickStorage(OverlayValueDefinition storage) =>
+    Edit(editing => editing.ReplacePicked(OverlayPiece.ValuePiece(storage.Id)));
+
   void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _formulas.EnterSlot(slot);
@@ -285,7 +288,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
         () => _formulas.Activate(ElementPlace.MoveXKey),
         () => _formulas.Activate(ElementPlace.MoveYKey)
       ),
-      _place.BuildVisibleButton(() => _formulas.Activate(ElementPlace.VisibleKey))
+      _place.BuildVisibleButton(() => _formulas.Activate(ElementPlace.VisibleKey)),
+      _place.BuildAfterimageButton(() => _formulas.Activate(ElementPlace.AfterimageKey))
     );
     _grow.Button.Section.Value = L("요소", "Element");
   }

@@ -41,6 +41,7 @@ internal sealed class InputDockViewModel : ViewModel
   private readonly IInputDockActions _actions;
   private readonly bool _reduceMotion;
   private readonly IOverlayNumberSource _samples;
+  private readonly System.Func<string, string> _elementName;
 
   /// <param name="values">What the overlay shows now, for the chips; null shows names only.</param>
   /// <param name="editing">The formula the keypad types; the line shows it as it changes.</param>
@@ -60,6 +61,7 @@ internal sealed class InputDockViewModel : ViewModel
     _reduceMotion = reduceMotion;
     // What the game reads now, or each value's example while it reads nothing: which way a condition goes.
     _samples = values?.WithSamples;
+    _elementName = values?.ElementName;
     Keyboard = caret;
     Keypad = Own(new KeypadViewModel(actions, editing));
     TimeKeypad = Own(new KeypadViewModel(actions, editing, time: true));
@@ -197,6 +199,41 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>How the key picked shows ("K", ";"); empty while it waits for one to be pressed.</summary>
   public readonly State<string> KeyShown = new("");
 
+  /// <summary>The types a storage's first value can be, as the keys that make one of each.</summary>
+  public static readonly OverlayValueDefinition[] KindKeys =
+  {
+    OverlayValueCatalog.Get(OverlayValueId.MakeNumber),
+    OverlayValueCatalog.Get(OverlayValueId.MakeText),
+    OverlayValueCatalog.Get(OverlayValueId.MakeFalse),
+    OverlayValueCatalog.Get(OverlayValueId.CustomColor),
+    OverlayValueCatalog.Get(OverlayValueId.MakeTime),
+    OverlayValueCatalog.Get(OverlayValueId.MakeKey),
+    OverlayValueCatalog.Get(OverlayValueId.MakeItems),
+  };
+
+  /// <summary>Every other element that keeps storages, each with them, for picking one.</summary>
+  public readonly State<StorageGroup[]> StorageGroups = new(System.Array.Empty<StorageGroup>());
+
+  /// <summary>One element's storages in the list to pick from.</summary>
+  public sealed class StorageGroup
+  {
+    public StorageGroup(string element, string name, OverlayValueDefinition[] storages)
+    {
+      Element = element;
+      Name = name;
+      Storages = storages;
+    }
+
+    public readonly string Element;
+    public readonly string Name;
+    public readonly OverlayValueDefinition[] Storages;
+  }
+
+  /// <summary>Puts <paramref name="value"/> where the dock has open: a key of a type, a storage picked.</summary>
+  public void Make(OverlayValueDefinition value) => _actions.Pick(value);
+
+  public void PickStorage(OverlayValueDefinition storage) => _actions.PickStorage(storage);
+
   /// <summary>The values that fit where values go now.</summary>
   public readonly ValueBrowserViewModel Values;
 
@@ -298,6 +335,8 @@ internal sealed class InputDockViewModel : ViewModel
     else if (picked != null && picked.Kind == OverlayPieceKind.Point)
       Points.Show(picked.Point, Anchor9.Center);
     KeyShown.Value = picked is { Kind: OverlayPieceKind.Key } ? Overlay.Values.OverlayKeyLabels.Label(picked.Text) : "";
+    if (picked is { Kind: OverlayPieceKind.Value } && picked.Value == OverlayValueId.MakeStorageRef)
+      StorageGroups.Value = GroupsOf(_editing.ElementId);
     bool images = picked != null && picked.Kind == OverlayPieceKind.Image && Images != null;
     if (images)
       Images.Show(picked.Text, !_imagesShown);
@@ -452,6 +491,29 @@ internal sealed class InputDockViewModel : ViewModel
 
   protected override void OnDisposed() => Arrival.Dispose();
 
+  // Every storage of every other element, element by element in the order they came.
+  private StorageGroup[] GroupsOf(string own)
+  {
+    System.Collections.Generic.List<StorageGroup> groups = new();
+    System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<OverlayValueDefinition>> by = new();
+    foreach (OverlayValueDefinition value in OverlayValueCatalog.All)
+    {
+      if (!value.IsStorage || !value.Available || value.Group == null || value.Group.Source == own)
+        continue;
+      if (!by.TryGetValue(value.Group.Source, out System.Collections.Generic.List<OverlayValueDefinition> list))
+      {
+        by[value.Group.Source] = list = new();
+        groups.Add(null);
+        int at = groups.Count - 1;
+        groups[at] = new StorageGroup(value.Group.Source, _elementName?.Invoke(value.Group.Source) ?? value.Group.Source, null);
+      }
+      list.Add(value);
+    }
+    for (int i = 0; i < groups.Count; i++)
+      groups[i] = new StorageGroup(groups[i].Element, groups[i].Name, by[groups[i].Element].ToArray());
+    return groups.ToArray();
+  }
+
   // What the picked piece is edited with; an empty variable has its type's.
   [Pure]
   private static DockMethod MethodOf(FormulaEditing editing, DockMethod choice)
@@ -462,6 +524,11 @@ internal sealed class InputDockViewModel : ViewModel
     if (!editing.Active)
       return DockMethod.Rest;
     OverlayPiece piece = editing.SelectedPiece;
+    // A storage's first value, still empty, asks what type it will hold.
+    if (piece == null && editing.Working.IsEmpty && editing.Slot?.ChoosesType == true)
+      return DockMethod.Kinds;
+    if (piece is { Kind: OverlayPieceKind.Value } && piece.Value == OverlayValueId.MakeStorageRef)
+      return DockMethod.Storages;
     if (piece == null)
       return editing.Kind switch
       {

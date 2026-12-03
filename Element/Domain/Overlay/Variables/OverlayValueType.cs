@@ -18,7 +18,7 @@ internal enum OverlayValueType
   /// <summary>True or false.</summary>
   Bool,
 
-  /// <summary>One of &lt; ≤ = ≠ ≥ &gt;: what a condition compares by.</summary>
+  /// <summary>One of &lt; ≤ = ≠ ≥ &gt; or "contains": the sign of a comparison, edited inside it.</summary>
   Compare,
 
   /// <summary>A point of an element's box, or Auto: where the element grows from.</summary>
@@ -29,4 +29,14 @@ internal enum OverlayValueType
 
   /// <summary>What fills a shape: a color, or an image.</summary>
   Paint,
+
+  /// <summary>A font: one picked from the font list, or what a function gives.</summary>
+  Font,
+
+  /// <summary>
+  /// What one side of a comparison takes: one value of any type that can be
+  /// compared (a number or a calculation, words, a color, an image, true or
+  /// false, a point, a font), never pieces side by side.
+  /// </summary>
+  Comparable,
 }

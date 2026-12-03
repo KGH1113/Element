@@ -11,7 +11,7 @@ namespace Element.Presentation.Overlay.Values;
 /// that use a value redraw only when it changed. Setting an unchanged value
 /// costs no allocation and redraws nothing.
 /// </summary>
-internal sealed class OverlayValues : IOverlayNumberSource
+internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource
 {
   // Room for every value the catalog can hold, so values other mods add
   // later never resize these.
@@ -126,6 +126,20 @@ internal sealed class OverlayValues : IOverlayNumberSource
 
   public void Settle() => Settles++;
 
+  /// <summary>Appends what value <paramref name="id"/> reads as words now: what the overlay shows for it.</summary>
+  public bool TryAppendText(OverlayValueId id, StringBuilder output)
+  {
+    if (!_has[(int)id])
+      return false;
+    output.Append(_text[(int)id]);
+    return true;
+  }
+
+  /// <summary>The highlight color now, for functions that mix or compare it.</summary>
+  public Domain.Overlay.Gradient.OverlayRgba Highlight => Rgba(Ui.Theme.UiTheme.Accent);
+
+  private static Domain.Overlay.Gradient.OverlayRgba Rgba(Color color) => new(color.r, color.g, color.b, 1);
+
   public bool TryGet(OverlayValueId id, out StringBuilder value)
   {
     value = _text[(int)id];
@@ -176,11 +190,24 @@ internal sealed class OverlayValues : IOverlayNumberSource
     }
   }
 
-  private sealed class SampleNumbers : IOverlayNumberSource
+  private sealed class SampleNumbers : IOverlayNumberSource, IOverlayTextSource
   {
     private readonly OverlayValues _live;
 
     public SampleNumbers(OverlayValues live) => _live = live;
+
+    public bool TryAppendText(OverlayValueId id, StringBuilder output)
+    {
+      if (_live.TryAppendText(id, output))
+        return true;
+      string sample = OverlayValueCatalog.Get(id).Sample;
+      if (string.IsNullOrEmpty(sample))
+        return false;
+      output.Append(sample);
+      return true;
+    }
+
+    public Domain.Overlay.Gradient.OverlayRgba Highlight => _live.Highlight;
 
     public bool TryGetNumber(OverlayValueId id, out double number)
     {

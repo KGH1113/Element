@@ -2,6 +2,7 @@ using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
+using Element.Domain.Overlay.Functions;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.TextEditor;
@@ -85,27 +86,51 @@ namespace Element.Editor
       ValueBrowserViewModel values = dock.Values;
       List<OverlayValueFolder> folders = OverlayValueCatalog.Folders();
 
-      // At the text's caret: what a text shows, a section under a section.
-      // Colors and true or false don't show in a text and words are typed
-      // there, so those are left out, and so is a section that holds nothing
-      // else; after the values, how many that was.
+      // At the text's caret: a sidebar by where values come from, each entry counting
+      // its own that fit. The game's open first, a section under a section;
+      // colors and true or false don't show in a text and fixed values come from
+      // the input methods, so those are left out, and so is a section that holds nothing else.
       Settle();
+      dock.Tick();
+      Settle();
+      Pressable[] tabs = dock.Root.GetComponentsInChildren<Pressable>(false).Where(tab => tab.name.StartsWith("Values tab ")).ToArray();
+      Assert(tabs.Select(tab => tab.name).SequenceEqual(new[] { "Values tab Game", "Values tab Functions" }),
+        "two entries in the sidebar: values, then functions: " + string.Join(", ", tabs.Select(tab => tab.name)));
+      Rect valuesRect = ScreenRectOf((RectTransform)ByName<ScrollRect>(dock.Root, "Values").transform);
+      Rect[] tabRects = tabs.Select(tab => ScreenRectOf((RectTransform)tab.transform)).ToArray();
+      Assert(tabRects.All(tab => tab.xMax <= valuesRect.xMin - 4 && Mathf.Abs(tab.xMin - tabRects[0].xMin) < .5f && Mathf.Abs(tab.width - tabRects[0].width) < .5f)
+        && tabRects[1].yMax <= tabRects[0].yMin + .5f && Mathf.Abs(tabRects[0].yMax - valuesRect.yMax) < 2,
+        "the entries stand one under the other in a sidebar left of the list, from its top: " + string.Join(" ", tabRects.Select(tab => tab.ToString())) + " / " + valuesRect);
+      ValueTabViewModel gameTab = values.Tabs[(int)ValueTab.Game], functionTab = values.Tabs[(int)ValueTab.Functions];
+      int fitGame = values.GameSections.Sum(section => section.Chips.Count(chip => chip.Fits.Value));
+      Assert(values.Tab.Value == ValueTab.Game && gameTab.On.Value && !functionTab.On.Value,
+        "the game's values open first: the first entry with anything that fits");
+      Assert(gameTab.Count.Value == fitGame && functionTab.Count.Value == values.Functions.Count(chip => chip.Fits.Value)
+        && functionTab.Count.Value > 0 && tabs.All(tab => tab.IsInteractable()),
+        "each entry counts its own values that fit, and every entry with some can be pressed: " + gameTab.Count.Value + " / " + functionTab.Count.Value);
+      Assert(tabs.Zip(values.Tabs, (tab, model) => tab.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == model.CountText.Value)
+          && tab.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == model.Label)).All(drawn => drawn),
+        "each entry says its name and, after it, how many");
+      // Between the two entries, the values' categories open: one jump each, every one, in order.
+      Pressable[] jumps = dock.Root.GetComponentsInChildren<Pressable>(false).Where(jump => jump.name.StartsWith("Jump ")).ToArray();
+      Rect jumpsRect = ScreenRectOf((RectTransform)ByName<ScrollRect>(dock.Root, "Jumps").transform);
+      Assert(jumps.Select(jump => jump.name).SequenceEqual(values.GameSections.Select(section => "Jump " + section.Key))
+        && jumpsRect.yMax <= tabRects[0].yMin + .5f && jumpsRect.yMin >= tabRects[1].yMax - .5f && jumpsRect.xMax <= valuesRect.xMin,
+        "under the values' entry and over the functions', each category has a jump, in order, scrolling when they don't all fit: "
+          + string.Join(", ", jumps.Select(jump => jump.name)) + " in " + jumpsRect + " between " + tabRects[0] + " and " + tabRects[1] + " / " + valuesRect);
+      Assert(values.At.Value == values.GameSections.First(section => section.Shown.Value).Key,
+        "at the top of the list, the first section's jump is lit: " + values.At.Value);
       string[] sections = dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.name.StartsWith("Section "))
         .Select(label => label.name).ToArray();
-      Assert(sections.SequenceEqual(folders.Where(folder => folder.Key != "Color").Select(folder => "Section " + folder.Key)),
-        "at the caret every category with something a text shows has its section, in order, then each mod once: " + string.Join(", ", sections));
+      Assert(sections.SequenceEqual(folders.Where(folder => folder.Key != "Make" && folder.Key != "Function").Select(folder => "Section " + folder.Key)),
+        "at the caret every category has its section, in order, then each mod once; what a text can't show is dimmed in it: " + string.Join(", ", sections));
       Assert(!dock.Root.GetComponentsInChildren<TMP_InputField>(true).Any(field => field.name == "Value search")
         && !dock.Root.GetComponentsInChildren<Pressable>(true).Any(row => row.name.StartsWith("Place ")),
-        "the values are one list of sections: no search field, no list of places beside it");
-      Assert(values.Listing.Value && ByName<TextMeshProUGUI>(dock.Root, "Values title").text == L("넣을 수 있는 값", "Values that fit")
-        && TypeMarkOf(dock) == "*",
-        "a short title heads the values, after the mark of anything");
+        "the values are a sidebar beside one list of sections: no search field, no list of places");
+      Assert(values.Listing.Value && ByName<TextMeshProUGUI>(dock.Root, "Values title") == null && values.Type.Value == OverlayValueType.Any,
+        "no title over the values: the sidebar says what they are");
       Assert(!dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Values hidden" || label.name == "Values rest"),
         "no sentence counts what was left out or says what to do");
-      ValueFolderViewModel make = values.Sections.Single(folder => folder.Key == "Make");
-      string[] makeChips = DockChips(dock).Where(chip => make.Chips.Any(value => value.Name == chip.name)).Select(chip => chip.name).ToArray();
-      Assert(makeChips.SequenceEqual(new[] { "Value make-number", "Value make-condition" }),
-        "at the caret a number or a condition is made: no words, no true or false, no color, no group: " + string.Join(", ", makeChips));
       Assert(folders.Count(folder => folder.IsMod) == 2 && sections.Count(row => row.StartsWith("Section mod:")) == 2,
         "two mods are two sections, not one per group");
       Assert(DockSection(dock, "mod:" + PreviewMod).text == "TUFOverlay" && DockSection(dock, "mod:Sample").text == "Sample",
@@ -125,8 +150,19 @@ namespace Element.Editor
       Assert(chips.All(chip => ExecuteEvents.GetEventHandler<IDragHandler>(chip.gameObject)?.GetComponent<DragSource>() == null),
         "no chip can be carried out: picking one is the only way in");
       Assert(chips.All(chip => ScreenRectOf(ByName<TextMeshProUGUI>(chip.transform, "Value name").rectTransform).xMin
-          > ScreenRectOf((RectTransform)chip.transform).xMin + 16),
-        "every value leads with its type's mark, its name after it");
+          > ScreenRectOf((RectTransform)chip.transform).xMin + ScreenRectOf((RectTransform)chip.transform).height * .35f),
+        "every value leads with its type's mark, its name after it: " + string.Join(" ", chips.Select(chip => chip.name + " "
+          + ScreenRectOf(ByName<TextMeshProUGUI>(chip.transform, "Value name").rectTransform) + " in " + ScreenRectOf((RectTransform)chip.transform)).Take(3)));
+      // The game's values are one-line rows, all of one size, as many to a line as fit.
+      Rect[] judgementCards = judgementChips.Select(chip => ScreenRectOf((RectTransform)chip.transform)).ToArray();
+      int perLine = judgementCards.Count(card => Mathf.Abs(card.yMin - judgementCards[0].yMin) < .5f);
+      Assert(chips.All(chip => Mathf.Abs(ScreenRectOf((RectTransform)chip.transform).width - judgementCards[0].width) < .5f
+          && Mathf.Abs(ScreenRectOf((RectTransform)chip.transform).height - judgementCards[0].height) < .5f)
+        && perLine >= 2 && perLine <= 5 && Enumerable.Range(1, perLine - 1).All(i => judgementCards[i].xMin > judgementCards[i - 1].xMax)
+        && judgementCards[perLine].yMax <= judgementCards[0].yMin + .5f && Mathf.Abs(judgementCards[perLine].xMin - judgementCards[0].xMin) < .5f
+        && judgementCards[perLine - 1].xMax <= valuesRect.xMax + 1 && judgementCards[perLine - 1].xMax > valuesRect.xMax - 16
+        && judgementCards[0].height < judgementCards[0].width / 3,
+        "the game's values are one-line rows of one size, " + perLine + " to a line across the list: " + judgementCards[0] + " … " + judgementCards[perLine - 1] + " / " + valuesRect);
 
       // More sections than fit: the list's bottom fades into its base, and its top once scrolled down.
       ScrollRect scroll = ByName<ScrollRect>(dock.Root, "Values");
@@ -165,7 +201,14 @@ namespace Element.Editor
       FollowNow(values);
       Assert(Reading(dock, "Value accuracy") == "99.81" && Reading(dock, "Value combo") == "9",
         "a chip shows its value as the overlay reads it: " + Reading(dock, "Value accuracy"));
-      Assert(Reading(dock, "Value too-early") == null, "a value the game has no reading for shows its name alone");
+      Assert(Reading(dock, "Value too-early") == null && Example(dock, "Value too-early") == OverlayValueCatalog.Get(OverlayValueId.TooEarly).Sample,
+        "a value the game has no reading for shows its example, quieter: " + Example(dock, "Value too-early"));
+      Pressable comboCard = DockChip(dock, "Value combo");
+      Rect comboName = ScreenRectOf(ByName<TextMeshProUGUI>(comboCard.transform, "Value name").rectTransform),
+        comboNow = ScreenRectOf(ByName<TextMeshProUGUI>(comboCard.transform, "Value now").rectTransform);
+      Rect comboRow = ScreenRectOf((RectTransform)comboCard.transform);
+      Assert(comboNow.xMin > comboName.xMax && Mathf.Abs(comboNow.center.y - comboName.center.y) < 2 && comboNow.xMax <= comboRow.xMax - 4,
+        "on a row what it reads stands after its name, on the same line, at the row's end: " + comboName + " / " + comboNow + " / " + comboRow);
       float narrow = ScreenRectOf((RectTransform)DockChip(dock, "Value combo").transform).width;
       host.Values.Set(OverlayValueId.Combo, new StringBuilder("412"), 412);
       FollowNow(values);
@@ -173,8 +216,8 @@ namespace Element.Editor
       host.Values.Set(OverlayValueId.Combo, new StringBuilder("88"), 88);
       FollowNow(values);
       float kept = ScreenRectOf((RectTransform)DockChip(dock, "Value combo").transform).width;
-      Assert(Reading(dock, "Value combo") == "88" && wide > narrow && Mathf.Abs(kept - wide) < .5f,
-        "a number keeps the room it grew to, so the chips after it don't shift: " + narrow + " / " + wide + " / " + kept);
+      Assert(Reading(dock, "Value combo") == "88" && Mathf.Abs(wide - narrow) < .5f && Mathf.Abs(kept - wide) < .5f,
+        "a row keeps its size whatever it reads, so nothing after it shifts: " + narrow + " / " + wide + " / " + kept);
       values.Follow();
       long before = GC.GetAllocatedBytesForCurrentThread();
       for (int i = 1; i <= 120; i++)
@@ -195,10 +238,13 @@ namespace Element.Editor
       Assert(Reading(dock, "Value song-title") == null, "a value that goes away leaves its name alone");
       CheckValueLabels(dock, "values");
       SaveFrame(camera, texture, canvases, name + "-dock-values");
+      SaveFrame(camera, texture, canvases, name + "-values-game");
 
       // A mod's section: a row per group under the group's heading.
       Pressable[] tufChips = DockChips(dock).Where(chip => chip.name.StartsWith("Value " + PreviewMod + "/")).ToArray();
       Assert(tufChips.Length == 11 && tufFolder.Chips.Count == 11, "a mod's section holds all it adds");
+      Assert(tufChips.All(chip => Mathf.Abs(ScreenRectOf((RectTransform)chip.transform).width - judgementCards[0].width) < .5f),
+        "a mod's values are rows like the game's");
       string[] headings = korean ? new[] { "레벨", "실시간", "순위" } : new[] { "Level", "Live", "Rank" };
       Rect[] headingRects = headings.Select(heading =>
         ScreenRectOf(dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Single(label => label.text == heading).rectTransform)).ToArray();
@@ -226,6 +272,7 @@ namespace Element.Editor
       host.Values.Clear(OverlayValueId.Accuracy);
       host.Values.Clear(OverlayValueId.Combo);
       FollowNow(values);
+      CheckValueTabs(dock, camera, texture, canvases, name);
       CheckNumberValues(text, dock, camera, texture, canvases, name);
     }
 
@@ -237,27 +284,141 @@ namespace Element.Editor
       ValueBrowserViewModel values = dock.Values;
       PressBar(text, Field<TextSize>(text, "_size").Button);
       Settle();
-      Assert(dock.Owner == "size" && values.Type.Value == OverlayValueType.Number && TypeMarkOf(dock) == "#",
-        "opening the size, the mark over the values is a number's");
-      Assert(DockSection(dock, "Color") == null && DockSection(dock, "Song") != null,
-        "colors aren't listed for a number; the song's section is, for its numbers");
-      Assert(DockChips(dock).All(chip => chip.name != "Value song-title") && DockChips(dock).Any(chip => chip.name == "Value attempt"),
-        "the song title isn't listed for a number, the attempts are");
+      Assert(dock.Owner == "size" && values.Type.Value == OverlayValueType.Number && values.Tab.Value == ValueTab.Functions,
+        "opening the size, numbers go there; the functions, pressed last, open again as they have some for a number");
+      CheckCards(dock, "a number");
+      Assert(values.Cards.Single(card => card.Chip.Value.Id == OverlayValueId.MakeMap).Form.Slot(0).Look.Value != Element.Presentation.OverlayEditor.Parts.Dock.Functions.SlotLook.Empty,
+        "map's card comes filled: its value is the example's progress");
+      SaveFrame(camera, texture, canvases, name + "-values-cards");
+      Press(ByName<Pressable>(dock.Root, "Values tab Game"));
+      Settle();
+      dock.Tick();
+      Settle();
+      Assert(values.Tab.Value == ValueTab.Game, "the values' entry pressed shows the values");
+      Assert(DockSection(dock, "Color") != null && !DockListed(dock, "Value highlight-color") && DockSection(dock, "Song") != null,
+        "the colors' section stays for a number, its colors dimmed; the song's section holds its numbers");
+      Assert(!DockListed(dock, "Value song-title") && DockListed(dock, "Value attempt")
+        && !DockChips(dock).Single(chip => chip.name == "Value song-title").IsInteractable(),
+        "the song title is dimmed for a number, the attempts can be picked");
       CheckValueLabels(dock, "number field");
       SaveFrame(camera, texture, canvases, name + "-dock-number");
       Call(text, "CloseOpen");
       Call(text, "Render");
       Settle();
+      // A color: the functions that give colors, each card filled with colors.
+      TextColor color = TextColorOf(text);
+      PressBar(text, color.Button);
+      Settle();
+      Press(ByName<Pressable>(dock.Root, "Values tab Functions"));
+      Settle();
+      string[] colorCards = DockChips(dock).Where(chip => chip.IsInteractable()).Select(chip => chip.name).ToArray();
+      Assert(values.Type.Value == OverlayValueType.Color && colorCards.Contains("Value make-mix") && colorCards.Contains("Value make-tone")
+        && colorCards.Contains("Value make-condition") && !colorCards.Contains("Value make-map") && !colorCards.Contains("Value make-cut"),
+        "a color lists the functions that give colors, and those that give the place's: " + string.Join(", ", colorCards));
+      CheckCards(dock, "a color");
+      SaveFrame(camera, texture, canvases, name + "-values-cards-color");
+      Call(text, "CloseOpen");
+      if (color.Picker.Visible)
+        color.Picker.Hide();
+      Call(text, "Render");
+      Settle();
     }
 
-    /// <summary>The sign in the mark over the values, as drawn now: "#", "*"; null while none shows.</summary>
-    private static string TypeMarkOf(DockProbe dock) => TypeMarkIn(dock.Root);
-
     // "Any" has no glyph in the UI font: its mark is drawn, and reads here as "*".
-    private static string TypeMarkIn(Transform root) =>
-      root.GetComponentsInChildren<RectTransform>(false).Where(mark => mark.name == "Values type")
-        .Select(mark => mark.GetComponentInChildren<UiIcon>() is { Kind: UiIconKind.AnyType } ? "*" : mark.GetComponentInChildren<TextMeshProUGUI>()?.text)
-        .FirstOrDefault();
+    private static string TypeMarkIn(Transform mark) =>
+      mark.GetComponentInChildren<UiIcon>() is { Kind: UiIconKind.AnyType } ? "*" : mark.GetComponentInChildren<TextMeshProUGUI>()?.text;
+
+    /// <summary>What a value's card shows while the game reads nothing for it; null while it reads something.</summary>
+    private static string Example(DockProbe dock, string chip)
+    {
+      TextMeshProUGUI example = ByName<TextMeshProUGUI>(DockChip(dock, chip).transform, "Value example");
+      return Shown(example) ? example.text : null;
+    }
+
+    /// <summary>
+    /// The sidebar at the text's caret: a category's jump takes the list to
+    /// its section and lights it, and scrolling lights the section at the
+    /// top. Functions are cards of their own input method, small, filled with
+    /// the example each comes in with, over their mark and name; nothing on a
+    /// card's picture can be pressed but the card.
+    /// </summary>
+    private static void CheckValueTabs(DockProbe dock, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    {
+      ValueBrowserViewModel values = dock.Values;
+      ScrollRect scroll = ByName<ScrollRect>(dock.Root, "Values");
+      scroll.verticalNormalizedPosition = 1;
+      scroll.onValueChanged.Invoke(scroll.normalizedPosition);
+      Settle();
+      string first = values.GameSections.First(section => section.Shown.Value).Key;
+      Assert(values.At.Value == first, "at the top the first section is lit: " + values.At.Value);
+      // A later section's jump: the list goes to it, its heading at the list's top, and it is lit.
+      ValueFolderViewModel song = values.GameSections.Single(section => section.Key == "Song");
+      Press(ByName<Pressable>(dock.Root, "Jump Song"));
+      Settle();
+      // The list glides there; the probe brings the glide to rest, as the batch clock stands still.
+      dock.Tick();
+      Settle();
+      Rect list = ScreenRectOf((RectTransform)scroll.transform), heading = ScreenRectOf(DockSection(dock, "Song").rectTransform);
+      Assert(values.At.Value == "Song" && scroll.verticalNormalizedPosition < .999f
+        && (Mathf.Abs(heading.yMax - list.yMax) < 4 || scroll.verticalNormalizedPosition < .001f),
+        "a category's jump takes the list to its section, its heading at the top (or as far as the list goes), and lights it: "
+          + scroll.verticalNormalizedPosition + " " + heading + " / " + list);
+      TextMeshProUGUI jumpWords = ByName<Pressable>(dock.Root, "Jump Song").GetComponentInChildren<TextMeshProUGUI>();
+      TextMeshProUGUI otherWords = ByName<Pressable>(dock.Root, "Jump " + first).GetComponentInChildren<TextMeshProUGUI>();
+      Assert(jumpWords.color.r > otherWords.color.r + .05f, "the lit jump reads brighter than the others");
+      SaveFrame(camera, texture, canvases, name + "-values-sidebar");
+      // Scrolled back up by hand: the first section is lit again.
+      scroll.verticalNormalizedPosition = 1;
+      scroll.onValueChanged.Invoke(scroll.normalizedPosition);
+      Settle();
+      Assert(values.At.Value == first, "scrolled back to the top, the first section is lit again: " + values.At.Value);
+      Press(ByName<Pressable>(dock.Root, "Values tab Functions"));
+      Settle();
+      dock.Tick();
+      Settle();
+      Assert(values.Tab.Value == ValueTab.Functions && values.Tabs[(int)ValueTab.Functions].On.Value && !values.Tabs[(int)ValueTab.Game].On.Value
+        && !dock.Root.GetComponentsInChildren<Pressable>(false).Any(jump => jump.name.StartsWith("Jump ")),
+        "pressing an entry shows its values; the game's jumps go while the functions show");
+      string[] functionChips = DockChips(dock).Where(chip => chip.IsInteractable()).Select(chip => chip.name).ToArray();
+      Assert(functionChips.Contains("Value make-condition") && functionChips.Contains("Value make-cut") && functionChips.Contains("Value make-map")
+        && !functionChips.Contains("Value make-list") && !functionChips.Contains("Value make-mix"),
+        "at the caret the functions that give numbers, words or the place's type are listed; none that gives a color or true or false: " + string.Join(", ", functionChips));
+      CheckCards(dock, "at the caret");
+      CheckValueLabels(dock, "functions");
+      SaveFrame(camera, texture, canvases, name + "-values-functions");
+    }
+
+    /// <summary>
+    /// The function cards that show: one size, each its function's own input
+    /// method small over its mark and name, filled with the example it comes
+    /// in with where values go now; the picture can't be pressed, the card can.
+    /// </summary>
+    private static void CheckCards(DockProbe dock, string where)
+    {
+      Settle();
+      ValueBrowserViewModel values = dock.Values;
+      Pressable[] cards = DockChips(dock);
+      Assert(cards.Length == values.Cards.Count && cards.Count(card => card.IsInteractable()) == values.Cards.Count(card => card.Chip.Fits.Value)
+        && cards.Any(card => card.IsInteractable()),
+        where + ": a card for every function, those that can't go here dimmed and not pressable: " + cards.Length);
+      Rect[] rects = cards.Select(card => ScreenRectOf((RectTransform)card.transform)).ToArray();
+      Assert(rects.All(rect => Mathf.Abs(rect.width - rects[0].width) < .5f && Mathf.Abs(rect.height - rects[0].height) < .5f) && rects[0].height > rects[0].width * .7f,
+        where + ": the cards are one size: " + rects[0]);
+      foreach (Pressable card in cards)
+      {
+        FunctionCardViewModel model = values.Cards.Single(each => each.Chip.Name == card.name);
+        string key = Element.Domain.Overlay.Functions.OverlayFunctions.MadeBy(model.Chip.Value.Id).Key;
+        Pressable[] inside = card.GetComponentsInChildren<Pressable>(false).Where(part => part != card).ToArray();
+        Rect cardRect = ScreenRectOf((RectTransform)card.transform), nameRect = ScreenRectOf(ByName<TextMeshProUGUI>(card.transform, "Value name").rectTransform);
+        Assert(model.Form.Key.Value == key && model.Form.Slots.Value.Length > 0, where + ": " + card.name + " shows its own function: " + model.Form.Key.Value);
+        Pressable stray = inside.FirstOrDefault(part => !(ScreenRectOf((RectTransform)part.transform).yMin >= nameRect.yMax - .5f
+            && cardRect.Contains(ScreenRectOf((RectTransform)part.transform).center)
+            && part.GetComponentsInParent<CanvasGroup>(true).Any(group => !group.blocksRaycasts)));
+        Assert(inside.Length > 0 && stray == null,
+          where + ": " + card.name + "'s input method stands small over its name, inside the card, and none of it takes a press: "
+            + (stray == null ? "" : stray.name + " " + ScreenRectOf((RectTransform)stray.transform) + " in " + cardRect + " over " + nameRect));
+      }
+    }
 
     // Lets the dock take what its values read now, without waiting for the next look.
     private static void FollowNow(ValueBrowserViewModel values)
@@ -281,7 +442,7 @@ namespace Element.Editor
       Settle();
       foreach (TextMeshProUGUI label in dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
-        if (label.name == "Value now" || label.name == "Formula" || label.richText)
+        if (label.name == "Value now" || label.name == "Value example" || label.name == "Formula" || label.richText)
           continue;
         label.ForceMeshUpdate();
         Assert(!label.isTextTruncated, "dock label fits (" + where + "): " + label.text);
@@ -396,11 +557,11 @@ namespace Element.Editor
         Settle();
         if (!open)
         {
-          // Nothing open: no values and no words; the keys rest.
+          // Nothing open: no values to press, only the dock standing faintly with a pointer and a few words; no keys to press.
           Assert(!panel.Root.GetComponentsInChildren<Pressable>(false).Any(chip => chip.name.StartsWith("Value "))
-            && !panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0)
+            && panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.text.Length > 0).All(label => label.text == L("칸을 눌러 편집", "Click a field to edit"))
             && method.Root.GetComponentsInChildren<Pressable>(false).All(key => !key.IsInteractable()),
-            name + ": with nothing open the dock is clear, and its keys rest");
+            name + ": with nothing open the dock stands faintly, saying to click a field, and its keys rest");
           SaveFrame(camera, target, new[] { canvas }, name);
           return;
         }
@@ -419,11 +580,12 @@ namespace Element.Editor
         Pressable[] chips = panel.Root.GetComponentsInChildren<Pressable>(false).Where(chip => chip.name.StartsWith("Value ")).ToArray();
         string[] sections = panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.name.StartsWith("Section "))
           .Select(label => label.name).ToArray();
-        Assert(chips.Length > 0 && sections.SequenceEqual(model.Values.Sections.Where(section => section.Shown.Value).Select(section => "Section " + section.Key))
-          && !sections.Contains("Section Color"),
-          name + ": the list holds the sections with numbers: " + string.Join(", ", sections));
+        Assert(chips.Length > 0 && model.Values.Tab.Value == ValueTab.Game
+          && sections.SequenceEqual(model.Values.GameSections.Select(section => "Section " + section.Key))
+          && chips.Where(chip => chip.IsInteractable()).All(chip => model.Values.GameSections.Any(section => section.Chips.Any(each => each.Name == chip.name && each.Fits.Value))),
+          name + ": the list holds every section, only the numbers pressable: " + string.Join(", ", sections));
         Assert(model.Values.Type.Value == OverlayValueType.Number && ByName<TextMeshProUGUI>(panel.Root, "Values hidden") == null,
-          name + ": the mark over the values is a number's, and nothing counts what was left out");
+          name + ": numbers go there, and nothing counts what was left out");
         foreach (Pressable chip in chips)
         {
           Rect rect = ScreenRectOf((RectTransform)chip.transform);
@@ -432,7 +594,7 @@ namespace Element.Editor
         }
         foreach (TextMeshProUGUI label in panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false))
         {
-          if (label.name == "Value now" || label.name == "Formula" || label.richText)
+          if (label.name == "Value now" || label.name == "Value example" || label.name == "Formula" || label.richText)
             continue;
           label.ForceMeshUpdate();
           Assert(!label.isTextTruncated, name + ": dock label fits: " + label.text);

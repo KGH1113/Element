@@ -43,7 +43,8 @@ internal sealed class InspectorPanel
     Bottom = dock.Top - Gap;
     _model = new InspectorViewModel(heading, rows, back);
     _panel = screen.Panel(name, Color.clear);
-    _panel.Mount(screen.NewBackend(), new InspectorView(_model), _model, Width, followsContent: true);
+    // As tall as its rows, up to the dock: rows past that scroll.
+    _panel.Mount(screen.NewBackend(), new InspectorView(_model, Bottom - Top), _model, Width, followsContent: true);
     _shownWidth = Width;
     Root.anchoredPosition = new Vector2(Mathf.Round(Left), -Mathf.Round(Top));
   }

@@ -59,10 +59,30 @@ internal sealed class KeypadViewModel : ViewModel
       );
     }
     Keys = keys;
+    // Over the grid, a short row: a group opens and closes, and a power.
+    Short = new[]
+    {
+      Own(new KeypadKeyViewModel("Key (", "(", '(', true, () => actions.Press('('), () => CanPress(editing, '('))),
+      Own(new KeypadKeyViewModel("Key )", ")", ')', true, () => actions.Press(')'), () => CanPress(editing, ')'))),
+      Own(
+        new KeypadKeyViewModel(
+          "Key power",
+          "^",
+          '^',
+          true,
+          () => actions.Press('^'),
+          () => CanPress(editing, '^'),
+          icon: UiIconKind.Power
+        )
+      ),
+    };
   }
 
   /// <summary>The sixteen keys of the grid, row by row: digits, the point, backspace and the operators.</summary>
   public readonly IReadOnlyList<KeypadKeyViewModel> Keys;
+
+  /// <summary>The short row over the grid: ( ) and the power.</summary>
+  public readonly IReadOnlyList<KeypadKeyViewModel> Short;
 
   // The operators are drawn, all four alike; the digits are the font's.
   private static UiIconKind? OperatorIcon(char key) =>
@@ -79,7 +99,7 @@ internal sealed class KeypadViewModel : ViewModel
   // is something to take back, the rest while the variable takes them.
   [Pure]
   private static bool CanPress(FormulaEditing editing, char key) =>
-    key == '\b' ? editing.CanBackspace : editing.CanPress(key);
+    key == '\b' ? editing.CanErase : editing.CanPress(key);
 
   /// <summary>
   /// Keyboard keys that act like the keypad: digits, point, + - * /,
@@ -98,6 +118,11 @@ internal sealed class KeypadViewModel : ViewModel
     if (char.IsDigit(c) || c == '.' || c == ',')
     {
       key = c == ',' ? '.' : c;
+      return true;
+    }
+    if (c == '(' || c == ')')
+    {
+      key = c;
       return true;
     }
     if (editing != null && editing.Active && editing.Kind == OverlayValueType.Compare)

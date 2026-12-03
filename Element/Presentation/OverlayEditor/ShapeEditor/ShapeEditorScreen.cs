@@ -15,6 +15,7 @@ using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.ColorPicker;
@@ -59,6 +60,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly ShapeGradient _gradient;
   private readonly ShapeImage _image;
   private readonly GrowFrom _grow;
+  private readonly ElementPlace _place = new();
   private int _imagesSeen = -1;
 
   // The grow-from point; Esc and a press elsewhere close it.
@@ -99,6 +101,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _image = new ShapeImage(this, this, _numbers.Editing, images, _history, _colors);
     _colors.UsePicture(() => _preview.Picture);
     _numbers.Use(_gradient, _grow, _image);
+    _numbers.UsePlace(_place);
     ShapeFieldList fields = new(_measures, _colors, _gradient);
     _input = new ShapeInput(this, this, _numbers, _colors, _gradient, _measures, fields, _history);
   }
@@ -151,13 +154,21 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
 
   void IInputDockActions.Point(OverlayGrowth point) => Edit(editing => editing.SetPoint(point));
 
-  void IInputDockActions.Digits(int digits) => Edit(editing => editing.SetDigits(digits));
+  void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _numbers.EnterSlot(slot);
 
   void IInputDockActions.Hop(int slot) => _numbers.HopSlot(slot);
 
-  void IInputDockActions.Leave() => _numbers.LeaveSlot();
+  void IInputDockActions.Leave() => _numbers.LeaveFolded();
+
+  void IInputDockActions.EnterInner(int slot, int inner) => _numbers.EnterInnerSlot(slot, inner);
+
+  void IInputDockActions.SetFunction(string key) => Edit(editing => editing.SetFunction(key));
+
+  void IInputDockActions.Grow() => Edit(editing => editing.Grow());
+
+  void IInputDockActions.Shrink(int slot) => Edit(editing => editing.Shrink(slot));
 
   // A change the dock asked for, made to what it has open, then drawn.
   private void Edit(Action<FormulaEditing> change)
@@ -240,6 +251,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     OverlayShapeGeometry.Normalize(_shape);
     _opening = _shape.Clone();
     _grow.Open(element);
+    _place.Open(element);
     _history.Clear();
     _numbers.Field = null;
     _numbers.Editing.Deactivate();
@@ -262,7 +274,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
-      () => !_shape.SameAs(_opening) || _grow.Changed
+      () => !_shape.SameAs(_opening) || _grow.Changed || _place.Changed
     );
     _preview.Build(_frame);
     _zoom.Build(_frame.Ui, _frame.Frame);
@@ -294,10 +306,12 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _colors.BuildStroke(),
       _numbers.BuildStrokeWidth(),
       _colors.BuildStrokeOpacity(),
-      ElementRow(_grow.BuildButton(() => Activate(GrowFrom.Key)))
+      ElementRow(_grow.BuildButton(() => Activate(GrowFrom.Key))),
+      _place.BuildMoveButton(() => Activate(ElementPlace.MoveXKey), () => Activate(ElementPlace.MoveYKey)),
+      _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey))
     );
 
-  // The element's own group: where it grows from.
+  // The element's own group: where it grows from, 이동 and 보이기.
   private static PropertyButtonViewModel ElementRow(PropertyButtonViewModel row)
   {
     row.Section.Value = L("요소", "Element");
@@ -444,6 +458,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _numbers.ShowStrokeWidth();
     bool growing = _numbers.Field == GrowFrom.Key;
     _grow.ShowButton(growing, growing && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
+    string placed = ElementPlace.Owns(_numbers.Field) ? _numbers.Field : null;
+    _place.ShowButtons(placed, placed != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
     _colors.PlacePicker(_dockPanel, _inspector.ToolTop);
     _inspector.Show(OpenTool(), _colors.Picker.Visible && !_colors.Picker.InCompactPlace ? _colors.Picker.Root : null);
   }
@@ -571,6 +587,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
         element.Apply();
       }
       _grow.Save(element, _values);
+      _place.Save(element);
     }
     _colors.DisposePicker();
     _frame.Dispose();

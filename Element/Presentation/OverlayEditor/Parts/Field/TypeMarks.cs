@@ -48,6 +48,7 @@ internal static class TypeMarks
       OverlayValueType.Bool => "◐",
       OverlayValueType.Color or OverlayValueType.Paint => "●",
       OverlayValueType.Compare => "<>",
+      OverlayValueType.Font => "Aa",
       _ => "*",
     };
 
@@ -58,12 +59,40 @@ internal static class TypeMarks
   /// <summary>The type's glyph alone, as a small value in a field row leads with it.</summary>
   public static View Letter(OverlayValueType type, float size = 14) =>
     // The UI font has no asterisk that sits in the middle, and no sign for a comparison: they are drawn.
-    type == OverlayValueType.Any
+    type is OverlayValueType.Any or OverlayValueType.Comparable
       ? Drawn(UiIconKind.AnyType, InkColor(type), size)
     : type == OverlayValueType.Compare ? Drawn(UiIconKind.CompareType, InkColor(type), size)
     : type == OverlayValueType.Point ? Drawn(UiIconKind.PlaceType, InkColor(type), size)
     : type == OverlayValueType.Image ? Drawn(UiIconKind.Image, InkColor(type), size)
+    : type == OverlayValueType.Font ? Letter("Aa", size)
     : Letters(Glyph(type), InkColor(type), size);
+
+  /// <summary>
+  /// A function's mark: a cursive f, then the mark of what it gives (f#,
+  /// fT, f●), on one tile a little wider than a type's.
+  /// </summary>
+  public static View FunctionMark(OverlayValueType type, float size = 18) =>
+    FunctionLetter(type, size).Background(FieldLook.MarkTile, Mathf.Round(size * .3f));
+
+  /// <summary><see cref="FunctionMark(OverlayValueType, float)"/> without its tile.</summary>
+  public static View FunctionLetter(OverlayValueType type, float size = 14) =>
+    HStack(
+        spacing: -Mathf.Round(size * .12f),
+        Drawn(UiIconKind.Function, PlainInk, size),
+        type is OverlayValueType.Color or OverlayValueType.Paint
+          ? Dot(Mathf.Round(size * .36f)).Frame(width: Mathf.Round(size * .72f), height: size)
+          : Letter(type, Mathf.Round(size * .86f))
+      )
+      .Frame(height: size);
+
+  // A color's mark beside the f: a plain round dot.
+  private static View Dot(float size) => Circle().Fill(PlainInk).Frame(width: size, height: size);
+
+  /// <summary>The mark of a type that changes, as a function's when <paramref name="function"/> says so.</summary>
+  public static View Mark(Expression<Func<OverlayValueType>> type, Expression<Func<bool>> function, float size = 18)
+  {
+    return If(function, () => Switch(type, shown => FunctionMark(shown, size)), () => Mark(type, size));
+  }
 
   /// <summary>A mark for something that is no value type: "Aa" for a font.</summary>
   public static View Mark(string letters, float size = 18) =>
@@ -107,7 +136,9 @@ internal static class TypeMarks
       One(OverlayValueType.Image),
       One(OverlayValueType.Any),
       One(OverlayValueType.Compare),
-      One(OverlayValueType.Point)
+      One(OverlayValueType.Point),
+      One(OverlayValueType.Font),
+      One(OverlayValueType.Comparable)
     );
   }
 

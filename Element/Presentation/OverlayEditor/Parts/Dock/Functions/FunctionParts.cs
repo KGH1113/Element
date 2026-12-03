@@ -1,0 +1,268 @@
+using System;
+using System.Linq.Expressions;
+using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
+using Element.Presentation.OverlayEditor.Parts.Field;
+using Element.Presentation.OverlayEditor.Parts.Inspector;
+using Element.Presentation.Ui.Declarative;
+using Element.Presentation.Ui.Declarative.Controls;
+using Element.Presentation.Ui.Graphics;
+using Element.Presentation.Ui.Theme;
+using ElementUI;
+using UnityEngine;
+using static ElementUI.UI;
+using Font = ElementUI.Font;
+
+namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
+
+/// <summary>
+/// The parts every function's input method is made of: a slot as a card
+/// with its name in the corner, a slot as a small box at a bar's end, a
+/// value standing on its own, a bar with its knob, the keys that turn a
+/// function into another of its family, and the key that adds one more of
+/// what repeats. Each part that holds a slot is a click into it.
+/// </summary>
+internal static class FunctionParts
+{
+  public const float Width = KeypadView.Width,
+    Gap = 8,
+    Radius = 14;
+
+  public static readonly UiColor Fill = UiPalette.EditorControl;
+  public static readonly UiColor Accent = UiPalette.SoftAccent;
+  public static readonly UiColor Muted = UiPalette.Muted;
+  public static readonly UiColor Bad = UiPalette.Error;
+  public static readonly UiColor NoEdge = FieldLook.Clear;
+  public static readonly UiColor Hover = UiPalette.Wash(UiPalette.EditorDim, .1f);
+  public static readonly UiColor Track = UiPalette.Wash(UiPalette.EditorDim, .17f);
+  public static readonly UiColor Faint = new Color(1, 1, 1, .28f);
+  public static readonly UiColor Line = new Color(1, 1, 1, .42f);
+  public static readonly UiColor SwatchEdge = new Color(1, 1, 1, .28f);
+  public static readonly UiColor Dashed = UiPalette.Wash(UiPalette.EditorDim, .3f);
+  public static readonly UiColor Lit = UiPalette.Wash(UiPalette.EditorDim, .24f);
+
+  /// <summary>What a slot holds: nothing yet (its mark and name), pills, one large number or word, or one color.</summary>
+  public static View Held(
+    FunctionSlotViewModel slot,
+    float widest,
+    float swatch = 46,
+    float swatchRadius = 14,
+    float between = 8,
+    float bigSize = 0
+  ) =>
+    Switch(
+      () => slot.Look.Value,
+      look =>
+        look switch
+        {
+          SlotLook.Color => Colored(slot, widest, swatch, swatchRadius, between),
+          SlotLook.Big => Switch(
+            () => slot.BigSize.Value,
+            size =>
+              Text(() => slot.Big.Value)
+                .Font(Font.Body.Sized(bigSize > 0 ? bigSize : size).Bolded())
+                .LineLimit(1)
+                .TextAlignment(TextAlign.Center)
+                .Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity)
+                // Large digits sit high in their line: a little lower puts their middle on the card's.
+                .Offset(y: Mathf.Round((bigSize > 0 ? bigSize : size) * .1f))
+          ),
+          SlotLook.Chips => HStack(
+            spacing: 4,
+            ForEach(() => slot.Chips.Value, chip => chip.Identity, chip => new FieldChipView(chip, true, widest))
+          ),
+          _ => HStack(
+            spacing: 6,
+            Switch(() => slot.Type.Value, type => TypeMarks.Mark(type, 16)),
+            Text(() => slot.Name.Value).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1)
+          ),
+        }
+    );
+
+  /// <summary>A part's word, small in its top left corner: "if", "then", "최대".</summary>
+  public static View Corner(Expression<Func<string>> word, float top = 7) =>
+    Text(word)
+      .Font(Font.Caption.Sized(12))
+      .Foreground(Muted)
+      .LineLimit(1)
+      .Padding(new Insets(top, 12, 0, 0))
+      .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity, alignment: Alignment.TopLeading)
+      .AllowsHitTesting(false);
+
+  // A color held: its swatch over its name, or beside it in a low slot, so the name stands in the slot's middle.
+  private static View Colored(FunctionSlotViewModel slot, float widest, float swatch, float radius, float between)
+  {
+    View square = RoundedRectangle(radius)
+      .Fill(() => slot.Swatch.Value)
+      .Named("Function swatch")
+      .Frame(width: swatch, height: swatch)
+      .Overlay(RoundedRectangle(radius).Stroke(() => SwatchEdge, FieldLook.Edge));
+    View name = Text(() => slot.Caption.Value)
+      .Font(Font.Caption.Sized(13))
+      .LineLimit(1)
+      .TextAlignment(TextAlign.Center)
+      .Named("Function caption");
+    return swatch < 40
+      ? HStack(spacing: 8, square, name.Frame(maxWidth: widest > 0 ? widest - swatch - 8 : float.PositiveInfinity))
+      : VStack(spacing: between, HAlignment.Center, square, name.Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity));
+  }
+
+  /// <summary>
+  /// A slot as a card: its name in the corner, what it holds in the middle,
+  /// outlined while it is in the way. One of what repeats has a × in its
+  /// other corner while one can go.
+  /// </summary>
+  public static View Card(
+    FunctionSlotViewModel slot,
+    float height,
+    float width = 0,
+    bool named = true,
+    float widest = 0,
+    float bigSize = 0,
+    float swatch = 46
+  )
+  {
+    // A color's swatch and name fit the card: a low card has a small swatch.
+    float between = swatch < 46 ? 3 : 8;
+    View content = named
+      ? ZStack(Held(slot, widest, swatch, 14, between, bigSize).Padding(new Insets(14, 6, 0, 6)), Corner(() => slot.Name.Value))
+      : Held(slot, widest, swatch, swatch < 46 ? Mathf.Round(swatch * .3f) : 14, between, bigSize);
+    View card = Button(
+        content.Frame(maxWidth: float.PositiveInfinity, height: height),
+        () => slot.Enter,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(new ButtonSurfaceStyle(Fill, Radius, hovered: Hover))
+      .Overlay(Outline(slot, Radius))
+      .Overlay(If(() => slot.Removable.Value, () => Remove(slot)))
+      .Named("Function slot " + slot.Slot);
+    return width > 0 ? card.Frame(width: width, height: height) : card.Frame(maxWidth: float.PositiveInfinity, height: height);
+  }
+
+  /// <summary>
+  /// A slot as a row, the way the editor's field rows look: its type's mark
+  /// and its name, then what it holds as pills on the right. The whole row
+  /// is pressed to go into it.
+  /// </summary>
+  public static View Row(FunctionSlotViewModel slot, float widest = 180) =>
+    Button(
+        InspectorRowStyle.Of(
+          Switch(() => slot.Type.Value, type => TypeMarks.Mark(type, 18)),
+          Text(() => slot.Name.Value).Font(Font.Caption.Sized(13)).Foreground(Colors.Foreground).LineLimit(1),
+          false,
+          Held(slot, widest)
+        ),
+        () => slot.Enter,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(new ButtonSurfaceStyle(InspectorRowStyle.Fill, InspectorRowStyle.Radius, hovered: Hover))
+      .Overlay(Outline(slot, InspectorRowStyle.Radius))
+      .Named("Function slot " + slot.Slot)
+      .Frame(width: Width, height: InspectorRowStyle.Height);
+
+  /// <summary>A slot as a small box, as at a bar's end: what it holds, a little smaller.</summary>
+  public static View Box(FunctionSlotViewModel slot, float width = 46, float height = 32) =>
+    Button(Held(slot, width - 8, 20, 6, 4, 15).Frame(width: width, height: height), () => slot.Enter, ButtonStyle.Plain)
+      .ButtonStyle(new ButtonSurfaceStyle(Fill, 9, hovered: Hover))
+      .Overlay(Outline(slot, 9))
+      .Named("Function slot " + slot.Slot)
+      .Frame(width: width, height: height);
+
+  /// <summary>A value standing on its own, centred: what goes through the function.</summary>
+  public static View Pill(FunctionSlotViewModel slot, float widest = 200, float height = 34) =>
+    HStack(
+      Spacer(),
+      Button(Held(slot, widest).Padding(new Insets(0, 10, 0, 10)).Frame(height: height), () => slot.Enter, ButtonStyle.Plain)
+        .ButtonStyle(new ButtonSurfaceStyle(Fill, 11, hovered: Hover))
+        .Overlay(Outline(slot, 11))
+        .Named("Function slot " + slot.Slot)
+        .Frame(height: height),
+      Spacer()
+    );
+
+  /// <summary>A plain number at a bar's end that is no slot: 0 and 100 around a mix's amount.</summary>
+  public static View End(string text, float width = 40, float height = 30) =>
+    Text(text)
+      .Font(Font.Body.Sized(14).Bolded())
+      .LineLimit(1)
+      .TextAlignment(TextAlign.Center)
+      .Frame(width: width, height: height)
+      .Background(Fill, 8);
+
+  /// <summary>
+  /// A bar <paramref name="width"/> wide with its knob where
+  /// <paramref name="knob"/> (0–1) says; no knob while it is NaN.
+  /// </summary>
+  public static View Bar(float width, State<float> knob, UiColor track, float height = 8) =>
+    ZStack(
+        Alignment.Leading,
+        Capsule().Fill(track).Frame(width: width, height: height),
+        If(
+          () => !float.IsNaN(knob.Value),
+          () =>
+            Circle()
+              .Fill(Color.white)
+              .Frame(width: 15, height: 15)
+              .Overlay(Circle().Stroke(new Color(0, 0, 0, .45f), 3))
+              .Offset(x: () => knob.Value * (width - 15))
+        )
+      )
+      .Frame(width: width, height: 16);
+
+  /// <summary>The keys that turn the function into another of its family: smallest or largest, round floor or ceil.</summary>
+  public static View Family(FunctionFormViewModel vm, float width = Width) =>
+    HStack(
+        spacing: 3,
+        ForEach(
+        () => vm.Family.Value,
+        pair => pair.Key,
+        pair =>
+          Button(
+              Text(pair.Value.Name)
+                .Font(Font.Caption.Sized(13))
+                .Foreground(() => vm.Key.Value == pair.Value.Key ? (UiColor)UiPalette.Foreground : Muted)
+                .LineLimit(1)
+                .Frame(maxWidth: float.PositiveInfinity, height: 28),
+              () => pair.Value.Become,
+              ButtonStyle.Plain
+            )
+            .ButtonStyle(new ButtonSurfaceStyle(() => vm.Key.Value == pair.Value.Key ? Lit : NoEdge, 8))
+            .Named("Function family " + pair.Value.Key)
+        )
+      )
+      .Padding(3)
+      .Frame(width: width, height: 34)
+      .Background(Fill, 10);
+
+  /// <summary>One more of what repeats: a quiet outlined key with a plus.</summary>
+  public static View Add(FunctionFormViewModel vm, float width, float height) =>
+    If(
+      () => vm.CanGrow.Value,
+      () =>
+        Button(
+            Image(ElementIcons.Of(UiIconKind.Add), 14).Foreground(Muted).Frame(width: width, height: height),
+            () => vm.Grow,
+            ButtonStyle.Plain
+          )
+          .ButtonStyle(new ButtonSurfaceStyle(NoEdge, 10, hovered: Hover))
+          .Overlay(RoundedRectangle(10).Stroke(Dashed, 1.5f).AllowsHitTesting(false))
+          .Named("Function add")
+          .Frame(width: width, height: height)
+    );
+
+  // The outline of a slot in the way.
+  private static View Outline(FunctionSlotViewModel slot, float radius) =>
+    RoundedRectangle(radius).Stroke(() => slot.Bad.Value ? Bad : NoEdge, FieldLook.Edge).AllowsHitTesting(false);
+
+  // One of what repeats goes: a small × in the card's top right corner.
+  private static View Remove(FunctionSlotViewModel slot) =>
+    Button(
+        Image(ElementIcons.Of(UiIconKind.Close), 8).Foreground(Muted).Frame(width: 18, height: 18),
+        () => slot.Shrink,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(new ButtonSurfaceStyle(NoEdge, 9, hovered: Hover))
+      .Named("Function remove " + slot.Slot)
+      .Frame(width: 18, height: 18)
+      .Padding(new Insets(4, 0, 0, 4))
+      .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity, alignment: Alignment.TopTrailing);
+}

@@ -25,6 +25,10 @@ public sealed class OverlayTextRun
   // shows no live value, so it never moves.
   public bool Animate;
 
+  // Whether it grows, worked out from values (a condition giving true or
+  // false); empty while the plain Animate above says it.
+  public string AnimateFormula = string.Empty;
+
   public bool IsValue => !string.IsNullOrEmpty(Value);
 
   public static OverlayTextRun Literal(string text, OverlayColorSettings color) =>
@@ -42,6 +46,7 @@ public sealed class OverlayTextRun
       SizeFormula = SizeFormula ?? string.Empty,
       Font = Font ?? string.Empty,
       Animate = Animate,
+      AnimateFormula = AnimateFormula ?? string.Empty,
     };
 
   public bool SameAs(OverlayTextRun other) =>
@@ -49,6 +54,7 @@ public sealed class OverlayTextRun
     && Text == other.Text
     && Value == other.Value
     && Animate == other.Animate
+    && OverlayColorSettings.SameFormula(AnimateFormula, other.AnimateFormula)
     && Size == other.Size
     && OverlayColorSettings.SameFormula(SizeFormula, other.SizeFormula)
     && OverlayColorSettings.SameFormula(Font, other.Font)

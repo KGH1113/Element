@@ -9,20 +9,17 @@ internal enum DockMethod
   /// <summary>Numbers: the keypad.</summary>
   Keypad,
 
-  /// <summary>A value with decimals: its own number at each count of them, and the operators.</summary>
-  Digits,
-
   /// <summary>Words: typed on the keyboard.</summary>
   Words,
 
-  /// <summary>True or false.</summary>
+  /// <summary>True or false, picked or still to put in: its two keys.</summary>
   Switch,
 
   /// <summary>A comparison: the six of them.</summary>
   Compare,
 
-  /// <summary>A condition: its five slots, one under another, each a click away.</summary>
-  Condition,
+  /// <summary>A function: its slots, drawn the way that function reads best, each a click away.</summary>
+  Function,
 
   /// <summary>A solid color: the color picker, standing in the keypad's place.</summary>
   Color,

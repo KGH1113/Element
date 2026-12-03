@@ -334,6 +334,7 @@ namespace Element.Editor
       CheckFonts(editor, host, settings, camera, texture, canvases, name);
       CheckGradients(editor, host, camera, texture, canvases, name);
       CheckVariables(editor, host, camera, texture, canvases, name);
+      CheckElementFields(editor, host, camera, texture, canvases, name);
       CheckModElements(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
 
       var beforeReset = new LayoutSnapshot(host.LayoutSettings);
@@ -427,10 +428,12 @@ namespace Element.Editor
       Assert(dock.Root.gameObject.activeInHierarchy && dock.MethodRoot.gameObject.activeInHierarchy && dock.Owner == null && !dock.Vm.Line.Open
         && DockKeys(dock).All(key => !key.IsInteractable()) && !DockKeys(dock).Any(key => key.name == "Key 7")
         && !dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Input rest"),
-        "the input dock is always there, resting: a clear line, no keypad and no words, until a field is clicked");
-      Assert(!dock.Values.Listing.Value && DockChips(dock).Length == 0
-        && !dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0),
-        "with no field picked the left of the dock is clear: no values, and no sentence saying what to do");
+        "the input dock is always there, resting: a clear line, no keypad to press, until a field is clicked");
+      Assert(!dock.Values.Listing.Value && DockChips(dock).Length == 0 && dock.Vm.Idle.Value
+        && dock.Root.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Dock idle")
+        && dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Input method idle"),
+        "with no field picked, the dock stands faintly as it will be, with a pointer and a few words to click a field");
+      SaveFrame(camera, texture, canvases, name + "-shape-idle");
       FormulaFieldView widthField = Measures(shapes).WidthField, heightField = Measures(shapes).HeightField;
       Assert(widthField.Text == "160" && heightField.Text == "160", "W and H show the size in pixels");
       Rect restingDock = ScreenRectOf(dock.Root);
@@ -515,17 +518,22 @@ namespace Element.Editor
         "the lower row is the line and values beside the input method, ending together, the input method with room over it: " + dockRect + " / " + methodRect);
       Assert(methodRect.xMin >= ScreenRectOf(EditorInspector(shapes).Root).xMin - 1 && methodRect.yMax <= ScreenRectOf(EditorInspector(shapes).Root).yMin + 1,
         "the input method stands under the fields, in their column");
-      Assert(DockChips(dock).Length == dock.Values.Sections.Sum(section => section.Chips.Count(chip => chip.Fits.Value)) && DockChips(dock).Length > 0,
-        "the dock lays out every value that fits, section by section: " + DockChips(dock).Length);
-      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.ChipHeight) > .5f);
-      Assert(shortChip == null, "every value chip, its capsule and its press are as tall as a chip: "
+      Pressable[] laid = DockChips(dock);
+      Assert(dock.Values.Tab.Value == ValueTab.Game
+        && laid.Length == dock.Values.GameSections.Sum(section => section.Chips.Count) && laid.Length > 0
+        && laid.Count(chip => chip.IsInteractable()) == dock.Values.GameSections.Sum(section => section.Chips.Count(chip => chip.Fits.Value)),
+        "a number opens on the values, and the dock lays out every one, section by section, those that don't fit dimmed: " + laid.Length);
+      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.RowHeight) > .5f);
+      Assert(shortChip == null, "every value row, its fill and its press are as tall as a row: "
         + (shortChip == null ? "" : shortChip.name + " " + ((RectTransform)shortChip.transform).rect.height));
-      Assert(DockKeys(dock).Length == 16 && RemoveKey(dock) != null,
-        "the keypad is its sixteen keys and nothing under them; the picked number's pill has its ×");
+      Assert(DockKeys(dock).Length == 19 && RemoveKey(dock) != null,
+        "the keypad is its sixteen keys under a short row of ( ) and a power, nothing under them; the picked number's pill has its ×");
       Rect keysRect = KeypadRect(dock), placeRect = ScreenRectOf(dock.MethodRoot);
       Assert(Mathf.Abs(keysRect.yMin - placeRect.yMin) < 1 && Mathf.Abs(keysRect.yMax - placeRect.yMax) < 1,
         "the keys fill the input method's place: " + keysRect + " / " + placeRect);
-      Assert(DockKeys(dock).All(key => key.IsInteractable()), "with a number picked every key can be pressed");
+      Assert(DockKeys(dock).Where(key => key.name != "Key )").All(key => key.IsInteractable())
+        && DockKey(dock, "Key (").IsInteractable() && !DockKey(dock, "Key )").IsInteractable(),
+        "with a number picked every key can be pressed but ), which closes a group from inside one; ( opens one around the number");
       foreach (TextMeshProUGUI label in dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         if (label.GetComponentInParent<ScrollRect>() != null || label.name == "Formula" || label.richText)
@@ -610,16 +618,18 @@ namespace Element.Editor
         "a value picked for the border width calculates it in the dock");
       Assert(strokeWidth.IsComputed && strokeWidth.Result.Value == "= 99.5 px",
         "the border width's field shows the value and what it works out to: " + strokeWidth.Result.Value);
-      // A shape's number folds its condition the same way, and Esc steps back out of a slot before it closes the field.
+      // A shape's number lays its condition out on the line the same way, and Esc steps back out of a slot before it closes the field.
       Press(DockChip(dock, "Value make-condition"));
-      Press(DockSlot(dock, OverlayPiece.Right));
-      CheckStrip(dock, OverlayPiece.Right, "a shape's border width");
+      Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
+      CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
+      // The example's answer taken out with its ×, the keyboard types a new one.
+      Press(RemoveKey(dock));
       ShapeInput shapeKeys = Field<ShapeInput>(shapes, "_input");
       FormulaEditing shapeEditing = Field<ShapeNumbers>(shapes, "_numbers").Editing;
       Assert(shapeKeys.Key(KeyDown(KeyCode.Alpha7, '7')) && shapeEditing.Depth == 1 && shapeEditing.Working.Count == 1 && shapeEditing.Working[0].Text == "7",
         "the keyboard types into the slot the dock is in");
       Assert(shapeKeys.Key(KeyDown(KeyCode.Escape, '\0')) && shapeEditing.Depth == 0 && !dock.Vm.Folded.Value && dock.Owner == "stroke" && shapes.IsOpen,
-        "Esc steps back out of the slot: the condition unfolds, the border width still open");
+        "Esc steps back out of the slot: the condition is picked, the border width still open");
       Assert(shapeKeys.Key(KeyDown(KeyCode.Escape, '\0')) && dock.Owner == null && shapes.IsOpen, "Esc again closes the field, not the editor");
       // Back to the plain width it was, however many steps that is.
       for (int step = 0; step < 8 && !string.IsNullOrEmpty(Field<OverlayShapeSettings>(shapes, "_shape").StrokeWidthFormula); step++)
@@ -656,9 +666,25 @@ namespace Element.Editor
         && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기" : "Fill"),
         "the shape stays in sight, and the dock points at the picked color: " + dock.Vm.Line.Name);
       Assert(picker.Model.FollowsHighlight && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root))
-        && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0),
-        "a new shape follows the highlight: the place shows that color, with no note");
+        && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0)
+        && !picker.Root.GetComponentsInChildren<Pressable>(false).Any(button => button.name is "Own color" or "Make gradient" or "Fill with image"),
+        "a new shape follows the highlight: the place shows that color, with no note and no buttons of its own");
+      // What the fill can be is listed as values: the highlight, a color of its own, a gradient, a picture.
+      Assert(DockListed(dock, "Value highlight-color") && DockListed(dock, "Value custom-color") && DockListed(dock, "Value make-gradient")
+        && DockListed(dock, "Value make-image") && !DockListed(dock, "Value combo") && !DockListed(dock, "Value default-font"),
+        "a fill lists the highlight color, a color of its own, a gradient and a picture; numbers and fonts are dimmed");
       SaveFrame(camera, texture, canvases, name + "-shape-color");
+      // The colors' section, gone to from the sidebar: the highlight, a color of its own, a gradient and a picture pressable.
+      Press(ByName<Pressable>(dock.Root, "Values tab Game"));
+      Settle();
+      dock.Tick();
+      Settle();
+      Press(ByName<Pressable>(dock.Root, "Jump Color"));
+      Settle();
+      dock.Tick();
+      Settle();
+      Assert(dock.Values.Tab.Value == ValueTab.Game && dock.Values.At.Value == "Color", "the colors' jump goes to the colors: " + dock.Values.At.Value);
+      SaveFrame(camera, texture, canvases, name + "-values-colors");
       Press(DockChip(dock, "Value custom-color"));
       Settle();
       Call(shapes, "Render");
@@ -1268,9 +1294,13 @@ namespace Element.Editor
         animateButton = Field<TextAnimate>(text, "_animate").Button, opacityButton = TextColorOf(text).OpacityButton;
       PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, animateButton, textGrow };
       Pressable[] barButtons = format.GetComponentsInChildren<Pressable>(true);
-      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 6
-        && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0,
-        "size, color, opacity, font, growing and the grow point are fields in one column");
+      Element.Presentation.OverlayEditor.Parts.Place.ElementPlace textPlace = Field<Element.Presentation.OverlayEditor.Parts.Place.ElementPlace>(text, "_place");
+      // 이동's → and ↓ are two presses in one row, then 보이기.
+      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 9
+        && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0
+        && new[] { "Move x", "Move y", "Visible" }.All(part => barButtons.Any(button => button.name == part))
+        && textPlace.MoveButton.Parts.Length == 2,
+        "size, color, opacity, font, growing, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
       Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));
@@ -1444,7 +1474,7 @@ namespace Element.Editor
       Frames(() => QuietFrame(text), 2);
       document = TextDocumentOf(text).Document;
       // The line draws each piece as a chip, its type's mark first.
-      string drawnWords = string.Join(" ", ByName<RectTransform>(dock.Root, "Formula line").GetComponentsInChildren<TextMeshProUGUI>(false)
+      string drawnWords = string.Join(" ", FormulaLine(dock).GetComponentsInChildren<TextMeshProUGUI>(false)
         .Select(label => label.text).Where(words => words.Length > 0));
       Assert(document[9].Value == "{combo}*2+{miss}*3" && drawnWords.EndsWith("× # 3"),
         "pressed keys calculate the value, and the dock's line shows it: " + document[9].Value + " / " + drawnWords);
@@ -1488,7 +1518,7 @@ namespace Element.Editor
       Assert(picker.Visible && colorButton.Active && picker.InCompactPlace
         && Mathf.Abs(pickerRect.xMin - textKeys.xMin) < 1 && Mathf.Abs(pickerRect.xMax - textKeys.xMax) < 1 && Mathf.Abs(pickerRect.yMax - textKeys.yMax) < 1,
         "the color is picked in the keypad's place: " + pickerRect + " / " + textKeys);
-      Press(DockChip(dock, "Value custom-color"));
+      PickOwnColor(dock, picker);
       Settle();
       ColorPickerProbe.Hex(picker.Root).text = "#40C0FF";
       picker.Commit();
@@ -1534,7 +1564,7 @@ namespace Element.Editor
       PressBar(text, colorButton);
       Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == L("선택한 글자 색", "Selected text color"),
         "the color field opens on the picked value");
-      Press(DockChip(dock, "Value custom-color"));
+      PickOwnColor(dock, picker);
       Settle();
       ColorPickerProbe.Hex(picker.Root).text = "#FF8000";
       picker.Commit();
@@ -1725,9 +1755,11 @@ namespace Element.Editor
       TextEditorScreen text = (TextEditorScreen)Kind<TextKind>(editor).Editor;
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
-      Call(Field<TextFonts>(text, "_fonts"), "ToggleFont");
+      PressBar(text, Field<TextFonts>(text, "_fonts").Button);
+      Settle();
       UiFontPopover textFonts = Field<UiFontPopover>(Field<TextFonts>(text, "_fonts"), "_fontPopover");
-      Assert(textFonts.Visible, "the text editor's Font opens its list");
+      Assert(textFonts.Visible && DockOf(text).Owner == TextFormulas.FontKey && TextFormulasOf(text).Editing.Kind == OverlayValueType.Font,
+        "the text editor's Font opens in the dock as a font input space, its list the input method");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       TextMeshProUGUI preview = TextPreviewOf(text).Text;
       preview.ForceMeshUpdate();
@@ -1738,7 +1770,11 @@ namespace Element.Editor
           + " / " + characters[3].fontAsset?.faceInfo.familyName);
       PropertyButtonViewModel textFont = Field<TextFonts>(text, "_fonts").Button;
       Assert(textFont.Value.StartsWith("American") && textFont.Active, "the row takes the selection's font, lit while the list is open: " + textFont.Value);
-      AssertInputMethod(text, textFonts.Root, Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts, L("폰트", "Font"), "“FPS” ›");
+      Assert(DockOf(text).Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts
+        && DockOf(text).Vm.Line.Name == L("폰트", "Font") && DockOf(text).Vm.Line.Whose == "“FPS” ›"
+        && DockListed(DockOf(text), "Value make-condition") && DockListed(DockOf(text), "Value make-steps")
+        && DockListed(DockOf(text), "Value default-font") && !DockListed(DockOf(text), "Value custom-color"),
+        "the line holds the font, and the list offers the default font and the functions that give fonts: " + DockOf(text).Vm.Line.Whose);
       SaveFrame(camera, texture, canvases, name + "-text-font");
       // The keyboard is the open font list's: Backspace and letters don't touch the letters whose font is being picked.
       TextKeyboardInput fontKeys = Field<TextKeyboardInput>(text, "_keyboard");
@@ -1752,9 +1788,9 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 3);
       SetField(TextDocumentOf(text), "_caretIndex", 5);
       Call(text, "Render");
-      Assert(textFonts.Visible && textFont.Active && textFont.Value == L("기본", "Default")
+      Assert(textFonts.Visible && textFont.Active && textFont.Value == L("기본 글꼴", "Default font")
         && Field<string>(textFonts, "_current") == "", "another selection keeps the font list open, marking its font: " + textFont.Value);
-      Assert(DockOf(text).Vm.Line.Choosing && DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
+      Assert(DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       Assert(TextDocumentOf(text).Document[3].Font.Length > 0 && TextDocumentOf(text).Document[5].Font == "",
         "the font goes to the new selection");
@@ -1764,8 +1800,7 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 0);
       Call(text, "Render");
-      Assert(textFonts.Visible, "a click that selects nothing keeps the list open");
-      AssertInputMethod(text, textFonts.Root, Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts, L("폰트", "Font"), L("글 전체 ›", "Whole text ›"));
+      Assert(textFonts.Visible && DockOf(text).Vm.Line.Whose == L("글 전체 ›", "Whole text ›"), "a click that selects nothing keeps the list open, now the whole text's");
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
       Call(text, "Render");

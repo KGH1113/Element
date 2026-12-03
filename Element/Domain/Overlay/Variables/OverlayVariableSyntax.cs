@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Text;
 using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 
 namespace Element.Domain.Overlay.Variables;
@@ -11,13 +12,19 @@ namespace Element.Domain.Overlay.Variables;
 /// texts from 1.1 read unchanged; otherwise values go in braces
 /// (<c>{combo}*2</c>), words in quotes (<c>"FC"</c>), colors as #RRGGBB,
 /// true or false as such, a point as <c>at(TopLeft)</c>, an image as
-/// <c>img("badge.png")</c>, a condition as
-/// <c>if(left;compare;right;result;default)</c> and a group in parentheses.
-/// Pieces side by side are kept apart by a space.
+/// <c>img("badge.png")</c>, a font as <c>font("Pretendard|Bold")</c>, a
+/// function by its key with its slots (<c>clamp({combo};0;300)</c>), a
+/// comparison between its two sides (<c>{combo}&gt;=100</c>) and a group in
+/// parentheses. Pieces side by side are kept apart by a space. A condition
+/// saved before functions, <c>if(left;sign;right;result;default)</c>, reads
+/// as the condition of a comparison list of one comparison.
 /// </summary>
 internal static class OverlayVariableSyntax
 {
   private const int MaxDepth = 16;
+
+  // An identifier this long is never a function's key.
+  private const int LongestKey = 12;
 
   public static OverlayVariable Parse(string text)
   {
@@ -31,7 +38,7 @@ internal static class OverlayVariableSyntax
       return new OverlayVariable(OverlayPiece.ValuePiece(single.Id));
     int at = 0;
     OverlayVariable variable = ReadVariable(trimmed, ref at, 0);
-    return variable;
+    return Listed(variable);
   }
 
   public static string Serialize(OverlayVariable variable)
@@ -57,6 +64,16 @@ internal static class OverlayVariableSyntax
     DescribeInto(builder, variable, name, words ?? OverlayVariableWords.Plain, 0);
     return builder.ToString();
   }
+
+  /// <summary>How a comparison's sign is saved: &lt;= for ≤, != for ≠, ~ for "contains".</summary>
+  public static string CompareText(char op) =>
+    op switch
+    {
+      '≤' => "<=",
+      '≥' => ">=",
+      '≠' => "!=",
+      _ => op.ToString(),
+    };
 
   // The decimals chosen after a value's name ("progress-current:1"), taken off the name; -1 for none.
   private static int Digits(ref string key)
@@ -95,6 +112,11 @@ internal static class OverlayVariableSyntax
           AppendQuoted(builder, piece.Text);
           builder.Append(')');
           break;
+        case OverlayPieceKind.Font:
+          builder.Append("font(");
+          AppendQuoted(builder, piece.Text);
+          builder.Append(')');
+          break;
         case OverlayPieceKind.Color:
           builder.Append(piece.Text);
           break;
@@ -117,15 +139,8 @@ internal static class OverlayVariableSyntax
             builder.Append(':').Append(piece.Digits);
           builder.Append('}');
           break;
-        case OverlayPieceKind.Condition:
-          builder.Append("if(");
-          for (int s = 0; s < piece.Slots.Length; s++)
-          {
-            if (s > 0)
-              builder.Append(';');
-            Write(builder, piece.Slots[s]);
-          }
-          builder.Append(')');
+        case OverlayPieceKind.Function:
+          WriteFunction(builder, piece);
           break;
         case OverlayPieceKind.Group:
           builder.Append('(');
@@ -134,6 +149,44 @@ internal static class OverlayVariableSyntax
           break;
       }
     }
+  }
+
+  // A comparison with one sign between two sides reads as it is written; anything else by its key.
+  private static void WriteFunction(StringBuilder builder, OverlayPiece piece)
+  {
+    if (Infix(piece))
+    {
+      Write(builder, piece.Slots[OverlayFunctions.Left]);
+      builder.Append(CompareText(piece.Slots[OverlayFunctions.Sign][0].Op));
+      Write(builder, piece.Slots[OverlayFunctions.Right]);
+      return;
+    }
+    builder.Append(piece.Text).Append('(');
+    for (int s = 0; s < piece.Slots.Length; s++)
+    {
+      if (s > 0)
+        builder.Append(';');
+      Write(builder, piece.Slots[s]);
+    }
+    builder.Append(')');
+  }
+
+  private static bool Infix(OverlayPiece piece) =>
+    OverlayFunctions.Is(piece, OverlayFunctions.Comparison)
+    && piece.Slots.Length == 3
+    && !piece.Slots[OverlayFunctions.Left].IsEmpty
+    && !piece.Slots[OverlayFunctions.Right].IsEmpty
+    && piece.Slots[OverlayFunctions.Sign].Count == 1
+    && piece.Slots[OverlayFunctions.Sign][0].Kind == OverlayPieceKind.Compare
+    && !HasCompare(piece.Slots[OverlayFunctions.Left])
+    && !HasCompare(piece.Slots[OverlayFunctions.Right]);
+
+  private static bool HasCompare(OverlayVariable variable)
+  {
+    for (int i = 0; i < variable.Count; i++)
+      if (variable[i].Kind == OverlayPieceKind.Compare)
+        return true;
+    return false;
   }
 
   private static void AppendQuoted(StringBuilder builder, string text)
@@ -147,15 +200,6 @@ internal static class OverlayVariableSyntax
     }
     builder.Append('"');
   }
-
-  private static string CompareText(char op) =>
-    op switch
-    {
-      '≤' => "<=",
-      '≥' => ">=",
-      '≠' => "!=",
-      _ => op.ToString(),
-    };
 
   // ---- Reading ----
 
@@ -198,12 +242,12 @@ internal static class OverlayVariableSyntax
       }
       if (Word(text, at, "img("))
       {
-        at += 4;
-        while (at < text.Length && char.IsWhiteSpace(text[at]))
-          at++;
-        string name = at < text.Length && text[at] == '"' ? ReadQuoted(text, ref at) : string.Empty;
-        Close(text, ref at);
-        variable.Add(OverlayPiece.ImagePiece(name));
+        variable.Add(OverlayPiece.ImagePiece(ReadNamed(text, ref at, 4)));
+        continue;
+      }
+      if (Word(text, at, "font("))
+      {
+        variable.Add(OverlayPiece.FontPiece(ReadNamed(text, ref at, 5)));
         continue;
       }
       if (c == '#')
@@ -219,23 +263,9 @@ internal static class OverlayVariableSyntax
       if (c == '(' && depth < MaxDepth)
       {
         at++;
-        OverlayVariable inner = ReadVariable(text, ref at, depth + 1);
+        OverlayVariable inner = Listed(ReadVariable(text, ref at, depth + 1));
         Close(text, ref at);
         variable.Add(OverlayPiece.GroupPiece(inner));
-        continue;
-      }
-      if (Word(text, at, "if(") && depth < MaxDepth)
-      {
-        at += 3;
-        OverlayVariable[] slots = new OverlayVariable[5];
-        for (int s = 0; s < slots.Length; s++)
-        {
-          slots[s] = ReadVariable(text, ref at, depth + 1);
-          if (at < text.Length && text[at] == ';')
-            at++;
-        }
-        Close(text, ref at);
-        variable.Add(OverlayPiece.ConditionPiece(slots[0], slots[1], slots[2], slots[3], slots[4]));
         continue;
       }
       if (Word(text, at, "at("))
@@ -246,6 +276,14 @@ internal static class OverlayVariableSyntax
         // A point this version doesn't know drops out.
         if (Enum.TryParse(name, true, out OverlayGrowth point) && Enum.IsDefined(typeof(OverlayGrowth), point))
           variable.Add(OverlayPiece.PointPiece(point));
+        continue;
+      }
+      if (FunctionAt(text, at, out OverlayFunction function))
+      {
+        at += function.Key.Length + 1;
+        OverlayPiece read = depth < MaxDepth ? ReadFunction(text, ref at, depth, function) : null;
+        if (read != null)
+          variable.Add(read);
         continue;
       }
       if (Word(text, at, "true") || Word(text, at, "false"))
@@ -285,7 +323,98 @@ internal static class OverlayVariableSyntax
         variable.Add(OverlayPiece.OperatorPiece(op));
     }
     Tidy(variable);
+    return Compared(variable);
+  }
+
+  // A function's key and its opening parenthesis at <paramref name="at"/>.
+  private static bool FunctionAt(string text, int at, out OverlayFunction function)
+  {
+    function = null;
+    if (!(text[at] >= 'a' && text[at] <= 'z'))
+      return false;
+    int end = at;
+    while (end < text.Length && end - at <= LongestKey && text[end] >= 'a' && text[end] <= 'z')
+      end++;
+    return end < text.Length
+      && text[end] == '('
+      && OverlayFunctions.TryGet(text.Substring(at, end - at), out function);
+  }
+
+  // A function's slots, up to its closing parenthesis; a condition of five slots is one saved before functions.
+  private static OverlayPiece ReadFunction(string text, ref int at, int depth, OverlayFunction function)
+  {
+    OverlayVariable[] read = new OverlayVariable[24];
+    int count = 0;
+    while (true)
+    {
+      OverlayVariable slot = ReadVariable(text, ref at, depth + 1);
+      if (count < read.Length)
+        read[count++] = slot;
+      if (at < text.Length && text[at] == ';')
+      {
+        at++;
+        continue;
+      }
+      break;
+    }
+    Close(text, ref at);
+    if (function.Key == OverlayFunctions.If && count == 5)
+      return OverlayFunctions.Condition(read[0], read[1], read[2], read[3], read[4]);
+    // Slots this version doesn't expect drop out; missing ones are empty.
+    int fitting = count;
+    while (fitting > 0 && !function.Fits(fitting) && fitting > function.StartCount)
+      fitting--;
+    while (!function.Fits(fitting))
+      fitting++;
+    OverlayVariable[] slots = new OverlayVariable[fitting];
+    for (int i = 0; i < fitting; i++)
+      slots[i] = i < count ? read[i] : new OverlayVariable();
+    // Saved by an earlier build with fewer slots: the new ones take their start (digits' whole digits and commas).
+    if (count < fitting)
+      OverlayFunctions.FillDefaults(function.Key, slots);
+    // A comparison stands in a list of comparisons wherever true or false is asked for, but in a list itself.
+    if (function.Key != OverlayFunctions.All && function.Key != OverlayFunctions.Any)
+      for (int i = 0; i < slots.Length; i++)
+        if (function.SlotAt(i)?.Type == OverlayValueType.Bool)
+          slots[i] = Listed(slots[i]);
+    return OverlayPiece.FunctionPiece(function.Key, slots);
+  }
+
+  // Pieces with a sign between them are a comparison of the two sides.
+  private static OverlayVariable Compared(OverlayVariable variable)
+  {
+    for (int i = 1; i < variable.Count - 1; i++)
+    {
+      if (variable[i].Kind != OverlayPieceKind.Compare)
+        continue;
+      OverlayVariable left = new(),
+        right = new();
+      for (int j = 0; j < i; j++)
+        left.Add(variable[j]);
+      for (int j = i + 1; j < variable.Count; j++)
+        right.Add(variable[j]);
+      return new OverlayVariable(
+        OverlayPiece.FunctionPiece(OverlayFunctions.Comparison, left, new OverlayVariable(variable[i]), right)
+      );
+    }
     return variable;
+  }
+
+  // A comparison by itself stands in a list of one: the list is what true or false is made with.
+  private static OverlayVariable Listed(OverlayVariable variable) =>
+    variable.Count == 1 && OverlayFunctions.Is(variable[0], OverlayFunctions.Comparison)
+      ? new OverlayVariable(OverlayPiece.FunctionPiece(OverlayFunctions.All, variable))
+      : variable;
+
+  // A name in quotes after img( or font(, up to the closing parenthesis.
+  private static string ReadNamed(string text, ref int at, int skip)
+  {
+    at += skip;
+    while (at < text.Length && char.IsWhiteSpace(text[at]))
+      at++;
+    string name = at < text.Length && text[at] == '"' ? ReadQuoted(text, ref at) : string.Empty;
+    Close(text, ref at);
+    return name;
   }
 
   // Words in quotes from the opening quote at <paramref name="at"/>, a backslash keeping the next character.
@@ -320,7 +449,7 @@ internal static class OverlayVariableSyntax
       || !char.IsLetterOrDigit(text[at + word.Length])
     );
 
-  // A comparison as saved (<, <=, =, !=, <>, >=, >) or as shown (≤ ≠ ≥); '\0' for none.
+  // A comparison as saved (<, <=, =, !=, <>, >=, >, ~) or as shown (≤ ≠ ≥); '\0' for none.
   private static char ReadCompare(string text, ref int at)
   {
     char c = text[at];
@@ -330,6 +459,7 @@ internal static class OverlayVariableSyntax
       case '≤':
       case '≥':
       case '≠':
+      case '~':
         at++;
         return c;
       case '<':
@@ -382,7 +512,9 @@ internal static class OverlayVariableSyntax
     {
       OverlayPieceKind.Number => true,
       OverlayPieceKind.Value => OverlayValueCatalog.Get(piece.Value).IsNumeric,
-      OverlayPieceKind.Condition or OverlayPieceKind.Group => true,
+      OverlayPieceKind.Function => OverlayFunctions.Of(piece) is { } f
+        && (f.Gives == OverlayValueType.Number || f.FollowsPlace),
+      OverlayPieceKind.Group => true,
       _ => false,
     };
 
@@ -407,18 +539,19 @@ internal static class OverlayVariableSyntax
           builder.Append(piece.Text.Replace('-', '−'));
           break;
         case OverlayPieceKind.Text:
+        case OverlayPieceKind.Image:
+        case OverlayPieceKind.Font:
           builder.Append('“').Append(piece.Text).Append('”');
           break;
         case OverlayPieceKind.Color:
           builder.Append(piece.Text);
           break;
-        case OverlayPieceKind.Image:
-          builder.Append('“').Append(piece.Text).Append('”');
-          break;
         case OverlayPieceKind.Bool:
           builder.Append(piece.Bool ? words.Yes : words.No);
           break;
         case OverlayPieceKind.Compare:
+          builder.Append(words.Sign(piece.Op));
+          break;
         case OverlayPieceKind.Operator:
           builder.Append(OverlayVariable.Symbol(piece.Op));
           break;
@@ -428,19 +561,8 @@ internal static class OverlayVariableSyntax
         case OverlayPieceKind.Value:
           builder.Append(name(OverlayValueCatalog.Get(piece.Value)));
           break;
-        case OverlayPieceKind.Condition when depth < MaxDepth:
-          builder.Append(words.ConditionStart).Append(" (");
-          DescribeInto(builder, piece.Slots[OverlayPiece.Left], name, words, depth + 1);
-          DescribeInto(builder, piece.Slots[OverlayPiece.Compare], name, words, depth + 1);
-          DescribeInto(builder, piece.Slots[OverlayPiece.Right], name, words, depth + 1);
-          builder.Append(' ').Append(words.Then);
-          DescribeInto(builder, piece.Slots[OverlayPiece.Result], name, words, depth + 1);
-          if (!piece.Slots[OverlayPiece.Default].IsEmpty)
-          {
-            builder.Append(' ').Append(words.Otherwise);
-            DescribeInto(builder, piece.Slots[OverlayPiece.Default], name, words, depth + 1);
-          }
-          builder.Append(')');
+        case OverlayPieceKind.Function when depth < MaxDepth:
+          DescribeFunction(builder, piece, name, words, depth);
           break;
         case OverlayPieceKind.Group when depth < MaxDepth:
           builder.Append('(');
@@ -449,5 +571,57 @@ internal static class OverlayVariableSyntax
           break;
       }
     }
+  }
+
+  // A comparison reads as written, a condition as "if … then … otherwise …", anything else by its name and slots.
+  private static void DescribeFunction(
+    StringBuilder builder,
+    OverlayPiece piece,
+    Func<OverlayValueDefinition, string> name,
+    OverlayVariableWords words,
+    int depth
+  )
+  {
+    OverlayFunction function = OverlayFunctions.Of(piece);
+    if (function == null)
+      return;
+    if (function.Key == OverlayFunctions.Comparison)
+    {
+      for (int s = 0; s < piece.Slots.Length; s++)
+        DescribeInto(builder, piece.Slots[s], name, words, depth + 1);
+      return;
+    }
+    if (OverlayFunctions.IsList(piece))
+    {
+      for (int s = 0; s < piece.Slots.Length; s++)
+      {
+        if (s > 0)
+          builder.Append(" ").Append(function.Key == OverlayFunctions.All ? words.And : words.Or);
+        DescribeInto(builder, piece.Slots[s], name, words, depth + 1);
+      }
+      return;
+    }
+    if (function.Key == OverlayFunctions.If && piece.Slots.Length == 3)
+    {
+      builder.Append(words.ConditionStart).Append(" (");
+      DescribeInto(builder, piece.Slots[OverlayFunctions.Test], name, words, depth + 1);
+      builder.Append(' ').Append(words.Then);
+      DescribeInto(builder, piece.Slots[OverlayFunctions.Then], name, words, depth + 1);
+      if (!piece.Slots[OverlayFunctions.Otherwise].IsEmpty)
+      {
+        builder.Append(' ').Append(words.Otherwise);
+        DescribeInto(builder, piece.Slots[OverlayFunctions.Otherwise], name, words, depth + 1);
+      }
+      builder.Append(')');
+      return;
+    }
+    builder.Append(words.Function(function)).Append('(');
+    for (int s = 0; s < piece.Slots.Length; s++)
+    {
+      if (s > 0)
+        builder.Append(',');
+      DescribeInto(builder, piece.Slots[s], name, words, depth + 1);
+    }
+    builder.Append(')');
   }
 }

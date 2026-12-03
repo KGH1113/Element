@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Text;
@@ -14,8 +15,10 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.Line;
 
 /// <summary>
 /// The dock's line: what is open (its mark and name) and every piece of it
-/// laid out in place, a condition's slots in a row, so any piece or slot is
-/// one click away; the result on the right. With nothing open it says what to
+/// laid out in place, a function's slots in a row after its name, so any
+/// piece or slot is one click away; the result on the right. A function
+/// inside a function's slot is folded into one pill, and going into one of
+/// its slots lays it out on the line in turn. With nothing open it says what to
 /// do. Rebuilt from the open variable each time the editor shows the dock;
 /// pieces and slots keep their objects while their place stays, so the views
 /// on them stay too.
@@ -28,6 +31,9 @@ internal sealed class LineViewModel : ViewModel
   private readonly HashSet<string> _used = new();
   private readonly List<FormulaStep> _route = new();
   private readonly List<FormulaStep> _selectedRoute = new();
+
+  // How many functions laid out on the line the piece being made sits inside: a function inside one is folded.
+  private int _inside;
 
   public LineViewModel(IInputDockActions actions)
   {
@@ -85,6 +91,12 @@ internal sealed class LineViewModel : ViewModel
   /// <summary>What the open field gives, for its mark.</summary>
   public OverlayValueType Type;
 
+  /// <summary>
+  /// The line starts with a function laid out: it scrolls from its start, so
+  /// the function's name shows; any other line from its end, where typing goes.
+  /// </summary>
+  public bool FunctionLeads;
+
   /// <summary>What it works out to, with its unit: "= 192 px"; empty when there is nothing to work out.</summary>
   public string Result = "";
 
@@ -116,15 +128,12 @@ internal sealed class LineViewModel : ViewModel
       Result = "";
       return;
     }
-    // The line holds one variable: the field's, or the slot of a condition
-    // the dock went into. A group inside it is laid out in place.
+    // The line holds the variable the innermost function the dock is in sits in: that function is laid out
+    // with the open slot in it. A function further out is folded over the input method.
     IReadOnlyList<FormulaFrame> path = editing.Path;
-    int held = 0;
-    for (int i = path.Count - 1; i > 0 && held == 0; i--)
-      if (path[i].Owner?.Kind == OverlayPieceKind.Condition)
-        held = i;
+    int held = editing.LineStep;
     FormulaFrame start = path[held];
-    Name = held == 0 ? name ?? "" : FormulaRefusals.SlotName(start.Slot);
+    Name = held == 0 ? name ?? "" : FormulaRefusals.SlotName(start.Owner, start.Slot);
     Whose = Trail(whose, held);
     Type = start.Type;
     // A field always says what it gives; inside a condition the form beside the line shows the whole.
@@ -136,9 +145,11 @@ internal sealed class LineViewModel : ViewModel
       _selectedRoute.Add(new FormulaStep(path[i].Outer, path[i].Slot));
     _used.Clear();
     _route.Clear();
+    _inside = 0;
     for (int i = 1; i <= held; i++)
       _route.Add(new FormulaStep(path[i].Outer, path[i].Slot));
     Slot(start.Variable, start.Type, -1, held == 0 ? editing.Slot.IsText : start.MayBeEmpty, true, editing);
+    FunctionLeads = Root.Pieces.Length > 0 && Root.Pieces[0].Kind == LinePieceKind.Function;
     Forget(_pieces);
     Forget(_slots);
   }
@@ -156,6 +167,7 @@ internal sealed class LineViewModel : ViewModel
   {
     Open = true;
     Choosing = true;
+    FunctionLeads = false;
     Whose = whose ?? "";
     Name = name ?? "";
     ChoiceGlyph = glyph ?? "";
@@ -201,14 +213,23 @@ internal sealed class LineViewModel : ViewModel
   )
   {
     OverlayPiece piece = variable[index];
-    // A condition is one value on the line; its five slots are its input method's.
+    // A function is laid out with its slots; one inside a function's slot is folded into one pill.
     LinePieceKind kind = piece.Kind switch
     {
       OverlayPieceKind.Operator => LinePieceKind.Operator,
       OverlayPieceKind.Group => LinePieceKind.Group,
+      OverlayPieceKind.Function when _inside == 0 => LinePieceKind.Function,
       _ => LinePieceKind.Chip,
     };
-    string key = "p" + RouteKey(_route) + "/" + index + ":" + (int)kind;
+    // A function laid out keeps its view while it has as many slots.
+    string key =
+      "p"
+      + RouteKey(_route)
+      + "/"
+      + index
+      + ":"
+      + (int)kind
+      + (kind == LinePieceKind.Function ? "x" + piece.Slots.Length : "");
     if (!_pieces.TryGetValue(key, out LinePieceViewModel vm))
       _pieces[key] = vm = new LinePieceViewModel(key, kind);
     _used.Add(key);
@@ -218,7 +239,7 @@ internal sealed class LineViewModel : ViewModel
     vm.Removable = selected && editing.CanRemove;
     vm.Type = OverlayVariableTypes.TypeOf(piece);
     vm.HasSwatch = false;
-    vm.Label = Label(piece);
+    vm.Label = kind == LinePieceKind.Function ? FunctionNames.Title(OverlayFunctions.Of(piece)) : Label(piece);
     vm.Digits = DigitsPattern(piece);
     vm.Blank = (piece.Kind == OverlayPieceKind.Text || piece.Kind == OverlayPieceKind.Image) && piece.Text.Length == 0;
     if (piece.Kind == OverlayPieceKind.Color)
@@ -236,8 +257,9 @@ internal sealed class LineViewModel : ViewModel
       (index > 0 && variable[index - 1].Kind == OverlayPieceKind.Operator)
       || (index + 1 < variable.Count && variable[index + 1].Kind == OverlayPieceKind.Operator);
     OverlayValueType gives = inCalculation ? OverlayValueType.Number : around;
-    // A condition wears the mark of what it gives where it sits.
-    if (piece.Kind == OverlayPieceKind.Condition)
+    // A function wears f and the mark of what it gives: a condition, steps or pick that of where it sits.
+    vm.IsFunction = piece.Kind == OverlayPieceKind.Function;
+    if (OverlayFunctions.Of(piece)?.FollowsPlace == true)
       vm.Type = gives;
     if (kind == LinePieceKind.Group)
     {
@@ -245,9 +267,29 @@ internal sealed class LineViewModel : ViewModel
       vm.Slots = new[] { Slot(piece.Slots[0], gives, -1, false, false, editing) };
       _route.RemoveAt(_route.Count - 1);
     }
+    else if (kind == LinePieceKind.Function)
+      vm.Slots = Slots(piece, index, gives, editing);
     else
       vm.Slots = Array.Empty<LineSlotViewModel>();
     return vm;
+  }
+
+  // A function's slots in order, each named by what it is while it is empty: "최대", "이면".
+  private LineSlotViewModel[] Slots(OverlayPiece piece, int index, OverlayValueType gives, FormulaEditing editing)
+  {
+    LineSlotViewModel[] slots = new LineSlotViewModel[piece.Slots.Length];
+    _inside++;
+    for (int i = 0; i < slots.Length; i++)
+    {
+      _route.Add(new FormulaStep(index, i));
+      OverlayValueType type = OverlayVariableTypes.SlotType(piece, i, gives);
+      bool mayBeEmpty = OverlayVariableTypes.SlotMayBeEmpty(piece, i, gives);
+      slots[i] = Slot(piece.Slots[i], type, i, mayBeEmpty, false, editing);
+      slots[i].Placeholder = FunctionNames.SlotName(piece, i);
+      _route.RemoveAt(_route.Count - 1);
+    }
+    _inside--;
+    return slots;
   }
 
   /// <summary>What a piece says on the line: a number as typed, words as they are, a value's name, a sign.</summary>
@@ -272,8 +314,10 @@ internal sealed class LineViewModel : ViewModel
         return ValueSectionNames.ValueName(OverlayValueCatalog.Get(piece.Value));
       case OverlayPieceKind.Point:
         return words.Point(piece.Point);
-      case OverlayPieceKind.Condition:
-        return L("조건", "Condition");
+      case OverlayPieceKind.Function:
+        return FunctionNames.Label(piece);
+      case OverlayPieceKind.Font:
+        return string.IsNullOrEmpty(piece.Text) ? L("기본 글꼴", "Default font") : piece.Text.Split('|')[0];
       case OverlayPieceKind.Image:
         // Called by its file's name, as the folder has it.
         return piece.Text;

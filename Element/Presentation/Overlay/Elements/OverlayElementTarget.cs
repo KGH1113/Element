@@ -139,8 +139,9 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   /// <inheritdoc/>
   public virtual int CoverVersion => _placementVersion;
 
-  /// <summary>On, and on screen: its canvas shows and nothing hides it.</summary>
-  protected bool OnScreen => Rect != null && Settings != null && Enabled && Rect.gameObject.activeInHierarchy;
+  /// <summary>On, and on screen: its canvas shows, nothing hides it and 보이기 says to draw it.</summary>
+  protected bool OnScreen =>
+    Rect != null && Settings != null && Enabled && _shown && Rect.gameObject.activeInHierarchy;
 
   /// <summary>Its rectangle on screen while it shows; kinds whose drawing reaches further say so.</summary>
   public virtual bool TryGetCoverBounds(out LayoutBounds screenTopLeft)
@@ -183,6 +184,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
       return;
     _staged = false;
     ReadGrowth();
+    ReadFields();
     ApplyContent();
     ApplyPosition();
   }
@@ -209,7 +211,19 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   // built-in's original place, or the center of the screen.
   protected abstract void ResetPose();
 
-  public virtual void SetPreview(bool preview) { }
+  /// <summary>
+  /// Drawn in the overlay editor (<paramref name="preview"/>): values without
+  /// data read their examples, and an element 보이기 hides is drawn faint, to
+  /// be found and picked. Kinds that draw differently there say more.
+  /// </summary>
+  public virtual void SetPreview(bool preview)
+  {
+    if (_faintWhenHidden == preview)
+      return;
+    _faintWhenHidden = preview;
+    WorkOutFields();
+    ApplyShown();
+  }
 
   /// <summary>
   /// Once a frame while the overlay is shown: redraws when one of
@@ -244,6 +258,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
     {
       ApplyVisibility();
       ResetPose();
+      _appliedMove = Vector2.zero;
       OverlayLayoutSettings settings = _staged ? _stagedSettings : Settings;
       // Fitting a converted combo needs the built-in arrangement first.
       if (!settings.Customized || PendingFit)
@@ -283,16 +298,20 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
     }
     finally
     {
+      // 이동 goes on top of the place, after it was kept on screen: the place stays inside, the move doesn't.
+      ApplyMove();
       _applying = false;
       _placementVersion++;
     }
   }
 
+  // Off means deleted: the object goes. 보이기 only fades it, so its text keeps its meshes.
   private void ApplyVisibility()
   {
     bool enabled = Enabled;
     if (Rect.gameObject.activeSelf != enabled)
       Rect.gameObject.SetActive(enabled);
+    ApplyShown();
   }
 
   public void SetBounds(Rect bounds)
@@ -326,19 +345,26 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   /// <summary>Moves the element so its bounds center on <paramref name="center"/>, staged.</summary>
   protected void StageCenter(Vector2 center)
   {
+    // The gesture moves what is drawn; the place is that less 이동, and only the place is kept on screen.
+    Vector2 shift = MoveOnScreen();
     Rect fitted = Bounds;
     LayoutBounds visible = OverlayLayoutGeometry.KeepVisible(
-      new LayoutBounds(center.x - fitted.width * .5f, center.y - fitted.height * .5f, fitted.width, fitted.height),
+      new LayoutBounds(
+        center.x - shift.x - fitted.width * .5f,
+        center.y - shift.y - fitted.height * .5f,
+        fitted.width,
+        fitted.height
+      ),
       Screen.width,
       Screen.height
     );
-    MoveCenter(new Vector2(visible.X + visible.Width * .5f, visible.Y + visible.Height * .5f));
+    MoveCenter(new Vector2(visible.X + visible.Width * .5f + shift.x, visible.Y + visible.Height * .5f + shift.y));
     if (Same(Bounds, _stageOrigin) && !ContentChangedWhileStaged)
     {
       _staged = false;
       return;
     }
-    Rect content = AnchorBounds;
+    Rect content = Unmoved(AnchorBounds);
     OverlayLayoutSettings previous = _staged ? _stagedSettings : Settings;
     AnchoredLayoutPosition position = OverlayLayoutPosition.Capture(
       new LayoutBounds(content.x, content.y, content.width, content.height),
@@ -378,7 +404,8 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   // Saves the placement against anchor, or the nearest screen point for null.
   private void Commit(Anchor9? anchor, bool keepScale)
   {
-    Rect content = AnchorBounds;
+    // What is saved is the place: what is drawn less 이동.
+    Rect content = Unmoved(AnchorBounds);
     AnchoredLayoutPosition position = OverlayLayoutPosition.Capture(
       new LayoutBounds(content.x, content.y, content.width, content.height),
       Screen.width,
@@ -395,7 +422,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
       && Settings.Scale > 0;
     float scale = preserveScale ? Settings.Scale : EffectiveScale;
     StorePosition(Settings, position);
-    Vector2 center = Bounds.center;
+    Vector2 center = Unmoved(Bounds).center;
     Settings.CenterX = center.x / Mathf.Max(1, Screen.width);
     Settings.CenterY = center.y / Mathf.Max(1, Screen.height);
     Settings.Scale = scale;
@@ -420,7 +447,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
       // Unplaced elements sit centered until their first edit.
       if (!Settings.Customized)
         return Anchor9.Center;
-      Rect content = AnchorBounds;
+      Rect content = Unmoved(AnchorBounds);
       return OverlayLayoutPosition.SelectAnchor(
         new LayoutBounds(content.x, content.y, content.width, content.height),
         Screen.width,
@@ -497,6 +524,174 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
       CommitLayout(false, initialize: true);
     ApplyPosition();
   }
+
+  // ---- 이동 and 보이기 ----
+
+  private readonly OverlayElementFields _fields = new();
+  private bool _shown = true;
+
+  // The move applied to the pose now, in canvas units (y up); the pose is placed again without it.
+  private Vector2 _appliedMove;
+
+  // Drawn in the overlay editor: an element 보이기 hides is faint there, not gone.
+  private bool _faintWhenHidden;
+  private CanvasGroup _fade;
+
+  // A moving element tells the key viewer covers at most this often: they redraw and resend what it covers.
+  private const float MoveCoverSeconds = .1f;
+  private float _moveCoverAt = float.NegativeInfinity;
+  private bool _moveCoverPending;
+
+  /// <summary>How far 이동 moves it now, in 1080p pixels right and down.</summary>
+  public Vector2 Move => new(_fields.MoveX, _fields.MoveY);
+
+  /// <summary>Whether 보이기 draws it now; the overlay editor draws it faint otherwise.</summary>
+  public bool Shown => _shown;
+
+  /// <summary>What the values the element is worked out from read now: live, or examples in the overlay editor.</summary>
+  protected virtual IOverlayNumberSource FieldValues => null;
+
+  /// <summary>이동 → as the element keeps it: its variable, or one number.</summary>
+  public OverlayVariable MoveXVariable => _fields.MoveXVariable;
+
+  /// <summary>이동 ↓ as the element keeps it: its variable, or one number.</summary>
+  public OverlayVariable MoveYVariable => _fields.MoveYVariable;
+
+  /// <summary>보이기 as the element keeps it: its variable, or one true or false.</summary>
+  public OverlayVariable VisibleVariable => _fields.VisibleVariable;
+
+  /// <summary>
+  /// 이동 → and ↓ and 보이기 are these from now on: a plain number or true or
+  /// false is kept as such; anything else is worked out now and each time
+  /// one of its values changes.
+  /// </summary>
+  public void SetFields(OverlayVariable moveX, OverlayVariable moveY, OverlayVariable visible)
+  {
+    if (Settings == null)
+      return;
+    OverlayElementFields.Store(Settings, moveX, moveY, visible);
+    ReadFields();
+    ApplyMove();
+    ApplyShown();
+    _placementVersion++;
+  }
+
+  // The saved fields, read when the settings arrive, and what they give now.
+  private void ReadFields()
+  {
+    _fields.Read(Settings, FieldValues);
+    _shown = _fields.Shown;
+  }
+
+  // What the fields give with the values read now; true when that differs from before.
+  private bool WorkOutFields()
+  {
+    bool changed = _fields.WorkOut(FieldValues);
+    _shown = _fields.Shown;
+    return changed;
+  }
+
+  /// <summary>
+  /// Once a frame from the kind's refresh: when one of <paramref name="changes"/>
+  /// is a value 이동 or 보이기 reads, they are worked out again and the element
+  /// moves or shows or hides. A mask test while they are plain.
+  /// </summary>
+  protected void FollowFields(OverlayValueMask changes)
+  {
+    if (changes.Overlaps(_fields.Mask))
+    {
+      bool wasShown = _shown;
+      Vector2 wasMove = Move;
+      if (WorkOutFields())
+      {
+        if (wasMove != Move)
+          ShiftMove();
+        if (wasShown != _shown)
+        {
+          ApplyShown();
+          _placementVersion++;
+        }
+      }
+    }
+    // A move the covers didn't hear of yet, once its time has come.
+    if (_moveCoverPending && Time.unscaledTime - _moveCoverAt >= MoveCoverSeconds)
+      TellCovers();
+  }
+
+  // The move in canvas units, y up: 1080p pixels scaled to the canvas the element is drawn on, as places are.
+  private Vector2 MoveInCanvas()
+  {
+    if (Rect == null || (_fields.MoveX == 0 && _fields.MoveY == 0))
+      return Vector2.zero;
+    Rect viewport = Viewport;
+    (float x, float y) = OverlayElementFields.InViewport(_fields.MoveX, _fields.MoveY, viewport.width, viewport.height);
+    return new Vector2(x, y);
+  }
+
+  // The move applied now, in screen pixels from the top left.
+  private Vector2 MoveOnScreen()
+  {
+    float scale = CanvasScale;
+    return new Vector2(_appliedMove.x * scale, -_appliedMove.y * scale);
+  }
+
+  // <paramref name="drawn"/> (screen pixels from the top left) where it would be without 이동.
+  private Rect Unmoved(Rect drawn)
+  {
+    Vector2 shift = MoveOnScreen();
+    return new Rect(drawn.x - shift.x, drawn.y - shift.y, drawn.width, drawn.height);
+  }
+
+  // Puts the move on the pose just placed.
+  private void ApplyMove()
+  {
+    if (Rect == null)
+      return;
+    Vector2 move = MoveInCanvas();
+    Rect.anchoredPosition += move - _appliedMove;
+    _appliedMove = move;
+  }
+
+  // A moved element slides by the difference only; the covers hear of it at most every so often.
+  private void ShiftMove()
+  {
+    if (Rect == null || _applying)
+      return;
+    ApplyMove();
+    if (Time.unscaledTime - _moveCoverAt >= MoveCoverSeconds)
+      TellCovers();
+    else
+      _moveCoverPending = true;
+  }
+
+  private void TellCovers()
+  {
+    _moveCoverPending = false;
+    _moveCoverAt = Time.unscaledTime;
+    _placementVersion++;
+  }
+
+  // Shown, faint (hidden, in the overlay editor) or not drawn at all (hidden, in the game).
+  private void ApplyShown()
+  {
+    if (Rect == null)
+      return;
+    float alpha = _shown ? 1 : _faintWhenHidden ? HiddenFaint : 0;
+    if (_fade == null)
+    {
+      if (alpha >= 1)
+        return;
+      // Unity's missing component isn't null to ??: asked plainly.
+      _fade = Rect.gameObject.GetComponent<CanvasGroup>();
+      if (_fade == null)
+        _fade = Rect.gameObject.AddComponent<CanvasGroup>();
+    }
+    if (!Mathf.Approximately(_fade.alpha, alpha))
+      _fade.alpha = alpha;
+  }
+
+  /// <summary>How faint the overlay editor draws an element 보이기 hides.</summary>
+  public const float HiddenFaint = .3f;
 
   /// <summary>Scales about the pose's pivot, then moves the content to <paramref name="content"/>.</summary>
   internal void PlaceContent(Rect content, float scale)

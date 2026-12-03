@@ -11,6 +11,7 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.Graphics;
 using UnityEngine;
@@ -66,6 +67,11 @@ internal sealed class ShapeNumbers
   public PropertyButtonViewModel StrokeWidth => _strokeWidth;
 
   /// <summary>The gradient reads and writes its own numbers; the grow point and the image's switches are fields of their own types.</summary>
+  /// <summary>The element's 이동 and 보이기, which open in the dock like the column's other fields.</summary>
+  public void UsePlace(ElementPlace place) => _place = place;
+
+  private ElementPlace _place;
+
   public void Use(ShapeGradient gradient, GrowFrom grow, ShapeImage image)
   {
     _gradient = gradient;
@@ -92,6 +98,8 @@ internal sealed class ShapeNumbers
   {
     if (key == GrowFrom.Key)
       return _grow.Slot;
+    if (_place?.Slot(key) is { } placed)
+      return placed;
     FormulaSlot image = _image?.Slot(key);
     if (image != null)
       return image;
@@ -261,8 +269,9 @@ internal sealed class ShapeNumbers
   {
     if (_context.Frame == null)
       return;
+    // The keypad's backspace takes back one step, as the keyboard's does: a digit, a letter, an operator, a value.
     if (key == '\b')
-      _editing.Backspace();
+      _editing.Erase();
     else
       _editing.Press(key);
     _editor.Render();
@@ -302,7 +311,7 @@ internal sealed class ShapeNumbers
     _editor.Render();
   }
 
-  /// <summary>Back: one step out of the slot the dock is in; false when it is in none.</summary>
+  /// <summary>Back (Esc): one step out of the slot the dock is in; false when it is in none.</summary>
   public bool LeaveSlot()
   {
     if (!_editing.Active || !_editing.Leave())
@@ -311,19 +320,35 @@ internal sealed class ShapeNumbers
     return true;
   }
 
-  /// <summary>Straight into another slot of the condition the dock is inside.</summary>
+  /// <summary>The strip's back: out of the function folded over the input method.</summary>
+  public void LeaveFolded()
+  {
+    if (_editing.Active && _editing.LeaveFolded())
+      _editor.Render();
+  }
+
+  /// <summary>Straight into another slot of the function the dock is inside.</summary>
   public void HopSlot(int slot)
   {
     if (_editing.Active && _editing.Hop(slot))
       _editor.Render();
   }
 
-  /// <summary>The dock goes into slot <paramref name="slot"/> of the picked condition.</summary>
+  /// <summary>The dock goes into slot <paramref name="slot"/> of the picked function.</summary>
   public void EnterSlot(int slot)
   {
     if (!_editing.Active || !_editing.CanEnter(slot))
       return;
     _editing.Enter(slot);
+    _editor.Render();
+  }
+
+  /// <summary>The dock goes into row <paramref name="slot"/> of the picked comparison list, then into slot <paramref name="inner"/> of its comparison.</summary>
+  public void EnterInnerSlot(int slot, int inner)
+  {
+    if (!_editing.Active || !_editing.CanEnter(slot))
+      return;
+    _editing.Enter(slot, inner);
     _editor.Render();
   }
 
@@ -346,6 +371,7 @@ internal sealed class ShapeNumbers
   public string Name(string key) =>
     ShapeImage.Owns(key) ? ShapeImage.Name(key)
     : key == GrowFrom.Key ? L("기준점", "Grow from")
+    : ElementPlace.Owns(key) ? ElementPlace.Name(key)
     : _gradient.Name(Kind(key, out _))
       ?? Kind(key, out int index) switch
       {
@@ -363,6 +389,8 @@ internal sealed class ShapeNumbers
   {
     if (key == GrowFrom.Key)
       return _grow.Result(_values.WithSamples, _editing.Active ? _editing.Root : null);
+    if (ElementPlace.Owns(key))
+      return _place.Result(key, _editing.Active ? _editing.Root : _place.Slot(key).Read(), _values.WithSamples);
     // A switch says itself on its pill.
     if (ShapeImage.Owns(key))
       return null;

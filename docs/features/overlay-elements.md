@@ -54,9 +54,13 @@ A value is something the game knows, kept live. It behaves as one character: the
 - **Units are words you type.** Values carry no units, so write `%` after progress or accuracy yourself.
 - **Composite values are built from parts.** Values that combined others are gone. The old progress `0%-48%` is now start, `%-`, current and `%`. The old time `1:27~3:48` is elapsed, `~` and total.
 - **Speed is the tile you are on.** Tile BPM, current BPM and KPS change together the moment you land on a tile. In custom levels from 200 BPM, a pseudo chord (keys so close together they are pressed as one) reads as one beat: current BPM is the chord's, KPS counts its keys, and both stay until the chord is played. A stream of equally short tiles keeps its first reading the same way. Tiles are grouped the way JipperResourcePack groups them.
-- **Adding a value.** Under the preview, both editors list the values that can go where the dock is now: one section per category, then one per mod that adds values, a mod's values in a row per group. In a text, clicking a value adds it at the caret; while a field or a piece is picked, it goes there. Values are only picked, never dragged.
-- **Only what fits.** Only values that can go there are listed, under the mark of the type that goes there. Where none can go (a shape with nothing picked, a font being picked) the list is clear.
-- **What a value reads now.** Each value in the dock shows its current reading after its name, as the overlay would show it, while the game has one.
+- **Adding a value.** Under the line, both editors list the values. A sidebar on the left holds:
+  - **Values** (값): one section per category, then one per mod that adds values. Each value is a one-line row with its type's mark, its name and what it reads now, as the overlay would show it (its example while the game reads nothing), as many to a line as fit. The **Colors** section holds the highlight color, a custom color, a gradient and a picture (for a fill); **Fonts** holds the default font. While Values is open, its categories unfold under it in the sidebar: pressing one glides the list there, and the one at the top of the list is lit.
+  - **Functions** (함수): each a card of its own input method, small, filled with the example it comes in with where values go now.
+
+  In a text, clicking a value adds it at the caret; while a field or a piece is picked, it goes there. Values are only picked, never dragged.
+- **What fits.** A value or function that can't go where the dock is now stays in its place, dimmed, and can't be pressed. Each entry of the sidebar says how many of its own fit. The entry last pressed opens again while it has anything that fits; otherwise the first that has does. Where nothing can go (a shape with nothing picked) the list is clear.
+- **Typed values** (a number, words, true or false, a point) aren't listed: an empty place opens its type's input method, and what it writes goes in. The keypad types a number, the keyboard words, the two keys true or false, the nine points a point. A color is picked as a value (custom, highlight, gradient), then the picker edits a custom one; a font from the font list, or the default font as a value.
 - **Hovering.** Pointing at a value in the text names it, including its calculation.
 
 ## Calculating
@@ -83,26 +87,100 @@ The text and shape editors are two rows with one line across between them: above
 - **Words.** The song title can't be calculated with, so number fields refuse it with a short reason.
 - **Song title.** The game's level name, "artist - song", with the level's own bold, italic, colors and sizes. Parts the level hides stay hidden (a see-through artist, a dash shrunk to nothing). A name hidden entirely shows as plain text, so the overlay still says what is playing. Broken tags, such as a seven-digit color, are left out instead of shown.
 
-## Variables
+## Input spaces, values and functions
 
-Every property of an element is a **field** (칸): in the editors' columns each one shows its type's mark (# number, T words, ● color, ◐ true or false, ⊡ point, a pair of angles for a comparison, Aa font), its name, what it holds as chips and, when that is worked out, "= result". The numbers around a shape are the same fields as pills.
+Every property of an element is a **field** (칸). In the editors' columns, each field shows:
+- its type's mark: # number, T words, ● color, ◐ true or false, ⊡ point, Aa font
+- its name
+- what it holds, as chips
+- "= result", when that is worked out
 
-Every field the dock opens is a **variable**: a text's value, a size, a shape's width, a color. Nothing is typed into it directly; it holds values, and the dock's **input method** below the line edits the one picked. Every variable has a type, and so does every value: **number**, **words**, **color**, **true or false**, **comparison** (what a condition compares by), **point** (where an element grows from), or **anything** (a text's value). Values of different types don't mix, and a field can be finished only when what it holds gives its type.
+The numbers around a shape are the same fields, as pills.
 
-- **The line is made of pieces.** Each value, number, word or condition is a piece, shown as a pill; clicking one picks it. A field that holds one value (a number holds one calculation) swaps it for the one picked; a text's value holds pieces side by side. Numbers join with + − × ÷; in a text's value, pieces side by side show one after another.
-- **Making values.** The first section, **Make**, holds what fits of **Custom color**, **Gradient**, **Number**, **Text**, **True or false**, **Comparison**, **Point**, **Condition** and **Group** (a group only where a calculation can be). A new one is picked at once, with its input method. A text needs no **Text** at its caret: typing makes words.
-- **Input methods.** Always in the same place, at the right of the lower row. A number has the keypad; words have a field the keyboard types into (spaces count), which takes the caret as soon as the words are picked; true or false has two keys; a comparison has the six comparisons; a point has the nine points and Auto; a solid color has the picker; a font has the font list; a condition has its five slots. Each has the whole place; there is no row under it. With only the caret in a text, a keyboard shows there: the typing goes into the text.
-- **Conditions.** A condition is one pill on the line. Picked, its input method draws it as a fork: on top one bar, **if**, holds what is compared (a value, the comparison in a round key, a value), and under it the two answers stand side by side, **then** and **otherwise**. An answer that is one color shows as that color, one number as that number, large. A round mark on each way says which is which without reading: ✓ leads to the answer for when the comparison holds, ✕ to the other. Both ways always look the same, whatever the values are now; the folded strip marks its two answers ✓ and ✕ too. Click any part to go into that slot: the line and the input method are that slot's, and the condition stays on top of the input method, folded into a strip of its five slots with the one being filled lit. A click on another slot of the strip goes straight there; the round key at its start (or Esc) steps one level back out, and the condition unfolds. A condition inside an answer folds the same way, the nearest one on the strip. **Enter** finishes the field, from however deep inside it. The two compared slots take numbers, the comparison one of < ≤ = ≠ ≥ > (it starts as ≥) or a condition that gives one, and the answers whatever the field needs: "Combo ≥ 100 → 60, otherwise 40". The default also shows before the game has the values compared (before a level starts). Numbers the same to six decimals count as the same. In a text's value the answers may stay empty, which shows nothing.
-- **Groups.** A group is a variable inside the variable, for a calculation that goes first: (Combo + 1) × 2.
-- **Can't finish yet.** While a variable doesn't give its type, an empty slot for one, the element keeps what it had. Nothing is said in words: **Enter** is refused with a shake, the dock goes to the condition that lacks something, and the slot in the way is outlined. A value that can't go where it was put is refused the same way; values that can't go where the dock is now are not listed at all.
-- **Keyboard.** Digits, the point and + − × ÷ go to the keypad. On a comparison < > = type comparisons, > then = makes ≥, < then = makes ≤, and ! makes ≠.
+Every field the dock opens is an **input space** (입력공간): a text's value, a size, a shape's width, a color. Nothing is typed into it directly. It holds **values**, and the dock's **input method** below the line edits the one picked.
+
+Every value has a type: **number**, **words**, **color**, **image**, **true or false**, **point** or **font**. An input space asks for one type or several (a fill takes a color or an image). It can be finished only when what it holds gives a type it asks for. Each type has one input method:
+
+| Type | Input method |
+| --- | --- |
+| Number | the keypad |
+| Words | a field the keyboard types into |
+| Color | the color picker |
+| Image | the picture list |
+| True or false | two keys, true and false |
+| Point | the nine points |
+| Font | the font list |
+
+A **function** is a value too: put values into its slots and one new value comes out. It counts as the type it gives. Each function has an input method of its own, drawn the way that function reads best.
+
+- **The line is made of pieces.** Each value, number or word is a piece, shown as a pill; clicking one picks it. A function is laid out: a cursive f with the mark of what it gives (f#, fT, f●) and its name, then its slots in a row. An empty slot says what it is ("최대", "이면"); clicking a slot goes into it, clicking the name picks the function. A function inside a function's slot is one pill.
+  - A field that holds one value (a number holds one calculation) swaps it for the one picked.
+  - A text's value holds pieces side by side, shown one after another.
+  - Numbers join with + − × ÷ and ^.
+- **Making values.** A function comes in filled with a working example for where it goes, and is picked with its input method: a condition on X-Accuracy 100, a range over progress, digits of X-Accuracy, the song title shortened. Every value in it can then be swapped. A text needs no **Text** at its caret: typing makes words.
+- **Wrapping a value.** With a game value, words or a function picked, picking a function puts the picked one into the function's first slot it fits, in its place: X-Accuracy picked, **Digits** makes digits of X-Accuracy. Functions with no slot for it are dimmed meanwhile.
+- **Calculating with a function.** Under a function that gives a number, its input method has the keypad's ÷ × − + in a small row; one goes after the function and the keypad takes over. The keyboard's operators do the same.
+- **The keypad** has a short row over its grid: **(** opens a group and goes into it (around the picked number, value or function, which stays picked inside), **)** closes it, **xʸ** raises to a power. A power comes before × and ÷, and powers go from the right: 2^3^2 is 2^9.
+- **Inside a function.** Click any slot to go into it, on the line or in the function's input method. The function stays laid out on the line with that slot ringed, and the input method is the slot's.
+  - Going into a function that sits in another's slot lays it out on the line in turn; the one around it stays on top of the input method, folded into a strip of its slots with that slot lit. A click on another slot of the strip goes straight there; the round key at the strip's start goes back out of it.
+  - **Esc** steps one level back out, the function picked again.
+  - **Enter** finishes the field, from however deep inside it.
+- **Can't finish yet.** While an input space doesn't give its type, the element keeps what it had. Nothing is said in words:
+  - **Enter** is refused with a shake.
+  - The dock goes to the function that lacks something, and the slot in the way is outlined.
+  - A value that can't go where it was put is refused the same way.
+  - Values that can't go where the dock is now are not listed at all.
+- **Keyboard.** Digits, the point, ( ) and + − × ÷ ^ go to the keypad. Backspace, the keyboard's or the keypad's, takes back one step: a digit, a letter, an operator or a value. On a comparison's sign, < > = type signs: > then = makes ≥, < then = makes ≤, and ! makes ≠.
+
+### True or false and conditions
+
+- **True or false** is **true**, **false**, or a **comparison list**, a function in **Functions**. On top, the list holds when **all** of its comparisons hold or when **any** one does. Under that, each row compares two values: what is compared, its sign in a round key, what it is compared with. A row can also be one true-or-false value alone. ＋ adds a row. To mix all and any, put a comparison list in a row.
+- **Signs follow what is compared:**
+  - numbers: < ≤ = ≠ ≥ >
+  - words: = ≠ and **contains**, ignoring case and spaces at their ends
+  - colors, images, true or false, points and fonts: = and ≠
+
+  What a row compares with takes the type of what it compares. A new row compares by =.
+- **A condition** is a function with three slots: on top **if** with its true or false, under it the two answers side by side, **then** and **otherwise**.
+  - Its answers are whatever the place takes.
+  - An answer that is one color shows as that color, one number as that number, large.
+  - A round mark on each way says which is which: ✓ leads to the answer for when it holds, ✕ to the other. Both ways always look the same, whatever the values are now; a folded strip marks its answers ✓ and ✕ too.
+  - The otherwise also shows while what it tests has no data (before a level starts).
+  - In a text's value the answers may stay empty, which shows nothing.
+- **Earlier conditions.** A condition saved before functions (`if(left;sign;right;result;default)`) reads as a condition whose test is a list of that one comparison.
+- Numbers the same to six decimals count as the same.
+
+### Functions
+
+| Function | Slots | Gives |
+| --- | --- | --- |
+| **Condition** (조건) | true or false, then, otherwise | what the place takes |
+| **Map range** (범위 바꾸기) | a value, the range it moves through, the range it is brought to | a number, kept inside the new range |
+| **Mix** (섞기) | an amount from 0 to 100, two or more colors evenly spaced | a color, mixed as eyes see colors (Oklab) |
+| **By range** (범위에 따라) | a value, then an answer for each range with a bound between each two | what the place takes: the answer of the range the value has reached |
+| **Digits** (자릿수) | a value, its decimals (0–4), how many whole digits it is padded to, commas or not; rounded, down or up | a number; written in a text with exactly those decimals, zeros in front and commas |
+| **Shorten** (글자 자르기) | words, how many letters stay | words, with … after a cut |
+| **Adjust color** (색 조절) | a color, a hue turn in degrees, saturation and brightness in percent | a color |
+| **Remainder** (나머지) | a value, what it is divided by | a number, never negative for a positive divisor |
+| **Comparisons** (비교 목록) | one or more comparisons; two keys turn all into any | true or false |
+
+- **Their input methods:**
+  - a range is two bars with knobs where the value stands
+  - a mix is the gradient tool's color bar
+  - by range shows its answers over a track with the bounds between
+  - digits show their value on top and under it the number they write, place by place: a faint zero in front pads the number to it, a decimal keeps the number to it, the point writes it whole; then round, down or up, and the commas
+  - shorten shows what it writes, what it drops faint
+  - an adjusted color is the color, an arrow and what comes out, over three bars
+  - a remainder shows a ring of the remainders it goes round
+- **Decimals in a text.** Only digits choose them (and a value's own decimals saved by an earlier version). Any other result is written up to two decimals, trailing zeros dropped.
+- **Missing data.** While a value a function needs has no data: a condition gives its otherwise, by range its first answer, and anything else nothing.
 
 ## Text
 
 - Adding a text, double-clicking one, pressing Enter on a selected one or **Edit text** in the toolbar opens the editor. The game is hidden behind a black screen with a header (what is edited, Cancel, Done), and the text sits at the size the game draws it.
-- **The text is its own content field.** Under each piece of the text, a thin bracket in its type's color and its type's mark: each run of letters that look the same is one **letters value** (T), each game value its own (# for a number). Nothing is drawn over the letters. The picked piece's bracket is the accent; the letters the caret types into light up as they grow. A piece across lines gets a bracket per line.
-- **The caret belongs to letters.** Typing between two values starts new letters. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in; two clicks take a word, three the whole letters value. With letters selected, the dock's line names them.
-- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity**, **Font** and **Animate on change**. **Element**: **Grow from**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Animation](#animation).
+- **The text is its own content field.** Under each piece of the text, a thin bracket in its type's color and its type's mark: each run of letters that look the same is one **letters value** (T), each game value its own (# for a number), a function a cursive f before its type's mark (f#, fT). Nothing is drawn over the letters. The picked piece's bracket is the accent; the letters the caret types into light up as they grow. A piece across lines gets a bracket per line.
+- **The caret belongs to letters.** Typing between two values starts new letters. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in. A click on letters picks their whole letters value, as a click on a value picks it; a click on the picked letters puts the caret there, and a quick one more takes a word. With letters selected, the dock's line names them.
+- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity**, **Font** and **Animate on change**. **Element**: **Grow from**, **Move** and **Visible**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Animation](#animation).
 - Every field opens on the line, which names whose it is ("Whole text › Size", "“FPS” › Font"). Size, Opacity and Animate on change are typed or switched in the input method's place; Text color opens the color picker there and Font the font list. A gradient's color bar and numbers open in the column above, under a back row naming them, with the picked color's square in the input method's place. The field again, Esc or a click elsewhere closes them.
 - A color is a variable: the highlight color (only its opacity is yours), a custom color, or a condition giving colors. See [Colors](#colors).
 - Sizes are what the game draws at 1080p.
@@ -111,7 +189,7 @@ Every field the dock opens is a **variable**: a text's value, a size, a shape's 
 
 ## Animation
 
-**Animate on change** in the text editor's column is a true-or-false field: it opens in the dock, where the switch sets it, and the field says whether it is on. Turned on, it makes a value grow for a moment and settle back each time what it shows changes: the combo on every hit, Miss when one happens, the BPM when it changes.
+**Animate on change** in the text editor's column is a true-or-false field: it opens in the dock, where the switch sets it or a condition works it out from values ("only past 100 combo"), and the field says whether it is on. Turned on, it makes a value grow for a moment and settle back each time what it shows changes: the combo on every hit, Miss when one happens, the BPM when it changes.
 
 - **What it acts on.** Values in the selection, or every value in the text when nothing is selected. Typed text never moves. A selection of only text has nothing to move, so the switch reads dimmed and a press says why.
 - **Mixed.** When the selection holds values that move and values that don't, the switch sits halfway; a press turns them all on.
@@ -159,7 +237,7 @@ The default layout has a **progress bar** made of three shapes, as JipperResourc
 
 ## Image
 
-A shape's fill can be a picture: **Image** in the fill's list of values (Make) makes it one, and the picture list opens as its input method. A shape filled with a picture is called an image: the order panel and the toolbar name it by its picture's file name ("Star.png"), with Image under it and **Edit image** on the toolbar. Add Element has no row of its own for it: a picture goes in a shape's fill, the one way to make an image. Everything else a shape has still works: rounded corners (all four at half the side crop it round), a border, rotation and grow from, and a triangle or a circle can be filled with a picture as well.
+A shape's fill can be a picture: **Image** in the Colors section of the fill's values makes it one, and the picture list opens as its input method. A shape filled with a picture is called an image: the order panel and the toolbar name it by its picture's file name ("Star.png"), with Image under it and **Edit image** on the toolbar. Add Element has no row of its own for it: a picture goes in a shape's fill, the one way to make an image. Everything else a shape has still works: rounded corners (all four at half the side crop it round), a border, rotation and grow from, and a triangle or a circle can be filled with a picture as well.
 
 - **The fill is paint.** The shape's **Fill** field holds a color, a gradient or a picture. Text colors and borders take colors only; an image isn't listed there.
 - **The image's input method**, in the keypad's place, has two tabs.
@@ -189,6 +267,11 @@ A shape's fill and border and a text's color can be gradients, as in Figma: line
 - A gradient is always of colors of its own. Made from the highlight color, it starts from that color as a custom one; picking the highlight color for a gradient makes it that one color again.
 - A text's gradient spans the whole text's box, so a gradient on part of a text carries on across it. Colors are worked out at the corners of each character, which is exact for two-color linear gradients.
 - Shapes read their gradient from a small texture built only when it changes, so the game's stock UI shader draws them on every platform. Earlier versions show a gradient's first color.
+
+## Move and Visible
+
+- **Move** (이동) is one row of two number fields, **→** and **↓**, in 1080p pixels, added on top of where the element is placed. Dragging, the arrow keys and lining up still move only the place. Values and functions go in like anywhere else: a range over progress slides the element in.
+- **Visible** (보이기) is a true-or-false field: while it is false the game doesn't draw the element, and the editor's canvas draws it faint so it can still be picked; its order card shows a struck-through eye. A condition works it out from values ("only while Miss is 0").
 
 ## Grow from
 

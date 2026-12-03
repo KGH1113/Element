@@ -24,4 +24,7 @@ internal enum OverlayValueKind
 
   /// <summary>A picture: it can only fill a shape.</summary>
   Image,
+
+  /// <summary>A font.</summary>
+  Font,
 }

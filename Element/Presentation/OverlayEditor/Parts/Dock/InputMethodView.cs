@@ -1,6 +1,5 @@
 using Element.Domain.Overlay.Variables;
-using Element.Presentation.OverlayEditor.Parts.Dock.Condition;
-using Element.Presentation.OverlayEditor.Parts.Dock.Digits;
+using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
@@ -21,19 +20,18 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock;
 /// The input method of what is picked, at the bottom of the right column and
 /// always as large: the keypad for a number, a field the keyboard types
 /// words into, two keys for true or false, the six comparisons, the nine
-/// points, a condition's five slots, a value's own number at each count of
-/// decimals. A solid color's picker and the font
-/// list stand in the same place. With only a text's caret, a keyboard says
-/// where the typing goes. Inside a condition's slot, that condition stays
-/// on top folded into a strip (<see cref="ConditionStripView"/>), and the
-/// slot's input method has the rest, grown out of its place on the strip.
+/// points, a function's own. A solid color's picker and the font list stand in the same
+/// place. With only a text's caret, a keyboard says where the typing goes.
+/// When the line holds a function's slot, the function around it stays on
+/// top folded into a strip (<see cref="FunctionStripView"/>), and the
+/// slot's input method has the rest.
 /// Nothing is under it: a value is taken out with the × on its pill on the
 /// line, and the field is done with Enter, Esc or a click elsewhere.
 /// </summary>
 internal sealed class InputMethodView : View<InputDockViewModel>
 {
-  /// <summary>What an input method has under a folded condition's strip.</summary>
-  public const float FoldedHeight = KeypadView.MethodHeight - ConditionStripView.Height - ConditionStripView.Gap;
+  /// <summary>What an input method has under a folded function's strip.</summary>
+  public const float FoldedHeight = KeypadView.MethodHeight - FunctionStripView.Height - FunctionStripView.Gap;
 
   private const float WordsHeight = 52;
 
@@ -47,8 +45,8 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   // Inside a condition's slot: the condition folded on top, the slot's input method under it.
   private View Folded() =>
     VStack(
-      spacing: ConditionStripView.Gap,
-      new ConditionStripView(VM.Fold).Offset(y: () => VM.StripY).Opacity(() => VM.StripOpacity),
+      spacing: FunctionStripView.Gap,
+      new FunctionStripView(VM.Fold).Offset(y: () => VM.StripY).Opacity(() => VM.StripOpacity),
       Place(FoldedHeight)
     );
 
@@ -65,21 +63,41 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   private View Method(DockMethod method, float height) =>
     method switch
     {
-      DockMethod.Rest => VM.Keyboard ? Typing() : Clear(height),
+      DockMethod.Rest => VM.Keyboard ? Typing() : Keys(height),
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
       DockMethod.Compare => Compares(),
-      DockMethod.Condition => new ConditionFormView(VM.Form, height),
+      DockMethod.Function => new FunctionFormView(VM.Form, height, VM.Keypad),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
-      DockMethod.Digits => new DigitsView(VM.Digits, VM.Keypad, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
       DockMethod.Images => Clear(height),
       // The color picker itself stands here, over this place; so does the font list. A gradient's tool is above.
       DockMethod.Color or DockMethod.Fonts or DockMethod.Gradient => Clear(height),
-      _ => new KeypadView(VM.Keypad, KeypadView.KeyHeightIn(height)),
+      _ => new KeypadView(VM.Keypad, KeypadView.GridKeyHeightIn(height)),
     };
 
   private static View Clear(float height) => Spacer().Frame(width: KeypadView.Width, height: height);
+
+  // With nothing open in a shape's editor, the keypad stands faintly where an input method will.
+  private static View Keys(float height)
+  {
+    float key = KeypadView.GridKeyHeightIn(height);
+    View[] rows = new View[5];
+    rows[0] = Row(KeypadView.ShortHeight);
+    for (int i = 1; i < rows.Length; i++)
+      rows[i] = Row(key);
+    return VStack(spacing: KeypadView.Gap, rows)
+      .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
+      .AllowsHitTesting(false);
+
+    View Row(float tall)
+    {
+      View[] keys = new View[4];
+      for (int k = 0; k < keys.Length; k++)
+        keys[k] = Capsule().Fill(InputDockView.IdleFill).Named("Input method idle").Frame(maxWidth: float.PositiveInfinity, height: tall);
+      return HStack(spacing: KeypadView.Gap, keys);
+    }
+  }
 
   // The text itself has the keys: a keyboard, and three words.
   private static View Typing() =>
@@ -154,18 +172,48 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       )
       .Named(value ? "Switch true" : "Switch false");
 
-  // The six comparisons, drawn as icons so none reads as a bracket.
+  // The signs that fit what is compared, drawn as icons so none reads as a bracket: six for
+  // numbers, = ≠ and "contains" for words, = and ≠ for the rest.
   private View Compares() =>
-    Grid(
-      3,
-      KeypadView.Gap,
-      Compare('<', UiIconKind.Less),
-      Compare('≤', UiIconKind.LessOrSame),
-      Compare('=', UiIconKind.Same),
-      Compare('≠', UiIconKind.NotSame),
-      Compare('≥', UiIconKind.MoreOrSame),
-      Compare('>', UiIconKind.More)
+    Switch(
+      () => VM.Signs.Value,
+      signs =>
+        signs == SignSet.Numbers
+          ? Grid(
+            3,
+            KeypadView.Gap,
+            Compare('<', UiIconKind.Less),
+            Compare('≤', UiIconKind.LessOrSame),
+            Compare('=', UiIconKind.Same),
+            Compare('≠', UiIconKind.NotSame),
+            Compare('≥', UiIconKind.MoreOrSame),
+            Compare('>', UiIconKind.More)
+          )
+          : signs == SignSet.Words
+            ? Grid(3, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame), Contains())
+          : Grid(2, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame))
     );
+
+  // "Contains", for words: a word on the key, as there is no sign for it.
+  private View Contains() =>
+    Button(
+        UI.Text(L("포함", "Contains"))
+          .Font(Font.Body.Sized(17))
+          .Foreground(() => VM.CompareOn.Value == '~' ? VM.OnInk : VM.AccentInk)
+          .LineLimit(1)
+          .Frame(maxWidth: float.PositiveInfinity, height: KeypadView.PadKeyHeight),
+        () => VM.PressCompare('~'),
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(
+        new ButtonSurfaceStyle(() => VM.CompareOn.Value == '~' ? VM.Lit : VM.Rest, KeypadView.PadKeyHeight / 2)
+      )
+      .Overlay(
+        Capsule()
+          .Stroke(() => VM.CompareOn.Value == '~' ? VM.AccentInk : VM.NoEdge, FieldLook.Edge)
+          .AllowsHitTesting(false)
+      )
+      .Named("Key contains");
 
   private View Compare(char op, UiIconKind icon) =>
     Button(

@@ -5,6 +5,7 @@ using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
+using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -90,8 +91,15 @@ internal static class FieldChips
     {
       case OverlayPieceKind.Operator:
         return new FieldChip(key, LineViewModel.Label(piece), OverlayValueType.Number) { Operator = true };
-      case OverlayPieceKind.Condition:
-        return new FieldChip(key, L("조건", "Condition"), around);
+      case OverlayPieceKind.Function:
+        // A function wears f and the mark of what it gives: a condition, steps or pick what the field takes.
+        Domain.Overlay.Functions.OverlayFunction function = Domain.Overlay.Functions.OverlayFunctions.Of(piece);
+        return new FieldChip(key, FunctionNames.Label(piece), function?.FollowsPlace == true ? around : type)
+        {
+          Function = true,
+        };
+      case OverlayPieceKind.Font:
+        return new FieldChip(key, FontLabel(piece.Text), OverlayValueType.Font);
       case OverlayPieceKind.Group:
         return new FieldChip(key, L("계산", "Calculation"), around);
       case OverlayPieceKind.Text:
@@ -118,5 +126,14 @@ internal static class FieldChips
       default:
         return new FieldChip(key, LineViewModel.Label(piece), type) { Digits = LineViewModel.DigitsPattern(piece) };
     }
+  }
+
+  // A font as its family's name; the overlay's own font as such.
+  private static string FontLabel(string key)
+  {
+    if (string.IsNullOrEmpty(key))
+      return L("기본 글꼴", "Default font");
+    int bar = key.IndexOf('|');
+    return bar > 0 ? key.Substring(0, bar) : key;
   }
 }

@@ -11,6 +11,7 @@ using Element.Presentation.OverlayEditor.Parts.Dock.Line;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
 
@@ -25,6 +26,7 @@ namespace Element.Presentation.OverlayEditor.TextEditor;
 internal sealed class TextFormulas
 {
   public const string SizeKey = "size",
+    FontKey = "font",
     OpacityKey = "opacity",
     GrowKey = "grow",
     PositionKey = "position",
@@ -37,6 +39,7 @@ internal sealed class TextFormulas
   private readonly FormulaEditing _editing = new();
   private readonly StringBuilder _builder = new(128);
   private TextSize _size;
+  private TextFonts _fonts;
   private TextColor _color;
   private TextAnimate _animate;
   private TextGradient _gradient;
@@ -71,14 +74,20 @@ internal sealed class TextFormulas
   public int EditedValue => ChipOpen(out int index) ? index : -1;
 
   /// <summary>The fields the dock can open besides values.</summary>
-  public void Use(TextSize size, TextColor color, TextGradient gradient, TextAnimate animate, GrowFrom grow)
+  public void Use(TextSize size, TextFonts fonts, TextColor color, TextGradient gradient, TextAnimate animate, GrowFrom grow)
   {
     _size = size;
+    _fonts = fonts;
     _color = color;
     _gradient = gradient;
     _animate = animate;
     _grow = grow;
   }
+
+  /// <summary>The element's 이동 and 보이기, which open in the dock like the column's other fields.</summary>
+  public void UsePlace(ElementPlace place) => _place = place;
+
+  private ElementPlace _place;
 
   /// <summary>Nothing open, as when the editor opens.</summary>
   public void Reset()
@@ -98,12 +107,16 @@ internal sealed class TextFormulas
       return gradient;
     if (_fieldSlot == SizeKey)
       return _size.Slot;
+    if (_fieldSlot == FontKey)
+      return _fonts.Slot;
     if (_fieldSlot == OpacityKey)
       return _color.OpacitySlot;
     if (_fieldSlot == GrowKey)
       return _animate.Slot;
     if (_fieldSlot == GrowFrom.Key)
       return _grow.Slot;
+    if (_place?.Slot(_fieldSlot) is { } placed)
+      return placed;
     if (ChipOpen(out int index))
       return ChipSlot(index);
     // With nothing else open, the open color picker's color is what the dock types.
@@ -204,14 +217,17 @@ internal sealed class TextFormulas
       _gradient.Name(_fieldSlot)
       ?? (
         _fieldSlot == SizeKey ? L("크기", "Size")
+        : _fieldSlot == FontKey ? L("폰트", "Font")
         : _fieldSlot == GrowKey ? L("바뀔 때 애니메이션", "Animate on change")
         : _fieldSlot == OpacityKey ? L("불투명도", "Opacity")
         : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")
+        : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
         : owner == ColorCases.Key ? _color.OwnTitle
         : L("고른 값", "Picked value")
       );
     // A look is somebody's: the whole text's, the selected letters' or the picked value's. The grow point is the element's.
-    bool look = (_fieldSlot != null && _fieldSlot != GrowFrom.Key) || owner == ColorCases.Key;
+    bool look =
+      (_fieldSlot != null && _fieldSlot != GrowFrom.Key && !ElementPlace.Owns(_fieldSlot)) || owner == ColorCases.Key;
     dock.Show(owner, name, DockResult(), look ? LookOwner() + " ›" : null);
   }
 
@@ -253,6 +269,8 @@ internal sealed class TextFormulas
       return null;
     if (_fieldSlot == GrowFrom.Key)
       return _grow.Result(_values.WithSamples, formula);
+    if (ElementPlace.Owns(_fieldSlot))
+      return _place.Result(_fieldSlot, formula, _values.WithSamples);
     if (_fieldSlot == GrowKey)
       return formula.TryBool(_values.WithSamples, out bool grows)
         ? grows
@@ -306,8 +324,9 @@ internal sealed class TextFormulas
   {
     if (_context.Frame == null)
       return;
+    // The keypad's backspace takes back one step, as the keyboard's does: a digit, a letter, an operator, a value.
     if (key == '\b')
-      _editing.Backspace();
+      _editing.Erase();
     else
       _editing.Press(key);
     _editor.Render();
@@ -342,7 +361,7 @@ internal sealed class TextFormulas
     _editor.Render();
   }
 
-  /// <summary>Back: one step out of the slot the dock is in; false when it is in none.</summary>
+  /// <summary>Back (Esc): one step out of the slot the dock is in; false when it is in none.</summary>
   public bool LeaveSlot()
   {
     if (!_editing.Active || !_editing.Leave())
@@ -351,19 +370,35 @@ internal sealed class TextFormulas
     return true;
   }
 
-  /// <summary>Straight into another slot of the condition the dock is inside.</summary>
+  /// <summary>The strip's back: out of the function folded over the input method.</summary>
+  public void LeaveFolded()
+  {
+    if (_editing.Active && _editing.LeaveFolded())
+      _editor.Render();
+  }
+
+  /// <summary>Straight into another slot of the function the dock is inside.</summary>
   public void HopSlot(int slot)
   {
     if (_editing.Active && _editing.Hop(slot))
       _editor.Render();
   }
 
-  /// <summary>The dock goes into slot <paramref name="slot"/> of the picked condition.</summary>
+  /// <summary>The dock goes into slot <paramref name="slot"/> of the picked function.</summary>
   public void EnterSlot(int slot)
   {
     if (!_editing.Active || !_editing.CanEnter(slot))
       return;
     _editing.Enter(slot);
+    _editor.Render();
+  }
+
+  /// <summary>The dock goes into row <paramref name="slot"/> of the picked comparison list, then into slot <paramref name="inner"/> of its comparison.</summary>
+  public void EnterInnerSlot(int slot, int inner)
+  {
+    if (!_editing.Active || !_editing.CanEnter(slot))
+      return;
+    _editing.Enter(slot, inner);
     _editor.Render();
   }
 
@@ -417,7 +452,7 @@ internal sealed class TextFormulas
   // be filled: a number, words, true or false, a condition or a group.
   private void InsertMade(OverlayValueDefinition value)
   {
-    OverlayPiece piece = FormulaEditing.PieceFor(value);
+    OverlayPiece piece = FormulaEditing.Made(value, OverlayValueType.Any);
     int start = Mathf.Min(_text.Anchor, _text.Caret);
     _text.InsertFormula(new OverlayVariable(piece).Serialize(), start, Mathf.Max(_text.Anchor, _text.Caret));
     OpenChip(start);

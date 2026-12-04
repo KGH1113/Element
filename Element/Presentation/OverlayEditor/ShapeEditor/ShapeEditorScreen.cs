@@ -295,7 +295,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _dock.UseImages(_images, _image, _image.BuildFields());
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     BuildInspector();
-    _storagePanel = new StoragePanel(_frame, _dockPanel, StorageRows());
+    _storagePanel = new StoragePanel(_frame, _dockPanel, _storages, StorageCards());
     _colors.BuildPicker(_frame, _dockPanel);
     _gradient.BuildPicker(_frame.Ui, _reduceMotion());
     _grow.Build(_frame);
@@ -323,16 +323,18 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey))
     );
 
-  // The storage panel's rows; made again as storages and conditions come and go.
-  private System.Collections.Generic.IReadOnlyList<PropertyButtonViewModel> StorageRows() =>
-    _storages.BuildRows(
-      Activate,
-      () =>
-      {
-        _storagePanel?.Show(StorageRows());
-        Render();
-      }
-    );
+  // The storage panel's cards; made again as storages and conditions come, go and move.
+  private System.Collections.Generic.IReadOnlyList<StorageCardViewModel> StorageCards() =>
+    _storages.BuildCards(Activate, StoragesReshaped);
+
+  // A storage's field open in the dock reads its condition by place: the places changed, so it closes.
+  private void StoragesReshaped()
+  {
+    if (ElementStorages.Owns(_numbers.Field))
+      CloseOpen();
+    _storagePanel?.Show(StorageCards());
+    Render();
+  }
 
   // The element's own group: where it grows from, 이동 and 보이기.
   private static PropertyButtonViewModel ElementRow(PropertyButtonViewModel row)
@@ -372,6 +374,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       return;
     // What each storage holds now, as the preview runs.
     _storages.FollowNow(_values);
+    _storagePanel?.Tick();
     // A key open takes the next key pressed on the keyboard.
     if (_numbers.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
       ((IInputDockActions)this).Key(pressed);
@@ -498,7 +501,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     string placed = ElementPlace.Owns(_numbers.Field) ? _numbers.Field : null;
     _place.ShowButtons(placed, placed != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
     string stored = ElementStorages.Owns(_numbers.Field) ? _numbers.Field : null;
-    _storages.ShowRows(stored, stored != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values);
+    _storages.ShowFields(stored, stored != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values);
     _colors.PlacePicker(_dockPanel, _inspector.ToolTop);
     _inspector.Show(OpenTool(), _colors.Picker.Visible && !_colors.Picker.InCompactPlace ? _colors.Picker.Root : null);
   }

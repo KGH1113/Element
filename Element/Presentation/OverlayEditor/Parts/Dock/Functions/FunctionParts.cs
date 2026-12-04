@@ -179,6 +179,41 @@ internal static class FunctionParts
       Spacer()
     );
 
+  /// <summary>
+  /// A slot as one item of a list, a pill as wide as what it holds: its
+  /// place numbered small, what it holds, and its × while one can go.
+  /// </summary>
+  public static View Item(FunctionSlotViewModel slot, float height = 40, float widest = 200) =>
+    HStack(
+        spacing: 0,
+        Button(
+            HStack(
+                spacing: 7,
+                Text((slot.Slot + 1).ToString()).Font(Font.Caption.Sized(11).Bolded()).Foreground(Muted).LineLimit(1),
+                Held(slot, widest, 22, 7, 4, 16)
+              )
+              .Padding(new Insets(0, 10, 0, 11))
+              .Frame(minWidth: height, height: height),
+            () => slot.Enter,
+            ButtonStyle.Plain
+          )
+          .ButtonStyle(new ButtonSurfaceStyle(Fill, 10, hovered: Hover))
+          .Overlay(Outline(slot, 10))
+          .Named("Function slot " + slot.Slot),
+        If(
+          () => slot.Removable.Value,
+          () =>
+            Button(
+                Image(ElementIcons.Of(UiIconKind.Close), 8).Foreground(Muted).Frame(width: 20, height: height),
+                () => slot.Shrink,
+                ButtonStyle.Plain
+              )
+              .ButtonStyle(new ButtonSurfaceStyle(NoEdge, 9, hovered: Hover))
+              .Named("Function remove " + slot.Slot)
+              .Frame(width: 20, height: height)
+        )
+      );
+
   /// <summary>A plain number at a bar's end that is no slot: 0 and 100 around a mix's amount.</summary>
   public static View End(string text, float width = 40, float height = 30) =>
     Text(text)

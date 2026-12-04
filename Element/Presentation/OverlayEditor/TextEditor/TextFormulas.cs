@@ -12,6 +12,7 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Place;
+using Element.Presentation.OverlayEditor.Parts.Storage;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
 

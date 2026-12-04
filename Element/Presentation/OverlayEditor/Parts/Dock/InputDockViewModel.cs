@@ -41,7 +41,7 @@ internal sealed class InputDockViewModel : ViewModel
   private readonly IInputDockActions _actions;
   private readonly bool _reduceMotion;
   private readonly IOverlayNumberSource _samples;
-  private readonly System.Func<string, string> _elementName;
+  private readonly Overlay.Values.OverlayValues _values;
 
   /// <param name="values">What the overlay shows now, for the chips; null shows names only.</param>
   /// <param name="editing">The formula the keypad types; the line shows it as it changes.</param>
@@ -61,7 +61,7 @@ internal sealed class InputDockViewModel : ViewModel
     _reduceMotion = reduceMotion;
     // What the game reads now, or each value's example while it reads nothing: which way a condition goes.
     _samples = values?.WithSamples;
-    _elementName = values?.ElementName;
+    _values = values;
     Keyboard = caret;
     Keypad = Own(new KeypadViewModel(actions, editing));
     TimeKeypad = Own(new KeypadViewModel(actions, editing, time: true));
@@ -78,6 +78,7 @@ internal sealed class InputDockViewModel : ViewModel
         actions.SetSlot
       )
     );
+    Form.Still.Value = reduceMotion;
     // On the strip a click on the slot the dock is already in does nothing.
     Fold = Own(
       new FunctionFormViewModel(
@@ -199,23 +200,8 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>How the key picked shows ("K", ";"); empty while it waits for one to be pressed.</summary>
   public readonly State<string> KeyShown = new("");
 
-  /// <summary>The types a storage's first value can be, as the keys that make one of each.</summary>
-  public static readonly OverlayValueDefinition[] KindKeys =
-  {
-    OverlayValueCatalog.Get(OverlayValueId.MakeNumber),
-    OverlayValueCatalog.Get(OverlayValueId.MakeText),
-    OverlayValueCatalog.Get(OverlayValueId.MakeFalse),
-    OverlayValueCatalog.Get(OverlayValueId.CustomColor),
-    OverlayValueCatalog.Get(OverlayValueId.MakeTime),
-    OverlayValueCatalog.Get(OverlayValueId.MakeKey),
-    OverlayValueCatalog.Get(OverlayValueId.MakeItems),
-  };
-
   /// <summary>Every other element that keeps storages, each with them, for picking one.</summary>
   public readonly State<StorageGroup[]> StorageGroups = new(System.Array.Empty<StorageGroup>());
-
-  /// <summary>Puts <paramref name="value"/> where the dock has open: a key of a type, a storage picked.</summary>
-  public void Make(OverlayValueDefinition value) => _actions.Pick(value);
 
   public void PickStorage(OverlayValueDefinition storage) => _actions.PickStorage(storage);
 
@@ -321,7 +307,7 @@ internal sealed class InputDockViewModel : ViewModel
       Points.Show(picked.Point, Anchor9.Center);
     KeyShown.Value = picked is { Kind: OverlayPieceKind.Key } ? Overlay.Values.OverlayKeyLabels.Label(picked.Text) : "";
     if (picked is { Kind: OverlayPieceKind.Value } && picked.Value == OverlayValueId.MakeStorageRef)
-      StorageGroups.Value = StorageGroup.Others(_editing.ElementId, _elementName);
+      StorageGroups.Value = StorageGroup.Others(_editing.ElementId, _values);
     bool images = picked != null && picked.Kind == OverlayPieceKind.Image && Images != null;
     if (images)
       Images.Show(picked.Text, !_imagesShown);
@@ -487,9 +473,6 @@ internal sealed class InputDockViewModel : ViewModel
     if (!editing.Active)
       return DockMethod.Rest;
     OverlayPiece piece = editing.SelectedPiece;
-    // A storage's first value, still empty, asks what type it will hold.
-    if (piece == null && editing.Working.IsEmpty && editing.Slot?.ChoosesType == true)
-      return DockMethod.Kinds;
     if (piece is { Kind: OverlayPieceKind.Value } && piece.Value == OverlayValueId.MakeStorageRef)
       return DockMethod.Storages;
     if (piece == null)

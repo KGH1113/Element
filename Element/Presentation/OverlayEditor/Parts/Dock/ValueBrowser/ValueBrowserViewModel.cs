@@ -90,7 +90,7 @@ internal sealed class ValueBrowserViewModel : ViewModel
     }
     _functions.AddRange(folder.Chips);
     foreach (ValueChipViewModel chip in folder.Chips)
-      _cards.Add(Own(new FunctionCardViewModel(chip, _samples, () => StorageGroup.Others(_editing?.ElementId, _values?.ElementName))));
+      _cards.Add(Own(new FunctionCardViewModel(chip, _samples, () => StorageGroup.Others(_editing?.ElementId, _values), _reduceMotion)));
   }
 
   /// <summary>A field picked from a list of its own (a font) is open: no values are listed for it.</summary>

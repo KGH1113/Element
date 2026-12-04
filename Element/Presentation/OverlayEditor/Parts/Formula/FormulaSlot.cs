@@ -49,12 +49,6 @@ internal sealed class FormulaSlot
   /// <summary>A value in a text: emptying it removes it.</summary>
   public bool IsText => Type == OverlayValueType.Any;
 
-  /// <summary>
-  /// Empty, it asks what type it will hold, with a key for each type (a
-  /// storage's first value); what goes in then decides its type.
-  /// </summary>
-  public bool ChoosesType { get; set; }
-
   /// <summary>A storage's condition: "방금 바뀜" can go in it, as nowhere else.</summary>
   public bool Watches { get; set; }
 

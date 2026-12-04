@@ -25,7 +25,8 @@ internal sealed class FunctionCardViewModel : ViewModel
   /// <param name="chip">The function's value in the list: what is picked, and whether it fits.</param>
   /// <param name="samples">What the game reads now, or each value's example: what the card shows.</param>
   /// <param name="storages">The other elements' storages, for the card of another element's storage.</param>
-  public FunctionCardViewModel(ValueChipViewModel chip, IOverlayNumberSource samples, Func<StorageGroup[]> storages)
+  /// <param name="still">The player asked for less motion: what moves on a card stands still.</param>
+  public FunctionCardViewModel(ValueChipViewModel chip, IOverlayNumberSource samples, Func<StorageGroup[]> storages, bool still)
   {
     Chip = chip;
     _samples = samples;
@@ -33,6 +34,7 @@ internal sealed class FunctionCardViewModel : ViewModel
     _function = OverlayFunctions.MadeBy(chip.Value.Id);
     // Only drawn: nothing on the card goes anywhere.
     Form = Own(new FunctionFormViewModel(_ => { }));
+    Form.Still.Value = still;
   }
 
   public readonly ValueChipViewModel Chip;

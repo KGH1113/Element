@@ -141,6 +141,21 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// <summary>What a function of words writes now, solid, and after it what is faint (a cut's rest, a number's padding before it).</summary>
   public readonly State<string> Solid = new("");
 
+  /// <summary>시각 쓰기: the hours, minutes and seconds it writes now; "--" each while unknown.</summary>
+  public readonly State<string[]> Clock = new(new[] { "--", "--", "--" });
+
+  /// <summary>포함 and 개수: the items of the list in their first slot now, the one 포함 finds lit.</summary>
+  public readonly State<ListedItem[]> Listed = new(Array.Empty<ListedItem>());
+
+  /// <summary>포함: 1 when the list holds the value, 0 when it doesn't, -1 while unknown.</summary>
+  public readonly State<int> Holds = new(-1);
+
+  /// <summary>방금 바뀜: moments going by, for the lamp and the strip of moments it shows.</summary>
+  public readonly Timeline Moments = Timeline.Periodic(.15f);
+
+  /// <summary>The player asked for less motion: 방금 바뀜's moments stand still.</summary>
+  public readonly State<bool> Still = new(false);
+
   public readonly State<string> Faint = new("");
 
   /// <summary>The faint part leads (a number's zeros) rather than follows (what a cut drops).</summary>
@@ -324,23 +339,54 @@ internal sealed class FunctionFormViewModel : ViewModel
         Solid.Value = OverlayVariableEvaluator.TryAppendText(written, new OverlayVariable(function), samples)
           ? written.ToString()
           : "";
+        string[] parts = Solid.Value.Split(':');
+        Clock.Value = parts.Length == 3 ? parts : new[] { "--", "--", "--" };
         break;
       }
       case OverlayFunctions.Has:
-        Solid.Value = OverlayVariableEvaluator.TryBool(new OverlayVariable(function), samples, out bool holds)
-          ? (holds ? FormulaWords.Current.Yes : FormulaWords.Current.No)
-          : "";
+        Holds.Value = OverlayVariableEvaluator.TryBool(new OverlayVariable(function), samples, out bool holds)
+          ? (holds ? 1 : 0)
+          : -1;
+        ShowListed(function, samples, true);
         break;
       case OverlayFunctions.Count:
         Solid.Value = OverlayVariableEvaluator.TryNumber(new OverlayVariable(function), samples, out double count, out _)
           ? OverlayVariable.NumberText(count)
           : "";
+        ShowListed(function, samples, false);
         break;
       case OverlayFunctions.Changed:
-        // Only a storage's condition sees a moment of change; here there is nothing to show.
-        Solid.Value = "";
+      {
+        // What the watched value reads now; when it changes is only seen in a storage's condition.
+        System.Text.StringBuilder reading = new();
+        Solid.Value =
+          function.Slots.Length > 0 && OverlayVariableEvaluator.TryAppendText(reading, function.Slots[0], samples)
+            ? reading.ToString()
+            : "";
         break;
+      }
     }
+  }
+
+  // The items of the list in the first slot as a text writes each; with 포함, the ones that are the value it looks for.
+  private void ShowListed(OverlayPiece function, IOverlayNumberSource samples, bool find)
+  {
+    OverlayDatum list = new(),
+      sought = new();
+    if (function.Slots.Length == 0 || !OverlayVariableEvaluator.TryDatum(function.Slots[0], samples, list) || list.Type != OverlayValueType.List)
+    {
+      Listed.Value = Array.Empty<ListedItem>();
+      return;
+    }
+    bool looks = find && function.Slots.Length > 1 && OverlayVariableEvaluator.TryDatum(function.Slots[1], samples, sought);
+    ListedItem[] items = new ListedItem[list.Count];
+    for (int i = 0; i < items.Length; i++)
+    {
+      _words.Clear();
+      Overlay.Values.OverlayStorages.Show(_words, list.Item(i));
+      items[i] = new ListedItem(i, _words.ToString(), looks && list.ItemIs(i, sought));
+    }
+    Listed.Value = items;
   }
 
   // How far along a bar to <paramref name="most"/> a number stands, 0–1; NaN while unknown.
@@ -570,5 +616,9 @@ internal sealed class FunctionFormViewModel : ViewModel
     row.Look.Value = held.IsEmpty ? SlotLook.Empty : SlotLook.Chips;
   }
 
-  protected override void OnDisposed() => Shake.Dispose();
+  protected override void OnDisposed()
+  {
+    Shake.Dispose();
+    Moments.Dispose();
+  }
 }

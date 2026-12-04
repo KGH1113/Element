@@ -266,7 +266,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     _color.LayOutAbove(_dockPanel);
     BuildInspector();
-    _storagePanel = new StoragePanel(_frame, _dockPanel, StorageRows());
+    _storagePanel = new StoragePanel(_frame, _dockPanel, _storages, StorageCards());
     _fonts.Build(_frame, _element.Fonts, _reduceMotion());
     _grow.Build(_frame);
     _popovers.Clear();
@@ -298,16 +298,18 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _grow.Button.Section.Value = L("요소", "Element");
   }
 
-  // The storage panel's rows; made again as storages and conditions come and go.
-  private System.Collections.Generic.IReadOnlyList<PropertyButtonViewModel> StorageRows() =>
-    _storages.BuildRows(
-      key => _formulas.Activate(key),
-      () =>
-      {
-        _storagePanel?.Show(StorageRows());
-        Render();
-      }
-    );
+  // The storage panel's cards; made again as storages and conditions come, go and move.
+  private System.Collections.Generic.IReadOnlyList<StorageCardViewModel> StorageCards() =>
+    _storages.BuildCards(key => _formulas.Activate(key), StoragesReshaped);
+
+  // A storage's field open in the dock reads its condition by place: the places changed, so it closes.
+  private void StoragesReshaped()
+  {
+    if (ElementStorages.Owns(_formulas.Field))
+      CloseOpen();
+    _storagePanel?.Show(StorageCards());
+    Render();
+  }
 
   // The column's back row: the rows come back, with whatever the tool had open.
   private void CloseTool()
@@ -348,6 +350,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       return;
     // What each storage holds now, as the preview runs.
     _storages.FollowNow(_values);
+    _storagePanel?.Tick();
     // A key open takes the next key pressed on the keyboard.
     if (_formulas.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
       ((IInputDockActions)this).Key(pressed);
@@ -528,7 +531,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     OverlayVariable storedTyped = null;
     if (stored != null)
       _formulas.Edits(stored, out storedTyped);
-    _storages.ShowRows(stored, storedTyped, _values);
+    _storages.ShowFields(stored, storedTyped, _values);
     _color.ShowOpacity();
   }
 

@@ -1,17 +1,22 @@
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
+using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
 using static Element.Presentation.OverlayEditor.Parts.Dock.Functions.FunctionParts;
+using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using Font = ElementUI.Font;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
-/// 리스트: its items one under another, each a click into it and taken out
-/// by its ×; a key at the end adds one. Items of any type stand side by
-/// side in one list.
+/// 리스트: its items in [ ], one after another and wrapping when long, each
+/// numbered, a click into it (its own type's input method) and taken out by
+/// its ×; a key at the end adds one, and how many there are stands under.
+/// Items of any type stand side by side in one list.
 /// </summary>
 internal sealed class ItemsView : View<FunctionFormViewModel>
 {
+  private const float ItemHeight = 40;
   private readonly float Height;
 
   public ItemsView(FunctionFormViewModel vm, float height = KeypadView.MethodHeight)
@@ -19,19 +24,28 @@ internal sealed class ItemsView : View<FunctionFormViewModel>
 
   public override View Body =>
     VStack(
-        spacing: 8,
+        spacing: 14,
         HAlignment.Center,
-        Switch(() => VM.Slots.Value.Length, count => Items(count)),
-        Add(VM, Width, 30)
+        HStack(
+          spacing: 6,
+          ListParts.Bracket("[").Named("List open"),
+          Switch(() => VM.Slots.Value.Length, count => Items(count)),
+          ListParts.Bracket("]")
+        ),
+        Text(() => VM.Slots.Value.Length + L("개", " items"))
+          .Font(Font.Caption.Sized(13))
+          .Foreground(Muted)
+          .LineLimit(1)
+          .Named("List count")
       )
-      .Frame(width: Width, height: Height, alignment: Alignment.Top);
+      .Frame(width: Width, height: Height, alignment: Alignment.Center);
 
   private View Items(int count)
   {
-    View[] rows = new View[count];
-    float height = count > 5 ? 34 : 42;
+    View[] items = new View[count + 1];
     for (int i = 0; i < count; i++)
-      rows[i] = Card(VM.Slot(i), height, Width, false, Width - 40, 0, 26);
-    return ScrollView(VStack(spacing: 6, rows)).Frame(width: Width, maxHeight: Height - 38);
+      items[i] = Item(VM.Slot(i), ItemHeight, 150);
+    items[count] = Add(VM, ItemHeight, ItemHeight);
+    return Flow(10, items).Frame(maxWidth: Width - 64);
   }
 }

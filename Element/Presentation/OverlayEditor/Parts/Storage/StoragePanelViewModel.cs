@@ -1,21 +1,43 @@
 using System;
 using System.Collections.Generic;
-using Element.Presentation.OverlayEditor.Parts.Property;
+using Element.Domain.Overlay.Variables;
 using ElementUI;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
-/// <summary>The rows of the storage panel: the edited element's storages, as fields like the column's.</summary>
+/// <summary>
+/// The storage panel: its head with "+", the list of types "+" opens, and a
+/// card for each storage of the edited element.
+/// </summary>
 internal sealed class StoragePanelViewModel : ViewModel
 {
-  /// <summary>The rows shown now; made again when storages or conditions come and go.</summary>
-  public readonly State<PropertyButtonViewModel[]> Rows = new(Array.Empty<PropertyButtonViewModel>());
+  private readonly IStorageActions _actions;
 
-  public void Show(IReadOnlyList<PropertyButtonViewModel> rows)
+  public StoragePanelViewModel(IStorageActions actions)
   {
-    PropertyButtonViewModel[] shown = new PropertyButtonViewModel[rows.Count];
+    _actions = actions;
+    ToggleAdd = Command(() => AddMenuOpen.Value = !AddMenuOpen.Value);
+  }
+
+  public readonly State<StorageCardViewModel[]> Cards = new(Array.Empty<StorageCardViewModel>());
+
+  /// <summary>The types for a new storage are listed under "+".</summary>
+  public readonly State<bool> AddMenuOpen = new(false);
+
+  public Command ToggleAdd { get; }
+
+  /// <summary>A new storage of <paramref name="type"/>; the list closes.</summary>
+  public void Add(OverlayValueType type)
+  {
+    AddMenuOpen.Value = false;
+    _actions.Add(type);
+  }
+
+  public void Show(IReadOnlyList<StorageCardViewModel> cards)
+  {
+    StorageCardViewModel[] shown = new StorageCardViewModel[cards.Count];
     for (int i = 0; i < shown.Length; i++)
-      shown[i] = rows[i];
-    Rows.Value = shown;
+      shown[i] = cards[i];
+    Cards.Value = shown;
   }
 }

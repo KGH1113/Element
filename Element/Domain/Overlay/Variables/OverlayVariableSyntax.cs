@@ -365,7 +365,9 @@ internal static class OverlayVariableSyntax
   {
     OverlayVariable[] read = new OverlayVariable[24];
     int count = 0;
-    while (true)
+    // Nothing between the parentheses is no slot at all: list() is an empty list.
+    bool none = at < text.Length && text[at] == ')';
+    while (!none)
     {
       OverlayVariable slot = ReadVariable(text, ref at, depth + 1);
       if (count < read.Length)

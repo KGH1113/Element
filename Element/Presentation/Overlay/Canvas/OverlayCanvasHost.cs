@@ -80,6 +80,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     _stepStorages = Storages.Step;
     Values.Storages = Storages;
     Values.ElementName = id => Find(id) is { } named ? (named is Text.TextOverlayElement text ? text.Words : named.Label) : null;
+    Values.ElementKind = id => Find(id)?.TemplateId;
     Root = new GameObject("Element Overlay");
     if (UnityEngine.Application.isPlaying)
       Object.DontDestroyOnLoad(Root);

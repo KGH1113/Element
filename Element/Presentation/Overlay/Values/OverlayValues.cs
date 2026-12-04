@@ -39,6 +39,9 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, 
   /// <summary>What an element is called, by its id, as the order panel calls it; null for none such.</summary>
   public System.Func<string, string> ElementName { get; set; }
 
+  /// <summary>What kind an element is, by its id ("text", "shape", a mod's element); null for none such.</summary>
+  public System.Func<string, string> ElementKind { get; set; }
+
   /// <summary>Every element's storages, as they run; the editors preview their storages through it.</summary>
   public OverlayStorages Storages { get; set; }
 
@@ -248,9 +251,10 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, 
       _keys.AddItem().SetWords(OverlayValueType.Key, "K");
     }
 
+    // No key held reads nothing, as a value without data: its example shows instead.
     public bool TryGetDatum(OverlayValueId id, out OverlayDatum datum)
     {
-      if (_live.TryGetDatum(id, out datum))
+      if (_live.TryGetDatum(id, out datum) && !(id == OverlayValueId.PressedKeys && datum.Count == 0))
         return true;
       datum = id == OverlayValueId.PressedKeys ? _keys : null;
       return datum != null;

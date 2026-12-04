@@ -30,6 +30,5 @@ internal sealed class ClockValues
     if (!_clock.Advance(frame, real, DateTime.Now.TimeOfDay.TotalSeconds, fps))
       return;
     _values.Set(OverlayValueId.Clock, _shown.Clear().AppendClock(_clock.Now), _clock.Now);
-    _values.SetNumber(OverlayValueId.FrameTime, _clock.FrameTime);
   }
 }

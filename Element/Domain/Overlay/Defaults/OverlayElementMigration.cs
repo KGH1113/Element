@@ -126,6 +126,7 @@ internal static class OverlayElementMigration
         {
           Key = key,
           Name = NameOf(value) + " 바뀐 때",
+          Type = OverlayStorageTypes.Name(OverlayValueType.Time),
           Initial = "time(\"0:00\")",
           Rules = { new OverlayStorageRule { When = "changed(" + value.Serialize() + ")", Value = "{clock}" } },
         }

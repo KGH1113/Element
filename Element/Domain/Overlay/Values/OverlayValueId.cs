@@ -53,7 +53,6 @@ internal enum OverlayValueId
   MakeSteps,
   MakeDefaultFont,
   Clock,
-  FrameTime,
   PressedKeys,
   HitCount,
   LastHit,

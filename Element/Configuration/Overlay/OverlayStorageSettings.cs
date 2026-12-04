@@ -7,13 +7,15 @@ namespace Element.Configuration.Overlay;
 // Initial when a level starts, and each frame and after each game event
 // every rule whose When gives true puts its Value in, top to bottom. All
 // three are formulas in the variable syntax; Key is how formulas read it,
-// together with the element's id.
+// together with the element's id. Type is what it holds ("number", "text",
+// "bool", "color", "time", "key" or "list"); empty, its first value says.
 [Serializable]
 [CopiedInPlace]
 public sealed class OverlayStorageSettings
 {
   public string Key = string.Empty;
   public string Name = string.Empty;
+  public string Type = string.Empty;
   public string Initial = string.Empty;
   public List<OverlayStorageRule> Rules = new();
 
@@ -23,6 +25,7 @@ public sealed class OverlayStorageSettings
     {
       Key = Key ?? string.Empty,
       Name = Name ?? string.Empty,
+      Type = Type ?? string.Empty,
       Initial = Initial ?? string.Empty,
     };
     if (Rules != null)
@@ -38,6 +41,7 @@ public sealed class OverlayStorageSettings
       other == null
       || (Key ?? string.Empty) != (other.Key ?? string.Empty)
       || (Name ?? string.Empty) != (other.Name ?? string.Empty)
+      || (Type ?? string.Empty) != (other.Type ?? string.Empty)
       || (Initial ?? string.Empty) != (other.Initial ?? string.Empty)
     )
       return false;

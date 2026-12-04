@@ -222,17 +222,6 @@ internal static class OverlayValueCatalog
       "14:32:05",
       52325
     ),
-    // How long the frame just drawn took, in seconds: what to move by each frame.
-    Fraction(
-      OverlayValueId.FrameTime,
-      "frame-time",
-      OverlayValueCategory.Time,
-      "프레임 시간",
-      "Frame time",
-      0.0069,
-      4,
-      OverlayRounding.Nearest
-    ),
     new(
       OverlayValueId.PressedKeys,
       "pressed-keys",

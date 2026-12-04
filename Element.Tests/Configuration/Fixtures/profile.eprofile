@@ -136,6 +136,7 @@
           <OverlayStorageSettings>
             <Key>Key</Key>
             <Name>Name</Name>
+            <Type>Type</Type>
             <Initial>Initial</Initial>
             <Rules>
               <OverlayStorageRule>

@@ -159,13 +159,20 @@ internal sealed class OverlayDatum
   /// <summary>Whether the list holds an item that is <paramref name="value"/>, as a comparison sees it.</summary>
   public bool Holds(OverlayDatum value)
   {
-    if (Type != OverlayValueType.List || value == null || !value.Has)
-      return false;
     for (int i = 0; i < Count; i++)
-      if (_items[i].SameAs(value, true) || SameNumbers(_items[i], value))
+      if (ItemIs(i, value))
         return true;
     return false;
   }
+
+  /// <summary>Whether the list's item <paramref name="index"/> is <paramref name="value"/>, as a comparison sees it.</summary>
+  public bool ItemIs(int index, OverlayDatum value) =>
+    Type == OverlayValueType.List
+    && value != null
+    && value.Has
+    && index >= 0
+    && index < Count
+    && (_items[index].SameAs(value, true) || SameNumbers(_items[index], value));
 
   /// <summary>
   /// A piece standing for what it holds, for places that read pieces (an

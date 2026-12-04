@@ -25,6 +25,7 @@ internal static class TimeKeysStorageTests
     StoragesStartRunAndWatch();
     StoragesOfEveryType();
     OldCombosGrowOnce();
+    NewStoragesStartFromTheirType();
   }
 
   private static void PiecesSaveAndRead()
@@ -178,6 +179,26 @@ internal static class TimeKeysStorageTests
       !number.Animate && number.SizeFormula.Split(new[] { "map(" }, System.StringSplitOptions.None).Length == 3,
       "and grows once: " + number.SizeFormula
     );
+  }
+
+  // A storage made from its type starts from that type's first value, read back as that type.
+  private static void NewStoragesStartFromTheirType()
+  {
+    foreach (OverlayValueType type in OverlayStorageTypes.Offered)
+    {
+      OverlayStorageSettings storage = new() { Type = OverlayStorageTypes.Name(type), Initial = OverlayStorageTypes.Initial(type) };
+      Check(OverlayStorageTypes.Of(storage) == type, "a storage keeps its type by name: " + type);
+      OverlayVariable first = OverlayVariable.Parse(storage.Initial);
+      Check(
+        storage.Initial.Length == 0 || OverlayVariableTypes.Check(first, type) == null,
+        "its first value is of its type: " + type + " " + storage.Initial
+      );
+    }
+    OverlayVariable empty = OverlayVariable.Parse(OverlayStorageTypes.Initial(OverlayValueType.List));
+    Check(empty.Count == 1 && empty[0].Kind == OverlayPieceKind.Function && empty[0].Slots.Length == 0,
+      "an empty list is read back with no items: " + empty.Serialize());
+    Check(OverlayStorageTypes.Of(new OverlayStorageSettings { Initial = "time(\"1:00\")" }) == OverlayValueType.Time,
+      "a storage kept without its type takes its first value's");
   }
 
   private static void Hit(OverlayValues values, OverlayStorages storages, string judgment, int count)

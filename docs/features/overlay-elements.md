@@ -46,14 +46,14 @@ A value is something the game knows, kept live. It behaves as one character: the
 | --- | --- |
 | Progress | Start, current |
 | Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, Pure Perfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale, Judgments (all of them counted), Last judgment |
-| Time | Elapsed, total, Clock, Frame time |
+| Time | Elapsed, total, Clock |
 | Speed | Tile BPM, current BPM, keys per second |
 | Keys | Keys held, Key |
 | Storage | The edited element's own storages (see [Storage](#storage)) |
 | Song | Song title, attempts, full attempts |
 | System | FPS |
 
-- **Clock and frame time.** The clock (현재 시각) is the time of day to the microsecond, counting on past midnight rather than jumping back. The frame time (프레임 시간) is how long the frame just drawn took, in seconds: multiply a speed by it to move or grow something by what one frame covers. While OrbitRender renders a video, both follow the video's in-game frames (the in-game FPS the render was set to), not the slower screen; FPS reads that frame rate too.
+- **Clock.** The clock (현재 시각) is the time of day to the microsecond, counting on past midnight rather than jumping back. How long ago something happened is the clock minus a time kept in a [storage](#storage). While OrbitRender renders a video, the clock follows the video's in-game frames (the in-game FPS the render was set to), not the slower screen; FPS reads that frame rate too.
 - **Keys held** (눌린 키) is a list of the keys down now, in the order they went down, as the game sees them (after the chatter blocker; the game's own input while async input is off; a rendered replay's recorded keys while it renders). In a text it shows their names, "D K". **Key** (키) is a key of your own: put in, its input method waits for a key, and the next key pressed on the keyboard is it (Shift, Enter and Backspace too; Esc closes without one). Pressing another changes it.
 - **Judgments and the last judgment.** Judgments (판정 횟수) counts every judgment of this attempt, so it moves with each hit; the last judgment (방금 판정) is the judgment just made, by its name ("Pure Perfect", "Perfect −", "Miss"), for a comparison with words.
 - **Units are words you type.** Values carry no units, so write `%` after progress or accuracy yourself.
@@ -168,12 +168,12 @@ A **function** is a value too: put values into its slots and one new value comes
 | **Adjust color** (색 조절) | a color, a hue turn in degrees, saturation and brightness in percent | a color |
 | **Remainder** (나머지) | a value, what it is divided by | a number, never negative for a positive divisor |
 | **Comparisons** (비교 목록) | one or more comparisons; two keys turn all into any | true or false |
-| **Write time** (시각 쓰기) | a time | words: the time of day as HH:MM:SS |
-| **List** (리스트) | items of any type, one under another; a key adds one | a list |
-| **Count** (개수) | a list | a number: how many items it holds |
-| **Includes** (포함) | a list, a value to look for | true or false: whether an item is that value, compared as a comparison compares |
-| **Just changed** (방금 바뀜) | a value, a calculation or a comparison | true or false: true at the moment it changes. Offered only in a storage's conditions |
-| **Pick storage** (다른 저장공간) | picked from a list of the elements that keep storages, each with them | what that storage holds |
+| **Write time** (시각 쓰기) | a time; its hours, minutes and seconds in three boxes | words: the time of day as HH:MM:SS |
+| **List** (리스트) | items of any type, in [ ] one after another, each numbered and taken out by its ×; a key adds one | a list |
+| **Count** (개수) | a list, its items shown numbered | a number: how many items it holds |
+| **Includes** (포함) | a list, its items shown with the ones that are the value lit; a value to look for | true or false (✓ or ✕): whether an item is that value, compared as a comparison compares |
+| **Just changed** (방금 바뀜) | a value, a calculation or a comparison; a lamp lit only for a moment of change, over a strip of moments | true or false: true at the moment it changes. Offered only in a storage's conditions |
+| **Pick storage** (다른 저장공간) | picked from a list like the order panel's: each element that keeps storages, its storages under it with what they hold now | what that storage holds |
 
 - **Times.** A time is a number of seconds, so it goes into calculations and number places (the clock minus a time is how many seconds ago it was), and a number goes where a time does. A time typed by hand uses the time keypad: the number keys and a colon, "14:30:00", "1:27.5".
 - **Their input methods:**
@@ -203,11 +203,10 @@ A **function** is a value too: put values into its slots and one new value comes
 
 A **storage** (저장공간) is a value an element keeps: it remembers what happened, which no game value does (the Pure Perfects in a row, the time a value last changed, the best combo).
 
-- **Where.** Both editors have the storage panel left of the preview. Each storage is a group of rows:
-  - **Name** (이름), typed on the keyboard.
-  - **First** (처음): what it holds when a level starts or starts again. Empty, its input method is a key for each type (number, words, true or false, color, time, key, list); what goes in decides the storage's type. A value or a function goes in too ("the clock").
-  - **Now** (지금): what it holds now, as it runs while the editor is open.
-  - **If → value** (만약 → 값), one row per condition: a true-or-false field and the value the storage takes while it is true. **Add condition** adds one; **Remove storage** takes the storage away; **Add storage** at the end adds one.
+- **Where.** Both editors have the storage panel left of the preview, as wide as the property column on the right. Its head says **Storage** (저장공간) with **+**, which lists what a storage can hold: number, text, true or false, color, time, key, list. Picking one adds a card and opens its first value in the dock. Each storage is one card:
+  - **The head**: the type's mark, the name and what it holds now (as it runs while the editor is open). A press on the name makes it a field to type the new one in (Enter keeps it, Esc doesn't); a press on the mark lists the types to change to (the first value starts over from that type's, and a → that no longer fits is edged in red). Pointed at, the head shows **✕**, which takes the storage away.
+  - **First** (처음): what it holds when a level starts or starts again: 0, no words, false, white, 00:00:00, a key still to press, or an empty list, until changed. A value or a function goes in too ("the clock").
+  - **Conditions**, numbered in the order they run: **If** (만약), a true-or-false field, over **→**, the value the storage takes while it is true. Pointed at, a condition shows its ✕; its number carries it to another place. **+ Condition** (+ 조건) adds one.
 - **How it runs.** At every moment (once a frame, and once after each hit and each key pressed or let go, so two hits in one frame are two moments) every condition is checked, storages and conditions top to bottom, each seeing what the ones before it did. While a condition holds, the storage takes its value. A level starting puts every storage back to its first value; that is no change.
 - **Just changed.** A condition needs "the moment this happened" more than "while this is so": **Just changed** (방금 바뀜) is true only at the moment what it watches changes (a value, a calculation, a comparison). "Pure Perfects in a row": first 0; if just changed(Judgments) → if(last judgment = Pure Perfect, the storage + 1, 0).
 - **Reading it.** An element's storages are listed in the values under **Storage**, like any value; another element's is picked with **Pick storage**. A text or shape using one redraws when it changes. Saved as `{@element|key}`.

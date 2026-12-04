@@ -320,8 +320,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _colors.BuildStrokeOpacity(),
       ElementRow(_grow.BuildButton(() => Activate(GrowFrom.Key))),
       _place.BuildMoveButton(() => Activate(ElementPlace.MoveXKey), () => Activate(ElementPlace.MoveYKey)),
-      _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey)),
-      _place.BuildAfterimageButton(() => Activate(ElementPlace.AfterimageKey))
+      _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey))
     );
 
   // The storage panel's rows; made again as storages and conditions come and go.

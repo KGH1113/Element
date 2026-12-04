@@ -273,28 +273,10 @@ internal sealed class ShapeGraphic : MaskableGraphic
   protected override void OnDestroy()
   {
     _gradients.Dispose();
-    if (_drawnMesh != null)
-      Destroy(_drawnMesh);
     base.OnDestroy();
   }
 
-  /// <summary>The mesh it drew last, kept for its 잔상; empty before it draws.</summary>
-  public Mesh DrawnMesh => _drawnMesh;
-
-  private Mesh _drawnMesh;
-
   protected override void OnPopulateMesh(VertexHelper mesh)
-  {
-    Populate(mesh);
-    if (_drawnMesh == null)
-    {
-      _drawnMesh = new Mesh { name = "Element Shape" };
-      _drawnMesh.MarkDynamic();
-    }
-    mesh.FillMesh(_drawnMesh);
-  }
-
-  private void Populate(VertexHelper mesh)
   {
     mesh.Clear();
     DrawnVersion++;

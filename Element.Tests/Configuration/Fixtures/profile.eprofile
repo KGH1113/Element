@@ -132,8 +132,6 @@
         <MoveYFormula>MoveYFormula</MoveYFormula>
         <Visible>true</Visible>
         <VisibleFormula>VisibleFormula</VisibleFormula>
-        <Afterimage>0.5</Afterimage>
-        <AfterimageFormula>AfterimageFormula</AfterimageFormula>
         <Storages>
           <OverlayStorageSettings>
             <Key>Key</Key>

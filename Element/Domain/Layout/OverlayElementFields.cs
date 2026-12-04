@@ -16,11 +16,9 @@ internal sealed class OverlayElementFields
 {
   private OverlayVariable _moveX,
     _moveY,
-    _visible,
-    _afterimage;
+    _visible;
   private float _plainX,
-    _plainY,
-    _plainAfterimage;
+    _plainY;
   private bool _plainVisible = true;
 
   /// <summary>The values any of them reads: none while all are plain.</summary>
@@ -34,25 +32,19 @@ internal sealed class OverlayElementFields
   /// <summary>Whether it is drawn now.</summary>
   public bool Shown { get; private set; } = true;
 
-  /// <summary>How long what it draws each frame stays where it was drawn, in seconds; 0 for no 잔상.</summary>
-  public float Afterimage { get; private set; }
-
   /// <summary>Takes what <paramref name="settings"/> keeps, then works it out with <paramref name="values"/>.</summary>
   public void Read(OverlayLayoutSettings settings, IOverlayNumberSource values)
   {
     _moveX = Parse(settings?.MoveXFormula);
     _moveY = Parse(settings?.MoveYFormula);
     _visible = Parse(settings?.VisibleFormula);
-    _afterimage = Parse(settings?.AfterimageFormula);
-    _plainAfterimage = settings?.Afterimage ?? 0;
     _plainX = settings?.MoveX ?? 0;
     _plainY = settings?.MoveY ?? 0;
     _plainVisible = settings == null || settings.Visible;
     Mask =
       (_moveX?.Mask ?? OverlayValueMask.None)
       | (_moveY?.Mask ?? OverlayValueMask.None)
-      | (_visible?.Mask ?? OverlayValueMask.None)
-      | (_afterimage?.Mask ?? OverlayValueMask.None);
+      | (_visible?.Mask ?? OverlayValueMask.None);
     WorkOut(values);
   }
 
@@ -70,8 +62,6 @@ internal sealed class OverlayElementFields
     MoveX = x;
     MoveY = y;
     Shown = shown;
-    // How long the 잔상 lasts changes nothing drawn now.
-    Afterimage = Math.Max(0, Number(_afterimage, _plainAfterimage, values));
     return changed;
   }
 
@@ -84,17 +74,6 @@ internal sealed class OverlayElementFields
   /// <summary>보이기 as kept: its variable, or one true or false.</summary>
   public OverlayVariable VisibleVariable =>
     _visible?.Clone() ?? new OverlayVariable(OverlayPiece.BoolPiece(_plainVisible));
-
-  /// <summary>잔상 as kept: its variable, or one number of seconds.</summary>
-  public OverlayVariable AfterimageVariable =>
-    _afterimage?.Clone() ?? new OverlayVariable(OverlayPiece.NumberPiece(_plainAfterimage));
-
-  /// <summary>Keeps <paramref name="afterimage"/> (seconds) in <paramref name="settings"/>: a number typed by hand as itself, anything else as its formula.</summary>
-  public static void StoreAfterimage(OverlayLayoutSettings settings, OverlayVariable afterimage)
-  {
-    settings.Afterimage = Math.Max(0, Plain(afterimage, out string formula));
-    settings.AfterimageFormula = formula;
-  }
 
   /// <summary>
   /// Keeps <paramref name="moveX"/>, <paramref name="moveY"/> and

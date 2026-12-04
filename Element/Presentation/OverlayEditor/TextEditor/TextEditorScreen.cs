@@ -293,8 +293,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
         () => _formulas.Activate(ElementPlace.MoveXKey),
         () => _formulas.Activate(ElementPlace.MoveYKey)
       ),
-      _place.BuildVisibleButton(() => _formulas.Activate(ElementPlace.VisibleKey)),
-      _place.BuildAfterimageButton(() => _formulas.Activate(ElementPlace.AfterimageKey))
+      _place.BuildVisibleButton(() => _formulas.Activate(ElementPlace.VisibleKey))
     );
     _grow.Button.Section.Value = L("요소", "Element");
   }

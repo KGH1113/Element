@@ -192,7 +192,7 @@ A **function** is a value too: put values into its slots and one new value comes
 - Adding a text, double-clicking one, pressing Enter on a selected one or **Edit text** in the toolbar opens the editor. The game is hidden behind a black screen with a header (what is edited, Cancel, Done), and the text sits at the size the game draws it.
 - **The text is its own content field.** Under each piece of the text, a thin bracket in its type's color and its type's mark: each run of letters that look the same is one **letters value** (T), each game value its own (# for a number), a function a cursive f before its type's mark (f#, fT). Nothing is drawn over the letters. The picked piece's bracket is the accent; the letters the caret types into light up as they grow. A piece across lines gets a bracket per line.
 - **The caret belongs to letters.** Typing between two values starts new letters. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in. A click on letters picks their whole letters value, as a click on a value picks it; a click on the picked letters puts the caret there, and a quick one more takes a word. With letters selected, the dock's line names them.
-- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity** and **Font**. **Element**: **Grow from**, **Move**, **Visible** and **Afterimage**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Storage](#storage).
+- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity** and **Font**. **Element**: **Grow from**, **Move** and **Visible**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Storage](#storage).
 - Every field opens on the line, which names whose it is ("Whole text › Size", "“FPS” › Font"). Size and Opacity are typed in the input method's place; Text color opens the color picker there and Font the font list. A gradient's color bar and numbers open in the column above, under a back row naming them, with the picked color's square in the input method's place. The field again, Esc or a click elsewhere closes them.
 - A color is a variable: the highlight color (only its opacity is yours), a custom color, or a condition giving colors. See [Colors](#colors).
 - Sizes are what the game draws at 1080p.
@@ -212,13 +212,6 @@ A **storage** (저장공간) is a value an element keeps: it remembers what happ
 - **Just changed.** A condition needs "the moment this happened" more than "while this is so": **Just changed** (방금 바뀜) is true only at the moment what it watches changes (a value, a calculation, a comparison). "Pure Perfects in a row": first 0; if just changed(Judgments) → if(last judgment = Pure Perfect, the storage + 1, 0).
 - **Reading it.** An element's storages are listed in the values under **Storage**, like any value; another element's is picked with **Pick storage**. A text or shape using one redraws when it changes. Saved as `{@element|key}`.
 - A condition with nothing in it is not kept when the editor closes. Cancel puts the element's storages back as they were.
-
-## Afterimage
-
-**Afterimage** (잔상) is a number field of the **Element** group in both editors, in seconds. Above 0, each frame the element leaves a copy of what it draws where it drew it, and each copy goes away when it is that many seconds old. Moving the element (with Move and a value) draws a trail: a key viewer lane is a short bar moving up the lane over and over, `↓ = −remainder(clock × 400, 240)`, shown while its key is held, `opacity = condition(includes(keys held, K) → 100, otherwise 0)`, with an afterimage of 0.75 s. The copies are as far apart as the element moves in a frame; a height of `400 × frame time` closes the gaps.
-
-- An element that doesn't move or change leaves no new copies, and one fully clear leaves none.
-- The copies stay in place when the element moves on, and are drawn over the element's own spot in the order list.
 
 ## Colors
 

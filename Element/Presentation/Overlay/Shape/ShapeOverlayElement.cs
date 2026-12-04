@@ -205,12 +205,6 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
       Redraw();
   }
 
-  protected override Mesh DrawnMesh => _graphic != null && _graphic.Drawn ? _graphic.DrawnMesh : null;
-
-  protected override Material DrawnMaterial => _graphic != null ? _graphic.materialForRendering : null;
-
-  protected override Texture DrawnTexture => _graphic != null ? _graphic.mainTexture : null;
-
   /// <summary>Keeps edges one screen pixel soft after the screen or the layout changed.</summary>
   public void RefreshPixels() => _graphic.SetPixelsPerUnit(PixelsPerUnit);
 

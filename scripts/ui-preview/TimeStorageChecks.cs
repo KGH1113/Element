@@ -7,7 +7,6 @@ using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts.Dock;
-using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.TextEditor;
 using ElementUI.Ugui;
@@ -19,9 +18,8 @@ namespace Element.Editor
 {
   // Storages as the player makes them in the panel left of the preview: a
   // type picked for the first value, a condition and its new value, what it
-  // holds now; a key registered by pressing it, a time on the keypad with its
-  // colon, and 잔상 in the column's Element group. Cancel leaves the element
-  // as it was.
+  // holds now; a key registered by pressing it, and a time on the keypad
+  // with its colon. Cancel leaves the element as it was.
   public static partial class SettingsPreview
   {
     private static void CheckTimeStorage(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
@@ -122,26 +120,10 @@ namespace Element.Editor
       Finish(text);
       Assert(made.Count == 3 && made[2].Initial.Contains("1:30"), "the storage keeps the time: " + made[2].Initial);
 
-      // 잔상: seconds on the keypad, in the column's Element group.
-      ElementPlace place = Field<ElementPlace>(text, "_place");
-      InspectorPanel inspector = EditorInspector(text);
-      Pressable afterimage = ByName<Pressable>(inspector.Root, "Afterimage");
-      Assert(afterimage != null && place.AfterimageButton.Chips.Value.Length == 1, "the column has 잔상, holding no time");
-      Press(afterimage);
-      Settle();
-      Assert(dock.Vm.Line.Name == L("잔상", "Afterimage") && dock.Vm.Method.Value == DockMethod.Keypad,
-        "잔상 opens in the dock as a number: " + dock.Vm.Line.Name);
-      Press(DockKey(dock, "Key 1"));
-      Settle();
-      Assert(place.Afterimage.Read().TryNumber(null, out double seconds, out _) && seconds == 1
-        && dock.ResultText.Contains(L("초", " s")), "the keypad types the seconds: " + dock.ResultText);
-      Finish(text);
-
       // Cancel throws it all away.
       text.Close(false, true);
       Settle();
-      Assert(!text.IsOpen && accuracy.Settings.Storages.Count == storagesBefore && accuracy.Settings.AfterimageFormula.Length == 0,
-        "cancel leaves the element without the storages and the 잔상");
+      Assert(!text.IsOpen && accuracy.Settings.Storages.Count == storagesBefore, "cancel leaves the element without the storages");
     }
   }
 }

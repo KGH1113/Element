@@ -1296,12 +1296,12 @@ namespace Element.Editor
       PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, textGrow };
       Pressable[] barButtons = format.GetComponentsInChildren<Pressable>(true);
       Element.Presentation.OverlayEditor.Parts.Place.ElementPlace textPlace = Field<Element.Presentation.OverlayEditor.Parts.Place.ElementPlace>(text, "_place");
-      // 이동's → and ↓ are two presses in one row, then 보이기 and 잔상.
-      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 9
+      // 이동's → and ↓ are two presses in one row, then 보이기.
+      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 8
         && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0
-        && new[] { "Move x", "Move y", "Visible", "Afterimage" }.All(part => barButtons.Any(button => button.name == part))
+        && new[] { "Move x", "Move y", "Visible" }.All(part => barButtons.Any(button => button.name == part))
         && textPlace.MoveButton.Parts.Length == 2,
-        "size, color, opacity, font, the grow point, 이동, 보이기 and 잔상 are fields in one column: " + barButtons.Length);
+        "size, color, opacity, font, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
       Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));

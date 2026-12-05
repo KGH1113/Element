@@ -40,14 +40,18 @@ internal static class FunctionParts
   public static readonly UiColor Dashed = UiPalette.Wash(UiPalette.EditorDim, .3f);
   public static readonly UiColor Lit = UiPalette.Wash(UiPalette.EditorDim, .24f);
 
-  /// <summary>What a slot holds: nothing yet (its mark and name), pills, one large number or word, or one color.</summary>
+  /// <summary>
+  /// What a slot holds: nothing yet (<see cref="Empty"/>), pills, one large
+  /// number or word, or one color.
+  /// </summary>
   public static View Held(
     FunctionSlotViewModel slot,
     float widest,
     float swatch = 46,
     float swatchRadius = 14,
     float between = 8,
-    float bigSize = 0
+    float bigSize = 0,
+    EmptyName empty = EmptyName.AsRoomAllows
   ) =>
     Switch(
       () => slot.Look.Value,
@@ -70,13 +74,38 @@ internal static class FunctionParts
             spacing: 4,
             ForEach(() => slot.Chips.Value, chip => chip.Identity, chip => new FieldChipView(chip, true, widest))
           ),
-          _ => HStack(
-            spacing: 6,
-            Switch(() => slot.Type.Value, type => TypeMarks.Mark(type, 16)),
-            Text(() => slot.Name.Value).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1)
-          ),
+          _ => Empty(slot, widest, empty),
         }
     );
+
+  /// <summary>Whether an empty slot says its name.</summary>
+  public enum EmptyName
+  {
+    /// <summary>Its mark and name where there is room; its mark only in a small box.</summary>
+    AsRoomAllows,
+
+    /// <summary>Its name stands beside it already, as on a row: its mark only.</summary>
+    Beside,
+
+    /// <summary>A card that names it: its name always, with its mark where there is room.</summary>
+    Always,
+  }
+
+  // Nothing held yet: the slot's type mark and its name, as much as there is room for.
+  private static View Empty(FunctionSlotViewModel slot, float widest, EmptyName empty)
+  {
+    bool roomy = widest <= 0 || widest >= NameRoom;
+    View mark = Switch(() => slot.Type.Value, type => TypeMarks.Mark(type, 16));
+    View name = Text(() => slot.Name.Value).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1);
+    if (empty == EmptyName.Beside || !roomy && empty == EmptyName.AsRoomAllows)
+      return mark.Opacity(.7f);
+    if (!roomy)
+      return name.Frame(maxWidth: widest);
+    return HStack(spacing: 6, mark, name);
+  }
+
+  // Under this, an empty slot has room for its mark only.
+  private const float NameRoom = 90;
 
   /// <summary>A part's word, small in its top left corner: "if", "then", "최대".</summary>
   public static View Corner(Expression<Func<string>> word, float top = 7) =>
@@ -123,8 +152,15 @@ internal static class FunctionParts
   {
     // A color's swatch and name fit the card: a low card has a small swatch.
     float between = swatch < 46 ? 3 : 8;
+    // Empty, a named card says its name once, in the middle; holding something, the name moves to the corner.
     View content = named
-      ? ZStack(Held(slot, widest, swatch, 14, between, bigSize).Padding(new Insets(14, 6, 0, 6)), Corner(() => slot.Name.Value))
+      ? Switch(
+        () => slot.Look.Value == SlotLook.Empty,
+        empty =>
+          empty
+            ? Held(slot, widest, swatch, 14, between, bigSize, EmptyName.Always)
+            : ZStack(Held(slot, widest, swatch, 14, between, bigSize).Padding(new Insets(14, 6, 0, 6)), Corner(() => slot.Name.Value))
+      )
       : Held(slot, widest, swatch, swatch < 46 ? Mathf.Round(swatch * .3f) : 14, between, bigSize);
     View card = Button(
         content.Frame(maxWidth: float.PositiveInfinity, height: height),
@@ -149,7 +185,7 @@ internal static class FunctionParts
           Switch(() => slot.Type.Value, type => TypeMarks.Mark(type, 18)),
           Text(() => slot.Name.Value).Font(Font.Caption.Sized(13)).Foreground(Colors.Foreground).LineLimit(1),
           false,
-          Held(slot, widest)
+          Held(slot, widest, empty: EmptyName.Beside)
         ),
         () => slot.Enter,
         ButtonStyle.Plain

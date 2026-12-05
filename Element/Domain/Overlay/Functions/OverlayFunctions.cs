@@ -361,11 +361,50 @@ internal static class OverlayFunctions
   }
 
   /// <summary>
-  /// A new function piece of <paramref name="key"/> filled with an example
-  /// that works where it goes (<paramref name="place"/>: what that place
-  /// takes), so it does something the moment it is put in: a condition on
-  /// X-Accuracy 100, a range over progress, the song title shortened. Each
-  /// value in it can then be swapped for another.
+  /// A new function piece of <paramref name="key"/> as it is put in: its
+  /// slots empty, for the player to fill. Only how it works keeps a start,
+  /// one that changes nothing: digits write no decimals, no zeros in front
+  /// and no commas; a color adjusted turns no hue and keeps its saturation
+  /// and brightness. A comparison list has one comparison, empty, and a
+  /// condition's test is such a list.
+  /// </summary>
+  public static OverlayPiece Blank(string key)
+  {
+    if (!TryGet(key, out OverlayFunction function))
+      return null;
+    OverlayVariable[] slots = new OverlayVariable[function.StartCount];
+    for (int i = 0; i < slots.Length; i++)
+      slots[i] = new OverlayVariable();
+    switch (key)
+    {
+      case Round:
+      case Floor:
+      case Ceil:
+      case Tone:
+        FillDefaults(key, slots);
+        break;
+      case All:
+      case Any:
+        if (slots.Length > 0)
+          slots[0].Add(BlankComparison());
+        break;
+      case If:
+        slots[Test].Add(Blank(All));
+        break;
+    }
+    return OverlayPiece.FunctionPiece(key, slots);
+  }
+
+  /// <summary>A comparison with nothing in it yet: what, its sign and with what all to be filled.</summary>
+  public static OverlayPiece BlankComparison() =>
+    OverlayPiece.FunctionPiece(Comparison, new OverlayVariable(), new OverlayVariable(), new OverlayVariable());
+
+  /// <summary>
+  /// A function piece of <paramref name="key"/> filled with an example that
+  /// works where it would go (<paramref name="place"/>: what that place
+  /// takes), for its card in the list to show what it does: a condition on
+  /// X-Accuracy 100, a range over progress, the song title shortened. What is
+  /// put in comes empty instead (<see cref="Blank"/>).
   /// </summary>
   public static OverlayPiece Example(string key, OverlayValueType place)
   {

@@ -98,7 +98,11 @@ namespace Element.Editor
         "방금 바뀜 goes in a condition, its lamp and moments in the dock: " + dock.Vm.Form.Key.Value);
       SaveFrame(camera, texture, canvases, name + "-storage-fn-changed");
       MorphFrames(text, dock, OverlayFunctions.Changed, new[] { 0 }, name, camera, texture, canvases);
+      // It comes in empty: what it watches is picked into its slot, and then it is done.
+      Press(ForkSlot(dock, 0));
+      Press(DockChip(dock, "Value combo"));
       Finish(text);
+      Assert(dock.Owner == null && draft()[0].Rules[1].When.StartsWith("changed("), "filled, 방금 바뀜 is the condition: " + draft()[0].Rules[1].When);
       Press(ByName<Pressable>(frame, "Storage " + first + " add rule"));
       Settle();
       Press(DockChip(dock, "Value make-has"));
@@ -108,7 +112,11 @@ namespace Element.Editor
         "포함 shows the list in [ ] and its answer: " + dock.Vm.Form.Key.Value);
       SaveFrame(camera, texture, canvases, name + "-storage-fn-has");
       MorphFrames(text, dock, OverlayFunctions.Has, new[] { 0, 1 }, name, camera, texture, canvases);
+      // Left unfilled, Enter is refused and the condition keeps what it had: nothing yet.
       Finish(text);
+      Assert(dock.Owner != null && dock.Vm.Alarmed.Value && draft()[0].Rules[2].When.Length == 0,
+        "an unfilled 포함 isn't taken: " + draft()[0].Rules[2].When);
+      Call(text, "CloseOpen");
       Press(ByName<Pressable>(frame, "Storage storage:" + first + ":value:1"));
       Settle();
       Press(DockChip(dock, "Value make-count"));
@@ -118,7 +126,7 @@ namespace Element.Editor
         "개수 shows the list numbered and how many: " + dock.Vm.Form.Key.Value);
       SaveFrame(camera, texture, canvases, name + "-storage-fn-count");
       MorphFrames(text, dock, OverlayFunctions.Count, new[] { 0 }, name, camera, texture, canvases);
-      Finish(text);
+      Call(text, "CloseOpen");
       Press(ByName<Pressable>(frame, "Storage storage:" + first + ":value:2"));
       Settle();
       Press(DockChip(dock, "Value make-storage-ref"));
@@ -138,10 +146,11 @@ namespace Element.Editor
       Assert(cardRemove != null && cardRemove.gameObject.activeInHierarchy && ruleRemove != null && ruleRemove.gameObject.activeInHierarchy,
         "pointed at, the card and the condition show their ✕");
       SaveFrame(camera, texture, canvases, name + "-storage-hover");
-      string runsFirst = draft()[0].Rules[0].When;
+      string runsFirst = draft()[0].Rules[0].When, runsSecond = draft()[0].Rules[1].When, runsThird = draft()[0].Rules[2].When;
       card(0).Rules[0].Drop(card(0).Rules[2].Drag());
       Settle();
-      Assert(draft()[0].Rules.Count == 3 && draft()[0].Rules[1].When == runsFirst && draft()[0].Rules[0].When.StartsWith("has("),
+      Assert(draft()[0].Rules.Count == 3 && draft()[0].Rules[0].When == runsThird && draft()[0].Rules[1].When == runsFirst
+        && draft()[0].Rules[2].When == runsSecond,
         "the third condition carried onto the first runs first: " + string.Join(" | ", draft()[0].Rules.Select(rule => rule.When)));
       card(0).Rules[0].Hovered.Value = true;
       Settle();
@@ -171,7 +180,7 @@ namespace Element.Editor
         "시각 쓰기 shows the hours, minutes and seconds it writes: " + string.Join(":", dock.Vm.Form.Clock.Value));
       SaveFrame(camera, texture, canvases, name + "-storage-fn-timetext");
       MorphFrames(text, dock, OverlayFunctions.TimeText, new[] { 0 }, name, camera, texture, canvases);
-      Finish(text);
+      Call(text, "CloseOpen");
 
       // The mark lists the types to change to: a text storage becomes a key, starting from a key to press.
       string second = draft()[1].Key;

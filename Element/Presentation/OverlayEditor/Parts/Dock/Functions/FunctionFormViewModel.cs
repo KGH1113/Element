@@ -402,9 +402,18 @@ internal sealed class FunctionFormViewModel : ViewModel
   // A mix's colors as even pieces of its bar, mixed in Oklab between the two around each.
   private static MixPiece[] Pieces(UiColor[] colors)
   {
+    // While a color isn't known (an empty slot), the bar stays an empty track rather than look picked white.
+    bool known = colors.Length >= 2;
+    foreach (UiColor color in colors)
+      known &= color.Literal.a >= 1;
     MixPiece[] pieces = new MixPiece[colors.Length < 2 ? 0 : StripPieces];
     for (int i = 0; i < pieces.Length; i++)
     {
+      if (!known)
+      {
+        pieces[i] = new MixPiece(i, new Color(1, 1, 1, 0));
+        continue;
+      }
       float at = (i + .5f) / pieces.Length * (colors.Length - 1);
       int from = Math.Min(colors.Length - 2, (int)Math.Floor(at));
       Color a = colors[from].Literal,

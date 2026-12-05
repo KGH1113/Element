@@ -623,7 +623,7 @@ namespace Element.Editor
       Press(DockChip(dock, "Value make-condition"));
       Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
       CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
-      // The example's answer taken out with its ×, the keyboard types a new one.
+      // The picked width went into the answer; taken out with its ×, the keyboard types a new one.
       Press(RemoveKey(dock));
       ShapeInput shapeKeys = Field<ShapeInput>(shapes, "_input");
       FormulaEditing shapeEditing = Field<ShapeNumbers>(shapes, "_numbers").Editing;

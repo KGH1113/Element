@@ -45,7 +45,8 @@ internal sealed class MixView : View<FunctionFormViewModel>
   /// </summary>
   internal static View Colors(FunctionFormViewModel vm, int count)
   {
-    UiColor accent = Accent;
+    UiColor accent = Accent,
+      hollow = Faint;
     int colors = count - 1;
     View[] parts = new View[colors + 2];
     parts[0] = Button(
@@ -61,7 +62,8 @@ internal sealed class MixView : View<FunctionFormViewModel>
       float x = colors < 2 ? 0 : i / (float)(colors - 1) * (BarWidth - Stop);
       parts[i + 1] = Button(
           RoundedRectangle(4)
-            .Fill(() => slot.Swatch.Value)
+            // Empty, a stop is hollow: no color is picked there yet.
+            .Fill(() => slot.Look.Value == SlotLook.Empty ? hollow : slot.Swatch.Value)
             .Frame(width: Stop, height: Stop)
             .Overlay(RoundedRectangle(4).Stroke(() => slot.Bad.Value ? Bad : vm.In.Value == slot.Slot ? accent : (UiColor)Color.white, 2)),
           () => slot.Enter,
@@ -79,7 +81,8 @@ internal sealed class MixView : View<FunctionFormViewModel>
           .Overlay(Capsule().Stroke(new Color(0, 0, 0, .5f), 2))
           .Offset(x: () => vm.Marker.Value * (BarWidth - 6), y: () => Stop + 2)
     );
-    return ZStack(Alignment.TopLeading, parts).Frame(width: BarWidth, height: Stop + 6 + BarHeight + 4);
+    // Held at the top: with no amount yet there is no mark, and the bar must not drop.
+    return ZStack(Alignment.TopLeading, parts).Frame(width: BarWidth, height: ColorsHeight, alignment: Alignment.TopLeading);
   }
 
   /// <summary>How tall <see cref="Colors"/> is.</summary>

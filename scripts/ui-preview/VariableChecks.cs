@@ -53,14 +53,17 @@ namespace Element.Editor
       PressBar(text, size);
       Settle();
       Assert(dock.Owner == "size", "the size opens in the dock");
+      string sizeBefore = document.Document[0].SizeFormula;
       Press(DockChip(dock, "Value make-condition"));
       Settle();
+      LinePieceViewModel made = dock.Vm.Line.Root.Pieces.Length == 1 ? dock.Vm.Line.Root.Pieces[0] : null;
       Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.If
-        && formulas.Editing.Problem == null && document.Document[0].SizeFormula == "if(all({accuracy}=100);100;50)"
-        && dock.Vm.Line.Root.Pieces.Length == 1 && dock.Vm.Line.Root.Pieces[0].Label == L("조건", "Condition")
-        && dock.Vm.Line.Root.Pieces[0].IsFunction && dock.Vm.Line.Root.Pieces[0].Kind == LinePieceKind.Function
-        && dock.Vm.Line.Root.Pieces[0].Slots.Length == 3 && dock.Vm.Line.Root.Pieces[0].Slots.All(slot => !slot.Empty),
-        "a new condition comes filled with an example and the size takes it at once: one function laid out on the line, its mark an f, its three slots after its name: "
+        && formulas.Editing.Problem != null && document.Document[0].SizeFormula == sizeBefore
+        && made != null && made.Label == L("조건", "Condition") && made.IsFunction && made.Kind == LinePieceKind.Function
+        && made.Slots.Length == 3 && !made.Slots[OverlayFunctions.Test].Empty
+        && made.Slots[OverlayFunctions.Then].Empty && made.Slots[OverlayFunctions.Otherwise].Empty,
+        "a new condition comes in empty, only its test a comparison list to fill, and the size keeps what it had until it is filled:"
+          + " one function laid out on the line, its mark an f, its three slots after its name: "
           + document.Document[0].SizeFormula + " / " + dock.FormulaText);
       // The fork: what it tests in one bar on top, the two answers side by side under it.
       Rect place = ScreenRectOf(dock.MethodRoot);
@@ -70,9 +73,9 @@ namespace Element.Editor
         && Mathf.Abs(test.center.x - place.center.x) < 1.5f,
         "what it tests stands in one bar, the two answers side by side under it as large tiles: " + test + " / " + yes + " / " + no);
       Assert(new[] { test, yes, no }.All(row => place.Contains(row.center) && row.yMin >= place.yMin - .5f), "all of it in the input method's place");
-      Assert(dock.Vm.Form.Slot(OverlayFunctions.Then).Big.Value == "100" && dock.Vm.Form.Slot(OverlayFunctions.Otherwise).Big.Value == "50"
-        && dock.Vm.Form.Slots.Value.All(row => row.Look.Value != SlotLook.Empty),
-        "a new condition's slots show the example they came with");
+      Assert(dock.Vm.Form.Slot(OverlayFunctions.Then).Look.Value == SlotLook.Empty && dock.Vm.Form.Slot(OverlayFunctions.Otherwise).Look.Value == SlotLook.Empty
+        && dock.Vm.Form.Slot(OverlayFunctions.Test).Look.Value != SlotLook.Empty,
+        "a new condition's answers are empty to fill, nothing made up in them");
       CheckForkMarks(dock, "a new condition");
       SaveFrame(camera, texture, canvases, name + "-variable-condition");
       // The game's tab pressed while the condition is picked: it has numbers for the size.
@@ -86,7 +89,7 @@ namespace Element.Editor
       Assert(formulas.Editing.Path.Count == 2 && formulas.Editing.Kind == OverlayValueType.Bool && formulas.Editing.LineStep == 0
         && dock.Vm.Line.Name == fieldName && dock.Vm.Line.Whose == fieldWhose && dock.Vm.Method.Value == DockMethod.Function
         && dock.Vm.Form.Key.Value == OverlayFunctions.All,
-        "its test is gone into: the line still holds the size, and the example's comparison list is picked there: " + dock.Vm.Line.Name + " / " + dock.Vm.Method.Value);
+        "its test is gone into: the line still holds the size, and its empty comparison list is picked there: " + dock.Vm.Line.Name + " / " + dock.Vm.Method.Value);
       Assert(dock.Vm.Arrival.Asked == glides + 1 && dock.Vm.Line.Slide.Asked == slides,
         "going in, the input method arrives once; the line stays, as it holds the same field");
       // The list taken out with its ×: an empty true or false has its two keys.
@@ -134,8 +137,8 @@ namespace Element.Editor
       Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.All
         && dock.Vm.Form.Slots.Value.Length == 1 && dock.Vm.Form.Slot(0).IsComparison.Value && dock.Values.Tab.Value == ValueTab.Functions
         && listOnLine.Kind == LinePieceKind.Chip && listOnLine.IsFunction && listOnLine.Selected && listOnLine.Label.Length > 0
-        && formulas.Editing.Working.Serialize() == "all({miss}=0)",
-        "a comparison list from the functions takes true's place, filled with its example: one row; on the line, inside the condition, it is one pill: "
+        && formulas.Editing.Working.Serialize() == "all(cmp(;;))",
+        "a comparison list from the functions takes true's place with one empty row; on the line, inside the condition, it is one pill: "
           + listOnLine.Label + " / " + formulas.Editing.Working.Serialize());
       SaveFrame(camera, texture, canvases, name + "-variable-list");
       Press(RowPart(dock, "left", 0));
@@ -144,8 +147,8 @@ namespace Element.Editor
         && dock.Vm.Fold.In.Value == 0 && dock.Vm.Method.Value != DockMethod.Function
         && formulas.Editing.LineStep == 2 && dock.Vm.Line.Name == L("비교", "Comparison")
         && dock.Vm.Line.Root.Pieces.Length == 1 && dock.Vm.Line.Root.Pieces[0].Kind == LinePieceKind.Function
-        && dock.Vm.Line.Root.Pieces[0].Slots[OverlayFunctions.Left].Pieces.Any(piece => piece.Selected),
-        "a row's left side is gone into straight away: the line holds the row, its comparison laid out with that side's value picked; the list folds over the input method, that row lit");
+        && dock.Vm.Line.Root.Pieces[0].Slots[OverlayFunctions.Left].Targeted,
+        "a row's left side is gone into straight away: the line holds the row, its comparison laid out with that empty side ringed; the list folds over the input method, that row lit");
       Press(DockChip(dock, "Value combo"));
       Press(StripBack(dock));
       Settle();
@@ -154,17 +157,17 @@ namespace Element.Editor
       Press(RowPart(dock, "sign", 0));
       Settle();
       CheckIconsFollowScale(text, dock);
-      Assert(dock.Vm.Method.Value == DockMethod.Compare && dock.Vm.Signs.Value == SignSet.Numbers && dock.Vm.CompareOn.Value == '='
+      Assert(dock.Vm.Method.Value == DockMethod.Compare && dock.Vm.Signs.Value == SignSet.Numbers && dock.Vm.CompareOn.Value == '\0'
         && formulas.Editing.Kind == OverlayValueType.Compare,
-        "the sign is chosen among the six for numbers; the example compares by =");
+        "the sign is chosen among the six for numbers; none is lit before one is pressed");
       Press(DockKey(dock, "Key ≥"));
       Settle();
       SaveFrame(camera, texture, canvases, name + "-variable-compare");
       Press(StripBack(dock));
       Press(RowPart(dock, "right", 0));
       Settle();
-      Assert(formulas.Editing.Kind == OverlayValueType.Number && formulas.Editing.SelectedPiece?.Text == "0",
-        "what it compares with follows what it compares: a number, the example's 0 picked");
+      Assert(formulas.Editing.Kind == OverlayValueType.Number && formulas.Editing.Working.Count == 0,
+        "what it compares with follows what it compares: a number, empty to type");
       foreach (string key in new[] { "Key 1", "Key 0", "Key 0" })
         Press(DockKey(dock, key));
       Settle();
@@ -177,13 +180,13 @@ namespace Element.Editor
       Settle();
       Assert(formulas.Editing.Path.Count == 1 && dock.Vm.Form.Key.Value == OverlayFunctions.If && LineFunction(dock).Selected,
         "the condition's name on the line picks it again");
-      // Each answer: its example taken out with its ×, then typed.
+      Assert(formulas.Editing.Problem != null && document.Document[0].SizeFormula == sizeBefore,
+        "with its answers still empty the size keeps what it had: " + document.Document[0].SizeFormula);
+      // Each answer typed into its empty slot.
       Press(DockSlot(dock, OverlayFunctions.Then));
-      Press(RemoveKey(dock));
       foreach (string key in new[] { "Key 6", "Key 0" })
         Press(DockKey(dock, key));
       Press(DockSlot(dock, OverlayFunctions.Otherwise));
-      Press(RemoveKey(dock));
       foreach (string key in new[] { "Key 4", "Key 0" })
         Press(DockKey(dock, key));
       Settle();
@@ -270,18 +273,33 @@ namespace Element.Editor
       Assert(picker.Visible && dock.Owner == ColorCases.Key && formulas.Editing.Kind == OverlayValueType.Color,
         "opening the color opens it in the dock as a color input space");
       Assert(dock.Vm.Method.Value == DockMethod.Color && dock.FormulaText.Contains("●"), "its one color piece is picked in the picker above: " + dock.FormulaText);
+      string colorBefore = document.Document[0].Color.Formula;
       Press(DockChip(dock, "Value make-condition"));
       Settle();
       Call(text, "Render");
       Assert(color.Cases.OnCase && dock.Vm.Method.Value == DockMethod.Function && picker.Root.GetComponent<CanvasGroup>() is { alpha: 0, blocksRaycasts: false },
         "with a condition picked the picker rests, clear, and the condition's fork has the place");
-      Assert(document.Document[0].Color.Formula == "if(all({accuracy}=100);{highlight-color};#FFFFFF)",
-        "a condition in a color comes with its example: the highlight color at X-Accuracy 100, white otherwise: " + document.Document[0].Color.Formula);
+      Assert(document.Document[0].Color.Formula == colorBefore && formulas.Editing.Problem != null,
+        "a condition in a color comes in empty; the color stays as it was until it is filled: " + document.Document[0].Color.Formula);
+      // Its test: X-Accuracy = 100, row by row.
+      Press(DockSlot(dock, OverlayFunctions.Test));
+      Press(RowPart(dock, "left", 0));
+      Press(DockChip(dock, "Value accuracy"));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "sign", 0));
+      Press(DockKey(dock, "Key ="));
+      Press(StripBack(dock));
+      Press(RowPart(dock, "right", 0));
+      foreach (string key in new[] { "Key 1", "Key 0", "Key 0" })
+        Press(DockKey(dock, key));
+      Press(StripBack(dock));
+      Press(LineFunctionName(dock));
+      Settle();
       Press(DockSlot(dock, OverlayFunctions.Then));
       Settle();
       Assert(formulas.Editing.Kind == OverlayValueType.Color && dock.Vm.Line.Type == OverlayValueType.Color
-        && LineFunction(dock).Slots[OverlayFunctions.Then].Pieces.Any(piece => piece.Selected) && !DockListed(dock, "Value combo") && DockListed(dock, "Value make-mix"),
-        "the answer's color is picked on the line; it lists colors and the functions that give one, not numbers: " + dock.FormulaText);
+        && LineFunction(dock).Slots[OverlayFunctions.Then].Targeted && !DockListed(dock, "Value combo") && DockListed(dock, "Value make-mix"),
+        "the empty answer is ringed on the line; it lists colors and the functions that give one, not numbers: " + dock.FormulaText);
       Press(DockChip(dock, "Value highlight-color"));
       Settle();
       Call(text, "Render");
@@ -292,7 +310,13 @@ namespace Element.Editor
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(color.Cases.OnCase && !picker.Model.FollowsHighlight, "the example's white, picked, opens the picker on it");
+      Assert(formulas.Editing.Working.Count == 0 && color.Cases.OnCase && picker.Root.GetComponent<CanvasGroup>() is { alpha: 0, blocksRaycasts: false },
+        "the empty otherwise: the picker rests until a color is picked from the list");
+      Press(DockChip(dock, "Value custom-color"));
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(color.Cases.OnCase && !picker.Model.FollowsHighlight, "a color of its own picked, the picker opens on it");
       ColorPickerProbe.Hex(picker.Root).text = "#5AC8FA";
       picker.Commit();
       Settle();
@@ -432,9 +456,11 @@ namespace Element.Editor
       {
         PressBar(text, size);
         Settle();
+        string kept = document.Document[0].SizeFormula;
         Press(DockChip(dock, "Value " + maker));
         Settle();
-        Assert(formulas.Editing.Problem == null, key + ": it comes filled with an example the size takes at once: " + document.Document[0].SizeFormula);
+        Assert(formulas.Editing.Problem != null && document.Document[0].SizeFormula == kept,
+          key + ": it comes in with its slots to fill, and the size keeps what it had until they are: " + document.Document[0].SizeFormula);
         CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
         MorphFrames(text, dock, key, key == OverlayFunctions.Map ? new[] { 0, 1, 4 }
           : key == OverlayFunctions.Round ? new[] { 0, 3 }
@@ -484,13 +510,9 @@ namespace Element.Editor
         Call(text, "CloseOpen");
         if (color.Picker.Visible)
           color.Picker.Hide();
-        // The function came in filled, so the color took it; one undo takes it back, as the player's Cmd/Ctrl+Z does.
-        Assert(!string.IsNullOrEmpty(document.Document[0].Color.Formula), key + ": the color took the function: " + document.Document[0].Color.Formula);
-        document.Undo();
-        Call(text, "CloseOpen");
-        Settle();
+        // The function came in with its slots to fill, so the color never took it: it is as it was.
         Assert(string.IsNullOrEmpty(document.Document[0].Color.Formula) && document.Document[0].Color.SameAs(own),
-          key + ": one undo puts the color back as it was: " + document.Document[0].Color.Formula);
+          key + ": left unfilled, the color is as it was: " + document.Document[0].Color.Formula);
       }
       // A color picked by hand in a picker opened again: one undo takes it back too.
       {
@@ -521,14 +543,13 @@ namespace Element.Editor
         Settle();
         CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
         MorphFrames(text, dock, key, new[] { 0, 1 }, name, camera, texture, canvases);
-        // Its words taken out: an empty place for words has the keyboard's field at once, and what is typed goes in.
+        // Its words, empty: an empty place for words has the keyboard's field at once, and what is typed goes in.
         Press(ForkSlot(dock, 0));
-        Press(RemoveKey(dock));
         Settle();
         Call(text, "Render");
         Settle();
         Assert(dock.Vm.Method.Value == DockMethod.Words && formulas.Editing.Working.Count == 0 && formulas.Editing.Kind == OverlayValueType.Text,
-          key + ": its words emptied, the words' field is its input method at once: " + dock.Vm.Method.Value);
+          key + ": its words empty, the words' field is its input method at once: " + dock.Vm.Method.Value);
         SaveFrame(camera, texture, canvases, name + "-empty-words");
         dock.Vm.Words = "Hello";
         Settle();
@@ -923,17 +944,9 @@ namespace Element.Editor
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(document.Document[at].IsValue && formulas.ChipOpen(out int open) && open == at && dock.Vm.Method.Value == DockMethod.Function
-        && !preview.ShowsNothing(at),
-        "a condition made at the caret is a value there, open in the dock; its example writes words, which show");
-      // Its otherwise taken out: for the example X-Accuracy 99.5 it gives nothing.
-      Press(DockSlot(dock, OverlayFunctions.Otherwise));
-      Press(RemoveKey(dock));
-      Press(LineFunctionName(dock));
-      Settle();
-      Call(text, "Render");
-      Settle();
-      // In the preview: it gives nothing now, so its place is kept open, an empty slot in it, between its neighbours.
+      Assert(document.Document[at].IsValue && formulas.ChipOpen(out int open) && open == at && dock.Vm.Method.Value == DockMethod.Function,
+        "a condition made at the caret is a value there, open in the dock, to be filled");
+      // In the preview: it gives nothing yet, so its place is kept open, an empty slot in it, between its neighbours.
       RoundedRect[] shown = blanks.Where(slot => slot.gameObject.activeSelf).ToArray();
       Assert(preview.ShowsNothing(at) && shown.Length == 1, "a value that shows nothing has one empty slot in the preview: " + shown.Length);
       Assert(map.ItemRect(at, out Rect place) & map.ItemRect(at + 1, out Rect next) & map.ItemRect(at - 1, out Rect last), "the value and its neighbours have places");
@@ -943,7 +956,7 @@ namespace Element.Editor
         "the empty slot has room of its own, between the letters before it and the value after: " + last + " / " + place + " / " + next + " / " + slotRect);
       Assert(map.TryValueAt(slotRect.center, out int clicked) && clicked == at, "a click on the empty slot lands on its value");
       SaveFrame(camera, texture, canvases, name + "-variable-empty");
-      // Its test: combo ≥ 100, from the example's X-Accuracy = 100.
+      // Its test: combo ≥ 100.
       Press(DockSlot(dock, OverlayFunctions.Test));
       Press(RowPart(dock, "left", 0));
       Press(DockChip(dock, "Value combo"));
@@ -951,17 +964,21 @@ namespace Element.Editor
       Press(RowPart(dock, "sign", 0));
       Press(DockKey(dock, "Key ≥"));
       Press(StripBack(dock));
+      Press(RowPart(dock, "right", 0));
+      foreach (string key in new[] { "Key 1", "Key 0", "Key 0" })
+        Press(DockKey(dock, key));
+      Press(StripBack(dock));
       Press(LineFunctionName(dock));
-      // Its answer: the example's words taken out, the empty answer's input method is the words' field, the caret asked for at once.
-      Press(DockSlot(dock, OverlayFunctions.Then));
+      Settle();
+      // Its answer, empty: its input method is the words' field, the caret asked for at once.
       int asked = dock.Vm.WordsFocus.Value;
-      Press(RemoveKey(dock));
+      Press(DockSlot(dock, OverlayFunctions.Then));
       Settle();
       Call(text, "Render");
       Settle();
       LineSlotViewModel answer = LineFunction(dock).Slots[OverlayFunctions.Then];
       Assert(dock.Vm.Method.Value == DockMethod.Words && !dock.Vm.Folded.Value && answer.Empty && answer.Targeted && preview.ShowsNothing(at),
-        "the answer emptied: its input method is the words' field, the empty answer ringed on the line; the value shows nothing");
+        "the empty answer: its input method is the words' field, the empty answer ringed on the line; the value shows nothing");
       TMP_InputField field = dock.MethodRoot.GetComponentsInChildren<TMP_InputField>(false).Single(input => input.name == "Words field");
       RectTransform box = dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).First(part => part.name == "Words box");
       Rect boxRect = ScreenRectOf(box), fieldRect = ScreenRectOf((RectTransform)field.transform), methodPlace = ScreenRectOf(dock.MethodRoot);

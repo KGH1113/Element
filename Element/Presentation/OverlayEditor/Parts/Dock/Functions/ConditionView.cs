@@ -181,7 +181,8 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
   private View Tile(FunctionSlotViewModel slot) =>
     Button(
         ZStack(
-            Held(slot, TileWidth - 60),
+            // Its corner says which answer it is: empty, only its type's mark in the middle.
+            Held(slot, TileWidth - 60, FunctionParts.EmptyName.Beside),
             Corner(slot.Slot == OverlayFunctions.Then ? FormulaWords.Current.Then : FormulaWords.Current.Otherwise)
           )
           .Frame(maxWidth: float.PositiveInfinity, height: _tile),
@@ -195,7 +196,8 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
       .Named("Condition slot " + slot.Slot)
       .Frame(maxWidth: float.PositiveInfinity, height: _tile);
 
-  // What a slot holds: nothing yet (its mark and name), pills, one large number or word, or one color.
-  private View Held(FunctionSlotViewModel slot, float widest) =>
-    FunctionParts.Held(slot, widest, _swatch, _swatchRadius, _between);
+  // What a slot holds: nothing yet (its mark, and its name unless said beside it), pills, one large number or word,
+  // or one color.
+  private View Held(FunctionSlotViewModel slot, float widest, FunctionParts.EmptyName empty = FunctionParts.EmptyName.AsRoomAllows) =>
+    FunctionParts.Held(slot, widest, _swatch, _swatchRadius, _between, empty: empty);
 }

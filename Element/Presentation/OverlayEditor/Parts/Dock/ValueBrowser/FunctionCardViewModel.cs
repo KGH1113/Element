@@ -10,8 +10,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 
 /// <summary>
 /// One function in the dock's values, as a card: its own input method, small,
-/// filled with the example it comes in with where values go now, so what it
-/// does is seen before it is picked. A click puts it in, filled just so.
+/// filled with an example for where values go now, so what it does is seen
+/// before it is picked. A click puts it in with its slots empty, to be filled.
 /// Another element's storage has no function form: its card draws the list
 /// of storages it picks from.
 /// </summary>

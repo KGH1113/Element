@@ -1147,18 +1147,10 @@ internal sealed class FormulaEditing : Observable
   {
     switch (function.Key)
     {
+      // One more comparison, empty, as everything put in starts.
       case OverlayFunctions.All:
       case OverlayFunctions.Any:
-        return new OverlayVariable(OverlayFunctions.Create(OverlayFunctions.Comparison));
-      case OverlayFunctions.Mix:
-        return piece.Slots[slot - 1].Clone();
-      case OverlayFunctions.Steps when function.SlotAt(slot)?.Rule == OverlaySlotRule.Fixed:
-        // A bound past the last one, so the steps go up.
-        double last = 0;
-        for (int i = slot - 2; i >= 2; i -= 2)
-          if (piece.Slots[i].IsPlainNumber(out last))
-            break;
-        return OverlayVariable.FromNumber(last + 10);
+        return new OverlayVariable(OverlayFunctions.BlankComparison());
       default:
         return new OverlayVariable();
     }
@@ -1284,16 +1276,10 @@ internal sealed class FormulaEditing : Observable
 
   /// <summary>
   /// The piece a value put where <paramref name="place"/> is asked for
-  /// becomes: a function comes filled with an example that works there, so
-  /// it does something at once; anything else as <see cref="PieceFor"/>.
+  /// becomes: a function comes with its slots empty, to be filled; anything
+  /// else as <see cref="PieceFor"/>.
   /// </summary>
-  public static OverlayPiece Made(OverlayValueDefinition value, OverlayValueType place)
-  {
-    if (!value.IsFunction)
-      return PieceFor(value);
-    string key = value.Id == OverlayValueId.MakeList ? OverlayFunctions.All : OverlayFunctions.MadeBy(value.Id)?.Key;
-    return OverlayFunctions.Example(key, place) ?? PieceFor(value);
-  }
+  public static OverlayPiece Made(OverlayValueDefinition value, OverlayValueType place) => PieceFor(value);
 
   /// <summary>The piece a value becomes: a reference to a live value, or a new piece of a made kind.</summary>
   public static OverlayPiece PieceFor(OverlayValueDefinition value) =>
@@ -1303,7 +1289,7 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.MakeText => OverlayPiece.TextPiece(""),
       OverlayValueId.MakeBool => OverlayPiece.BoolPiece(true),
       OverlayValueId.MakeFalse => OverlayPiece.BoolPiece(false),
-      OverlayValueId.MakeList => OverlayFunctions.Create(OverlayFunctions.All),
+      OverlayValueId.MakeList => OverlayFunctions.Blank(OverlayFunctions.All),
       OverlayValueId.MakeGroup => OverlayPiece.GroupPiece(new OverlayVariable()),
       OverlayValueId.MakeCompare => OverlayPiece.ComparePiece('≥'),
       OverlayValueId.MakePoint => OverlayPiece.PointPiece(OverlayGrowth.Auto),
@@ -1314,7 +1300,7 @@ internal sealed class FormulaEditing : Observable
       // A storage of another element, to be picked from their list.
       OverlayValueId.MakeStorageRef => OverlayPiece.ValuePiece(OverlayValueId.MakeStorageRef),
       OverlayValueId.MakeTime => OverlayPiece.TimePiece(""),
-      _ when value.IsFunction => OverlayFunctions.Create(OverlayFunctions.MadeBy(value.Id)?.Key),
+      _ when value.IsFunction => OverlayFunctions.Blank(OverlayFunctions.MadeBy(value.Id)?.Key),
       _ => OverlayPiece.ValuePiece(value.Id),
     };
 

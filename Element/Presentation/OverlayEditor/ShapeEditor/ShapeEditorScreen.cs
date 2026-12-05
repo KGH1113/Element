@@ -171,6 +171,10 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
 
   void IInputDockActions.Leave() => _numbers.LeaveFolded();
 
+  void IInputDockActions.HopInside(int slot) => _numbers.HopInside(slot);
+
+  void IInputDockActions.LeaveInside() => _numbers.LeaveInside();
+
   void IInputDockActions.EnterInner(int slot, int inner) => _numbers.EnterInnerSlot(slot, inner);
 
   void IInputDockActions.SetFunction(string key) => Edit(editing => editing.SetFunction(key));

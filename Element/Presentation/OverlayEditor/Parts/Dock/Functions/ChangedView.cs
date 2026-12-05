@@ -20,7 +20,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 /// </summary>
 internal sealed class ChangedView : View<FunctionFormViewModel>
 {
-  private const int Cells = 12,
+  internal const int Cells = 12,
     Every = 6;
   private const float Lamp = 72;
 
@@ -68,5 +68,5 @@ internal sealed class ChangedView : View<FunctionFormViewModel>
   // Whether the moment <paramref name="ago"/> moments before <paramref name="tick"/> saw a change: one every few
   // moments. With less motion the moments stand still at 0.
   [Pure]
-  private static bool Seen(long tick, int ago) => ((tick - ago) % Every + Every) % Every == 0;
+  internal static bool Seen(long tick, int ago) => ((tick - ago) % Every + Every) % Every == 0;
 }

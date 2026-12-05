@@ -35,8 +35,7 @@ internal sealed class RoundView : View<FunctionFormViewModel>
     _size;
   // In the language shown when it is drawn.
   private readonly string[] _ways = Names();
-  private readonly UiColor _ink = UiPalette.Foreground;
-  private readonly UiColor _hot = UiPalette.SoftAccent;
+  private static readonly UiColor Ink = UiPalette.Foreground;
 
   public RoundView(FunctionFormViewModel vm, float height = KeypadView.MethodHeight)
     : base(vm)
@@ -59,38 +58,45 @@ internal sealed class RoundView : View<FunctionFormViewModel>
       )
       .Frame(width: Width, height: Height, alignment: Alignment.Top);
 
-  // The number, place by place, in the middle of a quiet card: the whole places (the ones last), the point, the decimals.
-  private View Number()
+  private View Number() => Number(VM, _number, _size);
+
+  /// <summary>
+  /// The number, place by place, in the middle of a quiet card <paramref name="height"/>
+  /// tall, its digits <paramref name="size"/>: the whole places (the ones last), the point, the decimals.
+  /// </summary>
+  internal static View Number(FunctionFormViewModel vm, float height, float size)
   {
-    View[] places = new View[VM.Whole.Length + 1 + VM.Decimals.Length];
+    // The highlight color as it is now: the dock is made again when it changes.
+    UiColor hot = UiPalette.SoftAccent;
+    View[] places = new View[vm.Whole.Length + 1 + vm.Decimals.Length];
     int at = 0;
-    for (int place = VM.Whole.Length - 1; place >= 0; place--)
-      places[at++] = Place(VM.Whole[place]);
-    places[at++] = Place(VM.Point);
-    foreach (DigitGlyphViewModel glyph in VM.Decimals)
-      places[at++] = Place(glyph);
+    for (int place = vm.Whole.Length - 1; place >= 0; place--)
+      places[at++] = Place(vm.Whole[place], height, size, hot);
+    places[at++] = Place(vm.Point, height, size, hot);
+    foreach (DigitGlyphViewModel glyph in vm.Decimals)
+      places[at++] = Place(glyph, height, size, hot);
     return ZStack(
         RoundedRectangle(Radius).Fill(UiPalette.Wash(UiPalette.EditorDim, .04f)).Named("Digits number"),
         // Laid out at its size, then drawn smaller when more places than fit are offered.
-        HStack(spacing: 0, places).FixedSize().ScaleEffect(() => VM.PlacesScale.Value)
+        HStack(spacing: 0, places).FixedSize().ScaleEffect(() => vm.PlacesScale.Value)
       )
-      .Frame(width: Width, height: _number, alignment: Alignment.Center);
+      .Frame(width: Width, height: height, alignment: Alignment.Center);
   }
 
   // One place, pressed where it stands, as tall as the card so it is easy to hit.
-  private View Place(DigitGlyphViewModel glyph) =>
+  private static View Place(DigitGlyphViewModel glyph, float height, float size, UiColor hot) =>
     If(
       () => glyph.Shown.Value,
       () =>
         Button(
             Text(() => glyph.Text.Value)
-              .Font(Font.Body.Sized(_size).Bolded())
-              .Foreground(() => glyph.Hot.Value ? _hot : _ink)
+              .Font(Font.Body.Sized(size).Bolded())
+              .Foreground(() => glyph.Hot.Value ? hot : Ink)
               .Opacity(() => glyph.Solid.Value ? 1f : FaintPlace)
               .LineLimit(1)
               // Room for each glyph's drawn edge, so neighbours never sit on each other.
               .Padding(0, 2.5f)
-              .Frame(height: _number, alignment: Alignment.Center),
+              .Frame(height: height, alignment: Alignment.Center),
             () => glyph.Pick,
             ButtonStyle.Plain
           )

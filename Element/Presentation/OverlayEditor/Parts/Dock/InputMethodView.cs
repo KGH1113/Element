@@ -24,9 +24,11 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock;
 /// words into, two keys for true or false, the six comparisons, the nine
 /// points, a function's own. A solid color's picker and the font list stand in the same
 /// place. With only a text's caret, a keyboard says where the typing goes.
-/// When the line holds a function's slot, the function around it stays on
-/// top folded into a strip (<see cref="FunctionStripView"/>), and the
-/// slot's input method has the rest.
+/// When the line holds a function's slot, the function's own input method
+/// stays and opens up under that slot, the slot's input method laid out in
+/// the room it makes (<see cref="FunctionMorphView"/>). A color, a gradient
+/// or a font, whose tools stand over this whole place, has the function
+/// folded into a strip on top instead (<see cref="FunctionStripView"/>).
 /// Nothing is under it: a value is taken out with the × on its pill on the
 /// line, and the field is done with Enter, Esc or a click elsewhere.
 /// </summary>
@@ -41,8 +43,56 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     : base(vm) { }
 
   public override View Body =>
-    Switch(() => VM.Folded.Value, folded => folded ? Folded() : Place(KeypadView.MethodHeight))
+    Switch(
+        () => VM.Morphing.Value ? 2
+          : VM.Folded.Value ? 1
+          : 0,
+        mode =>
+          mode == 2 ? new FunctionMorphView(VM.Inner, Opening, () => Natural(VM.Method.Value))
+          : mode == 1 ? Folded()
+          : Place(KeypadView.MethodHeight)
+      )
       .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
+
+  // In a function opened up: the slot's input method, as it is laid out on its own, in the room the function made.
+  // The keypads keep their width and take lower keys; the rest are drawn whole and smaller when they don't fit.
+  private View Opening(float height) =>
+    Switch(() => VM.Method.Value, method => Fit(method, height))
+      .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
+      .ScaleEffect(() => VM.BodyScale)
+      .Opacity(() => VM.BodyOpacity)
+      .Named("Input method body");
+
+  private View Fit(DockMethod method, float height) =>
+    method switch
+    {
+      DockMethod.Compare => Smaller(Compares(), CompareHeight, height),
+      DockMethod.Rest => VM.Keyboard ? Typing(height) : Keys(height),
+      _ => Method(method, height),
+    };
+
+  // Two rows of signs, as tall as the keypad's keys.
+  private const float CompareHeight = 2 * KeypadView.PadKeyHeight + KeypadView.Gap;
+
+  private const float SwitchHeight = 72,
+    KeyCapHeight = 104 + 18 + 26;
+
+  // How tall an input method is on its own: true or false, words, a key and the signs have their height; the rest fill their place.
+  private static float Natural(DockMethod method) =>
+    method switch
+    {
+      DockMethod.Switch => SwitchHeight,
+      DockMethod.Words => WordsHeight,
+      DockMethod.Key => KeyCapHeight,
+      DockMethod.Compare => CompareHeight,
+      _ => float.PositiveInfinity,
+    };
+
+  // An input method laid out at its own height, drawn smaller to fit: the same layout, closer.
+  private static View Smaller(View method, float natural, float height) =>
+    height >= natural
+      ? method
+      : method.FixedSize().ScaleEffect(height / natural, Alignment.Top).Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top);
 
   // Inside a condition's slot: the condition folded on top, the slot's input method under it.
   private View Folded() =>
@@ -65,7 +115,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   private View Method(DockMethod method, float height) =>
     method switch
     {
-      DockMethod.Rest => VM.Keyboard ? Typing() : Keys(height),
+      DockMethod.Rest => VM.Keyboard ? Typing(KeypadView.MethodHeight) : Keys(height),
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
       DockMethod.Compare => Compares(),
@@ -96,7 +146,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
           .Foreground(UiPalette.Foreground)
           .LineLimit(1)
           .TextAlignment(TextAlign.Center)
-          .Frame(width: 132, height: 104)
+          .Frame(width: 132, height: KeyCapHeight - 18 - 26)
           .Background(UiPalette.EditorControl, 18, new UnityEngine.Color(1, 1, 1, .22f))
           .Named("Key cap"),
         Image(ElementIcons.Of(UiIconKind.Keyboard), 26).Foreground(UiPalette.Muted)
@@ -125,7 +175,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   }
 
   // The text itself has the keys: a keyboard, and three words.
-  private static View Typing() =>
+  private static View Typing(float height) =>
     VStack(
         spacing: 10,
         HAlignment.Center,
@@ -136,7 +186,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
           .LineLimit(1)
           .Named("Input rest")
       )
-      .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight, alignment: Alignment.Center);
+      .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Center);
 
   // Words, typed on the keyboard into the picked piece: a field that reads as one, its type's mark first, a
   // ring in the highlight color while it has the keys, and the caret in it from the moment the words are picked.
@@ -184,7 +234,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
           .LineLimit(1)
           .TextAlignment(TextAlign.Center)
           .Padding(new Insets(2, 0, 0, 0))
-          .Frame(maxWidth: float.PositiveInfinity, height: 72, alignment: Alignment.Center),
+          .Frame(maxWidth: float.PositiveInfinity, height: SwitchHeight, alignment: Alignment.Center),
         () => VM.SetSwitch(value),
         ButtonStyle.Plain
       )

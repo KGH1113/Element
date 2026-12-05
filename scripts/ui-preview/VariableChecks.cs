@@ -240,10 +240,13 @@ namespace Element.Editor
         "the inner test emptied: its two keys, the empty test ringed on the line");
       CheckStrip(dock, OverlayFunctions.Otherwise, "the inner condition, in the outer one's answer");
       SaveFrame(camera, texture, canvases, name + "-variable-nested-strip");
+      // Opened up, the inner condition's back leaves its test: the inner condition is picked again, whole.
       Press(StripBack(dock));
       Settle();
-      Assert(formulas.Editing.Depth == 0 && !dock.Vm.Folded.Value && dock.Vm.Form.Key.Value == OverlayFunctions.If && LineFunction(dock).Selected,
-        "back on the strip leaves the folded outer condition: out at the field, the outer one picked");
+      Assert(formulas.Editing.Depth == 1 && !dock.Vm.Morphing.Value && dock.Vm.Method.Value == DockMethod.Function
+        && dock.Vm.Form.Key.Value == OverlayFunctions.If,
+        "back in the opened-up inner condition leaves its test: the inner condition is picked again, whole: depth " + formulas.Editing.Depth
+          + ", " + dock.Vm.Method.Value + ", " + dock.Vm.Form.Key.Value + ", morphing " + dock.Vm.Morphing.Value);
       int refusals = dock.Vm.Form.Shake.Asked;
       Finish(text);
       Settle();
@@ -433,6 +436,10 @@ namespace Element.Editor
         Settle();
         Assert(formulas.Editing.Problem == null, key + ": it comes filled with an example the size takes at once: " + document.Document[0].SizeFormula);
         CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
+        MorphFrames(text, dock, key, key == OverlayFunctions.Map ? new[] { 0, 1, 4 }
+          : key == OverlayFunctions.Round ? new[] { 0, 3 }
+          : key == OverlayFunctions.Steps ? new[] { 0, 1, 2 }
+          : new[] { 0, 1 }, name, camera, texture, canvases);
         if (key == OverlayFunctions.Round)
         {
           // Four slots laid out: the line starts at the function, so its name stays in view.
@@ -473,6 +480,7 @@ namespace Element.Editor
         Call(text, "Render");
         Settle();
         CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
+        MorphFrames(text, dock, key, key == OverlayFunctions.Mix ? new[] { 0 } : new[] { 1, 3 }, name, camera, texture, canvases);
         Call(text, "CloseOpen");
         if (color.Picker.Visible)
           color.Picker.Hide();
@@ -512,6 +520,7 @@ namespace Element.Editor
         Call(text, "Render");
         Settle();
         CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
+        MorphFrames(text, dock, key, new[] { 0, 1 }, name, camera, texture, canvases);
         // Its words taken out: an empty place for words has the keyboard's field at once, and what is typed goes in.
         Press(ForkSlot(dock, 0));
         Press(RemoveKey(dock));
@@ -649,6 +658,34 @@ namespace Element.Editor
         .Single(row => row.name == "Condition slot " + slot || row.name == "Function slot " + slot);
     }
 
+    /// <summary>
+    /// Into each of <paramref name="slots"/> of the function the dock has open,
+    /// and back out: the function opens up around the slot's input method (or,
+    /// for a color, folds into its strip), and a frame of each to look at.
+    /// </summary>
+    private static void MorphFrames(TextEditorScreen text, DockProbe dock, string key, int[] slots, string name, Camera camera,
+      RenderTexture texture, Canvas[] canvases)
+    {
+      foreach (int slot in slots)
+      {
+        Press(ForkSlot(dock, slot));
+        Settle();
+        Call(text, "Render");
+        Settle();
+        RectTransform head = dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).FirstOrDefault(part => part.name == "Function morph");
+        string shown = head == null ? "none" : string.Join(",", head.GetComponentsInChildren<TMPro.TextMeshProUGUI>(false).Take(3).Select(label => label.text));
+        Assert(dock.Vm.Morphing.Value && dock.Vm.Inner.In.Value == slot && dock.Vm.Inner.Key.Value == key,
+          key + ": into slot " + slot + ", the function opens up around it: " + dock.Vm.Inner.Key.Value + " " + dock.Vm.Inner.In.Value + " shows " + shown);
+        CheckStrip(dock, slot, key + " slot " + slot);
+        SaveFrame(camera, texture, canvases, name + "-morph-" + key + "-" + slot);
+        Press(StripBack(dock));
+        Settle();
+        Call(text, "Render");
+        Settle();
+        Assert(!dock.Vm.Morphing.Value && dock.Vm.Form.Key.Value == key, key + ": back out, the whole function again");
+      }
+    }
+
     private static Pressable StripSlot(DockProbe dock, int slot) =>
       dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(row => row.name == "Function strip slot " + slot);
 
@@ -679,6 +716,11 @@ namespace Element.Editor
     private static void CheckStrip(DockProbe dock, int slot, string what)
     {
       Settle();
+      if (dock.Vm.Morphing.Value)
+      {
+        CheckMorph(dock, dock.Vm.Inner.In.Value, what);
+        return;
+      }
       RectTransform strip = StripOf(dock);
       Assert(dock.Vm.Folded.Value && dock.Vm.Fold.In.Value == slot && strip != null, what + ": inside a slot the function is folded over the input method");
       int count = dock.Vm.Fold.Slots.Value.Length;
@@ -719,6 +761,35 @@ namespace Element.Editor
     }
 
     /// <summary>
+    /// Inside slot <paramref name="slot"/> of a function whose slot takes a
+    /// keypad, words or keys: the function's own input method stays, opened
+    /// up. The key back out is at its top left; the slot, outlined, stands
+    /// over the slot's input method, which is under it and inside the place;
+    /// nothing is folded into a strip.
+    /// </summary>
+    private static void CheckMorph(DockProbe dock, int slot, string what)
+    {
+      RectTransform morph = dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).FirstOrDefault(part => part.name == "Function morph");
+      Assert(dock.Vm.Morphing.Value && dock.Vm.Inner.In.Value == slot && morph != null && StripOf(dock) == null,
+        what + ": inside a slot the function stays, opened up, with no strip");
+      Rect place = ScreenRectOf(dock.MethodRoot), back = ScreenRectOf((RectTransform)StripBack(dock).transform);
+      RectTransform body = morph.GetComponentsInChildren<RectTransform>(false).First(part => part.name == "Input method body");
+      Rect opening = ScreenRectOf(body);
+      Pressable here = morph.GetComponentsInChildren<Pressable>(false)
+        .First(part => (part.name == "Function slot " + slot || part.name == "Condition slot " + slot) && !part.transform.IsChildOf(body));
+      Rect slotRect = ScreenRectOf((RectTransform)here.transform);
+      Assert(back.xMin >= place.xMin - .5f && back.yMax <= place.yMax + .5f && back.yMin >= slotRect.yMax - .5f,
+        what + ": the key back out is at the top, over the function: " + back + " / " + slotRect);
+      Assert(opening.yMax <= slotRect.yMin + .5f && opening.yMin >= place.yMin - .5f && opening.width <= place.width + 1,
+        what + ": the slot's input method opens under the slot, inside the place: " + opening + " / " + slotRect + " / " + place);
+      foreach (Pressable key in morph.GetComponentsInChildren<Pressable>(false))
+      {
+        Rect rect = ScreenRectOf((RectTransform)key.transform);
+        Assert(rect.yMin >= place.yMin - 1 && rect.yMax <= place.yMax + 1, what + ": " + key.name + " stays inside the place: " + rect + " / " + place);
+      }
+    }
+
+    /// <summary>
     /// A hand-drawn icon's edge is a screen pixel at the scale it is drawn
     /// at. The input method grows into place from small: its icons are drawn
     /// again as it grows and once it is there, not left with the wide edge of
@@ -745,7 +816,8 @@ namespace Element.Editor
       dock.Vm.Arrival.Play(0);
       Settle();
       float whole = Mathf.Abs(icon.transform.lossyScale.x);
-      Assert(!dock.Vm.Arrival.Running && whole > small * 3, "then its place is as large as it stays: " + small + " / " + whole);
+      // Opened up in its function, it grows a little where it stands rather than out of a strip's slot.
+      Assert(!dock.Vm.Arrival.Running && whole > small * 1.05f, "then its place is as large as it stays: " + small + " / " + whole);
       panel.Tick();
       Canvas.ForceUpdateCanvases();
       Assert(Mathf.Abs(icon.DrawnScale / whole - 1) < .001f,
@@ -893,6 +965,9 @@ namespace Element.Editor
       TMP_InputField field = dock.MethodRoot.GetComponentsInChildren<TMP_InputField>(false).Single(input => input.name == "Words field");
       RectTransform box = dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).First(part => part.name == "Words box");
       Rect boxRect = ScreenRectOf(box), fieldRect = ScreenRectOf((RectTransform)field.transform), methodPlace = ScreenRectOf(dock.MethodRoot);
+      // In a function's slot the function opens up: the words' place is the room it makes, under the slot.
+      if (dock.Vm.Morphing.Value)
+        methodPlace = ScreenRectOf(dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).First(part => part.name == "Input method body"));
       Assert(dock.Vm.WordsFocus.Value == asked + 1 && field.customCaretColor && field.caretWidth >= 2 && !field.onFocusSelectAll && field.caretColor.a > .9f,
         "an empty place for words asks their field to take the keys, with a caret plain to see");
       Assert(Mathf.Abs(boxRect.xMin - methodPlace.xMin) < 1 && Mathf.Abs(boxRect.xMax - methodPlace.xMax) < 1 && Mathf.Abs(boxRect.yMax - methodPlace.yMax) < 1

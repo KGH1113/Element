@@ -97,6 +97,7 @@ namespace Element.Editor
         && ByName<RectTransform>(dock.MethodRoot, "Changed lamp") != null,
         "방금 바뀜 goes in a condition, its lamp and moments in the dock: " + dock.Vm.Form.Key.Value);
       SaveFrame(camera, texture, canvases, name + "-storage-fn-changed");
+      MorphFrames(text, dock, OverlayFunctions.Changed, new[] { 0 }, name, camera, texture, canvases);
       Finish(text);
       Press(ByName<Pressable>(frame, "Storage " + first + " add rule"));
       Settle();
@@ -106,6 +107,7 @@ namespace Element.Editor
         && ByName<RectTransform>(dock.MethodRoot, "Holds answer") != null && ByName<RectTransform>(dock.MethodRoot, "List open") != null,
         "포함 shows the list in [ ] and its answer: " + dock.Vm.Form.Key.Value);
       SaveFrame(camera, texture, canvases, name + "-storage-fn-has");
+      MorphFrames(text, dock, OverlayFunctions.Has, new[] { 0, 1 }, name, camera, texture, canvases);
       Finish(text);
       Press(ByName<Pressable>(frame, "Storage storage:" + first + ":value:1"));
       Settle();
@@ -115,6 +117,7 @@ namespace Element.Editor
         && ByName<TextMeshProUGUI>(dock.MethodRoot, "Count result") != null,
         "개수 shows the list numbered and how many: " + dock.Vm.Form.Key.Value);
       SaveFrame(camera, texture, canvases, name + "-storage-fn-count");
+      MorphFrames(text, dock, OverlayFunctions.Count, new[] { 0 }, name, camera, texture, canvases);
       Finish(text);
       Press(ByName<Pressable>(frame, "Storage storage:" + first + ":value:2"));
       Settle();
@@ -167,6 +170,7 @@ namespace Element.Editor
         && dock.Vm.Form.Clock.Value.Length == 3 && ByName<TextMeshProUGUI>(dock.MethodRoot, "Time part 0") != null,
         "시각 쓰기 shows the hours, minutes and seconds it writes: " + string.Join(":", dock.Vm.Form.Clock.Value));
       SaveFrame(camera, texture, canvases, name + "-storage-fn-timetext");
+      MorphFrames(text, dock, OverlayFunctions.TimeText, new[] { 0 }, name, camera, texture, canvases);
       Finish(text);
 
       // The mark lists the types to change to: a text storage becomes a key, starting from a key to press.

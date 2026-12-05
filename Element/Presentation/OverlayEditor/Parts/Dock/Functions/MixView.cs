@@ -30,7 +30,7 @@ internal sealed class MixView : View<FunctionFormViewModel>
     VStack(
         spacing: 12,
         HAlignment.Center,
-        Switch(() => VM.Slots.Value.Length, count => Colors(count)),
+        Switch(() => VM.Slots.Value.Length, count => Colors(VM, count)),
         HStack(spacing: Gap, End("0"), Pill(VM.Slot(0), 180).Frame(maxWidth: Width - 2 * 40 - 2 * Gap), End("100"))
       )
       .Frame(width: Width, height: Height);
@@ -39,27 +39,31 @@ internal sealed class MixView : View<FunctionFormViewModel>
     BarHeight = 18,
     Stop = 16;
 
-  // The bar with its colors over it.
-  private View Colors(int count)
+  /// <summary>
+  /// The bar with its colors over it, the one the dock is in (<paramref name="vm"/>'s
+  /// <see cref="FunctionFormViewModel.In"/>) outlined in the highlight color.
+  /// </summary>
+  internal static View Colors(FunctionFormViewModel vm, int count)
   {
+    UiColor accent = Accent;
     int colors = count - 1;
     View[] parts = new View[colors + 2];
     parts[0] = Button(
-        ForEachPiece().Frame(width: BarWidth, height: BarHeight),
-        () => VM.Grow,
+        ForEachPiece(vm).Frame(width: BarWidth, height: BarHeight),
+        () => vm.Grow,
         ButtonStyle.Plain
       )
       .Named("Function mix bar")
       .Offset(y: Stop + 6);
     for (int i = 0; i < colors; i++)
     {
-      FunctionSlotViewModel slot = VM.Slot(i + 1);
+      FunctionSlotViewModel slot = vm.Slot(i + 1);
       float x = colors < 2 ? 0 : i / (float)(colors - 1) * (BarWidth - Stop);
       parts[i + 1] = Button(
           RoundedRectangle(4)
             .Fill(() => slot.Swatch.Value)
             .Frame(width: Stop, height: Stop)
-            .Overlay(RoundedRectangle(4).Stroke(() => slot.Bad.Value ? Bad : (UiColor)Color.white, 2)),
+            .Overlay(RoundedRectangle(4).Stroke(() => slot.Bad.Value ? Bad : vm.In.Value == slot.Slot ? accent : (UiColor)Color.white, 2)),
           () => slot.Enter,
           ButtonStyle.Plain
         )
@@ -67,23 +71,26 @@ internal sealed class MixView : View<FunctionFormViewModel>
         .Offset(x: x);
     }
     parts[colors + 1] = If(
-      () => !float.IsNaN(VM.Marker.Value),
+      () => !float.IsNaN(vm.Marker.Value),
       () =>
         Capsule()
           .Fill(Color.white)
           .Frame(width: 6, height: BarHeight + 8)
           .Overlay(Capsule().Stroke(new Color(0, 0, 0, .5f), 2))
-          .Offset(x: () => VM.Marker.Value * (BarWidth - 6), y: () => Stop + 2)
+          .Offset(x: () => vm.Marker.Value * (BarWidth - 6), y: () => Stop + 2)
     );
     return ZStack(Alignment.TopLeading, parts).Frame(width: BarWidth, height: Stop + 6 + BarHeight + 4);
   }
 
+  /// <summary>How tall <see cref="Colors"/> is.</summary>
+  internal const float ColorsHeight = Stop + 6 + BarHeight + 4;
+
   // The bar itself: even pieces of the mix, side by side.
-  private View ForEachPiece() =>
+  private static View ForEachPiece(FunctionFormViewModel vm) =>
     HStack(
         spacing: 0,
         ForEach(
-          () => VM.Strip.Value,
+          () => vm.Strip.Value,
           piece => piece.Index,
           piece => Rectangle().Fill(() => piece.Value.Color).Frame(width: BarWidth / FunctionFormViewModel.StripPieces + .6f, height: BarHeight).Padding(new Insets(0, 0, 0, -.6f))
         )

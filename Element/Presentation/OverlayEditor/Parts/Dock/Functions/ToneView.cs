@@ -58,8 +58,10 @@ internal sealed class ToneView : View<FunctionFormViewModel>
       Box(slot, BoxWidth, 30)
     );
 
-  // The hue bar: the colors all the way round.
-  private static View Hue()
+  private static View Hue() => Hue(BarWidth);
+
+  /// <summary>The hue bar <paramref name="width"/> wide: the colors all the way round.</summary>
+  internal static View Hue(float width)
   {
     Color[] stops = { Color.red, Color.yellow, Color.green, Color.cyan, Color.blue, Color.magenta, Color.red };
     View[] pieces = new View[24];
@@ -68,8 +70,8 @@ internal sealed class ToneView : View<FunctionFormViewModel>
       float at = (i + .5f) / pieces.Length * (stops.Length - 1);
       int from = Mathf.Min(stops.Length - 2, Mathf.FloorToInt(at));
       Color color = Color.Lerp(stops[from], stops[from + 1], at - from);
-      pieces[i] = Rectangle().Fill(color).Frame(width: BarWidth / pieces.Length, height: 8);
+      pieces[i] = Rectangle().Fill(color).Frame(width: width / pieces.Length, height: 8);
     }
-    return HStack(spacing: 0, pieces).Frame(width: BarWidth, height: 16);
+    return HStack(spacing: 0, pieces).Frame(width: width, height: 16);
   }
 }

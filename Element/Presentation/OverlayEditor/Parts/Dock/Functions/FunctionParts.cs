@@ -214,6 +214,14 @@ internal static class FunctionParts
         )
       );
 
+  /// <summary>
+  /// <paramref name="view"/>, a slot's part, outlined in the highlight color
+  /// while the dock is in slot <paramref name="slot"/> of <paramref name="vm"/>:
+  /// where the opened input method belongs.
+  /// </summary>
+  public static View Ringed(FunctionFormViewModel vm, View view, int slot, float radius) =>
+    view.Overlay(RoundedRectangle(radius).Stroke(() => vm.In.Value == slot ? Accent : NoEdge, FieldLook.Edge).AllowsHitTesting(false));
+
   /// <summary>A plain number at a bar's end that is no slot: 0 and 100 around a mix's amount.</summary>
   public static View End(string text, float width = 40, float height = 30) =>
     Text(text)

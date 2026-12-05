@@ -377,6 +377,20 @@ internal sealed class TextFormulas
       _editor.Render();
   }
 
+  /// <summary>Out of the slot of the function opened up around the input method.</summary>
+  public void LeaveInside()
+  {
+    if (_editing.Active && _editing.LeaveInside())
+      _editor.Render();
+  }
+
+  /// <summary>Straight into another slot of the function opened up around the input method.</summary>
+  public void HopInside(int slot)
+  {
+    if (_editing.Active && _editing.HopInside(slot))
+      _editor.Render();
+  }
+
   /// <summary>Straight into another slot of the function the dock is inside.</summary>
   public void HopSlot(int slot)
   {

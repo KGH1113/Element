@@ -36,7 +36,7 @@ internal sealed class ModView : View<FunctionFormViewModel>
       .Frame(width: Width, height: Height);
 
   // The remainders round a circle, 0 at the top, going right.
-  private static View Ring(int count)
+  internal static View Ring(int count)
   {
     if (count < 2)
       return Spacer().Frame(height: 1);

@@ -90,6 +90,18 @@ internal sealed class InputDockViewModel : ViewModel
         actions.Leave
       )
     );
+    // Opened up around the input method, a press on another slot goes straight there; on the one it is in, nothing.
+    Inner = Own(
+      new FunctionFormViewModel(
+        slot =>
+        {
+          if (slot != Inner.In.Value)
+            actions.HopInside(slot);
+        },
+        actions.LeaveInside
+      )
+    );
+    Inner.Still.Value = reduceMotion;
     _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
     Typing = Computed(() => Owner.Value != null && _editing.Active);
@@ -226,6 +238,12 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>The line holds a function's slot: that function is folded over the input method.</summary>
   public readonly State<bool> Folded = new(false);
 
+  /// <summary>The function whose slot the dock is in, opened up around the slot's input method.</summary>
+  public readonly FunctionFormViewModel Inner;
+
+  /// <summary>The dock is in a function's slot and that function is opened up around the slot's input method.</summary>
+  public readonly State<bool> Morphing = new(false);
+
   /// <summary>The picked point among the nine, or Auto.</summary>
   public readonly GrowPickerViewModel Points;
 
@@ -316,11 +334,30 @@ internal sealed class InputDockViewModel : ViewModel
     int slot = around != null ? _editing.AroundSlot : -1;
     if (around != null)
       Fold.Show(around, _editing.AroundGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
+    // In a function's slot that function opens up around the slot's input method, unless that input method
+    // stands over the whole place (a color, a gradient, a font).
+    OverlayPiece inside = owner != null && _editing.Active ? _editing.Inside : null;
+    bool morphing = inside != null && Morphs(Method.Value);
+    if (morphing)
+      Inner.Show(inside, _editing.InsideGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
+    Inner.In.Value = morphing ? _editing.InsideSlot : -1;
+    Inner.Opening.Value = morphing ? (int)Method.Value : -1;
+    Morphing.Value = morphing;
     Arrive(owner, around != null, slot, owner != null && _editing.Active ? _editing.Depth : 0, Where());
     Fold.In.Value = slot;
     Folded.Value = around != null;
     Runtime.Probe();
   }
+
+  /// <summary>
+  /// Inside a function's slot, whether the function opens up around the slot's
+  /// input method. A color, a gradient or a font, whose tools stand over the
+  /// whole place, folds the function into a strip on top instead; so does a
+  /// function picked in the slot, whose own input method has the whole place.
+  /// </summary>
+  [Pure]
+  public static bool Morphs(DockMethod method) =>
+    method is not (DockMethod.Color or DockMethod.Gradient or DockMethod.Fonts or DockMethod.Function);
 
   // ---- How the input method arrives ----
 
@@ -402,7 +439,8 @@ internal sealed class InputDockViewModel : ViewModel
     {
       bool deeper = depth > _shownDepth;
       bool across = depth == _shownDepth;
-      bool strip = folded && slot >= 0 && (deeper || across);
+      // Out of its place on the strip, while the function is folded into one; opened up, it grows where it is.
+      bool strip = folded && slot >= 0 && (deeper || across) && !Morphing.Value;
       bool marked = Fold.Key.Value == OverlayFunctions.If && slot != OverlayFunctions.Test;
       _fromX = strip ? FunctionStripView.CenterOf(slot, Fold.Slots.Value.Length, marked) - KeypadView.Width / 2 : 0;
       _fromY = strip ? -(FunctionStripView.Height / 2 + FunctionStripView.Gap + InputMethodView.FoldedHeight / 2) : 0;
@@ -441,6 +479,8 @@ internal sealed class InputDockViewModel : ViewModel
     _imagesShown = false;
     Folded.Value = false;
     Fold.In.Value = -1;
+    Morphing.Value = false;
+    Inner.In.Value = -1;
     _shownOwner = null;
     _wordsPicked = null;
     Line.ShowChoice(whose, name, glyph, label);

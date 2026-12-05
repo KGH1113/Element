@@ -153,6 +153,12 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// <summary>방금 바뀜: moments going by, for the lamp and the strip of moments it shows.</summary>
   public readonly Timeline Moments = Timeline.Periodic(.15f);
 
+  /// <summary>
+  /// Opened up around a slot's input method: which input method that is, as a
+  /// number, so the function is laid out again for one of another height.
+  /// </summary>
+  public readonly State<int> Opening = new(-1);
+
   /// <summary>The player asked for less motion: 방금 바뀜's moments stand still.</summary>
   public readonly State<bool> Still = new(false);
 

@@ -26,22 +26,29 @@ internal sealed class StepsView : View<FunctionFormViewModel>
     : base(vm) => Height = height;
 
   public override View Body =>
-    VStack(spacing: 10, HAlignment.Center, Pill(VM.Slot(0)), Switch(() => VM.Slots.Value.Length, count => Steps(count)))
+    VStack(spacing: 10, HAlignment.Center, Pill(VM.Slot(0)), Switch(() => VM.Slots.Value.Length, count => Steps(VM, count)))
       .Frame(width: Width, height: Height);
 
-  private View Steps(int count)
+  /// <summary>How tall <see cref="Steps"/> is with answers <paramref name="tile"/> tall.</summary>
+  internal static float StepsHeight(float tile) => tile + 6 + 46;
+
+  /// <summary>
+  /// The answers side by side, <paramref name="tile"/> tall, over the track with
+  /// its bounds; what the dock is in is outlined in the highlight color.
+  /// </summary>
+  internal static View Steps(FunctionFormViewModel vm, int count, float tile = 64)
   {
     int answers = count / 2;
-    bool more = VM.CanGrow.Value;
+    bool more = vm.CanGrow.Value;
     float add = more ? 34 : 0;
     float row = Width - add - (more ? Gap : 0);
     float each = (row - Gap * (answers - 1)) / answers;
     // The key that adds a step only while one more can go: no empty place is kept for it.
     View[] tiles = new View[answers + (more ? 1 : 0)];
     for (int i = 0; i < answers; i++)
-      tiles[i] = Card(VM.Slot(1 + 2 * i), 64, each, false, each - 12, 22);
+      tiles[i] = Ringed(vm, Card(vm.Slot(1 + 2 * i), tile, each, false, each - 12, tile < 50 ? 17 : 22), 1 + 2 * i, Radius);
     if (more)
-      tiles[answers] = Add(VM, add, 64);
+      tiles[answers] = Add(vm, add, tile);
     View[] track = new View[answers + (answers - 1) * 2];
     int at = 0;
     for (int i = 0; i < answers; i++)
@@ -50,7 +57,7 @@ internal sealed class StepsView : View<FunctionFormViewModel>
     for (int i = 0; i < answers - 1; i++)
     {
       float x = (each + Gap) * (i + 1) - Gap / 2;
-      bounds[i] = VStack(spacing: 3, HAlignment.Center, Capsule().Fill(Color.white * .85f).Frame(width: 2, height: 14), Box(VM.Slot(2 + 2 * i), 46, 26))
+      bounds[i] = VStack(spacing: 3, HAlignment.Center, Capsule().Fill(Color.white * .85f).Frame(width: 2, height: 14), Ringed(vm, Box(vm.Slot(2 + 2 * i), 46, 26), 2 + 2 * i, 9))
         .Offset(x: x - 23, y: -3);
     }
     View[] under = new View[bounds.Length + 1];
@@ -60,7 +67,7 @@ internal sealed class StepsView : View<FunctionFormViewModel>
     return VStack(
         spacing: 6,
         HAlignment.Leading,
-        HStack(spacing: Gap, tiles).Frame(width: Width, height: 64, alignment: Alignment.Leading),
+        HStack(spacing: Gap, tiles).Frame(width: Width, height: tile, alignment: Alignment.Leading),
         ZStack(Alignment.TopLeading, under).Frame(width: row, height: 46, alignment: Alignment.TopLeading)
       )
       .Frame(width: Width, alignment: Alignment.Leading);

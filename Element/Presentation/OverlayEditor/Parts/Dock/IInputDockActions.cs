@@ -64,6 +64,12 @@ internal interface IInputDockActions
   /// <summary>The strip's back: out of the function folded over the input method, which is picked again.</summary>
   void Leave();
 
+  /// <summary>Another slot of the function opened up around the dock's input method, pressed in it.</summary>
+  void HopInside(int slot);
+
+  /// <summary>The opened-up function's back: out of its slot, the function picked again.</summary>
+  void LeaveInside();
+
   /// <summary>The picked function becomes <paramref name="key"/>, one of its family.</summary>
   void SetFunction(string key);
 

@@ -367,12 +367,62 @@ internal sealed class FormulaEditing : Observable
     get
     {
       Reading();
-      int held = Held();
-      if (held == 0)
-        return Kind;
-      FormulaFrame outside = _path[held - 1];
-      return InCalculation(outside.Variable, _path[held].Outer) ? OverlayValueType.Number : outside.Type;
+      return GivesAt(Held());
     }
+  }
+
+  /// <summary>
+  /// The function whose slot the dock is in: the nearest around the variable
+  /// open (a comparison in a list counts as the list's row). Null at the
+  /// field's own variable. Its input method opens up around the slot's.
+  /// </summary>
+  public OverlayPiece Inside
+  {
+    get
+    {
+      Reading();
+      int at = Innermost();
+      return at > 0 ? _path[at].Owner : null;
+    }
+  }
+
+  /// <summary>Which of <see cref="Inside"/>'s slots the dock is in; -1 for none.</summary>
+  public int InsideSlot
+  {
+    get
+    {
+      Reading();
+      int at = Innermost();
+      return at > 0 ? _path[at].Slot : -1;
+    }
+  }
+
+  /// <summary>What <see cref="Inside"/>'s answers must give, where that function sits.</summary>
+  public OverlayValueType InsideGives
+  {
+    get
+    {
+      Reading();
+      return GivesAt(Innermost());
+    }
+  }
+
+  // What the function opened at step <paramref name="step"/> must give where it sits; the field's own type for none.
+  private OverlayValueType GivesAt(int step)
+  {
+    if (step == 0)
+      return Kind;
+    FormulaFrame outside = _path[step - 1];
+    return InCalculation(outside.Variable, _path[step].Outer) ? OverlayValueType.Number : outside.Type;
+  }
+
+  // The nearest step into a function that opens up around the dock's input method; 0 for none.
+  private int Innermost()
+  {
+    for (int i = _path.Count - 1; i > 0; i--)
+      if (Folds(i))
+        return i;
+    return 0;
   }
 
   // Where the line starts: the function slot (or the field) holding the innermost function the dock is in.
@@ -443,6 +493,30 @@ internal sealed class FormulaEditing : Observable
     if (held == 0)
       return false;
     OutTo(held);
+    Changed();
+    return true;
+  }
+
+  /// <summary>Out of the function the dock is <see cref="Inside"/>, which is picked again. False in none.</summary>
+  public bool LeaveInside()
+  {
+    int at = Innermost();
+    if (at == 0)
+      return false;
+    OutTo(at);
+    Changed();
+    return true;
+  }
+
+  /// <summary>From inside a slot of <see cref="Inside"/> straight into its slot <paramref name="slot"/>.</summary>
+  public bool HopInside(int slot)
+  {
+    int at = Innermost();
+    if (at == 0)
+      return false;
+    OutTo(at);
+    if (CanEnter(slot))
+      Open(slot);
     Changed();
     return true;
   }

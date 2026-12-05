@@ -233,6 +233,10 @@ namespace Element.Editor
 
       public void Leave() { }
 
+      public void HopInside(int slot) { }
+
+      public void LeaveInside() { }
+
       public void EnterInner(int slot, int inner) { }
 
       public void SetFunction(string key) { }

@@ -12,12 +12,13 @@ ElementNote 데이터 폴더에 `pending-keys.json`을 둡니다.
 - Windows: `%APPDATA%\io.github.kgh1113.elementnote\`
 
 ```json
-{ "tab": "hand-16k", "keys": ["TAB", "1", "2", "E", "P", "EQUALS", "BACKSPACE", "BACKSLASH",
-  "CAPS LOCK", "LEFT CTRL", "C", "SPACE", "21", "DOT", "25", "RETURN"] }
+{ "tab": "hand-10k", "keys": ["TAB", "1", "2", "E", "P", "EQUALS", "BACKSPACE", "BACKSLASH",
+  "SPACE", "21"], "foot": "foot-0k" }
 ```
 
 ElementNote는 다음에 시작할 때 그 탭의 키를 이 목록으로 바꾸고, 그 탭을 손 키뷰어로
-보여 준 뒤, 저장하고 파일을 지웁니다. 처음 실행이면 기본 키뷰어(16K 등)를 만든 다음에
+보여 줍니다. `foot`이 있으면 그 탭을 발 키뷰어로 보여 줍니다(키는 그대로). 그런 다음
+저장하고 파일을 지웁니다. 처음 실행이면 기본 키뷰어(손 16K, 발 4K)를 만든 다음에
 적용하므로 폰트와 배치는 처음 설치 그대로입니다.
 
 - `tab`은 손 키뷰어 탭이어야 합니다. 처음 설치에는 `hand-4k`, `hand-8k`, `hand-10k`,
@@ -25,7 +26,9 @@ ElementNote는 다음에 시작할 때 그 탭의 키를 이 목록으로 바꾸
 - `keys`의 개수는 그 탭의 키 개수와 같아야 하고, 순서는 탭의 키 위치 순서입니다.
 - 키 이름은 ElementNote가 쓰는 이름입니다(`apps/element-note/src/renderer/utils/core/KeyMaps.ts`의
   `globalKey`). 예: `E`, `EQUALS`, `LEFT CTRL`, 오른쪽 Alt는 `21`, 오른쪽 Ctrl은 `25`.
-- 맞지 않는 파일은 로그에 남기고 적용하지 않으며, 다음 시작을 막지 않도록 지웁니다.
+- `foot`은 선택 사항이고 발 키뷰어 탭이어야 합니다(`foot-0k`~`foot-8k`).
+- 손 키와 발 탭은 따로 확인합니다. 맞지 않는 쪽만 로그에 남기고 건너뛰며, 파일은 다음
+  시작을 막지 않도록 지웁니다.
 - ElementNote가 켜져 있는 동안 쓴 파일은 다음 시작 때 적용됩니다.
 
 구현: `apps/element-note/src-tauri/src/state/pending_keys.rs`.

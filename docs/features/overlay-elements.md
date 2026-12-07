@@ -65,7 +65,7 @@ A value is something the game knows, kept live. It behaves as one character: the
 
   In a text, clicking a value adds it at the caret; while a field or a piece is picked, it goes there. Values are only picked, never dragged.
 - **What fits.** A value or function that can't go where the dock is now stays in its place, dimmed, and can't be pressed. Each entry of the sidebar says how many of its own fit. The entry last pressed opens again while it has anything that fits; otherwise the first that has does. Where nothing can go (a shape with nothing picked) the list is clear.
-- **Typed values** (a number, words, true or false, a point) aren't listed: an empty place opens its type's input method, and what it writes goes in. The keypad types a number, the keyboard words, the two keys true or false, the nine points a point. A color is picked as a value (custom, highlight, gradient), then the picker edits a custom one; a font from the font list, or the default font as a value.
+- **Typed values** (a number, words, a point) aren't listed: an empty place opens its type's input method, and what it writes goes in. The keypad types a number, the keyboard words, the nine points a point. **True** and **false** are values, listed under **True or false** (참·거짓) wherever one goes. In a function's true-or-false slot that function's input method stays as it is, the slot outlined; only a function put there brings its own. A field that is true or false itself still has its two keys. A color is picked as a value (custom, highlight, gradient), then the picker edits a custom one; a font from the font list, or the default font as a value.
 - **Hovering.** Pointing at a value in the text names it, including its calculation.
 
 ## Calculating
@@ -112,7 +112,7 @@ Every value has a type: **number**, **words**, **color**, **image**, **true or f
 | Words | a field the keyboard types into |
 | Color | the color picker |
 | Image | the picture list |
-| True or false | two keys, true and false |
+| True or false | in a function's slot: the function's own, the slot outlined (true and false are values); a field of its own: two keys |
 | Point | the nine points |
 | Font | the font list |
 
@@ -122,7 +122,7 @@ A **function** is a value too: put values into its slots and one new value comes
   - A field that holds one value (a number holds one calculation) swaps it for the one picked.
   - A text's value holds pieces side by side, shown one after another.
   - Numbers join with + − × ÷ and ^.
-- **Making values.** A function comes in alone, picked with its input method, its slots empty: a condition's test too (a comparison list goes in there like any value). Only settings that change nothing are set (digits: 0 decimals, no commas; tone: as it is), and a comparison list has its one empty row. Until every slot it needs is filled, the field keeps what it had, and Enter is refused with a shake, the empty slots outlined. A text needs no **Text** at its caret: typing makes words.
+- **Making values.** **Functions** lists the condition and the comparison list first. A function comes in alone, picked with its input method, its slots empty: a condition's test too (a comparison list goes in there like any value). While a value open in the text isn't whole yet (a slot it needs is empty), the preview shows its place empty; the text keeps what it had. Only settings that change nothing are set (digits: 0 decimals, no commas; tone: as it is), and a comparison list has its one empty row. Until every slot it needs is filled, the field keeps what it had, and Enter is refused with a shake, the empty slots outlined. A text needs no **Text** at its caret: typing makes words.
 - **Wrapping a value.** With a game value, words or a function picked, picking a function puts the picked one into the function's first slot it fits, in its place: X-Accuracy picked, **Digits** makes digits of X-Accuracy; the function's other slots stay empty to fill. Functions with no slot for it are dimmed meanwhile.
 - **Calculating with a function.** Under a function that gives a number, its input method has the keypad's ÷ × − + in a small row; one goes after the function and the keypad takes over. The keyboard's operators do the same.
 - **The keypad** has a short row over its grid: **(** opens a group and goes into it (around the picked number, value or function, which stays picked inside), **)** closes it, **xʸ** raises to a power. A power comes before × and ÷, and powers go from the right: 2^3^2 is 2^9.
@@ -146,7 +146,7 @@ A **function** is a value too: put values into its slots and one new value comes
   - colors, images, true or false, points and fonts: = and ≠
 
   What a row compares with takes the type of what it compares. A new row compares by =.
-- **A condition** is a function with three slots: on top **if** with its true or false, under it the two answers side by side, **then** and **otherwise**.
+- **A condition** is a function with three slots: on top **if** and beside it a bar with its true or false, under it the two answers side by side, **then** and **otherwise**.
   - Its answers are whatever the place takes.
   - An answer that is one color shows as that color, one number as that number, large.
   - A round mark on each way says which is which: ✓ leads to the answer for when it holds, ✕ to the other. Both ways always look the same, whatever the values are now; a folded strip marks its answers ✓ and ✕ too.
@@ -160,6 +160,7 @@ A **function** is a value too: put values into its slots and one new value comes
 | Function | Slots | Gives |
 | --- | --- | --- |
 | **Condition** (조건) | true or false, then, otherwise | what the place takes |
+| **Comparisons** (비교 목록) | one or more comparisons; two keys turn all into any | true or false |
 | **Map range** (범위 바꾸기) | a value, the range it moves through, the range it is brought to | a number, kept inside the new range |
 | **Mix** (섞기) | an amount from 0 to 100, two or more colors evenly spaced | a color, mixed as eyes see colors (Oklab) |
 | **By range** (범위에 따라) | a value, then an answer for each range with a bound between each two | what the place takes: the answer of the range the value has reached |
@@ -167,9 +168,7 @@ A **function** is a value too: put values into its slots and one new value comes
 | **Shorten** (글자 자르기) | words, how many letters stay | words, with … after a cut |
 | **Adjust color** (색 조절) | a color, a hue turn in degrees, saturation and brightness in percent | a color |
 | **Remainder** (나머지) | a value, what it is divided by | a number, never negative for a positive divisor |
-| **Comparisons** (비교 목록) | one or more comparisons; two keys turn all into any | true or false |
 | **Write time** (시각 쓰기) | a time; its hours, minutes and seconds in three boxes | words: the time of day as HH:MM:SS |
-| **List** (리스트) | items of any type, in [ ] one after another, each numbered and taken out by its ×; a key adds one | a list |
 | **Count** (개수) | a list, its items shown numbered | a number: how many items it holds |
 | **Includes** (포함) | a list, its items shown with the ones that are the value lit; a value to look for | true or false (✓ or ✕): whether an item is that value, compared as a comparison compares |
 | **Just changed** (방금 바뀜) | a value, a calculation or a comparison; a lamp lit only for a moment of change, over a strip of moments | true or false: true at the moment it changes. Offered only in a storage's conditions |
@@ -191,7 +190,7 @@ A **function** is a value too: put values into its slots and one new value comes
 
 - Adding a text, double-clicking one, pressing Enter on a selected one or **Edit text** in the toolbar opens the editor. The game is hidden behind a black screen with a header (what is edited, Cancel, Done), and the text sits at the size the game draws it.
 - **The text is its own content field.** Under each piece of the text, a thin bracket in its type's color and its type's mark: each run of letters that look the same is one **letters value** (T), each game value its own (# for a number), a function a cursive f before its type's mark (f#, fT). Nothing is drawn over the letters. The picked piece's bracket is the accent; the letters the caret types into light up as they grow. A piece across lines gets a bracket per line.
-- **The caret belongs to letters.** Typing between two values starts new letters. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in. A click on letters picks their whole letters value, as a click on a value picks it; a click on the picked letters puts the caret there, and a quick one more takes a word. With letters selected, the dock's line names them.
+- **The caret belongs to letters.** Typing between two values starts new letters; a click on the edge two values side by side share puts the caret there. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in. A click on letters picks their whole letters value, as a click on a value picks it; a click on the picked letters puts the caret there, and a quick one more takes a word. With letters selected, the dock's line names them.
 - The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity** and **Font**. **Element**: **Grow from**, **Move** and **Visible**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Storage](#storage).
 - Every field opens on the line, which names whose it is ("Whole text › Size", "“FPS” › Font"). Size and Opacity are typed in the input method's place; Text color opens the color picker there and Font the font list. A gradient's color bar and numbers open in the column above, under a back row naming them, with the picked color's square in the input method's place. The field again, Esc or a click elsewhere closes them.
 - A color is a variable: the highlight color (only its opacity is yours), a custom color, or a condition giving colors. See [Colors](#colors).
@@ -205,7 +204,7 @@ A **storage** (저장공간) is a value an element keeps: it remembers what happ
 
 - **Where.** Both editors have the storage panel left of the preview, as wide as the property column on the right. Its head says **Storage** (저장공간) with **+**, which lists what a storage can hold: number, text, true or false, color, time, key, list. Picking one adds a card and opens its first value in the dock. Each storage is one card:
   - **The head**: the type's mark, the name and what it holds now (as it runs while the editor is open). A press on the name makes it a field to type the new one in (Enter keeps it, Esc doesn't); a press on the mark lists the types to change to (the first value starts over from that type's, and a → that no longer fits is edged in red). Pointed at, the head shows **✕**, which takes the storage away.
-  - **First** (처음): what it holds when a level starts or starts again: 0, no words, false, white, 00:00:00, a key still to press, or an empty list, until changed. A value or a function goes in too ("the clock").
+  - **First** (처음): what it holds when a level starts or starts again: 0, no words, false, white, 00:00:00, a key still to press, or nothing for a list, until changed. A value or a function goes in too ("the clock").
   - **Conditions**, numbered in the order they run: **If** (만약), a true-or-false field, over **→**, the value the storage takes while it is true. Pointed at, a condition shows its ✕; its number carries it to another place. **+ Condition** (+ 조건) adds one.
 - **How it runs.** At every moment (once a frame, and once after each hit and each key pressed or let go, so two hits in one frame are two moments) every condition is checked, storages and conditions top to bottom, each seeing what the ones before it did. While a condition holds, the storage takes its value. A level starting puts every storage back to its first value; that is no change.
 - **Just changed.** A condition needs "the moment this happened" more than "while this is so": **Just changed** (방금 바뀜) is true only at the moment what it watches changes (a value, a calculation, a comparison). "Pure Perfects in a row": first 0; if just changed(Judgments) → if(last judgment = Pure Perfect, the storage + 1, 0).

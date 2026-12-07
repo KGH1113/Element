@@ -115,6 +115,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _grow = new GrowFrom();
     _fonts = new TextFonts(this, this, _text, _color, _formulas);
     _formulas.Use(_size, _fonts, _color, _gradient, _grow);
+    // A value open in the dock that isn't whole yet shows empty in the preview while it is filled.
+    _preview.Unfinished = _formulas.Unfinished;
     _formulas.UsePlace(_place);
     _formulas.UseStorages(_storages);
     _pointer = new TextPointerInput(this, this, _text, _formulas, _map, _color, _fonts, _gradient);

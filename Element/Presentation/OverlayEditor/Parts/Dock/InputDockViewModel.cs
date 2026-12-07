@@ -323,7 +323,13 @@ internal sealed class InputDockViewModel : ViewModel
         // A function that gives a number can be calculated with: × after it, as the keyboard's * does.
         _editing.CanPress('*')
       );
-    else if (picked != null && picked.Kind == OverlayPieceKind.Point)
+    // In a function's true-or-false slot that function stays as it is, whole, the slot outlined: true and false
+    // are picked from the values, and only a function put there brings an input method of its own.
+    bool stays = owner != null && StaysInFunction(_editing);
+    if (stays)
+      Form.Show(_editing.Inside, _editing.InsideGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
+    Form.Pick(stays ? _editing.InsideSlot : -1);
+    if (picked != null && picked.Kind == OverlayPieceKind.Point)
       Points.Show(picked.Point, Anchor9.Center);
     KeyShown.Value = picked is { Kind: OverlayPieceKind.Key } ? Overlay.Values.OverlayKeyLabels.Label(picked.Text) : "";
     if (picked is { Kind: OverlayPieceKind.Value } && picked.Value == OverlayValueId.MakeStorageRef)
@@ -549,7 +555,18 @@ internal sealed class InputDockViewModel : ViewModel
 
   protected override void OnDisposed() => Arrival.Dispose();
 
-  // Every storage of every other element, element by element in the order they came.
+  /// <summary>
+  /// The dock is in a function's true-or-false slot holding nothing, or true or
+  /// false: that function's own input method stays, whole, rather than keys
+  /// of true and false (those are values, picked from the list).
+  /// </summary>
+  [Pure]
+  public static bool StaysInFunction(FormulaEditing editing) =>
+    editing.Active
+    && editing.Kind == OverlayValueType.Bool
+    && editing.SelectedPiece is null or { Kind: OverlayPieceKind.Bool }
+    && editing.Inside != null;
+
   // What the picked piece is edited with; an empty variable has its type's.
   [Pure]
   private static DockMethod MethodOf(FormulaEditing editing, DockMethod choice)
@@ -562,6 +579,8 @@ internal sealed class InputDockViewModel : ViewModel
     OverlayPiece piece = editing.SelectedPiece;
     if (piece is { Kind: OverlayPieceKind.Value } && piece.Value == OverlayValueId.MakeStorageRef)
       return DockMethod.Storages;
+    if (StaysInFunction(editing))
+      return DockMethod.Function;
     if (piece == null)
       return editing.Kind switch
       {

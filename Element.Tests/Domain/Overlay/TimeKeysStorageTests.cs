@@ -194,9 +194,7 @@ internal static class TimeKeysStorageTests
         "its first value is of its type: " + type + " " + storage.Initial
       );
     }
-    OverlayVariable empty = OverlayVariable.Parse(OverlayStorageTypes.Initial(OverlayValueType.List));
-    Check(empty.Count == 1 && empty[0].Kind == OverlayPieceKind.Function && empty[0].Slots.Length == 0,
-      "an empty list is read back with no items: " + empty.Serialize());
+    Check(OverlayStorageTypes.Initial(OverlayValueType.List).Length == 0, "a list storage starts with nothing in it");
     Check(OverlayStorageTypes.Of(new OverlayStorageSettings { Initial = "time(\"1:00\")" }) == OverlayValueType.Time,
       "a storage kept without its type takes its first value's");
   }

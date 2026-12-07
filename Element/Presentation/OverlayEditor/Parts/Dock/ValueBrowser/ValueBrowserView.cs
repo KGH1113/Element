@@ -401,7 +401,8 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     string at = "";
     foreach (ValueFolderViewModel folder in VM.GameSections)
     {
-      if (!_sections.TryGetValue(folder.Key, out RectTransform rect) || rect == null)
+      // A section with nothing that can go here isn't listed: it is never the one at the top.
+      if (!folder.Shown.Value || !_sections.TryGetValue(folder.Key, out RectTransform rect) || rect == null)
         continue;
       if (at.Length == 0 || Top(rect) <= offset + HeadingHeight)
         at = folder.Key;

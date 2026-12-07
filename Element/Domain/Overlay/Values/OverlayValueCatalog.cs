@@ -16,6 +16,7 @@ internal static class OverlayValueCatalog
   {
     OverlayValueCategory.Make,
     OverlayValueCategory.Function,
+    OverlayValueCategory.Logic,
     OverlayValueCategory.Progress,
     OverlayValueCategory.Judgement,
     OverlayValueCategory.Time,
@@ -184,13 +185,13 @@ internal static class OverlayValueCatalog
     Colored(OverlayValueId.MakeImage, "make-image", OverlayValueKind.Image, "이미지", "Image"),
     Maker(OverlayValueId.MakeNumber, "make-number", OverlayValueKind.Number, "숫자", "Number"),
     Maker(OverlayValueId.MakeText, "make-text", OverlayValueKind.Text, "글자", "Text"),
-    Maker(OverlayValueId.MakeBool, "make-bool", OverlayValueKind.Bool, "참", "True"),
+    new(OverlayValueId.MakeBool, "make-bool", OverlayValueCategory.Logic, OverlayValueKind.Bool, "참", "True", string.Empty, double.NaN),
     // A comparison's sign is edited inside the comparison, and ( ) on the keypad make a group: neither is offered.
     Maker(OverlayValueId.MakeCompare, "make-compare", OverlayValueKind.Compare, "비교 기호", "Comparison"),
     Maker(OverlayValueId.MakePoint, "make-point", OverlayValueKind.Point, "자리", "Point"),
     Function(OverlayValueId.MakeCondition, "make-condition", OverlayValueKind.Any, "조건", "Condition"),
     Maker(OverlayValueId.MakeGroup, "make-group", OverlayValueKind.Any, "묶음", "Group"),
-    Maker(OverlayValueId.MakeFalse, "make-false", OverlayValueKind.Bool, "거짓", "False"),
+    new(OverlayValueId.MakeFalse, "make-false", OverlayValueCategory.Logic, OverlayValueKind.Bool, "거짓", "False", string.Empty, double.NaN),
     // A comparison list works out true or false from its rows: a function, listed with the others.
     Function(OverlayValueId.MakeList, "make-list", OverlayValueKind.Bool, "비교 목록", "Comparisons"),
     Function(OverlayValueId.MakeMap, "make-map", OverlayValueKind.Number, "범위 바꾸기", "Map range"),
@@ -246,6 +247,7 @@ internal static class OverlayValueCatalog
       double.NaN
     ),
     Maker(OverlayValueId.MakeTime, "make-time", OverlayValueKind.Time, "시각", "Time"),
+    // Not offered: a list typed out by hand is only read from formulas saved with one.
     Function(OverlayValueId.MakeItems, "make-items", OverlayValueKind.List, "리스트", "List"),
     Function(OverlayValueId.MakeTimeText, "make-time-text", OverlayValueKind.Text, "시각 쓰기", "Write time"),
     Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool, "포함", "Includes"),
@@ -426,6 +428,12 @@ internal static class OverlayValueCatalog
   /// The dock's headings in order: the built-in categories, then each added
   /// group in the order it arrived. Only values that can be added are listed.
   /// </summary>
+  private static int FunctionPlace(OverlayValueId id) =>
+    id == OverlayValueId.MakeCondition ? 0
+    : id == OverlayValueId.MakeList ? 1
+    : Functions.OverlayFunctions.OrderOf(id) is var order and >= 0 ? 2 + order
+    : int.MaxValue;
+
   public static List<OverlayValueSection> Sections()
   {
     List<OverlayValueSection> sections = new();
@@ -433,13 +441,12 @@ internal static class OverlayValueCatalog
     {
       List<OverlayValueDefinition> values = new();
       foreach (OverlayValueDefinition value in BuiltInDefinitions)
-        if (value.Category == category)
+        if (value.Category == category && value.Id != OverlayValueId.MakeItems)
           values.Add(value);
-      // Functions stand in the order the functions have, not the order their ids were added in.
+      // Functions stand in the order the functions have, not the order their ids were added in: a condition and a
+      // comparison list first, what is used most.
       if (category == OverlayValueCategory.Function)
-        values.Sort(
-          (a, b) => Functions.OverlayFunctions.OrderOf(a.Id).CompareTo(Functions.OverlayFunctions.OrderOf(b.Id))
-        );
+        values.Sort((a, b) => FunctionPlace(a.Id).CompareTo(FunctionPlace(b.Id)));
       sections.Add(new OverlayValueSection(category, null, values));
     }
     // Storages stand in one place of their own; the dock lists the ones of the element being edited.
@@ -524,6 +531,7 @@ internal static class OverlayValueCatalog
       OverlayValueCategory.Speed => korean ? "속도" : "Speed",
       OverlayValueCategory.Make => korean ? "고정 값" : "Fixed values",
       OverlayValueCategory.Function => korean ? "함수" : "Functions",
+      OverlayValueCategory.Logic => korean ? "참·거짓" : "True or false",
       OverlayValueCategory.Song => korean ? "곡·기록" : "Song",
       OverlayValueCategory.Color => korean ? "색" : "Colors",
       OverlayValueCategory.Font => korean ? "글꼴" : "Fonts",

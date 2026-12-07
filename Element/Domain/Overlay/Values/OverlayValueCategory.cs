@@ -11,6 +11,10 @@ internal enum OverlayValueCategory
   // values either: each becomes a function piece with slots of its own.
   Function,
 
+  // True and false: values like any other, picked from the list wherever
+  // true or false goes. Put in, each becomes a true-or-false piece.
+  Logic,
+
   Progress,
   Judgement,
   Time,

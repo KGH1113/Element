@@ -712,20 +712,23 @@
         <member name="M:ElementUI.ViewModifiers.Enabled(ElementUI.View,System.Linq.Expressions.Expression{System.Func{System.Boolean}})">
             <summary>Allows interaction while the expression is true; a disabled ancestor still wins.</summary>
         </member>
-        <member name="M:ElementUI.ViewModifiers.MatchedGeometry(ElementUI.View,System.Object,ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})">
+        <member name="M:ElementUI.ViewModifiers.MatchedGeometryEffect(ElementUI.View,System.Object,ElementUI.Namespace,System.Nullable{ElementUI.Motion})">
             <summary>
-            The view is the one showing <paramref name="id"/> in <paramref name="space"/>:
-            when it starts showing (its branch turned on) as another view with the
-            same id stops, it starts at that view's frame and settles into its own,
-            over <paramref name="animation"/>; the other moves along to it as it
-            goes. Its content is laid out at each frame on the way, so it grows or
-            shrinks without stretching. Put it inside a fixed <c>.Frame</c>, around
-            what should change size. No match, or reduced motion: nothing moves.
+            SwiftUI's <c>matchedGeometryEffect(id:in:)</c>: the view is the one
+            showing <paramref name="id"/> in <paramref name="space"/>. When it starts
+            showing (its branch turned on) as another view with the same id stops,
+            it starts at that view's frame and settles into its own, and the other
+            moves along to it as it fades. It moves with the animation of the change
+            (<c>WithAnimation</c>, <c>.Animation</c>), or <paramref name="animation"/>
+            when given. Its content is laid out at each frame on the way, so it grows
+            or shrinks without stretching: put it inside a fixed <c>.Frame</c>,
+            around what should change size. No match, no animation or reduced
+            motion: nothing moves.
             </summary>
         </member>
-        <member name="M:ElementUI.ViewModifiers.MatchedGeometry``1(ElementUI.View,System.Linq.Expressions.Expression{System.Func{``0}},ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})">
+        <member name="M:ElementUI.ViewModifiers.MatchedGeometryEffect``1(ElementUI.View,System.Linq.Expressions.Expression{System.Func{``0}},ElementUI.Namespace,System.Nullable{ElementUI.Motion})">
             <summary>
-            <see cref="M:ElementUI.ViewModifiers.MatchedGeometry(ElementUI.View,System.Object,ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})"/>
+            <see cref="M:ElementUI.ViewModifiers.MatchedGeometryEffect(ElementUI.View,System.Object,ElementUI.Namespace,System.Nullable{ElementUI.Motion})"/>
             with an id that follows the model: a retained view showing another
             item takes that item's id.
             </summary>
@@ -1701,6 +1704,14 @@
         <member name="E:ElementUI.Runtime.ErrorReported">
             <summary>Raised when a view, view model or effect throws. The engine keeps going.</summary>
         </member>
+        <member name="P:ElementUI.Runtime.CheckPlacement">
+            <summary>
+            For debugging and tests: after each layout, a view on screen that layout
+            never placed is reported to <see cref="E:ElementUI.Runtime.ErrorReported"/> (UI021). Such a
+            view would show at the backend's default size in a corner. Off by default:
+            it walks the laid-out tree.
+            </summary>
+        </member>
         <member name="M:ElementUI.Runtime.Flush(System.Single)">
             <summary>
             Runs the effects whose values changed, then updates layout, then steps
@@ -2003,7 +2014,11 @@
             <summary>An icon the backend draws, in the text color.</summary>
         </member>
         <member name="T:ElementUI.Views.IPendingBranch">
-            <summary>A Switch whose new choice waits for the effects of the pass to run (<see cref="M:ElementUI.Runtime.QueueTurn(ElementUI.Views.IPendingBranch)"/>).</summary>
+            <summary>
+            A Switch, If or ForEach whose new branches or rows wait for the effects of
+            the pass to run (<see cref="M:ElementUI.Runtime.QueueTurn(ElementUI.Views.IPendingBranch)"/>): outer ones turn first, and
+            one inside a branch turned off meanwhile keeps what it shows.
+            </summary>
         </member>
         <member name="T:ElementUI.Views.StackView">
             <summary>
@@ -2076,6 +2091,14 @@
         <member name="T:ElementUI.Views.TabsView">
             <summary>A bar of tab titles over the picked tab's content. The pick is remembered by the tabs' keys.</summary>
         </member>
+        <member name="M:ElementUI.Views.TransitionView.Branch(ElementUI.View)">
+            <summary>
+            A Switch's or If's branch, which fades in and out by default when it
+            turns within an animation (<c>WithAnimation</c>, <c>.Animation</c>), as
+            in SwiftUI; at once otherwise. A branch with a transition of its own,
+            or one handing rows to the stack around, is left as it is.
+            </summary>
+        </member>
         <member name="T:ElementUI.EnvironmentValues">
             <summary>Inherited values available while composing a reusable view.</summary>
         </member>
@@ -2092,14 +2115,14 @@
             expression may read it.
             </summary>
         </member>
-        <member name="T:ElementUI.GeometryNamespace">
+        <member name="T:ElementUI.Namespace">
             <summary>
-            Where views are matched by id (<see cref="M:ElementUI.ViewModifiers.MatchedGeometry(ElementUI.View,System.Object,ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})"/>).
-            When a view stops showing an id and another starts showing it in the
-            same update (a Switch or If turning to another branch that has it), the
-            one that starts is put where the other was, at its size, and moves to its
-            own place while the other moves along with it. One per screen, kept by
-            the view model that owns the screen, like SwiftUI's <c>@Namespace</c>.
+            Where views are matched by id (<see cref="M:ElementUI.ViewModifiers.MatchedGeometryEffect(ElementUI.View,System.Object,ElementUI.Namespace,System.Nullable{ElementUI.Motion})"/>),
+            like SwiftUI's <c>@Namespace</c>. When a view stops showing an id and
+            another starts showing it in the same update (a Switch or If turning to
+            another branch that has it), the one that starts is put where the other
+            was, at its size, and moves to its own place while the other moves along
+            with it. One per screen, kept by the view model that owns the screen.
             </summary>
         </member>
         <member name="T:ElementUI.Transition">
@@ -2124,6 +2147,9 @@
         </member>
         <member name="F:ElementUI.View.Frame">
             <summary>Where the view was placed, in the screen's units.</summary>
+        </member>
+        <member name="F:ElementUI.View.PlacementReported">
+            <summary>Told once that it is on screen without a place (<see cref="P:ElementUI.Runtime.CheckPlacement"/>).</summary>
         </member>
         <member name="F:ElementUI.View.Depth">
             <summary>How many views are above this one: effects run outer views first.</summary>
@@ -2238,6 +2264,13 @@
         </member>
         <member name="M:ElementUI.View.CollectItems(System.Collections.Generic.List{ElementUI.View})">
             <summary>What a stack lays out for this view: itself, or for ForEach and If the views they show now.</summary>
+        </member>
+        <member name="P:ElementUI.View.HandsOnRows">
+            <summary>
+            It hands rows of its own to the stack it is in (an If, a Switch or a
+            ForEach, or a modifier around one), so nothing may wrap it in a container
+            of its own. Known before it is mounted.
+            </summary>
         </member>
         <member name="M:ElementUI.View.NativeOf(System.Type)">
             <summary>The backend object of <paramref name="type"/> drawing this view, for <c>Configure</c>.</summary>

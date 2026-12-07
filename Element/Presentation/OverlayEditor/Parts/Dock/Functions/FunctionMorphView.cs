@@ -43,7 +43,7 @@ internal sealed class FunctionMorphView : View<FunctionFormViewModel>
 
   public override View Body =>
     // Made again only when the function, the slot it is in, how many slots it has or the slot's input method change.
-    Switch(() => VM.Key.Value + "|" + VM.In.Value + "|" + VM.Slots.Value.Length + "|" + VM.Opening.Value, _ => Layout().Shape(VM))
+    Switch(() => VM.Key.Value + "|" + VM.In.Value + "|" + VM.Slots.Value.Length + "|" + VM.Opening.Value, _ => Layout())
       // "No" is a shake, not a sentence.
       .Offset(x: () => VM.Shake.X)
       .Frame(width: Width, height: KeypadView.MethodHeight, alignment: Alignment.Top)

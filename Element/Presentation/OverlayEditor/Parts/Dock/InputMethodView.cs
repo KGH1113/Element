@@ -49,16 +49,19 @@ internal sealed class InputMethodView : View<InputDockViewModel>
           : 0,
         // Each is a shape of the function the dock is in: turning into another, its slots move and the rest cross-fades.
         mode =>
-          mode == 2 ? new FunctionMorphView(VM.Inner, Opening, () => Natural(VM.Method.Value)).Shape(VM.Inner)
-          : mode == 1 ? Folded().Shape(VM.Fold)
-          : Place(KeypadView.MethodHeight).Shape(VM.Form)
+          mode == 2 ? new FunctionMorphView(VM.Inner, Opening, () => Natural(VM.Method.Value))
+          : mode == 1 ? Folded()
+          : Place(KeypadView.MethodHeight)
       )
       .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
 
   // In a function opened up: the slot's input method, as it is laid out on its own, in the room the function made.
   // The keypads keep their width and take lower keys; the rest are drawn whole and smaller when they don't fit.
+  // Opened up around another slot, it is the same input method: it moves to the new room, growing or shrinking into
+  // another kind (the keypad into the words' field) rather than fading over a second copy of itself.
   private View Opening(float height) =>
     Switch(() => VM.Method.Value, method => Fit(method, height))
+      .MatchedGeometryEffect("opening", VM.Shapes)
       .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
       .ScaleEffect(() => VM.BodyScale)
       .Opacity(() => VM.BodyOpacity)

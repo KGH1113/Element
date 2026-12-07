@@ -103,7 +103,6 @@ internal sealed class InputDockViewModel : ViewModel
     );
     Inner.Still.Value = reduceMotion;
     // A function's slots are the same things in all its shapes: whole, opened up and folded, each moves into the other.
-    Shapes = new FunctionShapes(reduceMotion);
     Form.Shapes = Fold.Shapes = Inner.Shapes = Shapes;
     _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
@@ -341,19 +340,31 @@ internal sealed class InputDockViewModel : ViewModel
     // stands over the whole place (a color, a gradient, a font).
     OverlayPiece inside = owner != null && _editing.Active ? _editing.Inside : null;
     bool morphing = inside != null && Morphs(Method.Value);
-    // Out of it, the opened-up function keeps the slot it was opened at, so it fades out as it was.
     if (morphing)
-    {
       Inner.Show(inside, _editing.InsideGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
-      Inner.In.Value = _editing.InsideSlot;
-      Inner.Opening.Value = (int)Method.Value;
-    }
-    Morphing.Value = morphing;
+    // Which shape the function the dock is in has (whole, opened up around a slot, folded) changes within one
+    // animation: its slots move from one shape into the other and the rest cross-fades. Out of it, the opened-up
+    // function keeps the slot it was opened at, so it fades out as it was.
+    UI.WithAnimation(
+      _reduceMotion ? null : ShapeMotion,
+      () =>
+      {
+        if (morphing)
+        {
+          Inner.In.Value = _editing.InsideSlot;
+          Inner.Opening.Value = (int)Method.Value;
+        }
+        Morphing.Value = morphing;
+        Fold.In.Value = slot;
+        Folded.Value = around != null;
+      }
+    );
     Arrive(owner, around != null, slot, owner != null && _editing.Active ? _editing.Depth : 0, Where());
-    Fold.In.Value = slot;
-    Folded.Value = around != null;
     Runtime.Probe();
   }
+
+  // How a function turns from one shape into another: as long and as soft as the dock's arrival.
+  private static readonly ElementUI.Motion ShapeMotion = ElementUI.Motion.CriticallyDamped(.34f, 7 / .34f);
 
   /// <summary>
   /// Inside a function's slot, whether the function opens up around the slot's
@@ -396,8 +407,8 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>Carries the input method into place when the dock goes into a slot, across to another, or back out.</summary>
   public readonly EditorArrival Arrival = new();
 
-  /// <summary>How a function turns from one of its shapes into another: its slots move and the rest cross-fades.</summary>
-  public readonly FunctionShapes Shapes;
+  /// <summary>Where a function's slots are matched across its shapes (whole, opened up around a slot, folded).</summary>
+  public readonly ElementUI.Namespace Shapes = new();
 
   public float BodyScale
   {
@@ -472,7 +483,7 @@ internal sealed class InputDockViewModel : ViewModel
       // The function the dock is in turning into another of its shapes (whole, opened up around a slot, folded):
       // its slots move from one into the other and the shapes cross-fade, so the body neither grows nor fades by itself.
       int shape = Shape(folded);
-      bool reshaped = Shapes.Motion != null && (shape != _shownShape || (shape == 2 && Inner.In.Value != _shownInner));
+      bool reshaped = !_reduceMotion && (shape != _shownShape || (shape == 2 && Inner.In.Value != _shownInner));
       _bodyFades = !reshaped;
       if (reshaped)
       {

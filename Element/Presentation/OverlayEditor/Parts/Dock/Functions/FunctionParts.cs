@@ -114,15 +114,8 @@ internal static class FunctionParts
   /// way. Put inside the slot's fixed frame.
   /// </summary>
   public static View Matched(this View view, FunctionSlotViewModel slot) =>
-    slot.Form?.Shapes is { } shapes ? view.MatchedGeometry(() => slot.Identity.Value, shapes.Space, shapes.Motion) : view;
+    slot.Form?.Shapes is { } shapes ? view.MatchedGeometryEffect(() => slot.Identity.Value, shapes) : view;
 
-  /// <summary>
-  /// One shape of a function's input method (whole, opened up around a slot,
-  /// folded into a strip) as it turns into another: it fades out as the other
-  /// fades in, while the slots move from one to the other.
-  /// </summary>
-  public static View Shape(this View view, FunctionFormViewModel vm) =>
-    vm.Shapes?.Fade is { } fade ? view.Transition(Transition.Opacity, fade) : view;
 
   /// <summary>A part's word, small in its top left corner: "if", "then", "최대".</summary>
   public static View Corner(Expression<Func<string>> word, float top = 7) =>

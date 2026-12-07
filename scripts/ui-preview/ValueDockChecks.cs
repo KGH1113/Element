@@ -287,8 +287,8 @@ namespace Element.Editor
       Assert(dock.Owner == "size" && values.Type.Value == OverlayValueType.Number && values.Tab.Value == ValueTab.Functions,
         "opening the size, numbers go there; the functions, pressed last, open again as they have some for a number");
       CheckCards(dock, "a number");
-      Assert(values.Cards.Single(card => card.Chip.Value.Id == OverlayValueId.MakeMap).Form.Slot(0).Look.Value != Element.Presentation.OverlayEditor.Parts.Dock.Functions.SlotLook.Empty,
-        "map's card comes filled: its value is the example's progress");
+      Assert(values.Cards.Single(card => card.Chip.Value.Id == OverlayValueId.MakeMap).Form.Slot(0).Look.Value == Element.Presentation.OverlayEditor.Parts.Dock.Functions.SlotLook.Empty,
+        "map's card is as a click puts it in: its value empty, to be filled");
       SaveFrame(camera, texture, canvases, name + "-values-cards");
       Press(ByName<Pressable>(dock.Root, "Values tab Game"));
       Settle();
@@ -305,7 +305,7 @@ namespace Element.Editor
       Call(text, "CloseOpen");
       Call(text, "Render");
       Settle();
-      // A color: the functions that give colors, each card filled with colors.
+      // A color: the functions that give colors.
       TextColor color = TextColorOf(text);
       PressBar(text, color.Button);
       Settle();
@@ -338,9 +338,9 @@ namespace Element.Editor
     /// <summary>
     /// The sidebar at the text's caret: a category's jump takes the list to
     /// its section and lights it, and scrolling lights the section at the
-    /// top. Functions are cards of their own input method, small, filled with
-    /// the example each comes in with, over their mark and name; nothing on a
-    /// card's picture can be pressed but the card.
+    /// top. Functions are cards of their own input method, small and empty as
+    /// each comes in, over their mark and name; nothing on a card's picture
+    /// can be pressed but the card.
     /// </summary>
     private static void CheckValueTabs(DockProbe dock, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
     {
@@ -390,8 +390,8 @@ namespace Element.Editor
 
     /// <summary>
     /// The function cards that show: one size, each its function's own input
-    /// method small over its mark and name, filled with the example it comes
-    /// in with where values go now; the picture can't be pressed, the card can.
+    /// method small over its mark and name, empty as it comes in where values
+    /// go now; the picture can't be pressed, the card can.
     /// </summary>
     private static void CheckCards(DockProbe dock, string where)
     {
@@ -418,13 +418,16 @@ namespace Element.Editor
         }
         else
         {
-          string key = Element.Domain.Overlay.Functions.OverlayFunctions.MadeBy(model.Chip.Value.Id).Key;
-          Assert(model.Form.Key.Value == key && model.Form.Slots.Value.Length > 0, where + ": " + card.name + " shows its own function: " + model.Form.Key.Value);
+          Element.Domain.Overlay.Functions.OverlayFunction function = Element.Domain.Overlay.Functions.OverlayFunctions.MadeBy(model.Chip.Value.Id);
+          // As it comes in: a list made by hand has no items yet, everything else its slots, empty.
+          Assert(model.Form.Key.Value == function.Key && model.Form.Slots.Value.Length == function.StartCount,
+            where + ": " + card.name + " shows its own function as it comes in: " + model.Form.Key.Value + " " + model.Form.Slots.Value.Length);
         }
         Pressable stray = inside.FirstOrDefault(part => !(ScreenRectOf((RectTransform)part.transform).yMin >= nameRect.yMax - .5f
             && cardRect.Contains(ScreenRectOf((RectTransform)part.transform).center)
             && part.GetComponentsInParent<CanvasGroup>(true).Any(group => !group.blocksRaycasts)));
-        Assert((inside.Length > 0 || model.PicksStorage) && stray == null,
+        // A list with no items yet draws only its brackets: nothing in it to press.
+        Assert((inside.Length > 0 || model.PicksStorage || model.Form.Slots.Value.Length == 0) && stray == null,
           where + ": " + card.name + "'s input method stands small over its name, inside the card, and none of it takes a press: "
             + (stray == null ? "" : stray.name + " " + ScreenRectOf((RectTransform)stray.transform) + " in " + cardRect + " over " + nameRect));
       }

@@ -1219,7 +1219,8 @@ internal sealed class FormulaEditing : Observable
   /// <paramref name="value"/> goes into <paramref name="slot"/> (which the
   /// keypad then has): after the picked piece, or in its place where two
   /// values can't sit side by side. A value made on the spot becomes a new
-  /// piece of its kind and is picked.
+  /// piece of its kind and is picked; a function is gone into at once, at
+  /// its first slot to fill (<see cref="EnterFirstEmpty"/>).
   /// </summary>
   public FormulaDropResult Drop(FormulaSlot slot, OverlayValueDefinition value)
   {
@@ -1239,11 +1240,35 @@ internal sealed class FormulaEditing : Observable
       into.Add(taken);
       Working.Set(_selected, function);
       Commit();
+      EnterFirstEmpty();
       return FormulaDropResult.Applied;
     }
     Put(Made(value, NeededAt(_selected, Replaces())));
     Commit();
+    if (value.IsFunction || value.Id == OverlayValueId.MakeList)
+      EnterFirstEmpty();
     return FormulaDropResult.Applied;
+  }
+
+  /// <summary>
+  /// The picked function was just put in: the dock goes straight into its
+  /// first slot still to be filled, however far in it is (a condition's:
+  /// what its first comparison compares), the slot Enter would point at. A
+  /// function with nothing left to fill stays picked.
+  /// </summary>
+  public void EnterFirstEmpty()
+  {
+    OverlayPiece function = SelectedPiece;
+    if (function is not { Kind: OverlayPieceKind.Function } || _root == null)
+      return;
+    OverlayTypeProblem empty = OverlayVariableTypes.Check(new OverlayVariable(function), NeededAt(_selected, replacing: true));
+    if (empty is not { Kind: OverlayTypeProblemKind.Empty, Owner: { } owner } || empty.Slot < 0)
+      return;
+    List<FormulaStep> route = new();
+    if (!Find(_root, owner, route, out int index))
+      return;
+    SelectAt(route, index);
+    Enter(empty.Slot);
   }
 
   // A function picked while a value is picked wraps that value: a game value, words or another function. A number,

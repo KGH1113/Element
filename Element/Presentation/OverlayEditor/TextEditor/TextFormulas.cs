@@ -463,7 +463,8 @@ internal sealed class TextFormulas
   }
 
   // Something made on the spot goes in at the caret and opens in the dock to
-  // be filled: a number, words, true or false, a condition or a group.
+  // be filled: a number, words, true or false, a condition or a group. A
+  // function opens at its first slot to fill.
   private void InsertMade(OverlayValueDefinition value)
   {
     OverlayPiece piece = FormulaEditing.Made(value, OverlayValueType.Any);
@@ -471,6 +472,8 @@ internal sealed class TextFormulas
     _text.InsertFormula(new OverlayVariable(piece).Serialize(), start, Mathf.Max(_text.Anchor, _text.Caret));
     OpenChip(start);
     Sync();
+    if (piece is { Kind: OverlayPieceKind.Function })
+      _editing.EnterFirstEmpty();
   }
 
   /// <summary><paramref name="value"/> can't go where it was put.</summary>

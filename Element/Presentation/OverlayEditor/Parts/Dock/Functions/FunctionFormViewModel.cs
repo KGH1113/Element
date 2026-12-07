@@ -73,11 +73,11 @@ internal sealed class FunctionFormViewModel : ViewModel
   }
 
   /// <summary>
-  /// How it turns into the function's other shapes (whole, opened up around a
-  /// slot, folded into a strip), its slots moving from one into the other;
-  /// null where nothing moves, as on a card in the list.
+  /// Where its slots are matched with the same slots in the function's other
+  /// shapes (whole, opened up around a slot, folded into a strip), so each
+  /// moves from one into the other; null where nothing moves, as on a card in the list.
   /// </summary>
-  public FunctionShapes Shapes { get; set; }
+  public Namespace Shapes { get; set; }
 
   private readonly Dictionary<string, Command> _become = new();
 

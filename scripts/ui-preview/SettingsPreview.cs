@@ -73,6 +73,15 @@ namespace Element.Editor
     private const string GeorgiaFile = "/System/Library/Fonts/Supplemental/Georgia.ttf",
       TypewriterFile = "/System/Library/Fonts/Supplemental/AmericanTypewriter.ttc",
       VerdanaFile = "/System/Library/Fonts/Supplemental/Verdana.ttf";
+    // ElementUI errors over the whole run (a view on screen without a place, an expression that threw…).
+    private static readonly List<Exception> _uiErrors = new List<Exception>();
+
+    private static void RecordUiError(Exception error)
+    {
+      _uiErrors.Add(error);
+      Debug.LogWarning("UI_PREVIEW_ELEMENTUI_ERROR " + error.Message);
+    }
+
     public static void RenderAll()
     {
       _output = Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "../../build/ui-preview"));
@@ -94,6 +103,9 @@ namespace Element.Editor
         Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, layout only");
         return;
       }
+      // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
+      ElementUI.Runtime.CheckPlacement = true;
+      ElementUI.Runtime.ErrorReported += RecordUiError;
       CheckMigration();
       CheckSpacingGuides();
       _checks += PlanetPreviewChecks.Run(_output);
@@ -143,6 +155,10 @@ namespace Element.Editor
       RenderNotice(1280, 720, SystemLanguage.Korean, "notice-ko-720");
       RenderNotice(360, 720, SystemLanguage.English, "notice-en-compact");
       UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
+      ElementUI.Runtime.ErrorReported -= RecordUiError;
+      ElementUI.Runtime.CheckPlacement = false;
+      Assert(_uiErrors.Count == 0, "no screen reported an ElementUI error (" + _uiErrors.Count + ")"
+        + (_uiErrors.Count > 0 ? ": " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)) : ""));
       string[] untidy = UiTidyAudit.Broken.ToArray();
       Assert(untidy.Length == 0, "every screen is tidy (ui-audit.txt): " + string.Join(" | ", untidy.Take(6)));
       File.WriteAllText(Path.Combine(_output, "checks.txt"), _checks + " UI assertions passed. Game integration is not exercised.\n");

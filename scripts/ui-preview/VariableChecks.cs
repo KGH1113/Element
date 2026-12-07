@@ -69,8 +69,8 @@ namespace Element.Editor
       Rect test = SlotRect(dock, OverlayFunctions.Test), yes = SlotRect(dock, OverlayFunctions.Then), no = SlotRect(dock, OverlayFunctions.Otherwise);
       Assert(yes.yMax < test.yMin && no.yMax < test.yMin && yes.xMax < no.xMin && Mathf.Abs(yes.width - no.width) < .5f
         && Mathf.Abs(yes.center.y - no.center.y) < .5f && yes.height > test.height * 2
-        && Mathf.Abs(test.center.x - place.center.x) < 1.5f,
-        "what it tests stands in one bar, the two answers side by side under it as large tiles: " + test + " / " + yes + " / " + no);
+        && Mathf.Abs(test.xMax - place.xMax) < 1.5f && test.xMin - place.xMin > place.width * .1f,
+        "\"if\" and then what it tests in one bar, the two answers side by side under it as large tiles: " + test + " / " + yes + " / " + no);
       Assert(new[] { test, yes, no }.All(row => place.Contains(row.center) && row.yMin >= place.yMin - .5f), "all of it in the input method's place");
       Assert(dock.Vm.Form.Slots.Value.All(row => row.Look.Value == SlotLook.Empty),
         "a new condition's test and answers are empty to fill, nothing made up in them");
@@ -85,26 +85,24 @@ namespace Element.Editor
       Press(DockSlot(dock, OverlayFunctions.Test));
       Settle();
       Assert(formulas.Editing.Path.Count == 2 && formulas.Editing.Kind == OverlayValueType.Bool && formulas.Editing.LineStep == 0
-        && dock.Vm.Line.Name == fieldName && dock.Vm.Line.Whose == fieldWhose && formulas.Editing.Working.Count == 0,
-        "its empty test is gone into: the line still holds the size: " + dock.Vm.Line.Name + " / " + dock.Vm.Method.Value);
+        && dock.Vm.Line.Name == fieldName && dock.Vm.Line.Whose == fieldWhose && formulas.Editing.Working.Count == 0
+        && dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.If
+        && dock.Vm.Form.Slot(OverlayFunctions.Test).Picked.Value,
+        "its empty test is gone into: the line still holds the size, and the condition stays as it is, its test outlined: "
+          + dock.Vm.Line.Name + " / " + dock.Vm.Method.Value);
       Assert(dock.Vm.Arrival.Asked == glides + 1 && dock.Vm.Line.Slide.Asked == slides,
         "going in, the input method arrives once; the line stays, as it holds the same field");
-      // An empty true or false has its two keys.
-      Assert(formulas.Editing.Working.Count == 0 && dock.Vm.Method.Value == DockMethod.Switch,
-        "the empty test has the two keys of true or false: " + dock.Vm.Method.Value);
+
       CheckLineFunction(dock, OverlayFunctions.Test, L("참·거짓", "True or false"), "the size's condition");
-      // The values hold no true or false: their entry counts none, so the functions open; it can still be looked through.
+      // True and false are values: the values' entry has the two of them.
       dock.Tick();
       Settle();
-      Pressable gameTab = ByName<Pressable>(dock.Root, "Values tab Game");
-      Assert(dock.Values.Tabs[(int)ValueTab.Game].Count.Value == 0 && gameTab.IsInteractable()
-        && dock.Values.Tab.Value == ValueTab.Functions && dock.Values.Tabs[(int)ValueTab.Functions].Count.Value == 5,
-        "the values' entry counts none for a true or false, and the functions open: "
-          + dock.Values.Tab.Value + " " + string.Join(",", dock.Values.Tabs.Select(tab => tab.Count.Value)));
+      Assert(dock.Values.Tabs[(int)ValueTab.Game].Count.Value == 2 && DockListed(dock, "Value make-bool") && DockListed(dock, "Value make-false"),
+        "the values' entry counts true and false for a true or false: " + string.Join(",", dock.Values.Tabs.Select(tab => tab.Count.Value)));
       Assert(DockListed(dock, "Value make-list") && DockListed(dock, "Value make-condition") && DockListed(dock, "Value make-has")
         && DockListed(dock, "Value make-storage-ref") && !DockListed(dock, "Value make-changed") && !DockListed(dock, "Value combo")
-        && !DockListed(dock, "Value make-bool") && !DockListed(dock, "Value make-compare"),
-        "true or false lists the functions that give one (a condition, steps, the comparison list, 포함, another storage); not 방금 바뀜 outside a storage's condition, no numbers, and true and false come from their keys");
+        && !DockListed(dock, "Value make-compare"),
+        "true or false lists the functions that give one (a condition, steps, the comparison list, 포함, another storage); not 방금 바뀜 outside a storage's condition, no numbers");
       SaveFrame(camera, texture, canvases, name + "-variable-strip");
       SaveFrame(camera, texture, canvases, name + "-line-function");
       // Enter while a slot that must hold something is empty: refused with a shake, the slot outlined.
@@ -119,13 +117,15 @@ namespace Element.Editor
       SaveFrame(camera, texture, canvases, name + "-variable-refused");
       Press(DockSlot(dock, OverlayFunctions.Test));
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Switch, "back into the empty test, its two keys");
-      // Its keys put true or false in.
-      Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Switch true"));
+      Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Slot(OverlayFunctions.Test).Picked.Value,
+        "back into the empty test, the condition stays with its test outlined");
+      // True is a value: picked from the list, it goes in, and the condition stays.
+      Press(DockChip(dock, "Value make-bool"));
       Settle();
       Assert(formulas.Editing.Working.Count == 1 && formulas.Editing.Working[0].Kind == OverlayPieceKind.Bool && formulas.Editing.Working[0].Bool
-        && dock.Vm.SwitchOn.Value == true && LineFunction(dock).Slots[OverlayFunctions.Test].Pieces.Length == 1,
-        "true pressed in the empty test puts true there, lit, and on the line");
+        && dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.If
+        && LineFunction(dock).Slots[OverlayFunctions.Test].Pieces.Length == 1,
+        "true picked in the empty test puts true there and on the line; the condition stays as it is");
       Press(DockChip(dock, "Value make-list"));
       Settle();
       LinePieceViewModel listOnLine = LineFunction(dock).Slots[OverlayFunctions.Test].Pieces.Single();
@@ -229,18 +229,19 @@ namespace Element.Editor
       Press(ForkSlot(dock, OverlayFunctions.Test));
       Settle();
       Assert(formulas.Editing.Depth == 2 && formulas.Editing.LineStep == 1 && dock.Vm.Line.Name == L("아니면", "Otherwise")
-        && dock.Vm.Method.Value == DockMethod.Switch && LineFunction(dock).Slots[OverlayFunctions.Test].Targeted,
-        "inside the inner condition the line holds the outer one's answer, the inner one laid out; its empty test has its two keys, ringed on the line: "
+        && dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.If
+        && dock.Vm.Form.Slot(OverlayFunctions.Test).Picked.Value && LineFunction(dock).Slots[OverlayFunctions.Test].Targeted,
+        "inside the inner condition the line holds the outer one's answer, the inner one laid out; the inner condition stays whole, its empty test outlined: "
           + dock.Vm.Line.Name);
       CheckStrip(dock, OverlayFunctions.Otherwise, "the inner condition, in the outer one's answer");
       SaveFrame(camera, texture, canvases, name + "-variable-nested-strip");
-      // Opened up, the inner condition's back leaves its test: the inner condition is picked again, whole.
+      // The strip's back goes out of the outer condition's answer: the outer condition is picked, whole.
       Press(StripBack(dock));
       Settle();
-      Assert(formulas.Editing.Depth == 1 && !dock.Vm.Morphing.Value && dock.Vm.Method.Value == DockMethod.Function
+      Assert(formulas.Editing.Depth == 0 && !dock.Vm.Folded.Value && dock.Vm.Method.Value == DockMethod.Function
         && dock.Vm.Form.Key.Value == OverlayFunctions.If,
-        "back in the opened-up inner condition leaves its test: the inner condition is picked again, whole: depth " + formulas.Editing.Depth
-          + ", " + dock.Vm.Method.Value + ", " + dock.Vm.Form.Key.Value + ", morphing " + dock.Vm.Morphing.Value);
+        "back on the strip goes out to the outer condition, whole: depth " + formulas.Editing.Depth
+          + ", " + dock.Vm.Method.Value + ", " + dock.Vm.Form.Key.Value + ", folded " + dock.Vm.Folded.Value);
       int refusals = dock.Vm.Form.Shake.Asked;
       Finish(text);
       Settle();
@@ -408,6 +409,7 @@ namespace Element.Editor
 
       CheckDockKeyboard(text, dock, picker);
       CheckWordsAndEmptyValue(text, dock, camera, texture, canvases, name);
+      CheckClickBetweenValues(text);
       CheckDigitsFunction(text, dock, camera, texture, canvases, name);
 
       // A color doesn't go in the text: at the caret none is listed.
@@ -455,7 +457,7 @@ namespace Element.Editor
           key + ": it comes in with its slots to fill, and the size keeps what it had until they are: " + document.Document[0].SizeFormula);
         CheckFunctionPlace(dock, key, name + "-fn-" + key, camera, texture, canvases);
         MorphFrames(text, dock, key, key == OverlayFunctions.Map ? new[] { 0, 1, 4 }
-          : key == OverlayFunctions.Round ? new[] { 0, 3 }
+          : key == OverlayFunctions.Round ? new[] { 0 }
           : key == OverlayFunctions.Steps ? new[] { 0, 1, 2 }
           : new[] { 0, 1 }, name, camera, texture, canvases);
         if (key == OverlayFunctions.Round)
@@ -1019,6 +1021,22 @@ namespace Element.Editor
       Settle();
       Assert(formulas.Editing.Working.Count == 1 && keyboard.Key(KeyDown(KeyCode.Backspace, '\0')) && formulas.Editing.Working.Count == 0,
         "a value picked from the list goes whole with one backspace");
+      // Its answer written again, then its test taken out: no whole value now, its place shows empty in the
+      // preview while the text keeps what it had.
+      dock.Vm.Words = "Acc";
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(!preview.ShowsNothing(at), "the answer's words show again");
+      Press(LineFunctionName(dock));
+      Press(DockSlot(dock, OverlayFunctions.Test));
+      Press(RemoveKey(dock));
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(formulas.Editing.Problem != null && preview.ShowsNothing(at) && document.Document[at].Value.Contains("Acc"),
+        "its test taken out, the condition isn't whole: the preview shows its place empty, the text keeping what it had: "
+          + document.Document[at].Value);
       // The value made for this is taken out again, and the text is as it was.
       Call(text, "CloseOpen");
       document.DeleteRange(at, at + 1);
@@ -1028,6 +1046,37 @@ namespace Element.Editor
       Settle();
       Assert(document.Document.PlainText(0, document.Document.Count, _ => "<v>") == before && !blanks.Any(slot => slot.gameObject.activeSelf),
         "the text is as it was: " + document.Document.PlainText(0, document.Document.Count, _ => "<v>"));
+    }
+
+    /// <summary>
+    /// Two values side by side in the text: a click in either's middle picks
+    /// it, and a click on the edge they share puts the caret between them.
+    /// </summary>
+    private static void CheckClickBetweenValues(TextEditorScreen text)
+    {
+      TextDocumentEditing document = TextDocumentOf(text);
+      TextLayoutMap map = Field<TextLayoutMap>(text, "_map");
+      RectTransform preview = TextPreviewOf(text).Text.rectTransform;
+      int anchor = document.Anchor, caret = document.Caret;
+      string before = document.Document.PlainText(0, document.Document.Count, _ => "<v>");
+      Call(text, "CloseOpen");
+      document.InsertValue(OverlayValueCatalog.Get(OverlayValueId.Combo), 0, 0);
+      document.InsertValue(OverlayValueCatalog.Get(OverlayValueId.Miss), 1, 1);
+      Call(text, "Render");
+      Settle();
+      Vector2 Screen(Vector2 local) => RectTransformUtility.WorldToScreenPoint(null, preview.TransformPoint(local));
+      Assert(map.ItemRect(0, out Rect first) & map.ItemRect(1, out Rect second), "the two values have places");
+      Vector2 shared = Screen(new Vector2((first.xMax + second.xMin) / 2, first.center.y));
+      Assert(!map.TryValueAt(shared, out int onEdge) && map.IndexAt(shared) == 1,
+        "a click on the edge two values share is between them: the caret goes there: " + onEdge + " / " + map.IndexAt(shared));
+      Assert(map.TryValueAt(Screen(first.center), out int left) && left == 0 && map.TryValueAt(Screen(second.center), out int right) && right == 1,
+        "a click in a value's middle still picks it, a narrow one beside another too: " + first + " " + second);
+      document.DeleteRange(0, 2);
+      document.Anchor = anchor;
+      document.Caret = caret;
+      Call(text, "Render");
+      Settle();
+      Assert(document.Document.PlainText(0, document.Document.Count, _ => "<v>") == before, "the text is as it was");
     }
 
     /// <summary>

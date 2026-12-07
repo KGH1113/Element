@@ -128,6 +128,14 @@ internal sealed class TextFormulas
 
   public bool ChipOpen(out int index) => _text.SelectedValue(out index) && index == _chipPopover;
 
+  /// <summary>Value <paramref name="index"/> is open in the dock and isn't a whole value yet: a slot it needs is empty.</summary>
+  public bool Unfinished(int index) =>
+    _editing.Active
+    && _editing.Problem != null
+    && ChipOpen(out int open)
+    && open == index
+    && _editing.Slot?.Key?.StartsWith("value:", System.StringComparison.Ordinal) == true;
+
   public FormulaSlot ChipSlot(int index) =>
     new(
       "value:" + index,

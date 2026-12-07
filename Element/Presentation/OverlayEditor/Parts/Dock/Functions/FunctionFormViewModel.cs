@@ -101,6 +101,13 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// <summary>What it gives where it sits.</summary>
   public readonly State<OverlayValueType> Gives = new(OverlayValueType.Any);
 
+  /// <summary>Outlines slot <paramref name="slot"/> as the one the dock is in while the function stays whole; -1 for none.</summary>
+  public void Pick(int slot)
+  {
+    for (int i = 0; i < MostSlots; i++)
+      _all[i].Picked.Value = i == slot;
+  }
+
   /// <summary>Which slot the dock is in, while this function is folded over it; -1 while it isn't.</summary>
   public readonly State<int> In = new(-1);
 

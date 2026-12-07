@@ -74,6 +74,13 @@ internal sealed class TextPreview
   /// </summary>
   public bool ShowsNothing(int item) => _blank.Contains(item);
 
+  /// <summary>
+  /// Whether value <c>item</c> is open in the dock and isn't a whole value yet
+  /// (a slot it needs is empty): until it is, its place shows empty, though
+  /// the text keeps what it had.
+  /// </summary>
+  public System.Func<int, bool> Unfinished { get; set; }
+
   /// <summary>The text's middle in screen pixels from the top left.</summary>
   public Vector2 Center { get; private set; }
 
@@ -231,7 +238,8 @@ internal sealed class TextPreview
         OverlayTextComposer.OpenStyle(_builder, PaintColor(item.Color, highlight, samples), size, font);
         _builder.Append("<link=\"").Append(OverlayTextComposer.ValueLink).Append("\">");
         int before = _builder.Length;
-        OverlayFormulaText.Append(_builder, OverlayVariable.Parse(item.Value), _values, true);
+        if (Unfinished?.Invoke(i) != true)
+          OverlayFormulaText.Append(_builder, OverlayVariable.Parse(item.Value), _values, true);
         if (_builder.Length == before)
         {
           // It shows nothing now: its place is kept open here, to be seen and picked.

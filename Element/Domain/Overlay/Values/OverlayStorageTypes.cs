@@ -68,7 +68,7 @@ internal static class OverlayStorageTypes
 
   /// <summary>
   /// The first value a new storage of <paramref name="type"/> starts with: 0,
-  /// no words, false, white, 0:00, a key still to press, an empty list.
+  /// no words, false, white, 0:00, a key still to press; a list starts with nothing.
   /// </summary>
   public static string Initial(OverlayValueType type) =>
     type switch
@@ -77,7 +77,6 @@ internal static class OverlayStorageTypes
       OverlayValueType.Bool => new OverlayVariable(OverlayPiece.BoolPiece(false)).Serialize(),
       OverlayValueType.Color => new OverlayVariable(OverlayPiece.ColorPiece("#FFFFFF")).Serialize(),
       OverlayValueType.Time => new OverlayVariable(OverlayPiece.TimePiece("0:00")).Serialize(),
-      OverlayValueType.List => new OverlayVariable(OverlayPiece.FunctionPiece(OverlayFunctions.Items)).Serialize(),
       _ => string.Empty,
     };
 }

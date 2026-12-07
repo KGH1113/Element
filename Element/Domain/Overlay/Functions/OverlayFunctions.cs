@@ -143,7 +143,7 @@ internal static class OverlayFunctions
       new[] { Typed(OverlayValueType.Bool, "비교", "Comparison") },
       1,
       12,
-      "list"
+      "comparisons"
     ),
     new(
       Any,
@@ -155,7 +155,7 @@ internal static class OverlayFunctions
       new[] { Typed(OverlayValueType.Bool, "비교", "Comparison") },
       1,
       12,
-      "list"
+      "comparisons"
     ),
     new(
       Comparison,

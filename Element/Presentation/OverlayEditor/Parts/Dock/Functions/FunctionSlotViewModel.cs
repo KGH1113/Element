@@ -37,6 +37,9 @@ internal sealed class FunctionSlotViewModel : ViewModel
 
   public readonly State<SlotLook> Look = new(SlotLook.Empty);
 
+  /// <summary>The dock is in this slot while its function stays whole (a true-or-false slot): it is outlined.</summary>
+  public readonly State<bool> Picked = new(false);
+
   /// <summary>Which slot of which function this is now: drawn in another shape of the function, it is the same one.</summary>
   public readonly State<SlotIdentity> Identity = new(default);
 

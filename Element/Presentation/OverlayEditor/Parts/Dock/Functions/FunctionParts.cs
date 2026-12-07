@@ -344,8 +344,17 @@ internal static class FunctionParts
     );
 
   // The outline of a slot in the way.
+  // Red while it is in the way; the highlight color while the dock is in it and its function stays whole.
   private static View Outline(FunctionSlotViewModel slot, float radius) =>
-    RoundedRectangle(radius).Stroke(() => slot.Bad.Value ? Bad : NoEdge, FieldLook.Edge).AllowsHitTesting(false);
+    RoundedRectangle(radius)
+      .Stroke(
+        () =>
+          slot.Bad.Value ? Bad
+          : slot.Picked.Value ? Accent
+          : NoEdge,
+        FieldLook.Edge
+      )
+      .AllowsHitTesting(false);
 
   // One of what repeats goes: a small × in the card's top right corner.
   private static View Remove(FunctionSlotViewModel slot) =>

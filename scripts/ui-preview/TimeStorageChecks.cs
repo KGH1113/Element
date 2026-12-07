@@ -202,16 +202,16 @@ namespace Element.Editor
       Finish(text);
       Assert(draft()[1].Initial.Contains("K"), "the storage keeps the key: " + draft()[1].Initial);
 
-      // A list storage starts as an empty 리스트, its input method open.
+      // A list storage starts with nothing; its first value is picked from the values that are lists.
       Press(add);
       Settle();
       Press(ByName<Pressable>(frame, "Storage types list"));
       Settle();
-      Assert(draft().Count == 3 && dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Items
-        && ByName<RectTransform>(dock.MethodRoot, "List open") != null && ByName<Pressable>(dock.MethodRoot, "Function add") != null,
-        "a list storage opens its items in [ ] with a key to add one: " + dock.Vm.Method.Value + " " + dock.Vm.Form.Key.Value);
-      SaveFrame(camera, texture, canvases, name + "-storage-fn-items");
-      Finish(text);
+      Assert(draft().Count == 3 && draft()[2].Initial.Length == 0 && dock.Owner != null && DockListed(dock, "Value pressed-keys")
+        && dock.Values.Functions.All(chip => chip.Value.Id != Element.Domain.Overlay.Values.OverlayValueId.MakeItems),
+        "a list storage starts with nothing, the lists among the values to pick: " + draft()[2].Initial + " / " + dock.Vm.Method.Value);
+      SaveFrame(camera, texture, canvases, name + "-storage-list");
+      Call(text, "CloseOpen");
 
       // A time storage opens the keypad with its colon.
       Press(add);

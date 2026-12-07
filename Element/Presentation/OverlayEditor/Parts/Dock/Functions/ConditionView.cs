@@ -16,8 +16,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
 /// The condition's input method, in the keypad's place, as a fork. On top,
-/// one bar reads "if" and holds its true or false: a comparison list, a
-/// value, true or false itself. Lines run down from it to the two answers, which
+/// "if" and beside it one bar holding its true or false: a comparison list,
+/// a value, true or false itself. Lines run down from it to the two answers, which
 /// stand side by side as tiles ("then", "otherwise"): a color shows as the
 /// color, a number as the number, large. Where each line meets its tile, a
 /// round mark says which answer is which without a word: ✓ for when it
@@ -29,8 +29,12 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
   private const float Width = KeypadView.Width,
     TileGap = 8,
     TileWidth = (Width - TileGap) / 2,
+    // "if" in a column of its own, before the bar.
+    WordWidth = 40,
+    WordGap = 6,
+    BarWidth = Width - WordWidth - WordGap,
     // The fork: a stem down from the middle of the bar, out to the middle of each tile.
-    Stem = Width / 2,
+    Stem = WordWidth + WordGap + BarWidth / 2,
     LeftDrop = TileWidth / 2,
     RightDrop = Width - TileWidth / 2,
     Stroke = 2;
@@ -46,7 +50,6 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
     _mark,
     _markIcon,
     _wordTop,
-    _rowTop,
     _tile,
     _swatch,
     _swatchRadius,
@@ -58,7 +61,6 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
   private readonly UiColor _muted = UiPalette.Muted;
   private readonly UiColor _bad = UiPalette.Error;
   private readonly UiColor _noEdge = FieldLook.Clear;
-  private readonly UiColor _hover = new Color(1, 1, 1, .05f);
   private readonly UiColor _tileHover = UiPalette.Wash(UiPalette.EditorDim, .1f);
 
   // Both ways alike, plain to see on the dark.
@@ -71,11 +73,9 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
   {
     bool small = height < KeypadView.MethodHeight;
     _height = height;
-    // A little taller than its slots need, so its word has a corner of its own above them.
-    _question = small ? 60 : 72;
-    _wordTop = small ? 5 : 7;
-    _rowTop = small ? 18 : 22;
     _side = small ? 34 : 40;
+    _question = _side;
+    _wordTop = small ? 5 : 7;
     _sign = small ? 36 : 44;
     _signIcon = small ? 21 : 26;
     // Room on each way, under its bend, for the mark that says which answer it leads to.
@@ -96,17 +96,18 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
       .Offset(x: () => VM.Shake.X)
       .Frame(width: Width, height: _height, alignment: Alignment.Top);
 
-  // What it tests, in one bar; "if" in its corner, as each answer has its word in its own.
+  // What it tests: "if", then the bar holding it, as the condition opened up around a slot has them.
   private View Question() =>
-    ZStack(
-        HStack(spacing: 4, Side(VM.Slot(OverlayFunctions.Test)))
-          // Under the corner its word has, so nothing covers it.
-          .Padding(new Insets(_rowTop, 8, 0, 8))
-          .Frame(width: Width, height: _question, alignment: Alignment.Top),
-        Corner(FormulaWords.Current.ConditionStart)
+    HStack(
+        spacing: WordGap,
+        Text(FormulaWords.Current.ConditionStart)
+          .Font(Font.Caption.Sized(12))
+          .Foreground(_muted)
+          .LineLimit(1)
+          .Frame(width: WordWidth, alignment: Alignment.Center),
+        Side(VM.Slot(OverlayFunctions.Test)).Frame(width: BarWidth, height: _side)
       )
-      .Frame(width: Width, height: _question)
-      .Background(_fill, _radius);
+      .Frame(width: Width, height: _question);
 
   // A part's word, small in its top left corner: "if", "then", "otherwise".
   private View Corner(string word) =>
@@ -119,10 +120,18 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
       .AllowsHitTesting(false);
 
   private View Side(FunctionSlotViewModel slot) =>
-    Button(Held(slot, Width - 80).Frame(maxWidth: float.PositiveInfinity, height: _side), () => slot.Enter, ButtonStyle.Plain)
-      .ButtonStyle(new ButtonSurfaceStyle(_noEdge, 12, hovered: _hover))
+    Button(Held(slot, BarWidth - 24).Frame(maxWidth: float.PositiveInfinity, height: _side), () => slot.Enter, ButtonStyle.Plain)
+      .ButtonStyle(new ButtonSurfaceStyle(_fill, FunctionParts.Radius, hovered: _tileHover))
       .Overlay(
-        RoundedRectangle(12).Stroke(() => slot.Bad.Value ? _bad : _noEdge, FieldLook.Edge).AllowsHitTesting(false)
+        RoundedRectangle(FunctionParts.Radius)
+          .Stroke(
+            () =>
+              slot.Bad.Value ? _bad
+              : slot.Picked.Value ? _accent
+              : _noEdge,
+            FieldLook.Edge
+          )
+          .AllowsHitTesting(false)
       )
       .Named("Condition slot " + slot.Slot)
       .Matched(slot)
@@ -192,7 +201,15 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
       )
       .ButtonStyle(new ButtonSurfaceStyle(_fill, _radius, hovered: _tileHover))
       .Overlay(
-        RoundedRectangle(_radius).Stroke(() => slot.Bad.Value ? _bad : _noEdge, FieldLook.Edge).AllowsHitTesting(false)
+        RoundedRectangle(_radius)
+          .Stroke(
+            () =>
+              slot.Bad.Value ? _bad
+              : slot.Picked.Value ? _accent
+              : _noEdge,
+            FieldLook.Edge
+          )
+          .AllowsHitTesting(false)
       )
       .Named("Condition slot " + slot.Slot)
       .Matched(slot)

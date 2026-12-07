@@ -95,26 +95,14 @@ internal static class VariableEditingTests
   {
     (FormulaEditing editing, OverlayVariable[] saved) = Field(OverlayValueType.Number, "40");
     editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCondition));
-    OverlayPiece condition = editing.Root[0];
-    OverlayPiece test = condition.Slots[OverlayFunctions.Test].Count == 1 ? condition.Slots[OverlayFunctions.Test][0] : null;
+    OverlayPiece condition = editing.Working[0];
     Check(
       OverlayFunctions.Is(condition, OverlayFunctions.If)
-        && OverlayFunctions.IsList(test)
-        && test.Slots.Length == 1
-        && test.Slots[0][0].Slots.All(slot => slot.IsEmpty)
-        && condition.Slots[OverlayFunctions.Then].IsEmpty
-        && condition.Slots[OverlayFunctions.Otherwise].IsEmpty,
-      "a condition comes in empty: one comparison with nothing in it, no answers: " + editing.Working.Serialize()
+        && editing.SelectedPiece == condition
+        && condition.Slots.All(slot => slot.IsEmpty),
+      "a condition comes in alone, picked, its test and answers empty: " + editing.Working.Serialize()
     );
     Check(editing.Problem != null && saved[0].Serialize() == "40", "the field keeps what it had until the condition is filled");
-    Check(
-      editing.Kind == OverlayValueType.Comparable
-        && editing.Working.IsEmpty
-        && OverlayFunctions.IsList(editing.Around)
-        && editing.AroundSlot == 0
-        && editing.Path.Count == 4,
-      "put in, the dock goes straight to its first slot to fill: what its first comparison compares"
-    );
     // Every slot is laid out on the line: a click picks it straight away.
     FormulaStep[] Into(params int[] slots)
     {
@@ -125,10 +113,12 @@ internal static class VariableEditingTests
     }
     editing.SelectAt(Into(OverlayFunctions.Test), -1);
     Check(editing.Path.Count == 2 && editing.Kind == OverlayValueType.Bool, "its test is a true-or-false variable");
-    editing.SelectAt(Into(OverlayFunctions.Test), 0);
+    editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeList));
     Check(
-      OverlayFunctions.IsList(editing.SelectedPiece) && editing.SelectedPiece.Slots.Length == 1,
-      "its test is a comparison list of one row"
+      OverlayFunctions.IsList(editing.SelectedPiece)
+        && editing.SelectedPiece.Slots.Length == 1
+        && editing.SelectedPiece.Slots[0][0].Slots.All(slot => slot.IsEmpty),
+      "a comparison list put in its test has its one row, empty"
     );
     editing.Enter(0, OverlayFunctions.Left);
     Check(editing.Kind == OverlayValueType.Comparable, "what a row compares takes anything that can be compared");
@@ -286,22 +276,19 @@ internal static class VariableEditingTests
     );
   }
 
-  // A function made from the dock comes in empty, the dock already in its first slot to fill.
+  // A function made from the dock comes filled with an example that works where it goes; any value in it can be swapped.
   private static void FunctionsStartReady()
   {
     (FormulaEditing editing, OverlayVariable[] saved) = Field(OverlayValueType.Number, "40");
     editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMap));
     Check(
-      OverlayFunctions.Is(editing.Root[0], OverlayFunctions.Map)
-        && editing.Root[0].Slots.All(slot => slot.IsEmpty)
+      OverlayFunctions.Is(editing.SelectedPiece, OverlayFunctions.Map)
+        && editing.SelectedPiece.Slots.All(slot => slot.IsEmpty)
         && editing.Problem != null
         && saved[0].Serialize() == "40",
-      "a range comes in empty, and the field keeps what it had until it is filled: " + editing.Root.Serialize()
+      "a range comes in empty, and the field keeps what it had until it is filled: " + editing.Working.Serialize()
     );
-    Check(
-      OverlayFunctions.Is(editing.Inside, OverlayFunctions.Map) && editing.InsideSlot == 0 && editing.Kind == OverlayValueType.Number,
-      "the dock is in its value at once"
-    );
+    editing.Enter(0);
     editing.Drop(editing.Slot, OverlayValueCatalog.Get(OverlayValueId.Combo));
     foreach ((int slot, string typed) in new[] { (1, "0"), (2, "100"), (3, "0"), (4, "100") })
     {
@@ -327,13 +314,13 @@ internal static class VariableEditingTests
       "a color takes a mix, not digits"
     );
     color.Drop(color.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCondition));
-    OverlayPiece condition = color.Root[0];
+    OverlayPiece condition = color.Working[0];
     Check(
       OverlayFunctions.Is(condition, OverlayFunctions.If)
         && condition.Slots[OverlayFunctions.Then].IsEmpty
         && condition.Slots[OverlayFunctions.Otherwise].IsEmpty
         && colorSaved[0].Serialize() == "#FFFFFF",
-      "a condition in a color comes in with no colors, the color kept meanwhile: " + color.Root.Serialize()
+      "a condition in a color comes in with no colors, the color kept meanwhile: " + color.Working.Serialize()
     );
   }
 
@@ -347,28 +334,26 @@ internal static class VariableEditingTests
     );
     size.Drop(size.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeRound));
     Check(
-      sized[0].Serialize() == "round({accuracy};0;0;false)" && OverlayFunctions.Is(size.SelectedPiece, OverlayFunctions.Round) && size.Depth == 0,
-      "digits take the picked X-Accuracy as their value, picked in its place; with nothing left to fill the dock stays on them: "
-        + sized[0].Serialize()
+      sized[0].Serialize() == "round({accuracy};0;0;false)" && OverlayFunctions.Is(size.SelectedPiece, OverlayFunctions.Round),
+      "digits take the picked X-Accuracy as their value, picked in its place: " + sized[0].Serialize()
     );
     (FormulaEditing color, _) = Field(OverlayValueType.Color, "{highlight-color}");
     color.Drop(color.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMix));
     Check(
-      color.Root.Serialize() == "mix(;{highlight-color};)" && color.InsideSlot == 0 && color.Kind == OverlayValueType.Number,
-      "a mix takes the picked highlight color into its first color, not its amount; the rest stay empty, the dock in its amount: "
-        + color.Root.Serialize()
+      color.Working.Serialize() == "mix(;{highlight-color};)",
+      "a mix takes the picked highlight color into its first color, not its amount; the rest stay empty: " + color.Working.Serialize()
     );
     (FormulaEditing own, _) = Field(OverlayValueType.Color, "#FF0000");
     own.Drop(own.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMix));
     Check(
-      OverlayFunctions.Is(own.Root[0], OverlayFunctions.Mix) && own.Root[0].Slots.All(slot => slot.IsEmpty),
-      "a color picked by hand is replaced by the empty mix, as a typed number is: " + own.Root.Serialize()
+      OverlayFunctions.Is(own.Working[0], OverlayFunctions.Mix) && own.Working[0].Slots.All(slot => slot.IsEmpty),
+      "a color picked by hand is replaced by the empty mix, as a typed number is: " + own.Working.Serialize()
     );
     (FormulaEditing words, _) = Field(OverlayValueType.Any, "\"Acc\"");
     words.Drop(words.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeCut));
     Check(
-      words.Root.Serialize() == "cut(\"Acc\";)" && words.InsideSlot == 1 && words.Kind == OverlayValueType.Number,
-      "picked words go into a shortening, the dock in its length to fill: " + words.Root.Serialize()
+      words.Working.Serialize() == "cut(\"Acc\";)",
+      "picked words go into a shortening, its length to fill: " + words.Working.Serialize()
     );
   }
 

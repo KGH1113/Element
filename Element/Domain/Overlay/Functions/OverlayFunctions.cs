@@ -365,8 +365,9 @@ internal static class OverlayFunctions
   /// slots empty, for the player to fill. Only how it works keeps a start,
   /// one that changes nothing: digits write no decimals, no zeros in front
   /// and no commas; a color adjusted turns no hue and keeps its saturation
-  /// and brightness. A comparison list has one comparison, empty, and a
-  /// condition's test is such a list.
+  /// and brightness. A comparison list has its one row, an empty comparison:
+  /// its rows are what it is made of. Nothing else is put in: a condition's
+  /// test is empty too.
   /// </summary>
   public static OverlayPiece Blank(string key)
   {
@@ -387,9 +388,6 @@ internal static class OverlayFunctions
       case Any:
         if (slots.Length > 0)
           slots[0].Add(BlankComparison());
-        break;
-      case If:
-        slots[Test].Add(Blank(All));
         break;
     }
     return OverlayPiece.FunctionPiece(key, slots);

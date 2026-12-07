@@ -844,6 +844,9 @@ namespace Element.Editor
         && discard.GetComponentInChildren<TextMeshProUGUI>().text == L("버리기", "Discard")
         && UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject == keepEditing.gameObject,
         "it offers Keep editing, focused so Enter is safe, and Discard");
+      Color discardInk = discard.GetComponentInChildren<TextMeshProUGUI>().color, keepInk = keepEditing.GetComponentInChildren<TextMeshProUGUI>().color;
+      Assert(discardInk.r > .9f && discardInk.g < .55f && discardInk.b < .55f && !(keepInk.r > .9f && keepInk.g < .55f),
+        "Discard is red, so it isn't pressed by mistake; Keep editing isn't: " + discardInk + " / " + keepInk);
       foreach (TextMeshProUGUI label in question.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         label.ForceMeshUpdate();

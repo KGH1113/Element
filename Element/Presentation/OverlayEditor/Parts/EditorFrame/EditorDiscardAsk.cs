@@ -70,7 +70,8 @@ internal sealed class EditorDiscardAsk : IDisposable
         Close();
         discard();
       },
-      DiscardWords.KeepEditing
+      DiscardWords.KeepEditing,
+      destructive: true
     );
     _dialog = new ScreenPanel("Dialog", area, UiPalette.Background, keyboard: true, radius: 16);
     Vector2 size = _dialog.Mount(_frame.NewBackend(), new ConfirmView(model), model, Width);

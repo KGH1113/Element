@@ -34,7 +34,8 @@ internal sealed class ConfirmPanel
 
   /// <summary>
   /// Asks before a change that drops work. Cancel is focused, so Enter is
-  /// safe; <paramref name="cancelLabel"/> names it (null for "Cancel").
+  /// safe; <paramref name="cancelLabel"/> names it (null for "Cancel"). A
+  /// change that can't be undone (<paramref name="destructive"/>) has a red button.
   /// </summary>
   public void Confirm(
     string name,
@@ -43,7 +44,8 @@ internal sealed class ConfirmPanel
     string confirm,
     Action confirmed,
     Action rebuild,
-    string cancelLabel = null
+    string cancelLabel = null,
+    bool destructive = false
   )
   {
     Close();
@@ -71,7 +73,8 @@ internal sealed class ConfirmPanel
         Close();
         confirmed();
       },
-      cancelLabel
+      cancelLabel,
+      destructive
     );
     _dialog = new ScreenPanel("Dialog", root, UiPalette.Background, keyboard: true);
     Vector2 size = _dialog.Mount(_session.NewBackend(), new ConfirmView(model), model, Width);

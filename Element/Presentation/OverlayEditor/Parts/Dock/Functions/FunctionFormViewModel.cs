@@ -69,8 +69,15 @@ internal sealed class FunctionFormViewModel : ViewModel
     Leave = Command(() => leave?.Invoke());
     Grow = Command(() => grow?.Invoke());
     for (int slot = 0; slot < MostSlots; slot++)
-      _all[slot] = Own(new FunctionSlotViewModel(slot, enter, shrink, enterInner));
+      _all[slot] = Own(new FunctionSlotViewModel(slot, enter, shrink, enterInner) { Form = this });
   }
+
+  /// <summary>
+  /// How it turns into the function's other shapes (whole, opened up around a
+  /// slot, folded into a strip), its slots moving from one into the other;
+  /// null where nothing moves, as on a card in the list.
+  /// </summary>
+  public FunctionShapes Shapes { get; set; }
 
   private readonly Dictionary<string, Command> _become = new();
 
@@ -254,6 +261,7 @@ internal sealed class FunctionFormViewModel : ViewModel
     for (int slot = 0; slot < count; slot++)
     {
       FunctionSlotViewModel row = _all[slot];
+      row.Identity.Value = new SlotIdentity(function, slot);
       OverlayVariable held = function.Slots[slot];
       OverlayFunctionSlot spec = definition.SlotAt(slot);
       OverlayValueType type = OverlayVariableTypes.SlotType(function, slot, Gives.Value);

@@ -137,6 +137,7 @@ namespace Element.Editor
       RenderLayout(Screen.width, Screen.height, SystemLanguage.English, "layout-en");
       RenderLayout(760, 720, SystemLanguage.English, "layout-en-narrow");
       RenderValueDocks();
+      RenderShapeMotion();
       CheckColorPicker();
       RenderInputCarets();
       RenderNotice(1280, 720, SystemLanguage.Korean, "notice-ko-720");
@@ -1868,10 +1869,12 @@ namespace Element.Editor
     // UI_PREVIEW_SCALE=2 saves the layout frames at twice the fixture's
     // screen, the same layout drawn sharper, for reading small text.
     private static readonly int FrameScale = int.TryParse(System.Environment.GetEnvironmentVariable("UI_PREVIEW_SCALE"), out int scale) ? Mathf.Clamp(scale, 1, 4) : 1;
-    private static void SaveFrame(Camera camera, RenderTexture target, Canvas[] canvases, string name)
+    // <paramref name="audit"/> false for a frame caught mid-motion, where two shapes crossing over overlap on purpose.
+    private static void SaveFrame(Camera camera, RenderTexture target, Canvas[] canvases, string name, bool audit = true)
     {
       _refresh?.Invoke();
-      UiTidyAudit.Inspect(name);
+      if (audit)
+        UiTidyAudit.Inspect(name);
       RenderTexture sharp = FrameScale > 1 ? new RenderTexture(target.width * FrameScale, target.height * FrameScale, 24) : null;
       RenderTexture drawn = sharp ?? target;
       float[] factors = canvases.Select(canvas => canvas.scaleFactor).ToArray();

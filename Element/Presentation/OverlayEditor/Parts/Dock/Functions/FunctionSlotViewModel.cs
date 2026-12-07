@@ -37,6 +37,12 @@ internal sealed class FunctionSlotViewModel : ViewModel
 
   public readonly State<SlotLook> Look = new(SlotLook.Empty);
 
+  /// <summary>Which slot of which function this is now: drawn in another shape of the function, it is the same one.</summary>
+  public readonly State<SlotIdentity> Identity = new(default);
+
+  /// <summary>The function's input method this slot is in: where it says how its shapes move into each other.</summary>
+  public FunctionFormViewModel Form { get; internal set; }
+
   /// <summary>What it holds as pills.</summary>
   public readonly State<FieldChip[]> Chips = new(Array.Empty<FieldChip>());
 

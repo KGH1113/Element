@@ -125,6 +125,7 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
         RoundedRectangle(12).Stroke(() => slot.Bad.Value ? _bad : _noEdge, FieldLook.Edge).AllowsHitTesting(false)
       )
       .Named("Condition slot " + slot.Slot)
+      .Matched(slot)
       .Frame(maxWidth: float.PositiveInfinity, height: _side);
 
   /// <summary>The icon a comparison is drawn as; the comparison type's mark for none.</summary>
@@ -194,6 +195,7 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
         RoundedRectangle(_radius).Stroke(() => slot.Bad.Value ? _bad : _noEdge, FieldLook.Edge).AllowsHitTesting(false)
       )
       .Named("Condition slot " + slot.Slot)
+      .Matched(slot)
       .Frame(maxWidth: float.PositiveInfinity, height: _tile);
 
   // What a slot holds: nothing yet (its mark, and its name unless said beside it), pills, one large number or word,

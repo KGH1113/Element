@@ -712,6 +712,24 @@
         <member name="M:ElementUI.ViewModifiers.Enabled(ElementUI.View,System.Linq.Expressions.Expression{System.Func{System.Boolean}})">
             <summary>Allows interaction while the expression is true; a disabled ancestor still wins.</summary>
         </member>
+        <member name="M:ElementUI.ViewModifiers.MatchedGeometry(ElementUI.View,System.Object,ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})">
+            <summary>
+            The view is the one showing <paramref name="id"/> in <paramref name="space"/>:
+            when it starts showing (its branch turned on) as another view with the
+            same id stops, it starts at that view's frame and settles into its own,
+            over <paramref name="animation"/>; the other moves along to it as it
+            goes. Its content is laid out at each frame on the way, so it grows or
+            shrinks without stretching. Put it inside a fixed <c>.Frame</c>, around
+            what should change size. No match, or reduced motion: nothing moves.
+            </summary>
+        </member>
+        <member name="M:ElementUI.ViewModifiers.MatchedGeometry``1(ElementUI.View,System.Linq.Expressions.Expression{System.Func{``0}},ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})">
+            <summary>
+            <see cref="M:ElementUI.ViewModifiers.MatchedGeometry(ElementUI.View,System.Object,ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})"/>
+            with an id that follows the model: a retained view showing another
+            item takes that item's id.
+            </summary>
+        </member>
         <member name="M:ElementUI.ViewModifiers.Transition(ElementUI.View,ElementUI.Transition,System.Nullable{ElementUI.Motion})">
             <summary>Animates retained conditional branches and structural removal; root disposal always cancels immediately.</summary>
         </member>
@@ -1690,6 +1708,9 @@
             nothing is waiting.
             </summary>
         </member>
+        <member name="M:ElementUI.Runtime.QueueTurn(ElementUI.Views.IPendingBranch)">
+            <summary>A Switch chose another branch: it turns once this pass's effects have run.</summary>
+        </member>
         <member name="M:ElementUI.Runtime.Batch(System.Action)">
             <summary>
             Groups changes: effects wait until the outermost batch ends. Commands and
@@ -1981,6 +2002,9 @@
         <member name="T:ElementUI.Views.IconView">
             <summary>An icon the backend draws, in the text color.</summary>
         </member>
+        <member name="T:ElementUI.Views.IPendingBranch">
+            <summary>A Switch whose new choice waits for the effects of the pass to run (<see cref="M:ElementUI.Runtime.QueueTurn(ElementUI.Views.IPendingBranch)"/>).</summary>
+        </member>
         <member name="T:ElementUI.Views.StackView">
             <summary>
             Children in a line. Along the axis, fixed children get their size first,
@@ -2068,6 +2092,16 @@
             expression may read it.
             </summary>
         </member>
+        <member name="T:ElementUI.GeometryNamespace">
+            <summary>
+            Where views are matched by id (<see cref="M:ElementUI.ViewModifiers.MatchedGeometry(ElementUI.View,System.Object,ElementUI.GeometryNamespace,System.Nullable{ElementUI.Motion})"/>).
+            When a view stops showing an id and another starts showing it in the
+            same update (a Switch or If turning to another branch that has it), the
+            one that starts is put where the other was, at its size, and moves to its
+            own place while the other moves along with it. One per screen, kept by
+            the view model that owns the screen, like SwiftUI's <c>@Namespace</c>.
+            </summary>
+        </member>
         <member name="T:ElementUI.Transition">
             <summary>The presentation at the hidden end of an insertion/removal transition.</summary>
         </member>
@@ -2090,6 +2124,9 @@
         </member>
         <member name="F:ElementUI.View.Frame">
             <summary>Where the view was placed, in the screen's units.</summary>
+        </member>
+        <member name="F:ElementUI.View.Depth">
+            <summary>How many views are above this one: effects run outer views first.</summary>
         </member>
         <member name="P:ElementUI.View.Id">
             <summary>A number that stays the same while the view is mounted: #14 in the debug trace.</summary>
@@ -2178,6 +2215,13 @@
         </member>
         <member name="M:ElementUI.View.RefreshActive">
             <summary>An inactive branch keeps its views but runs none of their updates until it is active again.</summary>
+        </member>
+        <member name="M:ElementUI.View.OnActiveChanged(System.Boolean)">
+            <summary>
+            The branch this view is in was turned on or off (a Switch or If chose
+            another). An exiting branch is off at once, while a transition may still
+            show it.
+            </summary>
         </member>
         <member name="M:ElementUI.View.EnvironmentValue``1(ElementUI.EnvironmentKey{``0})">
             <summary>

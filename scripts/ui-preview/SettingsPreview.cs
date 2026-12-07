@@ -621,6 +621,9 @@ namespace Element.Editor
         "the border width's field shows the value and what it works out to: " + strokeWidth.Result.Value);
       // A shape's number lays its condition out on the line the same way, and Esc steps back out of a slot before it closes the field.
       Press(DockChip(dock, "Value make-condition"));
+      // Put in, the dock is in what its first comparison compares: out of the list and onto the condition, whole.
+      Press(StripBack(dock));
+      Press(LineFunctionName(dock));
       Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
       CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
       // The picked width went into the answer; taken out with its ×, the keyboard types a new one.

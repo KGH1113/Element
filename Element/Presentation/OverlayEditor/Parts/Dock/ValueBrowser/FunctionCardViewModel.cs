@@ -10,8 +10,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 
 /// <summary>
 /// One function in the dock's values, as a card: its own input method, small,
-/// filled with an example for where values go now, so what it does is seen
-/// before it is picked. A click puts it in with its slots empty, to be filled.
+/// with its slots empty, just as a click puts it in where values go now.
 /// Another element's storage has no function form: its card draws the list
 /// of storages it picks from.
 /// </summary>
@@ -50,7 +49,7 @@ internal sealed class FunctionCardViewModel : ViewModel
 
   /// <summary>
   /// Values go where <paramref name="place"/> is asked for now: the card
-  /// shows the example that works there. Only when what goes there changed.
+  /// shows the function as it comes in there. Only when what goes there changed.
   /// </summary>
   public void Refit(OverlayValueType place)
   {
@@ -59,8 +58,8 @@ internal sealed class FunctionCardViewModel : ViewModel
     if (_function == null || place == _shownFor)
       return;
     _shownFor = place;
-    OverlayPiece example = OverlayFunctions.Example(_function.Key, place);
+    OverlayPiece blank = OverlayFunctions.Blank(_function.Key);
     OverlayValueType gives = _function.FollowsPlace ? place : _function.Gives;
-    Form.Show(example, gives, null, false, _samples, UiTheme.Accent, false, false);
+    Form.Show(blank, gives, null, false, _samples, UiTheme.Accent, false, false);
   }
 }

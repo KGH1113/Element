@@ -65,23 +65,27 @@ internal sealed class ElementTheme : UguiTheme
   // A card's words start where the other cards' do: 16 from its edge.
   public override Insets ButtonInsets(ElementUI.ButtonStyle style) =>
     style == ElementUI.ButtonStyle.Card ? new Insets(20, 16)
-    : Compact && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent ? new Insets(8, 12)
+    : Compact && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent or ElementUI.ButtonStyle.Destructive
+      ? new Insets(8, 12)
     : base.ButtonInsets(style);
 
   public override float ButtonRadius(ElementUI.ButtonStyle style, float height) =>
-    Compact && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent
+    Compact && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent or ElementUI.ButtonStyle.Destructive
       ? CornerRadius
       : base.ButtonRadius(style, height);
 
-  // Element's main action is a tinted fill with the soft accent as its label.
+  // Element's main action is a tinted fill with the soft accent as its label; one that throws work away is tinted red.
   public override UiColor? ButtonForeground(ElementUI.ButtonStyle style) =>
-    style == ElementUI.ButtonStyle.Prominent ? UiPalette.SoftAccent : base.ButtonForeground(style);
+    style == ElementUI.ButtonStyle.Prominent ? UiPalette.SoftAccent
+    : style == ElementUI.ButtonStyle.Destructive ? UiPalette.Destructive
+    : base.ButtonForeground(style);
 
   public override Color ButtonFill(ElementUI.ButtonStyle style, ElementUI.Ugui.ButtonState state)
   {
     Color basis = style switch
     {
       ElementUI.ButtonStyle.Prominent => UiPalette.AccentSurface,
+      ElementUI.ButtonStyle.Destructive => UiPalette.DestructiveSurface,
       ElementUI.ButtonStyle.Plain or ElementUI.ButtonStyle.Icon or ElementUI.ButtonStyle.Row => new Color(1, 1, 1, 0),
       ElementUI.ButtonStyle.Chip => RaisedButton,
       ElementUI.ButtonStyle.Card => UiPalette.Surface,

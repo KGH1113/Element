@@ -61,6 +61,12 @@ internal static class UiPalette
   /// <summary>Text that says what went wrong, and things that can't be used.</summary>
   public static readonly Color Error = new(1, .66f, .53f);
 
+  /// <summary>An action that throws work away for good, such as Discard: plainly red, so it isn't pressed by mistake.</summary>
+  public static readonly Color Destructive = new(1, .42f, .42f);
+
+  /// <summary>The fill of such an action's button: the surface tinted red, as the main action's is tinted with the accent.</summary>
+  public static Color DestructiveSurface => Color.Lerp(Surface, Destructive, .22f);
+
   /// <summary>
   /// An opaque <paramref name="surface"/> lightened by a white wash of
   /// <paramref name="amount"/>: a control lighter than what it sits on,

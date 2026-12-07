@@ -107,6 +107,23 @@ internal static class FunctionParts
   // Under this, an empty slot has room for its mark only.
   private const float NameRoom = 90;
 
+  /// <summary>
+  /// A slot is one thing in every shape of its function: drawn whole, opened
+  /// up around a slot or on a strip, it moves from where it stood in the
+  /// shape before into its place in this one, growing or shrinking on the
+  /// way. Put inside the slot's fixed frame.
+  /// </summary>
+  public static View Matched(this View view, FunctionSlotViewModel slot) =>
+    slot.Form?.Shapes is { } shapes ? view.MatchedGeometry(() => slot.Identity.Value, shapes.Space, shapes.Motion) : view;
+
+  /// <summary>
+  /// One shape of a function's input method (whole, opened up around a slot,
+  /// folded into a strip) as it turns into another: it fades out as the other
+  /// fades in, while the slots move from one to the other.
+  /// </summary>
+  public static View Shape(this View view, FunctionFormViewModel vm) =>
+    vm.Shapes?.Fade is { } fade ? view.Transition(Transition.Opacity, fade) : view;
+
   /// <summary>A part's word, small in its top left corner: "if", "then", "최대".</summary>
   public static View Corner(Expression<Func<string>> word, float top = 7) =>
     Text(word)
@@ -170,7 +187,8 @@ internal static class FunctionParts
       .ButtonStyle(new ButtonSurfaceStyle(Fill, Radius, hovered: Hover))
       .Overlay(Outline(slot, Radius))
       .Overlay(If(() => slot.Removable.Value, () => Remove(slot)))
-      .Named("Function slot " + slot.Slot);
+      .Named("Function slot " + slot.Slot)
+      .Matched(slot);
     return width > 0 ? card.Frame(width: width, height: height) : card.Frame(maxWidth: float.PositiveInfinity, height: height);
   }
 
@@ -193,6 +211,7 @@ internal static class FunctionParts
       .ButtonStyle(new ButtonSurfaceStyle(InspectorRowStyle.Fill, InspectorRowStyle.Radius, hovered: Hover))
       .Overlay(Outline(slot, InspectorRowStyle.Radius))
       .Named("Function slot " + slot.Slot)
+      .Matched(slot)
       .Frame(width: Width, height: InspectorRowStyle.Height);
 
   /// <summary>A slot as a small box, as at a bar's end: what it holds, a little smaller.</summary>
@@ -201,6 +220,7 @@ internal static class FunctionParts
       .ButtonStyle(new ButtonSurfaceStyle(Fill, 9, hovered: Hover))
       .Overlay(Outline(slot, 9))
       .Named("Function slot " + slot.Slot)
+      .Matched(slot)
       .Frame(width: width, height: height);
 
   /// <summary>A value standing on its own, centred: what goes through the function.</summary>
@@ -211,6 +231,7 @@ internal static class FunctionParts
         .ButtonStyle(new ButtonSurfaceStyle(Fill, 11, hovered: Hover))
         .Overlay(Outline(slot, 11))
         .Named("Function slot " + slot.Slot)
+        .Matched(slot)
         .Frame(height: height),
       Spacer()
     );
@@ -235,7 +256,8 @@ internal static class FunctionParts
           )
           .ButtonStyle(new ButtonSurfaceStyle(Fill, 10, hovered: Hover))
           .Overlay(Outline(slot, 10))
-          .Named("Function slot " + slot.Slot),
+          .Named("Function slot " + slot.Slot)
+          .Matched(slot),
         If(
           () => slot.Removable.Value,
           () =>

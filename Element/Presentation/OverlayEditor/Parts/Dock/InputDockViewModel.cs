@@ -102,6 +102,9 @@ internal sealed class InputDockViewModel : ViewModel
       )
     );
     Inner.Still.Value = reduceMotion;
+    // A function's slots are the same things in all its shapes: whole, opened up and folded, each moves into the other.
+    Shapes = new FunctionShapes(reduceMotion);
+    Form.Shapes = Fold.Shapes = Inner.Shapes = Shapes;
     _highlight = () => UiTheme.Accent;
     Points = Own(new GrowPickerViewModel(actions.Point));
     Typing = Computed(() => Owner.Value != null && _editing.Active);
@@ -338,10 +341,13 @@ internal sealed class InputDockViewModel : ViewModel
     // stands over the whole place (a color, a gradient, a font).
     OverlayPiece inside = owner != null && _editing.Active ? _editing.Inside : null;
     bool morphing = inside != null && Morphs(Method.Value);
+    // Out of it, the opened-up function keeps the slot it was opened at, so it fades out as it was.
     if (morphing)
+    {
       Inner.Show(inside, _editing.InsideGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
-    Inner.In.Value = morphing ? _editing.InsideSlot : -1;
-    Inner.Opening.Value = morphing ? (int)Method.Value : -1;
+      Inner.In.Value = _editing.InsideSlot;
+      Inner.Opening.Value = (int)Method.Value;
+    }
     Morphing.Value = morphing;
     Arrive(owner, around != null, slot, owner != null && _editing.Active ? _editing.Depth : 0, Where());
     Fold.In.Value = slot;
@@ -364,6 +370,8 @@ internal sealed class InputDockViewModel : ViewModel
   // Where the dock was when last shown: going in, across or back out from there glides.
   private string _shownOwner;
   private bool _shownFolded;
+  private int _shownShape,
+    _shownInner = -1;
   private int _shownSlot = -1,
     _shownDepth,
     _shownLine,
@@ -388,6 +396,9 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>Carries the input method into place when the dock goes into a slot, across to another, or back out.</summary>
   public readonly EditorArrival Arrival = new();
 
+  /// <summary>How a function turns from one of its shapes into another: its slots move and the rest cross-fades.</summary>
+  public readonly FunctionShapes Shapes;
+
   public float BodyScale
   {
     [Pure]
@@ -409,8 +420,11 @@ internal sealed class InputDockViewModel : ViewModel
   public float BodyOpacity
   {
     [Pure]
-    get => Mathf.Clamp01(Arrival.Progress * 2);
+    get => _bodyFades ? Mathf.Clamp01(Arrival.Progress * 2) : 1;
   }
+
+  // While a function turns from one shape into another, the shapes cross-fade themselves: the body doesn't fade too.
+  private bool _bodyFades = true;
 
   /// <summary>The strip settles into place from a little lower as its condition folds.</summary>
   public float StripY
@@ -424,6 +438,12 @@ internal sealed class InputDockViewModel : ViewModel
     [Pure]
     get => _folding ? Mathf.Clamp01(Arrival.Progress * 2) : 1;
   }
+
+  // Which shape the input method has: the function opened up around a slot (2), folded into a strip (1), anything else (0).
+  private int Shape(bool folded) =>
+    Morphing.Value ? 2
+    : folded ? 1
+    : 0;
 
   // The same field, somewhere else in it: into a slot or across to another, what is in the slot
   // grows into place, out of its place on the strip when a function is folded there; back out, the
@@ -449,6 +469,20 @@ internal sealed class InputDockViewModel : ViewModel
         : deeper || across ? .92f
         : 1.08f;
       _folding = folded && !_shownFolded;
+      // The function the dock is in turning into another of its shapes (whole, opened up around a slot, folded):
+      // its slots move from one into the other and the shapes cross-fade, so the body neither grows nor fades by itself.
+      int shape = Shape(folded);
+      bool reshaped = Shapes.Motion != null && (shape != _shownShape || (shape == 2 && Inner.In.Value != _shownInner));
+      _bodyFades = !reshaped;
+      if (reshaped)
+      {
+        _folding = false;
+        if (shape == 0)
+        {
+          _fromX = _fromY = 0;
+          _fromScale = 1;
+        }
+      }
       Arrival.Play(across ? .26f : .34f, _reduceMotion);
       if (line != _shownLine)
       {
@@ -458,6 +492,8 @@ internal sealed class InputDockViewModel : ViewModel
     }
     _shownOwner = owner;
     _shownFolded = folded;
+    _shownShape = Shape(folded);
+    _shownInner = Inner.In.Value;
     _shownSlot = slot;
     _shownDepth = depth;
     _shownLine = line;

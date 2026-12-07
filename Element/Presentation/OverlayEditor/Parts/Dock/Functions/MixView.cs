@@ -70,6 +70,7 @@ internal sealed class MixView : View<FunctionFormViewModel>
           ButtonStyle.Plain
         )
         .Named("Function slot " + slot.Slot)
+        .Matched(slot)
         .Offset(x: x);
     }
     parts[colors + 1] = If(

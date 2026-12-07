@@ -47,10 +47,11 @@ internal sealed class InputMethodView : View<InputDockViewModel>
         () => VM.Morphing.Value ? 2
           : VM.Folded.Value ? 1
           : 0,
+        // Each is a shape of the function the dock is in: turning into another, its slots move and the rest cross-fades.
         mode =>
-          mode == 2 ? new FunctionMorphView(VM.Inner, Opening, () => Natural(VM.Method.Value))
-          : mode == 1 ? Folded()
-          : Place(KeypadView.MethodHeight)
+          mode == 2 ? new FunctionMorphView(VM.Inner, Opening, () => Natural(VM.Method.Value)).Shape(VM.Inner)
+          : mode == 1 ? Folded().Shape(VM.Fold)
+          : Place(KeypadView.MethodHeight).Shape(VM.Form)
       )
       .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
 

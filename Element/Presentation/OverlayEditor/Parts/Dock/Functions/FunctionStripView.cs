@@ -121,6 +121,7 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
           .AllowsHitTesting(false)
       )
       .Named("Function strip slot " + slot.Slot)
+      .Matched(slot)
       .Frame(width: width, height: Key);
 
   private static View Mark(FunctionSlotViewModel slot) =>

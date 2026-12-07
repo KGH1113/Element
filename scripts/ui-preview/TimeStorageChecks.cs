@@ -93,7 +93,6 @@ namespace Element.Editor
       Settle();
       Press(DockChip(dock, "Value make-changed"));
       Settle();
-      FromFirstEmpty(text, dock, OverlayFunctions.Changed, 0);
       Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Changed
         && ByName<RectTransform>(dock.MethodRoot, "Changed lamp") != null,
         "방금 바뀜 goes in a condition, its lamp and moments in the dock: " + dock.Vm.Form.Key.Value);
@@ -108,7 +107,6 @@ namespace Element.Editor
       Settle();
       Press(DockChip(dock, "Value make-has"));
       Settle();
-      FromFirstEmpty(text, dock, OverlayFunctions.Has, 0);
       Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Has
         && ByName<RectTransform>(dock.MethodRoot, "Holds answer") != null && ByName<RectTransform>(dock.MethodRoot, "List open") != null,
         "포함 shows the list in [ ] and its answer: " + dock.Vm.Form.Key.Value);
@@ -123,7 +121,6 @@ namespace Element.Editor
       Settle();
       Press(DockChip(dock, "Value make-count"));
       Settle();
-      FromFirstEmpty(text, dock, OverlayFunctions.Count, 0);
       Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Count
         && ByName<TextMeshProUGUI>(dock.MethodRoot, "Count result") != null,
         "개수 shows the list numbered and how many: " + dock.Vm.Form.Key.Value);
@@ -178,7 +175,6 @@ namespace Element.Editor
       Assert(draft().Count == 2 && draft()[1].Type == "text" && dock.Vm.Method.Value == DockMethod.Words, "a text storage opens its words: " + dock.Vm.Method.Value);
       Press(DockChip(dock, "Value make-time-text"));
       Settle();
-      FromFirstEmpty(text, dock, OverlayFunctions.TimeText, 0);
       Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.TimeText
         && dock.Vm.Form.Clock.Value.Length == 3 && ByName<TextMeshProUGUI>(dock.MethodRoot, "Time part 0") != null,
         "시각 쓰기 shows the hours, minutes and seconds it writes: " + string.Join(":", dock.Vm.Form.Clock.Value));

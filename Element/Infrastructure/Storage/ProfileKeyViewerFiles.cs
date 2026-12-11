@@ -31,7 +31,17 @@ internal sealed class ProfileKeyViewerFiles : IProfileKeyViewerFiles
 
   public string PathOf(string profileId) => Path.Combine(_directory, FileStem(profileId) + ".json");
 
-  public string ExportPathOf(string profileId) => Path.Combine(_directory, FileStem(profileId) + ".export.json");
+  public string SavePathOf(string profileId)
+  {
+    Directory.CreateDirectory(_directory);
+    return PathOf(profileId);
+  }
+
+  public string ExportPathOf(string profileId)
+  {
+    Directory.CreateDirectory(_directory);
+    return Path.Combine(_directory, FileStem(profileId) + ".export.json");
+  }
 
   public string NewBackupPath()
   {

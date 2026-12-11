@@ -398,19 +398,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       ShowMessage(ProfileProblemText.For(outcome, ProfileAction.Export), true);
       return;
     }
-    ShowMessage(
-      outcome.KeyViewersLeftOut
-        ? L(
-          "'"
-            + outcome.Detail
-            + "' 파일로 내보냈지만 ElementNote가 꺼져 있어 키뷰어는 담지 못했어요. 키뷰어도 담으려면 ElementNote를 켜고 다시 내보내 주세요.",
-          "Exported as '"
-            + outcome.Detail
-            + "', but without key viewers: ElementNote isn't running. Open ElementNote and export again to include them."
-        )
-        : L("'" + outcome.Detail + "' 파일로 내보냈어요.", "Exported as '" + outcome.Detail + "'."),
-      outcome.KeyViewersLeftOut
-    );
+    ShowMessage(ProfileProblemText.Exported(outcome), outcome.KeyViewersLeftOut != KeyViewersLeftOut.No);
   }
 
   // The profile changed, but ElementNote still shows the key viewers of the one before.

@@ -9,7 +9,13 @@ internal interface IProfileKeyViewerFiles
   /// <summary>The file of a profile's own key viewers, whether it exists or not.</summary>
   string PathOf(string profileId);
 
-  /// <summary>Where an export has ElementNote save the key viewers on screen.</summary>
+  /// <summary>
+  /// <see cref="PathOf"/>, for ElementNote to save to, with its folder there: ElementNote
+  /// writes the file it is named and makes no folders on the way.
+  /// </summary>
+  string SavePathOf(string profileId);
+
+  /// <summary>Where an export has ElementNote save the key viewers on screen, with its folder there.</summary>
   string ExportPathOf(string profileId);
 
   /// <summary>A new file in Backups, for key viewers no profile keeps any more.</summary>

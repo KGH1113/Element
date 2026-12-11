@@ -21,6 +21,33 @@ internal static class ProfileProblemText
       ),
     };
 
+  /// <summary>An export that wrote its file, with why the key viewers aren't in it when they aren't.</summary>
+  public static string Exported(ProfileOutcome outcome)
+  {
+    string ko = "'" + outcome.Detail + "' 파일로 내보냈";
+    string en = "Exported as '" + outcome.Detail + "'";
+    string koLeftOut = ko + "지만 키뷰어는 담지 못했어요. ";
+    string enLeftOut = en + ", but without key viewers: ";
+    return outcome.KeyViewersLeftOut switch
+    {
+      KeyViewersLeftOut.NotConnected => L(
+        koLeftOut + "ElementNote와 연결되어 있지 않아요. ElementNote를 켜고(켜져 있다면 껐다 켜고) 다시 내보내 주세요.",
+        enLeftOut + "ElementNote isn't connected. Open it (restart it if it's open), then export again."
+      ),
+      KeyViewersLeftOut.Failed => L(
+        koLeftOut
+          + "키뷰어를 저장하거나 읽는 데 실패했어요. 다시 내보내 주세요. 계속되면 UMM 로그에서 이유를 볼 수 있어요.",
+        enLeftOut + "they couldn't be saved or read. Export again; if it keeps failing, the UMM log says why."
+      ),
+      KeyViewersLeftOut.NoneYet => L(
+        koLeftOut
+          + "이 프로필에 저장된 키뷰어가 아직 없어요. ElementNote를 켠 채 이 프로필을 사용한 뒤 다시 내보내 주세요.",
+        enLeftOut + "this profile has none saved yet. Use it with ElementNote open, then export again."
+      ),
+      _ => L(ko + "어요.", en + "."),
+    };
+  }
+
   public static string For(ProfileOutcome outcome, ProfileAction action) =>
     outcome.Problem switch
     {

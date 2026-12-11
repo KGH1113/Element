@@ -30,11 +30,14 @@ internal sealed class KeyViewerProfileIpc : IElementIpcEndpoint, IElementNoteKey
   // Saving reads every image and sound into one file; a large set takes ElementNote a while.
   private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
+  private readonly Action<string> _logWarning;
   private readonly object _gate = new();
   private readonly Dictionary<string, Request> _requests = new(StringComparer.Ordinal);
   private IFeatureRegistration _ipc;
   private string _peerId;
   private string _owner;
+
+  public KeyViewerProfileIpc(Action<string> logWarning) => _logWarning = logWarning ?? (_ => { });
 
   private sealed class Request
   {
@@ -147,6 +150,10 @@ internal sealed class KeyViewerProfileIpc : IElementIpcEndpoint, IElementNoteKey
   {
     JObject payload = Read(message.Json);
     bool ok = payload?.Value<bool?>("ok") == true;
+    // ElementNote's own log doesn't reach players; why it refused belongs in the game's.
+    // A changed owner is only a swap planned again.
+    if (!ok && payload?.Value<string>("code") != "key-viewers-owner-changed")
+      _logWarning("ElementNote couldn't " + message.Name + ": " + payload?.Value<string>("message"));
     Request request = null;
     bool ownerChanged = false;
     lock (_gate)
@@ -195,13 +202,17 @@ internal sealed class KeyViewerProfileIpc : IElementIpcEndpoint, IElementNoteKey
       .ContinueWith(
         _ =>
         {
+          bool unanswered;
           lock (_gate)
           {
             // ElementNote may still finish it: whose key viewers it shows is unknown until it
             // says. The next swap expects nobody's, so ElementNote refuses it and says whose.
-            if (_requests.Remove(requestId))
+            unanswered = _requests.Remove(requestId);
+            if (unanswered)
               _owner = null;
           }
+          if (unanswered)
+            _logWarning("ElementNote didn't answer " + name + " in " + Timeout.TotalSeconds + " seconds.");
           request.Done.TrySetResult(false);
         },
         TaskScheduler.Default

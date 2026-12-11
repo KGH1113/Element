@@ -227,12 +227,14 @@ internal sealed class ProfileService : IProfiles
       return Task.FromResult(ProfileOutcome.Fail(ProfileProblem.Damaged));
     }
     string name = profile.Name;
-    Task<KeyViewersExport> keyViewers = _keyViewers?.Export(profile) ?? Task.FromResult(KeyViewersExport.None);
+    Task<KeyViewersExport> keyViewers = _keyViewers?.Export(profile) ?? Task.FromResult(default(KeyViewersExport));
     return keyViewers.ContinueWith(
       viewers =>
       {
         KeyViewersExport included =
-          viewers.Status == TaskStatus.RanToCompletion ? viewers.Result : KeyViewersExport.Missed;
+          viewers.Status == TaskStatus.RanToCompletion
+            ? viewers.Result
+            : KeyViewersExport.Without(KeyViewersLeftOut.Failed);
         file.KeyViewers = included.Json;
         Exception failure = _files.Write(path, file);
         if (failure != null)

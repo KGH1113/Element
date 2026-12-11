@@ -179,19 +179,23 @@ internal sealed class ProfileKeyViewers
     }
     if (Showing(profile.Id))
     {
-      string path = _files.ExportPathOf(profile.Id);
-      return Guarded(() => _app.SaveAsync(path))
+      string path = null;
+      return Guarded(() => _app.SaveAsync(path = _files.ExportPathOf(profile.Id)))
         .ContinueWith(
           saved =>
           {
+            if (!saved.Result)
+              return KeyViewersExport.Without(
+                _app.Connected ? KeyViewersLeftOut.Failed : KeyViewersLeftOut.NotConnected
+              );
             try
             {
-              return saved.Result ? KeyViewersExport.Of(_files.Read(path)) : KeyViewersExport.Missed;
+              return KeyViewersExport.Of(_files.Read(path));
             }
             catch (Exception exception)
             {
               _logError("Read the key viewers ElementNote saved for export", exception);
-              return KeyViewersExport.Missed;
+              return KeyViewersExport.Without(KeyViewersLeftOut.Failed);
             }
             finally
             {
@@ -213,13 +217,13 @@ internal sealed class ProfileKeyViewers
         catch (Exception exception)
         {
           _logError("Read the key viewers of profile '" + profile.Name + "'", exception);
-          return KeyViewersExport.Missed;
+          return KeyViewersExport.Without(KeyViewersLeftOut.Failed);
         }
       });
     }
-    // Without ElementNote, a profile with nothing saved most likely has them on its screen.
-    bool missed = profile.KeyViewersStart != KeyViewersStart.FirstStart && !_app.Connected;
-    return Task.FromResult(missed ? KeyViewersExport.Missed : KeyViewersExport.None);
+    // Without ElementNote, a profile used before most likely has them on its screen.
+    bool away = !_app.Connected && profile.KeyViewersStart != KeyViewersStart.FirstStart;
+    return Task.FromResult(KeyViewersExport.Without(away ? KeyViewersLeftOut.NotConnected : KeyViewersLeftOut.NoneYet));
   }
 
   // ---- Swapping ----
@@ -257,7 +261,7 @@ internal sealed class ProfileKeyViewers
         // Key viewers that belong to no profile yet: the ones before this feature stay with
         // the profile in use, and anything else coming in keeps them in Backups.
         ? (load.Kind == KeyViewersSourceKind.Keep ? null : _files.NewBackupPath())
-      : Find(settings, owner) != null ? _files.PathOf(owner)
+      : Find(settings, owner) != null ? _files.SavePathOf(owner)
       : _files.NewBackupPath();
     _swap = new Swap
     {
@@ -352,12 +356,12 @@ internal sealed class ProfileKeyViewers
     {
       return _files.Exists(profileId)
         ? KeyViewersExport.Of(_files.ReadToShare(_files.PathOf(profileId)))
-        : KeyViewersExport.Missed;
+        : KeyViewersExport.Without(KeyViewersLeftOut.Failed);
     }
     catch (Exception exception)
     {
       _logError("Read the key viewers of profile '" + name + "'", exception);
-      return KeyViewersExport.Missed;
+      return KeyViewersExport.Without(KeyViewersLeftOut.Failed);
     }
   }
 
@@ -365,7 +369,7 @@ internal sealed class ProfileKeyViewers
   private void SaveOnScreenFor(ElementProfile copy)
   {
     string name = copy.Name;
-    Guarded(() => _app.SaveAsync(_files.PathOf(copy.Id)))
+    Guarded(() => _app.SaveAsync(_files.SavePathOf(copy.Id)))
       .ContinueWith(
         saved =>
         {

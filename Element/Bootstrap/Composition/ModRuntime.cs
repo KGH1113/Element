@@ -168,7 +168,7 @@ internal sealed class ModRuntime : IDisposable
       HookCovers();
       _renderIpc = new KeyViewerRenderIpc();
       _counterIpc = new KeyCounterIpc();
-      var keyViewerProfiles = new KeyViewerProfileIpc();
+      var keyViewerProfiles = new KeyViewerProfileIpc(_main.LogWarning);
       _profileKeyViewers = new ProfileKeyViewers(
         () => _main.Settings,
         keyViewerProfiles,

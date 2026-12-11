@@ -9,7 +9,7 @@ internal readonly struct ProfileOutcome
     string name,
     string detail,
     bool saved,
-    bool keyViewersLeftOut = false
+    KeyViewersLeftOut keyViewersLeftOut = KeyViewersLeftOut.No
   )
   {
     Problem = problem;
@@ -32,13 +32,17 @@ internal readonly struct ProfileOutcome
   /// <summary>False when the change applied but the settings file could not be written.</summary>
   public bool Saved { get; }
 
-  /// <summary>Export: the file went out without the profile's key viewers, because ElementNote wasn't there.</summary>
-  public bool KeyViewersLeftOut { get; }
+  /// <summary>Export: whether, and why, the file went out without the profile's key viewers.</summary>
+  public KeyViewersLeftOut KeyViewersLeftOut { get; }
 
   public bool Ok => Problem == ProfileProblem.None;
 
-  public static ProfileOutcome Done(string name, bool saved, string detail = null, bool keyViewersLeftOut = false) =>
-    new(ProfileProblem.None, ProfileNameProblem.None, name, detail, saved, keyViewersLeftOut);
+  public static ProfileOutcome Done(
+    string name,
+    bool saved,
+    string detail = null,
+    KeyViewersLeftOut keyViewersLeftOut = KeyViewersLeftOut.No
+  ) => new(ProfileProblem.None, ProfileNameProblem.None, name, detail, saved, keyViewersLeftOut);
 
   public static ProfileOutcome Fail(ProfileProblem problem, string detail = null) =>
     new(problem, ProfileNameProblem.None, null, detail, true);

@@ -112,7 +112,10 @@ internal static class ProfileKeyViewersTests
     rig.Tick();
     ElementProfile shown = rig.Service.Active;
     ProfileFile file = rig.Export(shown, out ProfileOutcome outcome);
-    Check(outcome.Ok && !outcome.KeyViewersLeftOut, "the export is written");
+    Check(
+      outcome.Ok && outcome.KeyViewersLeftOut == KeyViewersLeftOut.No,
+      "the first export on a new install is written, though no profile has had a file yet"
+    );
     Check(file.KeyViewers == "mine", "the profile on screen exports what ElementNote saves now");
     Check(!File.Exists(rig.Files.ExportPathOf(shown.Id)), "ElementNote's export file is cleaned up");
 
@@ -128,11 +131,28 @@ internal static class ProfileKeyViewersTests
       "an export leaves press counts out: " + shared
     );
 
-    rig.Note.Connected = false;
-    ProfileFile without = rig.Export(rig.Service.Active, out ProfileOutcome missed);
+    rig.Note.FailSaves = true;
+    ProfileFile without = rig.Export(rig.Service.Active, out ProfileOutcome failed);
     Check(
-      missed.Ok && missed.KeyViewersLeftOut && without.KeyViewers == null,
+      failed.Ok && failed.KeyViewersLeftOut == KeyViewersLeftOut.Failed && without.KeyViewers == null,
+      "ElementNote failing to save is not called ElementNote being closed: " + failed.KeyViewersLeftOut
+    );
+    rig.Note.FailSaves = false;
+
+    rig.Note.Connected = false;
+    without = rig.Export(rig.Service.Active, out ProfileOutcome missed);
+    Check(
+      missed.Ok && missed.KeyViewersLeftOut == KeyViewersLeftOut.NotConnected && without.KeyViewers == null,
       "without ElementNote the file says it left them out"
+    );
+
+    rig.Service.Create("Never shown");
+    ElementProfile never = rig.Service.Active;
+    rig.Note.Connected = true;
+    without = rig.Export(never, out ProfileOutcome none);
+    Check(
+      none.Ok && none.KeyViewersLeftOut == KeyViewersLeftOut.NoneYet && without.KeyViewers == null,
+      "a profile ElementNote has not shown yet says it has none: " + none.KeyViewersLeftOut
     );
   }
 
@@ -319,6 +339,7 @@ internal static class ProfileKeyViewersTests
     public int Swaps;
     public bool HistoryCleared;
     public bool Hold;
+    public bool FailSaves;
     private bool _connected = true;
     private string _heard;
     private TaskCompletionSource<bool> _held;
@@ -353,18 +374,20 @@ internal static class ProfileKeyViewersTests
         Changed?.Invoke();
     }
 
+    // ElementNote writes the file it is named, and makes no folders on the way.
+    private static bool CanWrite(string path) => Directory.Exists(Path.GetDirectoryName(path));
+
     public Task<bool> SaveAsync(string path)
     {
-      if (!_connected)
+      if (!_connected || FailSaves || !CanWrite(path))
         return Task.FromResult(false);
-      Directory.CreateDirectory(Path.GetDirectoryName(path));
       File.WriteAllText(path, Screen);
       return Task.FromResult(true);
     }
 
     public Task<bool> SwapAsync(string savePath, KeyViewersSource load, string owner, string expectedOwner)
     {
-      if (!_connected)
+      if (!_connected || (savePath != null && !CanWrite(savePath)))
         return Task.FromResult(false);
       if (TrueOwner != expectedOwner)
       {
@@ -376,10 +399,7 @@ internal static class ProfileKeyViewersTests
       void Work()
       {
         if (savePath != null)
-        {
-          Directory.CreateDirectory(Path.GetDirectoryName(savePath));
           File.WriteAllText(savePath, Screen);
-        }
         Screen = load.Kind switch
         {
           KeyViewersSourceKind.File => File.ReadAllText(load.Path),

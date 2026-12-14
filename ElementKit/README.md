@@ -19,7 +19,7 @@ ElementKit.dll은 Element가 가지고 있습니다(`Mods/Element/Runtime/versio
 "LoadAfter": ["Element"]
 ```
 
-오버레이 요소의 편집 화면은 ElementUI로 쓰므로, 요소를 만들면 같은 폴더의 `ElementUI.Core.dll`도 같은 방법(`Private=false`)으로 참조합니다.
+오버레이 요소는 보이는 모습과 편집 화면을 모두 ElementUI로 쓰므로, 요소를 만들면 같은 폴더의 `ElementUI.Core.dll`도 같은 방법(`Private=false`)으로 참조합니다.
 
 ## 값 더하기
 
@@ -52,41 +52,56 @@ MyValues.Streak.Set(streak);
 
 ## 오버레이 요소와 편집 화면 더하기
 
-`OverlayElement<TSettings>`를 상속하고 `[Element]`를 붙이면 Element가 찾아서 **Add Element → 기타**에 넣습니다. 부를 것은 없습니다. 설정 클래스는 Element가 레이아웃·프로필과 함께 저장하고, 편집 화면은 ElementUI로 씁니다.
+`OverlayElement<TSettings>`를 상속하고 `[Element]`를 붙이면 Element가 찾아서 **Add Element → 기타**에 넣습니다. 부를 것은 없습니다. 설정 클래스는 Element가 레이아웃·프로필과 함께 저장합니다. 게임 화면에 보이는 모습은 `Body`, 편집 화면은 `Editor`이고 둘 다 ElementUI로 씁니다.
 
 ```csharp
+using ElementKit;
 using static ElementUI.UI;
 using static ElementKit.EditorParts;
 
 [Serializable]
 public sealed class StreakSettings
 {
-    public Color Fill = new(1f, .62f, .26f);
+    public Paint Fill = Paint.HighlightColor();
     public float Width = 320;
+    public string Font = "";
 }
 
 [Element("streak-bar", "연속 막대", "Streak bar")]
 public sealed class StreakBar : OverlayElement<StreakSettings>
 {
-    private RoundedBox _bar;
-
-    protected override void OnCreate() => _bar = Drawing.Box(Root);
-
-    protected override void OnSettingsChanged()
-    {
-        Size = new Vector2(Settings.Width, 24);
-        _bar.Color = Settings.Fill;
-        Drawing.Place(_bar.Rect, 0, 0, Settings.Width, 24);
-    }
+    protected override View Body(ElementContext<StreakSettings> e) =>
+        VStack(spacing: 6,
+            Text(() => e.IsPreview && !MyValues.Streak.HasValue ? "12" : MyValues.Streak.Number.ToString())
+                .Font(() => Font.Custom(e.Settings.Font, 25)),
+            Capsule().Fill(() => e.Settings.Fill).Frame(width: () => e.Settings.Width, height: () => 12));
 
     protected override View Editor(EditorViewModel<StreakSettings> vm) =>
         VStack(spacing: 12,
             ColorPicker(vm.L("색", "Color"), Bind(() => vm.Settings.Fill)),
+            FontPicker(vm.L("폰트", "Font"), Bind(() => vm.Settings.Font)),
             Slider(vm.L("너비", "Width"), Bind(() => vm.Settings.Width), 80, 960, step: 1));
 }
 ```
 
-`IsPreview`가 참이면 편집기 안이므로, 보여 줄 것이 없을 때 예시를 그립니다. 편집 화면의 취소·완료, 실행 취소, 미리보기, 기준점은 Element가 맡습니다.
+편집 화면의 취소·완료, 실행 취소, 미리보기, 기준점은 Element가 맡습니다.
+
+### 보이는 모습(`Body`)
+
+`Body`는 한 번 만들어지고, 그 안의 식이 읽는 것이 바뀔 때마다 그 부분만 다시 그려집니다. 요소의 크기는 `Body`가 차지하는 크기입니다.
+
+| 읽는 것 | 쓰는 법 |
+| --- | --- |
+| 요소의 설정 | `e.Settings.Width`. 실행 취소·취소·프로필 전환에도 따라갑니다 |
+| 편집기 안인지, 언어, 하이라이트 색 | `e.IsPreview`(보여 줄 것이 없으면 예시를 그립니다), `e.Korean`, `e.L("이름", "Name")`, `e.Highlight` |
+| 모드의 값 | `MyValues.Streak.Number`, `TextValue.Text`, `TimeValue.Seconds`, `HasValue`. 다른 스레드에서 `Set`해도 다음 프레임에 따라갑니다 |
+| 모드의 평범한 상태 | `Polled<int> combo = e.Poll(() => MyMod.Combo);`를 `Body` 안에서 만들고 `combo.Value`를 읽습니다. 요소가 보이는 동안 한 프레임에 한 번 읽고, 값이 달라질 때만 다시 그립니다 |
+| 직접 만든 객체 | ElementUI의 `Observable`을 상속하고 바꾼 뒤 `Changed()`를 부릅니다(메인 스레드) |
+
+- **글자:** 오버레이 폰트(플레이어가 고른 기본 폰트)로 그려집니다. `FontPicker`로 고른 폰트는 `.Font(() => Font.Custom(e.Settings.Font, 25))`, 빈 이름은 기본 폰트입니다. 기본 크기는 Element 텍스트와 같은 25입니다.
+- **칠하기:** `Paint`(하이라이트 색·단색·그라디언트)는 `Capsule().Fill(() => e.Settings.Fill)`, 글자에는 `.Foreground(() => e.Settings.Color)`. 식 안에서 한 색이 필요하면 `Painting.Solid(paint)`.
+- **ElementUI만:** Element 안에서 그려지는 것은 ElementUI 뷰와 Element가 주는 부품뿐입니다. `Configure`나 직접 만든 네이티브 뷰는 아무것도 그리지 않고 오류(UI031)로 요소가 멈춥니다. 필요한 그리기가 없으면 ElementUI에 더할 일입니다.
+- 식에서는 바뀌는 static을 바로 읽을 수 없고(UI002), `[ElementUI.Pure]`가 아닌 메서드를 부를 수 없습니다(UI007). 모드 상태는 `Poll`이나 값으로 읽습니다.
 
 ### 편집 화면
 
@@ -96,7 +111,7 @@ public sealed class StreakBar : OverlayElement<StreakSettings>
 
 ## Element 없이도 켜지게
 
-- 요소 클래스는 Element만 만듭니다. 모드의 나머지 코드가 요소 클래스를 건드리지 않으면 Element가 없어도 그대로 켜집니다.
+- 요소 클래스는 Element만 만듭니다. 모드의 나머지 코드가 요소 클래스를 건드리지 않으면 Element가 없어도 그대로 켜집니다. 요소가 모드 상태를 읽어 가게 하세요(`e.Poll`).
 - 값(`Kit.Attach`, `Set`)은 ElementKit을 직접 부릅니다. ElementKit 타입을 쓰는 메서드는 Element가 없으면 실행되기 전에 실패하므로, 이런 호출은 따로 메서드에 두고 Element가 있을 때만 부릅니다.
 
 ```csharp
@@ -132,10 +147,10 @@ private static void SetStreak(int streak) => MyValues.Streak.Set(streak);
 | --- | --- |
 | `Kit.cs` | `Kit.Attach`, `Kit.ApiLevel` |
 | `Values/` | `ValueGroup`, `NumberValue`, `TimeValue`, `TextValue` |
-| `Elements/` | `OverlayElement`, `ElementAttribute`, `Anchor` |
+| `Elements/` | `OverlayElement`, `ElementContext`, `Polled`, `ElementAttribute`, `Anchor` |
 | `Editing/` | `EditorViewModel`, `EditorParts` |
-| `Drawing/` | `Drawing`, `RoundedBox`, `Paint`과 그라디언트 |
+| `Painting/` | `Paint`과 그라디언트, `Painting`(`Fill`, `Foreground`, `Solid`) |
 | `Input/` | `Shortcut` |
 | `Hosting/` | Element만 쓰는 내부 코드 |
 
-`EditorViewModel`, `EditorParts`, `Drawing`, `RoundedBox`는 Element가 구현해서 건네줍니다. 모드는 쓰기만 하고 상속할 수 없습니다.
+`ElementContext`, `EditorViewModel`, `EditorParts`, `Painting`의 부품은 Element가 구현해서 건네줍니다. 모드는 쓰기만 하고 상속할 수 없습니다.

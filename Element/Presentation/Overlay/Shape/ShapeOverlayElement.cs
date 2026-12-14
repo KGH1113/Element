@@ -28,19 +28,13 @@ namespace Element.Presentation.Overlay.Shape;
 /// </summary>
 internal sealed class ShapeOverlayElement : OverlayElementTarget
 {
-  // An image pixel this opaque or less leaves the key viewer behind it.
-  private const float CoverAlpha = 8 / 255f;
-
+  private readonly ShapeCover _cover = new();
   private readonly ShapeGraphic _graphic;
   private readonly OverlayValues _values;
   private readonly OverlayImages _images;
-  private readonly ViewerCoverRuns _outlineRuns = new();
   private readonly OverlayShapeSettings _resolved = new();
   private readonly OverlayShapeResolver _formulas = new();
 
-  // The outline in screen pixels for the key viewers behind it; outer, then inner for a border.
-  private readonly List<NVector2> _coverPoints = new(128);
-  private readonly List<int> _coverContours = new(2);
   private int _themeVersion = -1;
   private float _resolvedScale = -1;
   private bool _preview;
@@ -267,88 +261,9 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
     return true;
   }
 
-  /// <summary>
-  /// The outline the graphic drew, with the border's width: all of it with a
-  /// fill, the band inside the outline for a border alone.
-  /// </summary>
   public override void Rasterize(ViewerCoverRuns runs)
   {
-    if (!OnScreen || !_graphic.Drawn)
-      return;
-    IReadOnlyList<Vector2> outline = _graphic.DrawnOutline;
-    IReadOnlyList<Vector2> normals = _graphic.DrawnNormals;
-    Matrix4x4 toWorld = Rect.localToWorldMatrix;
-    float height = Screen.height;
-    _coverPoints.Clear();
-    _coverContours.Clear();
-    _coverContours.Add(0);
-    for (int i = 0; i < outline.Count; i++)
-      _coverPoints.Add(ToScreen(toWorld, outline[i], height));
-    float border = _graphic.DrawnBorder;
-    if (_graphic.DrawnImage != null)
-    {
-      RasterizeImage(runs, toWorld.inverse, height);
-      if (border <= 0)
-        return;
-    }
-    // A border as wide as half the shape leaves no hole.
-    bool hollow = !_graphic.DrawnFill || _graphic.DrawnImage != null;
-    if (hollow && border < Mathf.Min(_resolved.Width, _resolved.Height) * .5f - .01f)
-    {
-      _coverContours.Add(_coverPoints.Count);
-      for (int i = 0; i < outline.Count && i < normals.Count; i++)
-        _coverPoints.Add(ToScreen(toWorld, outline[i] - normals[i] * border, height));
-    }
-    runs.FillEvenOdd(_coverPoints, _coverContours);
-  }
-
-  /// <summary>
-  /// The pixels inside the outline where the image draws: those its mask
-  /// holds, through the fit and the turn. The outline's runs are found
-  /// first; each of their pixels then reads the mask once.
-  /// </summary>
-  private void RasterizeImage(ViewerCoverRuns runs, Matrix4x4 toLocal, float height)
-  {
-    OverlayImage image = _graphic.DrawnImage;
-    Domain.Overlay.Images.OverlayImageMask mask = image.Mask;
-    if (mask == null)
-      return;
-    float alpha = _graphic.DrawnImageAlpha;
-    if (alpha <= CoverAlpha)
-      return;
-    // The cell's alpha must pass this for the drawn pixel to pass CoverAlpha.
-    int least = Mathf.Clamp(Mathf.FloorToInt(CoverAlpha / alpha * 255), 0, 254);
-    _outlineRuns.Reset(runs.Left, runs.Top, runs.Right, runs.Bottom);
-    _outlineRuns.FillEvenOdd(_coverPoints, _coverContours);
-    // A pixel's place in the image is affine in the pixel: found at one, then stepped.
-    Vector2 origin = UvAt(toLocal, 0, 0, height),
-      across = UvAt(toLocal, 1, 0, height) - origin,
-      down = UvAt(toLocal, 0, 1, height) - origin;
-    for (int r = 0; r < _outlineRuns.Count; r++)
-    {
-      _outlineRuns.Run(r, out int row, out int start, out int end);
-      Vector2 uv = origin + across * start + down * row;
-      int open = -1;
-      for (int x = start; x < end; x++, uv += across)
-      {
-        bool drawn = mask.At(uv.x, uv.y) > least;
-        if (drawn && open < 0)
-          open = x;
-        else if (!drawn && open >= 0)
-        {
-          runs.Add(row, open, x);
-          open = -1;
-        }
-      }
-      if (open >= 0)
-        runs.Add(row, open, end);
-    }
-  }
-
-  // Where the center of screen pixel (x, y), counted from the top left, falls in the image.
-  private Vector2 UvAt(Matrix4x4 toLocal, float x, float y, float height)
-  {
-    Vector3 local = toLocal.MultiplyPoint3x4(new Vector3(x + .5f, height - (y + .5f), 0));
-    return _graphic.ImageUv(local);
+    if (OnScreen)
+      _cover.Rasterize(_graphic, runs);
   }
 }

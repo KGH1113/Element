@@ -73,6 +73,41 @@ internal sealed class KeyViewerCounts
         pair.Key.RestoreCounts(null);
   }
 
+  /// <summary>How many times a key of the viewer <paramref name="tabId"/> was pressed.</summary>
+  public int Count(string tabId, string keyId)
+  {
+    lock (_gate)
+      return
+        _live.TryGetValue(tabId ?? "", out var counts)
+        && counts != null
+        && counts.TryGetValue("key/" + keyId, out int count)
+        ? count
+        : 0;
+  }
+
+  /// <summary>Sets a key's count, as the player typed it in the viewer editor; plays showing that viewer follow.</summary>
+  public void SetCount(string tabId, string keyId, int count)
+  {
+    Dictionary<string, (int, int)> shown = new();
+    lock (_gate)
+    {
+      if (!_live.TryGetValue(tabId, out var counts) || counts == null)
+        _live[tabId] = counts = new();
+      counts["key/" + keyId] = Math.Max(0, count);
+      _version++;
+      foreach (var pair in counts)
+        if (pair.Key.StartsWith("key/", StringComparison.Ordinal))
+        {
+          string id = pair.Key.Substring(4);
+          counts.TryGetValue("ghost/" + id, out int ghost);
+          shown[id] = (pair.Value, ghost);
+        }
+    }
+    foreach (var pair in _playing)
+      if (pair.Value == tabId)
+        pair.Key.RestoreCounts(shown);
+  }
+
   public void BeginReplay(Dictionary<string, Dictionary<string, int>> saved)
   {
     _replay = saved == null ? new() : Copy(saved);

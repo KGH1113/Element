@@ -14,6 +14,7 @@ using Element.Presentation.OverlayEditor.Canvas.Layers;
 using Element.Presentation.OverlayEditor.Canvas.Toolbar;
 using Element.Presentation.OverlayEditor.FloatView;
 using Element.Presentation.OverlayEditor.KeyViewerEditor;
+using Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Confirm;
@@ -81,17 +82,30 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _popovers = new CanvasPopovers(_session, _toolbar);
     _addMenu = new AddMenuPanel(_session, _toolbar, _popovers.Stack) { Kinds = _kinds };
     _kinds.Add(new TextKind(this, this));
-    _kinds.Add(
-      new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root)
-      {
-        ViewerEditor = new KeyViewerEditorScreen(
-          () => _session.Root.transform,
-          font,
-          preferences,
-          host.ViewerCounts.ClearTab
+    KeyViewerEditorScreen viewers = null;
+    viewers = new KeyViewerEditorScreen(
+      () => _session.Root.transform,
+      font,
+      preferences,
+      host.ViewerCounts.ClearTab,
+      makeCanvas: () => new KeyViewerCanvasPanel(host.Fonts, host.Images, host.Keys, () => host.Clock.Now),
+      makeColumn: () =>
+        new KeyViewerColumn(
+          new KeyViewerColumnServices
+          {
+            Fonts = () => host.Fonts,
+            Images = host.Images,
+            BindingOf = host.KeyBinding,
+            Viewers = () => viewers.Working,
+            CountOf = key => viewers.CountOf(key),
+            SetCount = (key, count) => viewers.SetCount(key, count),
+            ReduceMotion = () => preferences.ReduceUiMotion,
+          }
         ),
-      }
+      countOf: (tab, key) => host.ViewerCounts.Count(tab, key),
+      setCount: (tab, key, count) => host.ViewerCounts.SetCount(tab, key, count)
     );
+    _kinds.Add(new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root) { ViewerEditor = viewers });
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));
     _kinds.Add(new ModKind(this, this));

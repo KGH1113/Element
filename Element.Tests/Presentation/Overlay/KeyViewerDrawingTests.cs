@@ -227,6 +227,15 @@ internal static class KeyViewerDrawingTests
       Build(mesh, tracks, paint, frame);
     long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
     Check(allocated == 0, "building 300 moving notes allocated " + allocated + " bytes over 200 frames");
+    // A full mesh says so and keeps what it has: the next note goes into another mesh.
+    mesh.Clear();
+    int added = 0;
+    while (mesh.Add(tracks[0], paint, 10, 40, false, 50, 0, 1))
+      added++;
+    Check(
+      added > 300 && mesh.Positions.Count <= KeyViewerNoteMesh.MaxVertices,
+      "a mesh takes notes until it is full: " + added
+    );
   }
 
   private static void Build(KeyViewerNoteMesh mesh, KeyViewerTrack[] tracks, KeyViewerNotePaint paint, int frame)

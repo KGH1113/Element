@@ -18,6 +18,8 @@
     <Compile Include="../Element.Updater/Shared/SemanticVersion.cs" Link="Updates/SemanticVersion.cs" />
     <Compile Include="../Element.Updater/Shared/UpdatePreferences.cs" Link="Updates/UpdatePreferences.cs" />
     <Compile Include="../Element.Updater/Shared/UpdateReport.cs" Link="Updates/UpdateReport.cs" />
+    <!-- Downloading, checking and unpacking a package: ElementNoteMod is installed with the same code as Element's updates. -->
+    <Compile Include="../Element.Updater/Packages/*.cs" Link="Updates/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Ships next to Element.dll in each version folder; other mods bind to it. -->

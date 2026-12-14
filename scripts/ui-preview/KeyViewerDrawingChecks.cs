@@ -216,7 +216,7 @@ namespace Element.Editor
       view.Dispose();
     }
 
-    // Idle frames, held keys and 300 moving notes draw without allocating.
+    // A viewer placed on the overlay plays the overlay pump's presses without allocating.
     private static void PlacedViewer(OverlayCanvasHost host, KeyViewerTab hand, KeyViewerSettings settings)
     {
       host.ViewerSettings = () => settings;
@@ -241,6 +241,7 @@ namespace Element.Editor
       Debug.Log("Placed viewer with moving notes allocated " + bytes + " bytes over 120 frames.");
     }
 
+    // Idle frames, held keys and 2,048 moving notes draw without allocating.
     private static void Allocations(RectTransform overlay, OverlayCanvasHost host, KeyViewerTab hand, KeyViewerSettings settings)
     {
       KeyViewerPlay play = new KeyViewerPlay(hand, settings.Notes);
@@ -287,22 +288,22 @@ namespace Element.Editor
       long pressed = Measure(120, pressing);
       Assert(pressed == 0, "frames where keys go down and up allocate nothing: " + pressed + " bytes");
 
-      // 300 notes on the tracks, then moving.
-      for (int i = 0; i < 600 && play.NoteCount < 300; i++)
+      // The viewer's limit, 2,048 notes, on the tracks, then moving: they spread over several meshes.
+      for (int i = 0; i < 20000 && play.NoteCount < 2048; i++)
       {
-        now += .0015;
+        now += .0002;
         string key = bindings[i % bindings.Length];
         play.Press(key, now);
-        play.Release(key, now + .0007);
+        play.Release(key, now + .0001);
         play.Advance(now);
       }
-      Assert(play.NoteCount >= 300, "300 notes are on the tracks: " + play.NoteCount);
-      int notes = play.NoteCount;
-      Action<int> moving = frame => { now += .0005; play.Advance(now); };
+      Assert(play.NoteCount >= 2048, "2,048 notes are on the tracks: " + play.NoteCount);
+      Action<int> moving = frame => { now += .0002; play.Advance(now); };
       Measure(5, moving);
       long moved = Measure(60, moving);
-      Assert(view.NotesDrawn >= 300, "every note is drawn: " + view.NotesDrawn + " of " + notes);
-      Assert(moved == 0, "300 moving notes allocate nothing: " + moved + " bytes");
+      Assert(view.NotesDrawn >= 2000, "every note is drawn: " + view.NotesDrawn + " of " + play.NoteCount);
+      Assert(view.NoteMeshes > 1, "the notes need more than one mesh: " + view.NoteMeshes);
+      Assert(moved == 0, "2,048 moving notes allocate nothing: " + moved + " bytes");
       _checks += 4;
       view.Dispose();
     }

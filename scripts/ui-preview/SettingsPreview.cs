@@ -102,6 +102,7 @@ namespace Element.Editor
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer")
       {
         CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+        CheckKeyViewerCanvas();
         Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewers only");
         return;
       }
@@ -114,9 +115,24 @@ namespace Element.Editor
       // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
+      // UI_PREVIEW_ONLY=keyviewer-column checks only the key viewer editor's column, in both languages.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-column")
+      {
+        RenderKeyViewerColumns();
+        ElementUI.Runtime.ErrorReported -= RecordUiError;
+        ElementUI.Runtime.CheckPlacement = false;
+        Assert(_uiErrors.Count == 0, "no screen reported an ElementUI error (" + _uiErrors.Count + ")"
+          + (_uiErrors.Count > 0 ? ": " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)) : ""));
+        UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
+        string[] broken = UiTidyAudit.Broken.ToArray();
+        Assert(broken.Length == 0, "every screen is tidy (ui-audit.txt): " + string.Join(" | ", broken.Take(6)));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewer column only");
+        return;
+      }
       CheckMigration();
       CheckSpacingGuides();
       CheckKeyViewerEditor();
+      CheckKeyViewerCanvas();
       _checks += PlanetPreviewChecks.Run(_output);
       _checks += OverlayTargetChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"),
         AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset").material);
@@ -158,11 +174,13 @@ namespace Element.Editor
       RenderLayout(Screen.width, Screen.height, SystemLanguage.English, "layout-en");
       RenderLayout(760, 720, SystemLanguage.English, "layout-en-narrow");
       RenderValueDocks();
+      RenderKeyViewerColumns();
       RenderShapeMotion();
       CheckColorPicker();
       RenderInputCarets();
       RenderNotice(1280, 720, SystemLanguage.Korean, "notice-ko-720");
       RenderNotice(360, 720, SystemLanguage.English, "notice-en-compact");
+      CheckElementNoteModMove();
       UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
       ElementUI.Runtime.ErrorReported -= RecordUiError;
       ElementUI.Runtime.CheckPlacement = false;
@@ -1852,7 +1870,7 @@ namespace Element.Editor
       return -1;
     }
 
-    // Native key viewers draw above Unity: each editor panel must be cut out where it is drawn.
+    // Mod surfaces can draw above Unity: each editor panel must be cut out where it is drawn.
     private static void AssertCutOut(OverlayEditorScreen editor, RectTransform panel, string what)
     {
       Rect drawn = PopoverPlacement.ScreenRect(panel);

@@ -87,6 +87,7 @@ internal static class ModElementTests
     ElementsAreFoundAndChecked();
     InstancesAreMadeAndTheirFailuresKept();
     BodiesReadTheirElement();
+    BodiesPollTheirMod();
     OnlyElementReachesUgui();
     PaintsFollowTheHighlight();
     TheCatalogFollowsTheMods();
@@ -100,7 +101,9 @@ internal static class ModElementTests
     List<ElementClass> found = ElementClasses.Find(ModId, typeof(ModElementTests).Assembly, reports.Add);
     string all = string.Join(" | ", reports);
     Check(
-      found.Select(type => type.FullKey).SequenceEqual(new[] { "Bars/bars", "Bars/throws", "Bars/screen" }),
+      found
+        .Select(type => type.FullKey)
+        .SequenceEqual(new[] { "Bars/bars", "Bars/combo", "Bars/throws", "Bars/screen" }),
       "only well-made elements are offered: " + string.Join(",", found.Select(type => type.FullKey)) + " / " + all
     );
     Check(found[0].Type == typeof(Bars) && found[0].Info.KoreanName == "막대", "an element keeps its class and names");
@@ -198,6 +201,38 @@ internal static class ModElementTests
     Check(element.RunBody() != null, "a body is built again whenever Element draws the element anew");
   }
 
+  // A mod's plain state, as an element reads it once a frame.
+  private static int _combo;
+
+  [global::ElementKit.Element("combo", "콤보", "Combo")]
+  internal sealed class Combo : OverlayElement<object>
+  {
+    public Polled<int> Read;
+
+    protected override ElementUI.View Body(ElementContext<object> element)
+    {
+      Read = element.Poll(() => _combo);
+      return ElementUI.UI.Text("combo");
+    }
+  }
+
+  private static void BodiesPollTheirMod()
+  {
+    _combo = 3;
+    Combo element = new();
+    element.RunBody();
+    Polled<int> first = element.Read;
+    Check(first.Value == 3, "a poll reads the mod's state when the body is built");
+    _combo = 5;
+    Check(first.Value == 3, "and keeps it until Element reads again");
+    element.RunPolls();
+    Check(first.Value == 5, "Element reads it once a frame while the element shows");
+    element.RunBody();
+    _combo = 7;
+    element.RunPolls();
+    Check(first.Value == 5 && element.Read.Value == 7, "a new body polls on its own; the old one's polls are dropped");
+  }
+
   private static void OnlyElementReachesUgui()
   {
     Check(
@@ -243,7 +278,7 @@ internal static class ModElementTests
     );
     mods.Add(new ModAssembly(ModId, typeof(ModElementTests).Assembly, () => _active));
     types.Refresh();
-    Check(types.Find("Bars/bars")?.Type == typeof(Bars) && types.Offered.Count == 3, "a mod that loads later is found");
+    Check(types.Find("Bars/bars")?.Type == typeof(Bars) && types.Offered.Count == 4, "a mod that loads later is found");
     int version = types.Version;
     types.Refresh();
     Check(types.Version == version, "nothing new changes nothing");

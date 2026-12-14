@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Element.Application.KeyLimiter;
+using Element.Infrastructure.Game.Input;
 
 namespace Element.Infrastructure.ElementNote.Keys;
 
@@ -19,14 +20,14 @@ internal sealed class ElementNoteKeyResolver : IKeyLimiterKeyResolver
       string key = rawKey?.Trim() ?? string.Empty;
       if (string.IsNullOrEmpty(key) || !seen.Add(key))
         continue;
-      if (!ElementNoteKeyMapper.TryResolve(key, out ResolvedLimiterKey resolved))
+      if (!KeyNames.TryResolve(key, out ResolvedLimiterKey resolved))
       {
         unsupported.Add(key);
         continue;
       }
       supported.Add(key);
       result.AllowedKeys.Add(resolved.UnityKey);
-      ElementNoteKeyMapper.AddAsyncKeys(resolved, result.AllowedAsyncKeys);
+      KeyNames.AddAsyncKeys(resolved, result.AllowedAsyncKeys);
     }
     result.Supported = supported.ToArray();
     result.Unsupported = unsupported.ToArray();

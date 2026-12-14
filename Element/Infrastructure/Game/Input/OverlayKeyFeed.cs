@@ -6,142 +6,203 @@ using UnityEngine;
 
 namespace Element.Infrastructure.Game.Input;
 
-/// <summary>
-/// The keys the overlay sees, as the game does: SkyHook's presses (after the
-/// chatter blocker), or the game's Unity input while async input is off.
-/// While a video renders, the replay's recorded keys instead. SkyHook's
-/// thread only writes two numbers into a ring kept from the start; the main
-/// thread names them.
-/// </summary>
+/// <summary>Live keys or the recorded keys of a video, timed on the overlay clock.</summary>
 internal sealed class OverlayKeyFeed : IOverlayKeyEvents
 {
   private const int Room = 256;
-
-  private static readonly Dictionary<KeyLabel, string> Names = NameKeys();
   private static readonly KeyCode[] Keyboard = KeyboardKeys();
-
   private readonly object _gate = new();
-  private readonly KeyLabel[] _labels = new KeyLabel[Room];
-  private readonly bool[] _downs = new bool[Room];
-  private readonly Queue<(string Key, bool Down)> _replay = new();
+  private (HookKey Key, bool Down, long Ticks)[] _live = new (HookKey, bool, long)[Room];
+  private (HookKey Key, bool Down, long Ticks)[] _snapshot = new (HookKey, bool, long)[Room];
+  private readonly (KeyCode Key, bool Down, long Ticks)[] _replay = new (KeyCode, bool, long)[Room];
   private readonly Func<bool> _rendering;
-  private int _head;
+  private readonly Func<bool> _async;
+  private readonly Func<long> _ticks;
+  private readonly Func<KeyCode, bool> _down;
+  private readonly Func<KeyCode, bool> _up;
   private int _count;
-  private int _polled = -1;
+  private int _replayCount;
+  private long _videoTicks;
+  private bool _focused = true;
+  private bool _reset;
+  private bool _resetReplay;
+  private bool _wasRendering;
+  private bool _wasPolling;
 
-  /// <param name="rendering">Whether a video renders: then only the replay's keys count.</param>
-  public OverlayKeyFeed(Func<bool> rendering) => _rendering = rendering;
+  public OverlayKeyFeed(Func<bool> rendering)
+    : this(
+      rendering,
+      () => AsyncInputManager.isActive,
+      () => DateTime.Now.Ticks,
+      UnityEngine.Input.GetKeyDown,
+      UnityEngine.Input.GetKeyUp
+    ) { }
 
-  /// <summary>SkyHook's thread: no Unity calls, no allocation. A full ring drops the newest.</summary>
+  internal OverlayKeyFeed(
+    Func<bool> rendering,
+    Func<bool> asyncActive,
+    Func<long> ticks,
+    Func<KeyCode, bool> down,
+    Func<KeyCode, bool> up
+  )
+  {
+    // Prepare the name tables before the player hits the first key.
+    _ = KeyNames.UnityName(KeyCode.None);
+    _rendering = rendering;
+    _async = asyncActive;
+    _ticks = ticks;
+    _down = down;
+    _up = up;
+  }
+
+  // Discard hidden input before the first visible frame starts collecting keys.
+  public void Resume()
+  {
+    lock (_gate)
+    {
+      _count = 0;
+      _reset = true;
+    }
+  }
+
+  public void SetFocus(bool focused)
+  {
+    lock (_gate)
+    {
+      _focused = focused;
+      if (!focused)
+      {
+        _count = 0;
+        _reset = true;
+      }
+    }
+  }
+
   public void OnHook(SkyHookEvent ev)
   {
-    if (ev.Type != SkyHook.EventType.KeyPressed && ev.Type != SkyHook.EventType.KeyReleased)
-      return;
+    if (ev.Type == SkyHook.EventType.KeyPressed || ev.Type == SkyHook.EventType.KeyReleased)
+      OnHook(ev.Label, ev.Key, ev.Type == SkyHook.EventType.KeyPressed, ev.GetTimeInTicks());
+  }
+
+  internal void OnHook(KeyLabel label, ushort native, bool down, long ticks)
+  {
     lock (_gate)
     {
-      if (_count == Room)
+      if (!_focused)
         return;
-      int at = (_head + _count) % Room;
-      _labels[at] = ev.Label;
-      _downs[at] = ev.Type == SkyHook.EventType.KeyPressed;
-      _count++;
+      if (_count == Room)
+      {
+        _reset = true;
+        _count = 0;
+      }
+      _live[_count++] = (new HookKey(label, native), down, ticks);
     }
   }
 
-  /// <summary>A recorded key of the run a video renders.</summary>
-  public void OnReplay(KeyCode key, bool down)
+  public void BeginReplay()
+  {
+    _resetReplay = true;
+    _videoTicks = 0;
+    _replayCount = 0;
+  }
+
+  public void ReplayClock(long ticks) => _videoTicks = ticks;
+
+  public void OnReplay(KeyCode key, bool down, long ticks)
+  {
+    if (key == KeyCode.None)
+      return;
+    if (_replayCount == Room)
+    {
+      _replayCount = 0;
+      _resetReplay = true;
+    }
+    _replay[_replayCount++] = (key, down, ticks);
+  }
+
+  public void Drain(OverlayKeyPump pump, double now, bool missedFrames)
+  {
+    bool render = _rendering();
+    bool polling = !render && !_async();
+    bool reset;
+    int count;
+    lock (_gate)
+    {
+      reset = missedFrames || render != _wasRendering || polling != _wasPolling || (render ? _resetReplay : _reset);
+      count = missedFrames || render || polling || _wasRendering ? 0 : _count;
+      (_snapshot, _live) = (_live, _snapshot);
+      _count = 0;
+      _reset = false;
+    }
+    _wasRendering = render;
+    _wasPolling = polling;
+    _resetReplay = false;
+    int recorded = _replayCount;
+    _replayCount = 0;
+    if (render)
+    {
+      Sort(_replay, recorded);
+      double start = now - _videoTicks / (double)TimeSpan.TicksPerSecond;
+      if (reset)
+        pump.ReleaseAll(recorded == 0 ? now : start + _replay[0].Ticks / (double)TimeSpan.TicksPerSecond);
+      for (int i = 0; i < recorded; i++)
+      {
+        var key = _replay[i];
+        Send(pump, key.Key, key.Down, start + key.Ticks / (double)TimeSpan.TicksPerSecond);
+      }
+      return;
+    }
+
+    if (count > 0)
+    {
+      long ticks = _ticks();
+      Sort(_snapshot, count);
+      if (reset)
+        pump.ReleaseAll(HookTime(now, ticks, _snapshot[0].Ticks));
+      for (int i = 0; i < count; i++)
+      {
+        var (key, down, occurred) = _snapshot[i];
+        Send(pump, KeyNames.FromHook(key.Label, key.Native), down, HookTime(now, ticks, occurred));
+      }
+      return;
+    }
+    if (reset)
+      pump.ReleaseAll(now);
+    if (polling && _focused)
+      foreach (KeyCode key in Keyboard)
+      {
+        if (_down(key))
+          Send(pump, key, true, now);
+        if (_up(key))
+          Send(pump, key, false, now);
+      }
+  }
+
+  private static double HookTime(double now, long ticks, long occurred) =>
+    now - Math.Min(0.25, Math.Max(0, (ticks - occurred) / (double)TimeSpan.TicksPerSecond));
+
+  private static void Send(OverlayKeyPump pump, KeyCode key, bool down, double time)
   {
     if (key != KeyCode.None)
-      _replay.Enqueue((key.ToString(), down));
+      pump.Accept(new OverlayKeyEvent(KeyNames.UnityName(key), KeyNames.Binding(key), down, time));
   }
 
-  public bool TryTake(out string key, out bool down)
+  // Keep simultaneous keys in the order the player hit them.
+  private static void Sort<T>((T Key, bool Down, long Ticks)[] keys, int count)
   {
-    key = null;
-    down = false;
-    if (_rendering())
+    for (int i = 1; i < count; i++)
     {
-      DropLive();
-      if (_replay.Count == 0)
-        return false;
-      (key, down) = _replay.Dequeue();
-      return true;
-    }
-    _replay.Clear();
-    PollUnity();
-    while (true)
-    {
-      KeyLabel label;
-      lock (_gate)
+      var key = keys[i];
+      int j = i;
+      while (j > 0 && keys[j - 1].Ticks > key.Ticks)
       {
-        if (_count == 0)
-          return false;
-        label = _labels[_head];
-        down = _downs[_head];
-        _head = (_head + 1) % Room;
-        _count--;
+        keys[j] = keys[j - 1];
+        j--;
       }
-      if (Names.TryGetValue(label, out key))
-        return true;
+      keys[j] = key;
     }
   }
 
-  private void DropLive()
-  {
-    lock (_gate)
-    {
-      _head = 0;
-      _count = 0;
-    }
-  }
-
-  // Async input off: the game reads Unity's input, and so does this, once a frame.
-  private void PollUnity()
-  {
-    if (AsyncInputManager.isActive || _polled == Time.frameCount)
-      return;
-    _polled = Time.frameCount;
-    foreach (KeyCode key in Keyboard)
-    {
-      bool down = UnityEngine.Input.GetKeyDown(key);
-      if (!down && !UnityEngine.Input.GetKeyUp(key))
-        continue;
-      KeyLabel label = SkyHookKeyMapper.UnityKeyToSkyHookKey(key);
-      if (label == KeyLabel.Unknown)
-        continue;
-      lock (_gate)
-        if (_count < Room)
-        {
-          int at = (_head + _count) % Room;
-          _labels[at] = label;
-          _downs[at] = down;
-          _count++;
-        }
-    }
-  }
-
-  // Each of SkyHook's keys by the first Unity key that is it, so one key always has one name.
-  private static Dictionary<KeyLabel, string> NameKeys()
-  {
-    Dictionary<KeyLabel, string> names = new();
-    foreach (KeyCode key in KeyboardKeys())
-    {
-      KeyLabel label;
-      try
-      {
-        label = SkyHookKeyMapper.UnityKeyToSkyHookKey(key);
-      }
-      catch
-      {
-        continue;
-      }
-      if (label != KeyLabel.Unknown && !names.ContainsKey(label))
-        names[label] = key.ToString();
-    }
-    return names;
-  }
-
-  // The keyboard's keys: everything before the mouse buttons.
   private static KeyCode[] KeyboardKeys()
   {
     List<KeyCode> keys = new();

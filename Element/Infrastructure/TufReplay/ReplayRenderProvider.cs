@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Element.Application.Rendering;
+using Element.Infrastructure.Game.Input;
 using UnityEngine;
 
 namespace Element.Infrastructure.TufReplay;
@@ -17,11 +18,11 @@ internal sealed class ReplayRenderProvider
   public const string Id = "Element.Render";
 
   private readonly IRenderOverlay _overlay;
-  private readonly Action<KeyCode, bool> _overlayKeys;
+  private readonly OverlayKeyFeed _overlayKeys;
   private bool _rendering;
 
   /// <param name="overlayKeys">Where the recorded keys also go for the overlay's "눌린 키"; null for nowhere.</param>
-  public ReplayRenderProvider(IRenderOverlay overlay, Action<KeyCode, bool> overlayKeys = null)
+  public ReplayRenderProvider(IRenderOverlay overlay, OverlayKeyFeed overlayKeys = null)
   {
     _overlay = overlay;
     _overlayKeys = overlayKeys;
@@ -32,6 +33,7 @@ internal sealed class ReplayRenderProvider
     if (_rendering)
       _overlay.End();
     _rendering = render;
+    _overlayKeys?.BeginReplay();
     if (render)
       _overlay.Begin();
   }
@@ -47,7 +49,10 @@ internal sealed class ReplayRenderProvider
   public void OnReplayClock(long ticks)
   {
     if (_rendering)
+    {
+      _overlayKeys?.ReplayClock(ticks);
       _overlay.Clock(ticks);
+    }
   }
 
   public void OnReplayKey(KeyCode key, int? nativeKey, bool down, long ticks)
@@ -56,8 +61,8 @@ internal sealed class ReplayRenderProvider
     // it was recorded on, so ElementNote would skip it anyway.
     if (_rendering && key != KeyCode.None)
     {
-      _overlay.Input(key.ToString(), down, ticks);
-      _overlayKeys?.Invoke(key, down);
+      _overlay.Input(KeyNames.UnityName(key), down, ticks);
+      _overlayKeys?.OnReplay(key, down, ticks);
     }
   }
 

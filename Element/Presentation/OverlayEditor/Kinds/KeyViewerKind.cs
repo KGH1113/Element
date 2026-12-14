@@ -35,7 +35,7 @@ internal sealed class KeyViewerKind : IElementKind
 
   public string KindName(IOverlayLayoutTarget target) => L("키뷰어", "Key viewer");
 
-  public bool SizedInEditor => false;
+  public bool SizedInEditor(IOverlayLayoutTarget target) => false;
 
   public string EditCaption => null;
 

@@ -16,6 +16,9 @@ internal abstract class ElementBarViewModel : ViewModel
   /// <summary>Once a frame while it shows: follow what changed elsewhere.</summary>
   public virtual void Sync() { }
 
+  /// <summary>A control drag started or ended.</summary>
+  public virtual void Editing(bool dragging) { }
+
   /// <summary>A control on the bar wrote a value.</summary>
   public virtual void Edited() { }
 }

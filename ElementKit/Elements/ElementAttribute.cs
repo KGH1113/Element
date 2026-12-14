@@ -34,4 +34,8 @@ public sealed class ElementAttribute : Attribute
 
   /// <summary>The name players see in English.</summary>
   public string EnglishName { get; }
+
+  /// <summary>Let players scale the whole element with corner handles and +/−.
+  /// By default players change its size on its editing screen.</summary>
+  public bool Scales { get; set; }
 }

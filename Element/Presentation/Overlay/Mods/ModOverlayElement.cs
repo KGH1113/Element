@@ -53,6 +53,43 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   /// <summary>The kind that draws this element; null while its mod is missing or off.</summary>
   public ElementClass Class => _class;
 
+  public OverlayElement ToolbarOwner => Drawn ? _instance : null;
+
+  public View Toolbar(out ViewModel model)
+  {
+    model = null;
+    if (ToolbarOwner == null)
+      return null;
+    try
+    {
+      return _instance.RunToolbar(Korean, out model);
+    }
+    catch (Exception exception)
+    {
+      Fault("opening its toolbar", exception);
+      return null;
+    }
+  }
+
+  // The controls already changed the placed instance. Keep its body and the saved layout together.
+  public bool SaveToolbar()
+  {
+    try
+    {
+      string data = _instance.RunSave();
+      if (data == _loaded)
+        return false;
+      _instance.RunSettingsChanged();
+      Settings.Mod.Data = _loaded = data;
+      return true;
+    }
+    catch (Exception exception)
+    {
+      Fault("saving its toolbar changes", exception);
+      return false;
+    }
+  }
+
   /// <summary>The fonts its mod draws with, so Element keeps them loaded.</summary>
   public IEnumerable<string> UsedFonts => _body.UsedFonts;
 

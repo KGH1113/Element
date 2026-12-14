@@ -21,7 +21,7 @@ internal interface IElementKind : IDisposable
   string KindName(IOverlayLayoutTarget target);
 
   /// <summary>Sized in its editor, not by a scale: it only moves, and has an Edit button instead of + and −.</summary>
-  bool SizedInEditor { get; }
+  bool SizedInEditor(IOverlayLayoutTarget target);
 
   /// <summary>The Edit button's caption when it is sized in its editor.</summary>
   string EditCaption { get; }

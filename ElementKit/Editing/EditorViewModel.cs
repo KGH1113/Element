@@ -3,10 +3,11 @@ using ElementUI;
 namespace ElementKit;
 
 /// <summary>
-/// What an editing screen written with ElementUI reads and changes: your
+/// What an ElementUI editing screen or toolbar reads and changes: your
 /// element's <see cref="Settings"/>. Bind controls straight to its fields,
 /// <c>Bind(() =&gt; VM.Settings.Width)</c>; Element records each change for
-/// undo, shows it on the preview and saves it when the player is done.
+/// undo. A toolbar changes the placed element immediately. An editing screen
+/// shows the change on its preview and saves it when the player is done.
 /// </summary>
 /// <remarks>
 /// Undo puts back an earlier copy of the settings, so read them through
@@ -27,7 +28,7 @@ public sealed class EditorViewModel<TSettings> : ViewModel
     Korean = korean;
   }
 
-  /// <summary>The settings as they are now: the preview's, which Element saves.</summary>
+  /// <summary>The settings of the placed element or editing preview.</summary>
   public TSettings Settings
   {
     [Pure]

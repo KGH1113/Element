@@ -106,4 +106,5 @@ ElementNote `apps/element-note/src/types/key/keys.ts`(`baseKeyPositionSchema`, 2
 - 9d: ElementNoteMod 패키지·자동 업데이트·Windows 빌드·CI(ElementNote 저장소).
 - 편집 화면 다듬기: 여러 키를 골랐을 때 값이 다르다는 표시, 통계의 레이닝·횟수 페이지, 고스트의 누른 횟수, 트랙패드 핀치, ElementNote의 우클릭 메뉴·정렬·묶음.
 - ElementNote 배치 가져오기(`ElementNoteConverter`)를 쓰는 화면이 아직 없음(갤러리의 "새 키뷰어"에서 "ElementNote에서 가져오기" 제안).
+- 업데이트로 받는 사용자: 예전 Element가 모드 폴더 맨 위에 복사해 둔 `ipc/`, `AdofaiIpc.*.dll`과 버전 폴더의 ElementNote 파일을 새 버전이 처음 켤 때 지우기(ElementNoteMod가 자기 폴더에 IPC를 싣고 다님). 로컬 설치는 `stage_mod`가 버전 폴더를 통째로 다시 씀(2026-12-15).
 - 실제 게임에서 확인: 키 입력 시각, 노트, 키 리미터, 렌더 영상, ElementNoteMod 뷰어·덮개·포커스.

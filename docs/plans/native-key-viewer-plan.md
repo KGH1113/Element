@@ -1,6 +1,6 @@
 # 인게임 키뷰어와 ElementNote 분리
 
-> 상태: 계획, 기반 작업 시작 · 2026-12-14 · 브랜치 `feat/native-key-viewer`
+> 상태: 구현 중 · 2026-12-14 · 브랜치 `feat/native-key-viewer`
 
 ## 목표
 
@@ -16,14 +16,25 @@
 | 첫 실행 | ElementNote와 같은 탭: 손 16K/12K/10K/8K/4K, 발 0K–8K(`apps/element-note/src-tauri/initial_key_viewers.json`) |
 | 크기 | 다른 오버레이 요소처럼 배율 손잡이(`SizedInEditor=false`), 1080p 기준 단위 |
 | 누른 횟수 | 탭·키마다. 자주 바뀌므로 Settings.xml이 아니라 따로 저장합니다 |
+| 편집 화면 | 시안 A: 가운데 ElementNote 캔버스, 위쪽에 손·발과 키뷰어(16K ⌄), 오른쪽은 Element 편집기와 같은 속성 열. 행을 누르면 그 열 안에서 열림 |
+| 게임 위 웹 레이어 | Element에서 **뺍니다**(분리하는 이유). `native/game-webview`와 ElementNote 뷰어 코드는 ElementNoteMod로 갑니다. ElementKit은 Unity 바깥에 그리는 모드를 위해 요소의 화면 위치·보임·덮개를 엽니다(`ScreenSurface`) |
+| ElementNote 저장소 | 별도 저장소 `~/dev/src/ElementNote`: ElementNote 앱(`apps/element-note`, 기록째), ElementNoteMod, `native/game-webview`. 원격 저장소와 공개 릴리스는 사용자 확인 뒤 |
+| 키 리미터 | Element 키뷰어의 키로. 화면에 놓인 키뷰어의 탭 키를 모아 게임 키 리미터에 넣습니다(`LimiterExcluded`, 고스트 제외) |
+| 기존 ElementNote 게임 내 키뷰어 | 업데이트 뒤 "키뷰어가 ElementNoteMod로 옮겨졌어요"를 묻고, 설치하겠다고 하면 ElementNoteMod를 설치하고 얼불춤을 다시 켜라고 안내. 놓여 있던 자리·크기는 ElementNoteMod 요소로 넘어갑니다. 쉽고 깔끔한 화면(시안 먼저) |
 
 ## 정할 것 (사용자)
 
-- 편집 화면 시안 A/B/C.
-- 게임 위 웹 레이어(`native/game-webview`): Element에 남겨 ElementKit 부품(`WebView`)으로 열지, ElementNoteMod로 옮길지.
-- ElementNoteMod의 자리: 이 저장소(`apps/element-note` 옆)인지 별도 저장소인지.
-- 키 리미터: Element 키뷰어 키로 할지, ElementNoteMod(ElementNote 프로필)가 할지.
-- 기존 사용자의 ElementNote 게임 내 키뷰어(`native-hand`/`native-foot`): 새 Unity 키뷰어로 바꿀지(ElementNote 배치를 가져와서).
+- ElementNoteMod로 옮겨 가는 안내 화면 시안.
+- ElementNote 원격 저장소 만들기와 첫 공개 릴리스(바깥에 보이는 일이라 그때 묻기).
+
+## ElementKit `ScreenSurface`
+
+Unity UI 바깥(자기 창, 네이티브 레이어)에 그리는 모드 요소를 위해. `[Element(..., ScreenSurface = true)]`인 요소만 계산합니다(비용).
+
+- `ElementContext.ScreenRect`: 요소가 지금 화면에서 차지하는 곳(화면 픽셀, 왼쪽 위 기준). 바뀔 때만 알림.
+- `ElementContext.Shown`: 플레이어가 지금 보는지(오버레이가 켜짐, 녹화 모드·협동 숨김 아님, 요소가 켜짐, 설정 창이 덮지 않음).
+- `ElementContext.Covers`: 요소 위에 그려지는 것들의 화면 사각형(순서에서 앞에 둔 Element 요소, 편집 화면의 패널·메뉴). 지금 `KeyViewerCovers`·`ViewerCoverRuns`·`NativeExclusions`가 ElementNote 뷰어에 해 주는 일을 모든 `ScreenSurface` 요소에.
+- 몸체(`Body`)는 자리만 차지하는 ElementUI 뷰(크기만 있는 빈 프레임).
 
 ## 구조
 
@@ -78,8 +89,13 @@ ElementNote `apps/element-note/src/types/key/keys.ts`(`baseKeyPositionSchema`, 2
 | 3 | ElementKit 툴바(요소 툴바에 모드 뷰)와 모드 요소 배율 | 없음 |
 | 4 | 레이닝·횟수·KPS 계산(Domain) | 2 |
 | 5 | 그리기(키·횟수·고스트·통계·노트 메시) | 2 |
-| 6 | 오버레이 요소·Add Element·요소 툴바(탭 고르기, 키뷰어 편집)·옛 요소 바꾸기 | 1, 4, 5, 결정 |
-| 7 | 편집 화면(캔버스: 선택·끌기·크기·격자·실행 취소) | 5, 시안 |
-| 8 | 편집 화면(속성 열: 입력·모양과 색·글자·레이닝·횟수·고스트) | 5, 시안 |
-| 9 | ElementNoteMod(앱 싣기·실행·IPC·ElementKit 요소·패키지·업데이트) | 3, 결정 |
-| 10 | Element에서 ElementNote 코드 걷어 내기 | 6, 9 |
+| 6 | 오버레이 요소·Add Element·요소 툴바(키뷰어 고르기, 키뷰어 편집)·키 리미터·누른 횟수 저장 | 1, 4, 5 |
+| 7a | 편집 화면 뼈대: 틀·위쪽 줄(손·발, 키뷰어 갤러리: 새로·이름·초기화·지우기)·속성 열 자리·실행 취소·취소/완료 | 2 |
+| 7b | 편집 화면 캔버스: 선택·여러 개·끌기·크기·격자/안내선·확대·키보드·복사·붙여넣기 | 5, 7a |
+| 8 | 편집 화면 속성 열 페이지(입력·위치·모양과 색·글자·레이닝·횟수·고스트·통계·키뷰어 전체) | 2 |
+| 9a | ElementKit `ScreenSurface`(Element 쪽) | 3 |
+| 9b | ElementNote 저장소 만들기(앱 기록째·`native/game-webview`), ElementNoteMod 뼈대, 앱 싣기·실행·IPC 이름공간 | 없음 |
+| 9c | ElementNoteMod 뷰어 요소(웹 레이어를 `ScreenSurface` 자리에, 툴바 손·발·키뷰어 편집, 배율) | 9a, 9b |
+| 9d | ElementNoteMod 패키지·자동 업데이트 | 9b |
+| 10a | Element의 "ElementNoteMod로 옮겨졌어요" 안내와 설치 | 시안, 9d |
+| 10b | Element에서 ElementNote 코드·웹 레이어 걷어 내기 | 6, 9c, 10a |

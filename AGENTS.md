@@ -18,12 +18,10 @@
 - After modifying the mod, complete the relevant checks and run `./scripts/run.sh install` to install the verified build into the user's mod folder.
 
 # UI/UX
-- ElementNote desktop app (`apps/element-note`, React): use shadcn mcp server actively. and use shadcn components.
 - In-game UI (Unity UGUI under `Element/Presentation`): shadcn components can't run there, so follow shadcn's card/button/switch/slider patterns as the existing settings UI does.
 - Read apple-design skill.
 - [Toss tech blog: 좋은 에러 메시지를 만드는 6가지 원칙](https://toss.tech/article/21021) read this blog for better error ux.
 
 # Extre rules
 - Always think about the performance and do not make ADOFAI laggy.
-- Read this if you are doing something with ADOFAI-IPC: [AdofaiIpc-Documentation](https://github.com/KGH1113/adofai-ipc/tree/main/docs)
 - Always think about SOLID principles

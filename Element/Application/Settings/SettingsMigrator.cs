@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Element.Configuration;
 using Element.Configuration.Gameplay;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using UnityEngine;
@@ -68,6 +69,13 @@ internal static class SettingsMigrator
     // Growing on change is a storage and a size now; the values that grew keep growing.
     if (version < 12)
       OverlayElementMigration.ConvertAnimations(settings.OverlayLayouts);
+    // Element draws its own key viewers now. New players and players from
+    // before start with ElementNote's first viewers; viewers already there stay.
+    settings.KeyViewers ??= new();
+    settings.KeyViewers.Tabs ??= new();
+    settings.KeyViewers.Notes ??= new();
+    if (version < 13 && settings.KeyViewers.Tabs.Count == 0)
+      settings.KeyViewers.Tabs.AddRange(KeyViewerFirstRun.Tabs());
     settings.Profiles ??= new();
     settings.SettingsVersion = Math.Max(version, ElementSettings.CurrentSettingsVersion);
   }

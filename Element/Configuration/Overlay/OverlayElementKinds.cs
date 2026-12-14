@@ -7,6 +7,9 @@ public static class OverlayElementKinds
   public const string HandKeyViewer = "native-hand";
   public const string FootKeyViewer = "native-foot";
 
+  /// <summary>A key viewer Element draws itself; OverlayLayoutSettings.KeyViewer says which.</summary>
+  public const string KeyViewer = "key-viewer";
+
   public static bool IsKeyViewer(string templateId) => templateId == HandKeyViewer || templateId == FootKeyViewer;
 
   /// <summary>An element another mod draws through ElementKit: "ModId/type".</summary>

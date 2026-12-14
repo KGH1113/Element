@@ -21,7 +21,8 @@ for platform in $ELEMENT_PACKAGE_PLATFORMS; do
   listing="$(unzip -Z1 "$archive")"
   for entry in Element/Info.json "Element/Runtime/launchers/$version/Element.Launcher.dll" \
     Element/Runtime/state.json "$runtime/Info.json" "$runtime/Element.dll" \
-    "$runtime/Element.Launcher.dll" "$runtime/Element.Updater.dll" "$runtime/ipc/manifest.json"; do
+    "$runtime/Element.Launcher.dll" "$runtime/Element.Updater.dll" "$runtime/ElementKit.dll" \
+    "$runtime/ElementUI.Core.dll" "$runtime/ElementUI.UGUI.dll"; do
     grep -Fxq "$entry" <<< "$listing" || fail "$archive is missing $entry."
   done
   pairs+=("$platform=$archive")

@@ -21,6 +21,8 @@ internal enum OverlayValueId
   TimingScale,
   CurrentTime,
   TotalTime,
+  MapTime,
+  MapTotalTime,
   TileBpm,
   CurrentBpm,
   KeysPerSecond,

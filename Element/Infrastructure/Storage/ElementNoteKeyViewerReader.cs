@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Element.Domain.KeyViewer.Import;
 
-namespace Element.Infrastructure.ElementNote;
+namespace Element.Infrastructure.Storage;
 
 /// <summary>
 /// Reads ElementNote key viewers from a file: the app's own store.json or a

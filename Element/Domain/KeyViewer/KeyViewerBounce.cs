@@ -3,7 +3,7 @@ using Element.Configuration.KeyViewer;
 namespace Element.Domain.KeyViewer;
 
 /// <summary>
-/// A press count's little bounce, as ElementNote's counter does it: the count
+/// A press count's little bounce: the count
 /// jumps to its animation scale when it goes up and eases back to its size
 /// over the duration, along the style's CSS cubic-bezier curve.
 /// </summary>

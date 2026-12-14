@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using Element.Application.Rendering;
 using Element.Configuration.KeyViewer;
-using Element.Infrastructure.ElementNote.Ipc;
 using Element.Infrastructure.Storage;
 using Element.Infrastructure.TufReplay;
 using Element.Tests.Support;
@@ -34,7 +33,7 @@ internal static class KeyViewerCountFileTests
       };
       using (var file = new KeyViewerCountFile(folder, (_, error) => throw error))
       {
-        var provider = new KeyCountRunStateProvider(new KeyCounterIpc(), new RecordedKeyCounts(), file.Counts);
+        var provider = new KeyCountRunStateProvider(file.Counts);
         var live = file.Counts.Create(tab, new());
         live.Press("A", 1);
         live.Release("A", 1.1);

@@ -13,7 +13,7 @@ public sealed class KeyViewerGhost
 {
   public bool Enabled;
 
-  /// <summary>The key, by its ElementNote name (such as "LEFT CTRL"); empty for none.</summary>
+  /// <summary>The key, by its binding name (such as "LEFT CTRL"); empty for none.</summary>
   public string Binding = string.Empty;
 
   /// <summary>The label while it is held; empty shows the ghost key's own name.</summary>

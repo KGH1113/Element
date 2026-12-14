@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// Where a key's label and press count sit, as ElementNote lays them out with
-/// CSS. Inside the box they share its content (inside the border) like a flex
+/// Where a key's label and press count sit. Inside the box they share its content (inside the border) like a flex
 /// row or column: side by side or stacked, in the middle with the gap between
 /// them, or pushed to both ends with the gap as padding. Outside, the count
 /// sits the gap away from the box's side, centered on it. Rects are in the
@@ -74,7 +73,7 @@ internal static class KeyViewerCounterLayout
 
   /// <summary>
   /// The count's rect outside a box at <paramref name="box"/>: above and below
-  /// it the count is at least as wide as the box, as ElementNote's is.
+  /// it the count is at least as wide as the box.
   /// </summary>
   public static Rect Outside(Rect box, KeyViewerCounterSide side, float gap, Vector2 count)
   {

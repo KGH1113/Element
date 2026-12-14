@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// One key viewer drawn the way ElementNote draws it, under a rect it is given:
+/// One key viewer, under a rect it is given:
 /// its notes behind, then its keys, the ghost keys' looks, its stats and the
 /// counts outside boxes. It is a canvas of its own, so the notes moving every
 /// frame never make the rest of the overlay draw again.
@@ -226,7 +226,7 @@ internal sealed class KeyViewerDrawing : IDisposable
     }
     for (int i = 0; i < _tab.Stats.Count; i++)
     {
-      // ElementNote shows a stat as a whole number and bounces it whenever it changes.
+      // Show a stat as a whole number and bounce it whenever it changes.
       int value = (int)live.Stat(i);
       if (value != _statValues[i])
       {

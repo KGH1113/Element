@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Element.Application.KeyLimiter;
-using Element.Infrastructure.Game.Input;
 
-namespace Element.Infrastructure.ElementNote.Keys;
+namespace Element.Infrastructure.Game.Input;
 
-internal sealed class ElementNoteKeyResolver : IKeyLimiterKeyResolver
+internal sealed class KeyLimiterKeyResolver : IKeyLimiterKeyResolver
 {
   public KeyLimiterKeySelection Resolve(string[] requestedKeys, bool enabled)
   {

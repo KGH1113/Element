@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Element.Configuration.KeyViewer;
 
 /// <summary>
-/// How a key's press count looks: ElementNote's counter settings with its
+/// How a key's press count looks: the viewer's counter settings with its
 /// defaults. The count can pop when it goes up, along a cubic-bezier curve
 /// (CSS's, from (0,0) to (1,1) through the two points here).
 /// </summary>

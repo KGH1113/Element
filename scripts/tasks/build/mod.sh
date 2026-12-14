@@ -9,7 +9,6 @@ configuration="${1:-Debug}"
 
 bash "$TASK_DIR/trackpad.sh"
 bash "$TASK_DIR/file-dialog.sh"
-bash "$TASK_DIR/game-webview.sh"
 
 # The mod, the launcher UMM starts, and the updater the launcher runs; all
 # three land in one folder, which becomes a version folder when installed.
@@ -20,6 +19,5 @@ for project in Element Element.Launcher Element.Updater; do
       -p:OutputPath="$ELEMENT_BUILD_OUTPUT/" \
       -p:AdofaiManaged="$ADOFAI_MANAGED" \
       -p:UnityModManagerDll="$UNITY_MOD_MANAGER_DLL" \
-      -p:HarmonyDll="$HARMONY_DLL" \
-      -p:AdofaiIpcBundle="$ADOFAI_IPC_BUNDLE"
+      -p:HarmonyDll="$HARMONY_DLL"
 done

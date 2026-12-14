@@ -3,7 +3,7 @@ using System;
 namespace Element.Configuration.KeyViewer;
 
 /// <summary>
-/// How the notes rain above the keys: ElementNote's 레이닝 settings, with its
+/// How the notes rain above the keys: the viewer's 레이닝 settings, with its
 /// names and defaults. Lengths are in 1080p pixels.
 /// </summary>
 [Serializable]

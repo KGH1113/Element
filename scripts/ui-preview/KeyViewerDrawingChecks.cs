@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 namespace Element.Editor
 {
   // Element's own key viewer drawn on the overlay canvas, fed by a real
-  // KeyViewerPlay: ElementNote's first-run hand 16K and foot 4K with keys
+  // KeyViewerPlay: the default-run hand 16K and foot 4K with keys
   // held, counts, notes at several heights and a ghost shown; a tab showing
   // the rest (pictures, counts outside and on the sides, a turned key, border
   // sides and gradients); and the frames it costs nothing to draw again.
@@ -87,7 +87,7 @@ namespace Element.Editor
         Assert(handView.NotesDrawn >= 5, "held and released keys draw notes: " + handView.NotesDrawn);
         TextMeshProUGUI tabCount = keys.Find("Key 0/Content/Count").GetComponent<TextMeshProUGUI>();
         Assert(tabCount.text == "1234", "a count shows its number: " + tabCount.text);
-        Assert(keys.Find("Key 0/Content/Label").GetComponent<TextMeshProUGUI>().text == "Tab", "keys show ElementNote's short names");
+        Assert(keys.Find("Key 0/Content/Label").GetComponent<TextMeshProUGUI>().text == "Tab", "keys show the viewer's short names");
         TextMeshProUGUI kpsCount = handView.Root.Find("Stats/Stat 0/Content/Count").GetComponent<TextMeshProUGUI>();
         Assert(kpsCount.text.Length > 0, "the KPS box shows its value: " + kpsCount.text);
         Assert(footView.NotesDrawn == 0, "foot notes are see-through in the first run and draw nothing");
@@ -134,7 +134,7 @@ namespace Element.Editor
       play.Release(key, up);
     }
 
-    // The rest of ElementNote's key look on one viewer.
+    // The rest of The key look on one viewer.
     private static void Features(RectTransform overlay, OverlayCanvasHost host, Camera camera, RenderTexture target)
     {
       KeyViewerSettings settings = new KeyViewerSettings();
@@ -146,7 +146,7 @@ namespace Element.Editor
         tab.Keys.Add(key);
         return key;
       }
-      // ElementNote's plain defaults: grey boxes, the count above the label.
+      // the viewer's plain defaults: grey boxes, the count above the label.
       Key("A", 0, 0);
       // A picture; held without a held picture it dims.
       KeyViewerKey star = Key("S", 80, 0);

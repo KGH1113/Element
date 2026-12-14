@@ -186,6 +186,7 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
       _formulas.FlipY(_resolved, source)
     );
     _graphic.SetPixelsPerUnit(PixelsPerUnit);
+    _graphic.SetShadow(_formulas.Shadow(Shape, source, UiTheme.Accent, _resolvedScale));
     // A size that follows a value grows away from the point that stays put.
     if (resized)
       ContentSizeChanged();

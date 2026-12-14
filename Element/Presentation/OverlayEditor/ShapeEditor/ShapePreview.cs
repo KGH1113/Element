@@ -135,7 +135,12 @@ internal sealed class ShapePreview
       _resolver.FlipY(_resolved, samples)
     );
     _graphic.SetPixelsPerUnit(pixels);
+    ShadowShown = _resolver.Shadow(shape, samples, UiTheme.Accent, elementScale);
+    _graphic.SetShadow(ShadowShown);
   }
+
+  /// <summary>The shadow as the preview draws it, in the box's units; its color for the shadow's row.</summary>
+  public OverlayShadowLook ShadowShown { get; private set; }
 
   /// <summary>A point of the shape's box in frame units.</summary>
   public Vector2 Frame(NVector2 point) => TopLeft + new Vector2(point.X, point.Y) * UnitsToFrame;

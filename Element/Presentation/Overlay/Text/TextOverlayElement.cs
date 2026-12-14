@@ -26,6 +26,8 @@ internal sealed class TextOverlayElement : OverlayElementTarget
 {
   private readonly OverlayValues _values;
   private readonly OverlayFonts _fonts;
+  private readonly OverlayShadowedFonts _shadowFonts;
+  private readonly OverlayShadowResolver _shadow = new();
   private readonly TextMeshProUGUI _text;
   private readonly OverlayContentGeometry _geometry;
   private readonly StringBuilder _builder = new(128);
@@ -51,6 +53,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     _laidOut = _ => _textVersion++;
     _values = values;
     _fonts = fonts;
+    _shadowFonts = new OverlayShadowedFonts(fonts);
     _text = OverlayTextFactory.AddText(
       Rect.gameObject,
       fonts.DefaultAsset,
@@ -128,7 +131,9 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       if (_text.alignment != alignment)
         _text.alignment = alignment;
     }
-    ValueMask = OverlayTextComposer.Compile(Settings.Text.Runs, _runs, _gradients);
+    Settings.Text.Shadow ??= OverlayShadowSettings.ForText();
+    _shadow.Compile(Settings.Text.Shadow);
+    ValueMask = OverlayTextComposer.Compile(Settings.Text.Runs, _runs, _gradients) | _shadow.Mask;
     _hasSizeFormula = _runs.Exists(run => run.Size != null);
     // Edited runs start over: what they showed before is no change to grow on.
     Render();
@@ -187,22 +192,29 @@ internal sealed class TextOverlayElement : OverlayElementTarget
 
   public void Render() => Render(false);
 
+  /// <summary>The fonts as this text draws them, with its shadow.</summary>
+  internal OverlayShadowedFonts ShadowedFonts => _shadowFonts;
+
   private void Render(bool settle)
   {
     if (Settings == null)
       return;
     _themeVersion = UiTheme.Version;
     _renderedScale = EffectiveScale;
-    if (_fontVersion != _fonts.Version)
+    bool shadowChanged = _shadowFonts.Use(
+      _shadow.Resolve(Settings.Text?.Shadow, _preview ? _values?.WithSamples : _values, UiTheme.Accent)
+    );
+    if (_fontVersion != _fonts.Version || shadowChanged)
     {
       _fontVersion = _fonts.Version;
       // The material goes after the font, which resets it.
       if (_text.font != _fonts.DefaultAsset)
         _text.font = _fonts.DefaultAsset;
-      if (_text.fontSharedMaterial != _fonts.DefaultMaterial)
-        _text.fontSharedMaterial = _fonts.DefaultMaterial;
+      Material material = _shadowFonts.DefaultMaterial;
+      if (_text.fontSharedMaterial != material)
+        _text.fontSharedMaterial = material;
     }
-    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _renderedScale, _fonts);
+    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _renderedScale, _shadowFonts);
     _gradients.SetSource(_preview ? _values?.WithSamples : _values, UiTheme.Accent);
     string before = _text.text;
     _text.Assign(_builder);

@@ -104,6 +104,27 @@ internal static class OverlayValueCatalog
       "3:48",
       228
     ),
+    // The level's own time, from the first tile to the last, whether or not it has a song.
+    new(
+      OverlayValueId.MapTime,
+      "map-time-current",
+      OverlayValueCategory.Time,
+      OverlayValueKind.Time,
+      "맵 시간",
+      "Map time",
+      "1:25",
+      85
+    ),
+    new(
+      OverlayValueId.MapTotalTime,
+      "map-time-total",
+      OverlayValueCategory.Time,
+      OverlayValueKind.Time,
+      "맵 전체 시간",
+      "Map length",
+      "3:41",
+      221
+    ),
     Fraction(
       OverlayValueId.TileBpm,
       "tile-bpm",

@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.IO.Compression;
 
-namespace Element.Updater;
+namespace Element.Updates;
 
-/// <summary>Unpacks a verified release zip without letting any entry escape its folder.</summary>
+/// <summary>Unpacks a verified package zip without letting any entry escape its folder: Element's updates and the ElementNoteMod it installs.</summary>
 internal static class PackageArchive
 {
   public static void Extract(string archivePath, string destination, long maximumBytes)

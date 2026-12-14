@@ -31,6 +31,21 @@ internal static class KeyLimiterTests
     }
   }
 
+  [Suite("keeps Menu in a mixed ElementNote key profile until removed")]
+  public static void AllowsMenuInProfile()
+  {
+    KeyLimiterService service = new(new ElementNoteKeyResolver());
+    KeyLimiterApplyResult response = service.Apply(Request(1, true, "A", "CONTEXT MENU"));
+    Sequence(new[] { "A", "CONTEXT MENU" }, response.SupportedKeys);
+    Check(service.Current.Allows(KeyCode.Menu), "Menu was dropped from the allowed keys");
+    Check(!service.Current.Allows(KeyCode.LeftAlt), "Menu must not allow Alt");
+    if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+      Check(service.Current.AllowsAsync(0x5D), "Menu must be allowed by the Windows async filter");
+    service.Apply(Request(2, true, "A"));
+    Check(!service.Current.Allows(KeyCode.Menu), "An old profile must not keep Menu enabled");
+    Check(!service.Current.AllowsAsync(0x5D), "An old profile must not keep VK_APPS enabled");
+  }
+
   [Suite("applies supported keys and reports unsupported keys")]
   public static void AppliesSupportedSubset()
   {

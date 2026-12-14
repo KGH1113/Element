@@ -37,6 +37,11 @@ internal static class ElementNoteKeyMapper
   /// <summary>The Unity key and, where SkyHook knows it, the code async input reports for it.</summary>
   public static ResolvedLimiterKey Resolve(KeyCode unityKey)
   {
+    // SkyHook labels the context-menu key Unknown, but the Windows
+    // keyboard still reports VK_APPS to the game's async key limiter.
+    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && TryGetWindowsAsyncKey(unityKey, out ushort windowsKey))
+      return new ResolvedLimiterKey(unityKey, true, windowsKey);
+
     ResolvedLimiterKey resolved;
     KeyLabel label = SkyHookKeyMapper.UnityKeyToSkyHookKey(unityKey);
     if (label == KeyLabel.Unknown)
@@ -59,6 +64,12 @@ internal static class ElementNoteKeyMapper
       resolved = new ResolvedLimiterKey(unityKey, false, 0);
     }
     return resolved;
+  }
+
+  internal static bool TryGetWindowsAsyncKey(KeyCode unityKey, out ushort asyncKey)
+  {
+    asyncKey = unityKey == KeyCode.Menu ? (ushort)0x5D : (ushort)0;
+    return unityKey == KeyCode.Menu;
   }
 
   // SkyHook's macOS reverse mapper does not resolve Return, returns
@@ -117,6 +128,7 @@ internal static class ElementNoteKeyMapper
     Add(keys, KeyCode.RightAlt, "RIGHTALT", "RALT", "21");
     Add(keys, KeyCode.LeftMeta, "LEFTMETA", "LEFTWIN", "91");
     Add(keys, KeyCode.RightMeta, "RIGHTMETA", "RIGHTWIN", "92");
+    Add(keys, KeyCode.Menu, "CONTEXTMENU", "APPS", "MENU", "93");
     Add(keys, KeyCode.Backspace, "BACKSPACE");
     Add(keys, KeyCode.Tab, "TAB");
     Add(keys, KeyCode.Return, "RETURN", "ENTER");

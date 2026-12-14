@@ -7,6 +7,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
@@ -58,6 +59,8 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   /// <summary>The element types other mods add; without it their elements wait as if the mod were missing.</summary>
   public ModElements ModElements { get; set; }
+
+  public ScreenSurfaces Surfaces { get; } = new();
 
   public IReadOnlyList<IOverlayLayoutTarget> LayoutTargets => _elements;
   internal List<OverlayLayoutSettings> LayoutSettings => _layoutSettings;
@@ -127,6 +130,8 @@ internal sealed class OverlayCanvasHost : IDisposable
     _visible = visible;
     if (Root != null)
       Root.SetActive(_visible || _layoutPreview);
+    if (!_visible && !_layoutPreview)
+      Surfaces.Hide();
   }
 
   public void ConfigureLayouts(List<OverlayLayoutSettings> layouts)
@@ -240,6 +245,8 @@ internal sealed class OverlayCanvasHost : IDisposable
   public void SetLayoutPreview(bool preview)
   {
     _layoutPreview = preview;
+    if (!preview)
+      Surfaces.SetPanels(null);
     SetVisible(_visible);
     foreach (OverlayElementTarget element in _elements)
       element.SetPreview(preview);

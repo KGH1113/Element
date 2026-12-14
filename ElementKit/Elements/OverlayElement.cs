@@ -14,6 +14,9 @@ public abstract class OverlayElement
   // drawn by its Body and saved as its settings class.
   internal OverlayElement() { }
 
+  /// <summary>Only a placed element that draws outside Unity needs screen updates.</summary>
+  internal ScreenSurfaceState Surface { get; set; }
+
   /// <summary>The element as players see it, written with ElementUI; made again whenever Element draws it anew.</summary>
   internal abstract View RunBody();
 

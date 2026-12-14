@@ -7,9 +7,8 @@ using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
-using Element.Presentation.Ui.Widgets;
 using ElementKit;
-using TMPro;
+using ElementUI;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
 
@@ -17,10 +16,11 @@ namespace Element.Presentation.Overlay.Mods;
 
 /// <summary>
 /// An element another mod draws. Element places it like a text or a shape;
-/// the mod's own <see cref="OverlayElement"/> draws inside it, from the
-/// settings Element keeps for it. Without its mod it keeps its place, size and
-/// settings: hidden in the game, a labeled box in the editor that can still be
-/// moved or deleted. A mod's failure pauses only its element.
+/// the mod's <see cref="OverlayElement{TSettings}"/> shows its ElementUI body
+/// inside it, from the settings Element keeps for it, and the element takes
+/// the body's size. Without its mod it keeps its place, size and settings:
+/// hidden in the game, a labeled box in the editor that can still be moved or
+/// deleted. A mod's failure pauses only its element.
 /// </summary>
 internal sealed class ModOverlayElement : OverlayElementTarget
 {
@@ -29,14 +29,12 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private static readonly Vector2 StartSize = new(100, 100);
 
   private readonly ModElements _types;
-  private readonly ModDrawing _drawing;
-  private OverlayFonts _fonts;
-  private ModDrawing _placeholderDrawing;
-  private RectTransform _placeholder;
+  private readonly ModBodyPanel _body;
+  private readonly ModBodyPanel _placeholder;
   private string _placeholderLine;
+  private Vector2 _placeholderSize;
   private ElementClass _class;
   private OverlayElement _instance;
-  private RectTransform _root;
   private string _loaded;
   private int _typesVersion = -1;
   private bool _preview;
@@ -47,18 +45,19 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     : base(parent, "Mod element")
   {
     _types = types;
-    _fonts = fonts;
-    _drawing = new ModDrawing(fonts);
+    _body = new ModBodyPanel(Rect, "Mod body", fonts);
+    _placeholder = new ModBodyPanel(Rect, "Placeholder", fonts);
+    _body.Resized += BodyResized;
   }
 
   /// <summary>The kind that draws this element; null while its mod is missing or off.</summary>
   public ElementClass Class => _class;
 
   /// <summary>The fonts its mod draws with, so Element keeps them loaded.</summary>
-  public IEnumerable<string> UsedFonts => _drawing.UsedFonts;
+  public IEnumerable<string> UsedFonts => _body.UsedFonts;
 
   /// <summary>Whether its mod draws it right now.</summary>
-  public bool Drawn => _instance != null && !_faulted;
+  public bool Drawn => _instance != null && !_faulted && _body.Shown;
 
   public override string Label =>
     _class != null ? L(_class.Info.KoreanName, _class.Info.EnglishName)
@@ -136,7 +135,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       return;
     _preview = preview;
     base.SetPreview(preview);
-    _instance?.SetPreview(preview);
+    Show();
     if (Settings == null)
       return;
     FollowSize();
@@ -145,12 +144,11 @@ internal sealed class ModOverlayElement : OverlayElementTarget
 
   public void SetFonts(OverlayFonts fonts)
   {
-    _fonts = fonts;
-    _drawing.SetFonts(fonts);
-    _placeholderDrawing?.SetFonts(fonts);
+    _body.SetFonts(fonts);
+    _placeholder.SetFonts(fonts);
   }
 
-  /// <summary>Once a frame while the overlay is shown: the mod updates what it drew, Element follows its size.</summary>
+  /// <summary>Once a frame while the overlay is shown: the body follows what it reads, Element follows its size.</summary>
   public override void Refresh(OverlayValueMask changes, bool settle)
   {
     if (Settings == null)
@@ -163,16 +161,13 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     }
     if (_instance == null || _faulted || !Enabled)
       return;
-    try
+    Show();
+    Exception error = _body.Tick(PixelsPerUnit);
+    if (error != null)
     {
-      _instance.RunUpdate();
-    }
-    catch (Exception exception)
-    {
-      Fault("updating", exception);
+      Fault("drawing", error);
       return;
     }
-    _drawing.Tick(PixelsPerUnit);
     FollowSize();
   }
 
@@ -185,22 +180,35 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       _types?.Failed(_class, "being made", error);
       return;
     }
-    GameObject root = new("Mod drawing", typeof(RectTransform));
-    _root = root.GetComponent<RectTransform>();
-    _root.SetParent(Rect, false);
-    ElementKit.Drawing.Place(_root, 0, 0, Saved.x, Saved.y);
     _instance = instance;
-    instance.Bind(_root, _drawing, _preview);
     _loaded = Settings.Mod.Data ?? string.Empty;
     try
     {
       instance.RunLoad(_loaded);
-      instance.RunCreate();
-      instance.RunSettingsChanged();
+      Show();
     }
     catch (Exception exception)
     {
       Fault("starting", exception);
+      return;
+    }
+    Exception drawn = _body.Show(instance.RunBody);
+    if (drawn != null)
+      Fault("drawing", drawn);
+  }
+
+  // Whether an editor shows it and in which language: what its body reads.
+  private void Show()
+  {
+    if (_instance == null || _faulted)
+      return;
+    try
+    {
+      _instance.RunShow(_preview, Korean);
+    }
+    catch (Exception exception)
+    {
+      Fault("showing", exception);
     }
   }
 
@@ -211,7 +219,6 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     try
     {
       _instance.RunLoad(_loaded);
-      _instance.RunSettingsChanged();
     }
     catch (Exception exception)
     {
@@ -223,8 +230,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   {
     _faulted = true;
     _types?.Failed(_class, doing, exception);
-    if (_root != null)
-      _root.gameObject.SetActive(false);
+    _body.Clear();
     FollowSize();
     ShowPlaceholder();
     CoverChanged();
@@ -247,27 +253,21 @@ internal sealed class ModOverlayElement : OverlayElementTarget
 
   private void DestroyInstance()
   {
-    if (_instance != null)
-      try
-      {
-        _instance.RunDestroy();
-      }
-      catch (Exception exception)
-      {
-        _types?.Failed(_class, "going away", exception);
-      }
+    _body.Clear();
     _instance = null;
-    _drawing.Clear();
-    if (_root != null)
-      UiFactory.Destroy(_root.gameObject);
-    _root = null;
     _loaded = null;
   }
 
-  // The size the mod drew at; without its mod, the saved one, or room for the reason.
+  private void BodyResized()
+  {
+    if (Settings != null)
+      FollowSize();
+  }
+
+  // The size its body takes; without its mod, the saved one, or room for the reason.
   private void FollowSize()
   {
-    Vector2 size = Drawn ? Valid(_root.sizeDelta) : Vector2.Max(Saved, _preview ? PlaceholderMinimum : Vector2.one);
+    Vector2 size = Drawn ? Valid(_body.Size) : Vector2.Max(Saved, _preview ? PlaceholderMinimum : Vector2.one);
     if (Drawn)
     {
       Settings.Mod.Width = size.x;
@@ -291,35 +291,27 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     string line = _preview && !Drawn ? PlaceholderLine : null;
     if (line == null)
     {
-      if (_placeholder != null && _placeholder.gameObject.activeSelf)
-        _placeholder.gameObject.SetActive(false);
+      _placeholderLine = null;
+      _placeholder.Clear();
       return;
     }
-    if (_placeholder == null)
-    {
-      GameObject holder = new("Placeholder", typeof(RectTransform));
-      _placeholder = holder.GetComponent<RectTransform>();
-      _placeholder.SetParent(Rect, false);
-      _placeholderDrawing = new ModDrawing(_fonts);
-    }
-    _placeholder.gameObject.SetActive(true);
-    if (line == _placeholderLine && _placeholder.rect.size == _size)
+    if (line == _placeholderLine && _placeholderSize == _size && _placeholder.Shown)
       return;
     _placeholderLine = line;
-    for (int i = _placeholder.childCount - 1; i >= 0; i--)
-      UiFactory.Destroy(_placeholder.GetChild(i).gameObject);
-    _placeholderDrawing.Clear();
-    ElementKit.Drawing.Place(_placeholder, 0, 0, _size.x, _size.y);
-    RoundedBox box = _placeholderDrawing.Box(_placeholder);
-    ElementKit.Drawing.Place(box.Rect, 0, 0, _size.x, _size.y);
-    box.Color = new Color(1, 1, 1, .08f);
-    box.Rounding = 10;
-    TextMeshProUGUI text = _placeholderDrawing.Text(_placeholder, line, Mathf.Clamp(_size.y * .32f, 14, 28));
-    ElementKit.Drawing.Place(text.rectTransform, 12, 0, _size.x - 24, _size.y);
-    text.alignment = TextAlignmentOptions.Center;
-    text.color = new Color(1, 1, 1, .6f);
-    _placeholderDrawing.Tick(PixelsPerUnit);
+    _placeholderSize = _size;
+    Vector2 size = _size;
+    _placeholder.Show(() => Placeholder(line, size));
   }
+
+  private static View Placeholder(string line, Vector2 size) =>
+    UI.Text(line)
+      .Font(ElementUI.Font.Body.Sized(Mathf.Clamp(size.y * .32f, 14, 28)))
+      .Foreground(new Color(1, 1, 1, .6f))
+      .TextAlignment(TextAlign.Center)
+      .LineLimit(1)
+      .Frame(maxWidth: Mathf.Max(1, size.x - 24))
+      .Frame(width: size.x, height: size.y)
+      .Background(new Color(1, 1, 1, .08f), 10);
 
   private string PlaceholderLine
   {
@@ -351,6 +343,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   public override void Dispose()
   {
     DestroyInstance();
+    _placeholder.Dispose();
     base.Dispose();
   }
 }

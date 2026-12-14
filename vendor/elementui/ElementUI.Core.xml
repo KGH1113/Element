@@ -96,6 +96,15 @@
             and kept; updates call their setters only when a value really changed.
             </summary>
         </member>
+        <member name="M:ElementUI.IBackend.AllowsNative(System.Reflection.Assembly)">
+            <summary>
+            Whether code in <paramref name="owner"/> may reach the objects that draw
+            views (<c>Configure</c>) or draw a view of its own (a native view). A host
+            that shows other people's screens and keeps how they are drawn its own
+            says no to theirs; such a view mounts without it and the refusal is
+            reported (UI031).
+            </summary>
+        </member>
         <member name="M:ElementUI.IBackend.CreateRoot(System.Object)">
             <summary>The root of a screen, under a host object the backend knows.</summary>
         </member>
@@ -206,7 +215,18 @@
             <summary>Roles of text in a theme.</summary>
         </member>
         <member name="T:ElementUI.Font">
-            <summary>How text looks: a theme role, optionally a size and weight of its own.</summary>
+            <summary>How text looks: a theme role, optionally a size and weight of its own, or a font the theme knows by name.</summary>
+            <remarks>Its members read only their arguments, so a watched expression may make one: <c>.Font(() =&gt; Font.Custom(VM.Font, 25))</c>.</remarks>
+        </member>
+        <member name="F:ElementUI.Font.Name">
+            <summary>The name of a font the theme knows (<see cref="M:ElementUI.Font.Custom(System.String,System.Single)"/>); null for the theme's own font.</summary>
+        </member>
+        <member name="M:ElementUI.Font.Custom(System.String,System.Single)">
+            <summary>
+            The font the theme knows as <paramref name="name"/>, at <paramref name="size"/>
+            (0: the body size), as SwiftUI's <c>.custom(_:size:)</c>. A name the theme
+            doesn't know, or doesn't have yet, draws in its own font; empty is its own font.
+            </summary>
         </member>
         <member name="M:ElementUI.Font.Sized(System.Single)">
             <summary>This font at <paramref name="size"/>.</summary>
@@ -1689,6 +1709,9 @@
             UGUI driver does this for you. Everything runs on the main thread.
             </summary>
         </member>
+        <member name="F:ElementUI.Runtime.MountingView">
+            <summary>The view whose OnMount runs now: the peers made meanwhile are its, which places them among their siblings.</summary>
+        </member>
         <member name="M:ElementUI.Runtime.Untracked``1(System.Func{``0})">
             <summary>Runs <paramref name="read"/> without recording what it reads.</summary>
         </member>
@@ -2162,6 +2185,22 @@
         </member>
         <member name="P:ElementUI.View.Kind">
             <summary>What kind of view this is, for errors and the debug view.</summary>
+        </member>
+        <member name="M:ElementUI.View.NativeAllowed(System.Reflection.Assembly,System.String)">
+            <summary>
+            Whether the backend lets code in <paramref name="owner"/> reach native
+            objects here (<paramref name="what"/>: "Configure", a native view). When it
+            doesn't, the refusal is reported once (UI031) and the caller goes without.
+            </summary>
+        </member>
+        <member name="M:ElementUI.View.Precedes(ElementUI.View,ElementUI.View)">
+            <summary>
+            Whether <paramref name="a"/> comes before <paramref name="b"/> in the
+            tree, which is the order their peers draw in: of two children, the one
+            mounted first draws behind (a background before its content, a stack's
+            children in order), and a parent before what is inside it. False for
+            views that aren't in one tree.
+            </summary>
         </member>
         <member name="M:ElementUI.View.OnMount">
             <summary>Make peers and mount children here. Effects you add run once now, so values are in place before layout.</summary>

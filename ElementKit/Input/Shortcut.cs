@@ -41,7 +41,7 @@ public struct Shortcut
 
   /// <summary>
   /// The key went down this frame with exactly its modifier held, and no other.
-  /// Call it from <c>Update</c> or <c>OnUpdate</c>, once a frame.
+  /// Call it once a frame from your mod's own update (UMM's <c>OnUpdate</c>).
   /// </summary>
   public bool Pressed
   {

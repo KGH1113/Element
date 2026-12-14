@@ -1,5 +1,7 @@
 using System;
 using System.Threading;
+using ElementKit.Hosting;
+using ElementUI;
 
 namespace ElementKit.Values;
 
@@ -11,15 +13,18 @@ namespace ElementKit.Values;
 /// Setting the value it already has does nothing, so calling <c>Set</c> on
 /// every hit costs nothing when the value stays the same. <c>Set</c> works
 /// from any thread, before <see cref="Kit.Attach"/>, and while Element is
-/// turned off; Element shows the latest value on its next frame.
+/// turned off; Element shows the latest value on its next frame. Your own
+/// elements read it in their body, <c>Text(() =&gt; MyValues.Hand.Text)</c>,
+/// and follow it from the frame after it changed.
 /// </remarks>
-public abstract class Value
+public abstract class Value : Observable
 {
   private readonly object _sync = new();
   private bool _has;
   private double _number = double.NaN;
   private string _text;
   private int _revision;
+  private int _published;
 
   private protected Value(ValueGroup group, string key, string koreanName, string englishName)
   {
@@ -52,9 +57,49 @@ public abstract class Value
   {
     get
     {
+      Track();
       lock (_sync)
         return _has;
     }
+  }
+
+  /// <summary>The number set last; NaN without data.</summary>
+  private protected double CurrentNumber
+  {
+    get
+    {
+      Track();
+      lock (_sync)
+        return _has ? _number : double.NaN;
+    }
+  }
+
+  /// <summary>The words set last; null without data.</summary>
+  private protected string CurrentText
+  {
+    get
+    {
+      Track();
+      lock (_sync)
+        return _has ? _text : null;
+    }
+  }
+
+  // A body reading the value follows it; a read from your own threads is only a read.
+  private void Track()
+  {
+    if (KitThread.IsMain)
+      Reading();
+  }
+
+  /// <summary>Once a frame, on the main thread: bodies that read a value that changed follow it.</summary>
+  internal void Publish()
+  {
+    int revision = Revision;
+    if (revision == _published)
+      return;
+    _published = revision;
+    Changed();
   }
 
   /// <summary>Takes the value's data away, for example when a level ends.</summary>
@@ -147,6 +192,9 @@ public sealed class NumberValue : Value
 
   /// <summary>Shows <paramref name="number"/>. NaN or infinity clears the value.</summary>
   public void Set(double number) => SetNumber(number);
+
+  /// <summary>The number set last, NaN without data; reading it in a body follows it.</summary>
+  public double Number => CurrentNumber;
 }
 
 /// <summary>A length of time, shown as m:ss and calculated in seconds.</summary>
@@ -165,6 +213,9 @@ public sealed class TimeValue : Value
 
   /// <summary>Shows <paramref name="time"/> as m:ss.</summary>
   public void Set(TimeSpan time) => SetNumber(time.TotalSeconds);
+
+  /// <summary>The seconds set last, NaN without data; reading it in a body follows it.</summary>
+  public double Seconds => CurrentNumber;
 }
 
 /// <summary>Words, such as a pattern name. Players can show them but not calculate with them.</summary>
@@ -180,4 +231,7 @@ public sealed class TextValue : Value
 
   /// <summary>Shows <paramref name="text"/> as it is; markup isn't read. Null clears the value.</summary>
   public void Set(string text) => SetText(text);
+
+  /// <summary>The words set last, null without data; reading it in a body follows it.</summary>
+  public string Text => CurrentText;
 }

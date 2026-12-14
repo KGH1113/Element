@@ -141,7 +141,7 @@ internal sealed class ModEditorScreen : IContentEditor
     _popovers.Clear();
     _popovers.Add(_grow);
     _preview.BuildGrowMark(ui, _frame.Frame);
-    if (!_preview.Create(_type, _element.Settings.Mod, _working))
+    if (!_preview.Create(_type, _working))
       return;
     BuildView();
     FitPreview();

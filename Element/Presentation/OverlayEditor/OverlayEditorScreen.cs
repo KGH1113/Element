@@ -90,7 +90,8 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
           () => _session.Root.transform,
           font,
           preferences,
-          host.ViewerCounts.ClearTab
+          host.ViewerCounts.ClearTab,
+          () => new KeyViewerCanvasPanel(host.Fonts, host.Images, host.Keys, () => host.Clock.Now)
         ),
       }
     );

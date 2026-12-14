@@ -27,12 +27,14 @@ internal sealed class ViewerDrawingCover
       drawing.RasterizeSpots(_shapes, _spots);
       _spotStamp = spots;
     }
-    var graphic = drawing.NotesGraphic;
-    int notes = graphic.DrawnVersion + placement;
+    int notes = drawing.NotesDrawnVersion + placement;
     if (_noteStamp != notes || width != _notes.Right || height != _notes.Bottom)
     {
       _notes.Reset(0, 0, width, height);
-      Trace(graphic.Notes, graphic.rectTransform.localToWorldMatrix, height);
+      // Notes past ElementNote's one-mesh size spread over several meshes.
+      var graphics = drawing.NotesGraphics;
+      for (int i = 0; i < graphics.Count; i++)
+        Trace(graphics[i].Notes, graphics[i].rectTransform.localToWorldMatrix, height);
       _noteStamp = notes;
     }
     bool any = _spots.TryGetArea(out int x, out int y, out int right, out int bottom);

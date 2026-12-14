@@ -1,0 +1,412 @@
+using Element.Configuration.KeyViewer;
+using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
+using Element.Domain.Overlay.Shape;
+using Element.Presentation.Overlay.Fonts;
+using Element.Presentation.Overlay.Images;
+using Element.Presentation.Overlay.Shape;
+using Element.Presentation.Ui.Widgets;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Element.Presentation.Overlay.KeyViewer;
+
+/// <summary>
+/// One box of a key viewer, as ElementNote's key draws it: a key, the look a
+/// ghost key gives its spot, or a stat. A rounded box with its border, a
+/// picture in place of box and label when it has one (the resting picture
+/// dimmed while held without one of its own), its label, and its press count
+/// inside the box or next to it, which bounces when it goes up. The box turns
+/// with its rotation; a count outside it doesn't.
+/// </summary>
+internal sealed class KeyViewerSpot
+{
+  // ElementNote dims the resting picture to 62% while the key is held without a held picture.
+  private const float DimmedPicture = .62f;
+  private const string CountFormat = "{0}";
+
+  private readonly GameObject _object;
+  private readonly RectTransform _root;
+  private readonly ShapeGraphic _box;
+  private readonly ShapeGraphic _picture;
+  private readonly RectTransform _pictureRect;
+  private readonly RectTransform _content;
+  private readonly TextMeshProUGUI _label;
+  private readonly TextMeshProUGUI _count;
+  private readonly TextMeshProUGUI _outside;
+  private readonly OverlayShapeSettings _boxShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
+  private readonly OverlayShapeSettings _pictureShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
+
+  private OverlayFonts _fonts;
+  private OverlayImages _images;
+  private KeyViewerKeyStyle _style;
+  private KeyViewerCounterStyle _counter;
+  private Rect _rect;
+  private bool _countShown;
+  private bool _hidden = true;
+  private bool _active;
+  private bool _drawnActive;
+  private bool _drawn;
+  private int _countValue = int.MinValue;
+  private double _countedAt = -1;
+  private float _scale = 1;
+  private float _countLine;
+  private float _labelWidth;
+  private bool _imageReady;
+
+  public KeyViewerSpot(Transform boxes, Transform counts, string name)
+  {
+    _object = new GameObject(name, typeof(RectTransform));
+    _root = (RectTransform)_object.transform;
+    _root.SetParent(boxes, false);
+    _root.anchorMin = _root.anchorMax = new Vector2(0, 1);
+    _root.pivot = new Vector2(.5f, .5f);
+
+    _box = Stretched("Box", _root).gameObject.AddComponent<ShapeGraphic>();
+    _box.raycastTarget = false;
+    _box.FitsRect = true;
+    _pictureRect = Stretched("Picture", _root);
+    _picture = _pictureRect.gameObject.AddComponent<ShapeGraphic>();
+    _picture.raycastTarget = false;
+    _picture.FitsRect = true;
+    // The box hides what spills past its border, as ElementNote's keys do (overflow: hidden).
+    _content = Stretched("Content", _root);
+    _content.gameObject.AddComponent<RectMask2D>();
+    _label = Text("Label", _content);
+    _count = Text("Count", _content);
+    _count.rectTransform.pivot = new Vector2(.5f, 0);
+    _outside = Text(name + " Count", counts);
+    _outside.rectTransform.pivot = new Vector2(.5f, 0);
+    // Nothing shows until it is configured: a key without a ghost never configures its ghost's spot.
+    _object.SetActive(false);
+    _outside.gameObject.SetActive(false);
+  }
+
+  public GameObject Object => _object;
+
+  public void Destroy()
+  {
+    UiFactory.Destroy(_outside.gameObject);
+    UiFactory.Destroy(_object);
+  }
+
+  /// <summary>Whether its count is bouncing now; <see cref="Animate"/> then moves it on.</summary>
+  public bool Bouncing { get; private set; }
+
+  /// <summary>
+  /// Sets what the box shows. <paramref name="rect"/> is its place in the
+  /// viewer (top left, y down); <paramref name="countShown"/> whether it shows
+  /// a count at all (a ghost's or a stat's too).
+  /// </summary>
+  public void Configure(
+    KeyViewerKeyStyle style,
+    KeyViewerCounterStyle counter,
+    string label,
+    Rect rect,
+    float rotation,
+    bool countShown,
+    OverlayFonts fonts,
+    OverlayImages images
+  )
+  {
+    _style = style ?? new KeyViewerKeyStyle();
+    _counter = counter ?? new KeyViewerCounterStyle();
+    _fonts = fonts;
+    _images = images;
+    _rect = rect;
+    _countShown = countShown && _counter.Enabled;
+    _root.anchoredPosition = new Vector2(rect.center.x, -rect.center.y);
+    _root.sizeDelta = rect.size;
+    _root.localEulerAngles = new Vector3(0, 0, -rotation);
+
+    float border = Mathf.Clamp(_style.BorderWidth, 0, Mathf.Min(rect.width, rect.height) * .5f);
+    _boxShape.StrokeWidth = border;
+    _box.FitRounding = Mathf.Max(0, _style.Radius);
+    _pictureRect.offsetMin = _content.offsetMin = new Vector2(border, border);
+    _pictureRect.offsetMax = _content.offsetMax = new Vector2(-border, -border);
+    _picture.FitRounding = Mathf.Max(0, _style.Radius - border);
+
+    TMP_FontAsset labelFont = Font(_style.Font, out Material labelMaterial);
+    Dress(
+      _label,
+      labelFont,
+      labelMaterial,
+      _style.FontSize,
+      _style.Bold,
+      _style.Italic,
+      _style.Underline,
+      _style.Strikethrough
+    );
+    _label.text = label ?? string.Empty;
+    _labelWidth = _label.preferredWidth;
+    // A count without a font of its own takes the label's, as it inherits the key's in ElementNote.
+    TMP_FontAsset countFont = labelFont;
+    Material countMaterial = labelMaterial;
+    if (!string.IsNullOrEmpty(_counter.Font))
+      countFont = Font(_counter.Font, out countMaterial);
+    foreach (TextMeshProUGUI text in new[] { _count, _outside })
+    {
+      Dress(
+        text,
+        countFont,
+        countMaterial,
+        _counter.FontSize,
+        _counter.Bold,
+        _counter.Italic,
+        _counter.Underline,
+        _counter.Strikethrough
+      );
+      // ElementNote strokes a count one pixel wide when its outline color shows at all.
+      bool stroked = _counter.IdleStroke.a > 0 || _counter.ActiveStroke.a > 0;
+      if (stroked)
+        text.outlineWidth = Mathf.Clamp01(1.6f / Mathf.Max(1, _counter.FontSize));
+    }
+    _countLine = LineHeight(countFont, _counter.FontSize);
+    _countValue = int.MinValue;
+    _drawn = false;
+    Apply(_active, true);
+  }
+
+  /// <summary>Shows or hides the whole spot: a hidden key, or an owner while its ghost shows.</summary>
+  public void SetHidden(bool hidden)
+  {
+    if (_hidden == hidden)
+      return;
+    _hidden = hidden;
+    Apply(_active, true);
+  }
+
+  /// <summary>Held or not, and the count with when it last went up (negative for never).</summary>
+  public void SetState(bool active, int count, double countedAt, double now)
+  {
+    _countedAt = countedAt;
+    if (count != _countValue)
+    {
+      _countValue = count;
+      _count.SetText(CountFormat, count);
+      _outside.SetText(CountFormat, count);
+      if (_countShown)
+        Layout();
+    }
+    Apply(active, false);
+    Bouncing = KeyViewerBounce.Bouncing(_counter, now, _countedAt);
+    if (Bouncing)
+      Animate(now);
+    else
+      SetScale(1);
+  }
+
+  /// <summary>Moves the count's bounce on to <paramref name="now"/>.</summary>
+  public void Animate(double now)
+  {
+    Bouncing = KeyViewerBounce.Bouncing(_counter, now, _countedAt);
+    SetScale(Bouncing ? KeyViewerBounce.Scale(_counter, now, _countedAt) : 1);
+  }
+
+  /// <summary>Edges fade over one screen pixel at <paramref name="pixelsPerUnit"/> pixels per viewer unit.</summary>
+  public void SetPixelsPerUnit(float pixelsPerUnit)
+  {
+    _box.SetPixelsPerUnit(pixelsPerUnit);
+    _picture.SetPixelsPerUnit(pixelsPerUnit);
+  }
+
+  /// <summary>Draws again after a picture finished reading, or another font came in.</summary>
+  public void Refresh()
+  {
+    if (_style == null)
+      return;
+    Apply(_active, true);
+  }
+
+  private void Apply(bool active, bool force)
+  {
+    _active = active;
+    if (_style == null)
+      return;
+    bool transparent = active ? _style.ActiveTransparent : _style.IdleTransparent;
+    bool shown = !_hidden && !transparent;
+    if (_object.activeSelf != shown)
+      _object.SetActive(shown);
+    bool outsideShown = !_hidden && _countShown && _counter.Placement == KeyViewerCounterPlacement.Outside;
+    if (_outside.gameObject.activeSelf != outsideShown)
+      _outside.gameObject.SetActive(outsideShown);
+    OverlayImage idle = Image(_style.IdleImage);
+    OverlayImage held = Image(_style.ActiveImage);
+    bool imageReady = (idle != null && idle.Ready) || (held != null && held.Ready);
+    if (!force && _drawn && _drawnActive == active && imageReady == _imageReady)
+      return;
+    _drawn = true;
+    _drawnActive = active;
+    _imageReady = imageReady;
+
+    // A picture takes the place of the box's color and the label, as in ElementNote.
+    OverlayImage picture = active && held != null ? held : idle;
+    bool pictured = picture != null;
+    Color background = active ? _style.ActiveBackground : _style.IdleBackground;
+    if (
+      pictured
+      && (
+        background == KeyViewerKeyStyle.DefaultIdleBackground || background == KeyViewerKeyStyle.DefaultActiveBackground
+      )
+    )
+      background = Color.clear;
+    Color border = active ? _style.ActiveBorder : _style.IdleBorder;
+    _box.SetShape(_boxShape, background, border);
+    if (_picture.gameObject.activeSelf != pictured)
+      _picture.gameObject.SetActive(pictured);
+    if (pictured)
+    {
+      bool dimmed = active && held == null;
+      Color tint = dimmed ? new Color(DimmedPicture, DimmedPicture, DimmedPicture, 1) : Color.white;
+      OverlayImageFit fit = active && held != null ? _style.ActiveImageFit : _style.IdleImageFit;
+      _picture.SetShape(_pictureShape, tint, Color.clear, null, null, picture, fit, false, false);
+    }
+
+    bool insideCount = _countShown && _counter.Placement == KeyViewerCounterPlacement.Inside && !pictured;
+    bool labelShown = !pictured;
+    if (_label.gameObject.activeSelf != labelShown)
+      _label.gameObject.SetActive(labelShown);
+    if (_count.gameObject.activeSelf != insideCount)
+      _count.gameObject.SetActive(insideCount);
+    _label.color = active ? _style.ActiveText : _style.IdleText;
+    Color fill = active ? _counter.ActiveFill : _counter.IdleFill;
+    Color stroke = active ? _counter.ActiveStroke : _counter.IdleStroke;
+    _count.color = _outside.color = fill;
+    if (stroke.a > 0 || _counter.IdleStroke.a > 0 || _counter.ActiveStroke.a > 0)
+      _count.outlineColor = _outside.outlineColor = stroke;
+    Layout();
+  }
+
+  // Places the label and the count in the box's content (inside its border), or the count outside the box.
+  private void Layout()
+  {
+    float border = _boxShape.StrokeWidth;
+    Rect content = new(0, 0, Mathf.Max(0, _rect.width - border * 2), Mathf.Max(0, _rect.height - border * 2));
+    // CSS "leading-none": the label's line is as tall as its letters.
+    Vector2 label = new(_labelWidth, _style.FontSize);
+    Vector2 count = new(_countShown ? _count.preferredWidth : 0, _countLine);
+    if (_countShown && _counter.Placement == KeyViewerCounterPlacement.Inside && _count.gameObject.activeSelf)
+    {
+      KeyViewerCounterLayout.Inside(
+        content,
+        _counter.Side,
+        _counter.Arrangement,
+        Mathf.Max(0, _counter.Gap),
+        label,
+        count,
+        out Rect labelRect,
+        out Rect countRect
+      );
+      Place(_label.rectTransform, labelRect);
+      Place(_count.rectTransform, countRect);
+    }
+    else
+      Place(_label.rectTransform, content);
+    if (_outside.gameObject.activeSelf)
+    {
+      Rect outside = KeyViewerCounterLayout.Outside(_rect, _counter.Side, Mathf.Max(0, _counter.Gap), count);
+      RectTransform rect = _outside.rectTransform;
+      rect.anchoredPosition = new Vector2(outside.center.x, -outside.yMax);
+      rect.sizeDelta = outside.size;
+    }
+  }
+
+  // A rect in the box (top left, y down) on a child anchored to the box's top left.
+  private static void Place(RectTransform rect, Rect place)
+  {
+    rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+    rect.anchoredPosition = new Vector2(
+      place.x + rect.pivot.x * place.width,
+      -(place.y + (1 - rect.pivot.y) * place.height)
+    );
+    rect.sizeDelta = place.size;
+  }
+
+  private void SetScale(float scale)
+  {
+    if (Mathf.Approximately(scale, _scale))
+      return;
+    _scale = scale;
+    Vector3 size = new(scale, scale, 1);
+    _count.rectTransform.localScale = size;
+    _outside.rectTransform.localScale = size;
+  }
+
+  private OverlayImage Image(string name) => _images == null || string.IsNullOrEmpty(name) ? null : _images.Get(name);
+
+  private TMP_FontAsset Font(string key, out Material material)
+  {
+    if (_fonts == null)
+    {
+      material = null;
+      return null;
+    }
+    if (_fonts.TryFont(key, out TMP_FontAsset asset, out material))
+      return asset;
+    material = _fonts.DefaultMaterial;
+    return _fonts.DefaultAsset;
+  }
+
+  private static float LineHeight(TMP_FontAsset font, float size)
+  {
+    if (font == null)
+      return size * 1.2f;
+    UnityEngine.TextCore.FaceInfo face = font.faceInfo;
+    return face.pointSize > 0 ? face.lineHeight / face.pointSize * face.scale * size : size * 1.2f;
+  }
+
+  private static void Dress(
+    TextMeshProUGUI text,
+    TMP_FontAsset font,
+    Material material,
+    float size,
+    bool bold,
+    bool italic,
+    bool underline,
+    bool strikethrough
+  )
+  {
+    if (font != null && text.font != font)
+      text.font = font;
+    if (material != null && text.fontSharedMaterial != material)
+      text.fontSharedMaterial = material;
+    text.fontSize = Mathf.Max(1, size);
+    FontStyles style = FontStyles.Normal;
+    if (bold)
+      style |= FontStyles.Bold;
+    if (italic)
+      style |= FontStyles.Italic;
+    if (underline)
+      style |= FontStyles.Underline;
+    if (strikethrough)
+      style |= FontStyles.Strikethrough;
+    text.fontStyle = style;
+  }
+
+  private static RectTransform Stretched(string name, Transform parent)
+  {
+    GameObject child = new(name, typeof(RectTransform));
+    RectTransform rect = (RectTransform)child.transform;
+    rect.SetParent(parent, false);
+    rect.anchorMin = Vector2.zero;
+    rect.anchorMax = Vector2.one;
+    rect.offsetMin = rect.offsetMax = Vector2.zero;
+    return rect;
+  }
+
+  private static TextMeshProUGUI Text(string name, Transform parent)
+  {
+    GameObject child = new(name, typeof(RectTransform));
+    child.transform.SetParent(parent, false);
+    TextMeshProUGUI text = child.AddComponent<TextMeshProUGUI>();
+    text.raycastTarget = false;
+    text.richText = false;
+    text.parseCtrlCharacters = false;
+    text.textWrappingMode = TextWrappingModes.NoWrap;
+    text.overflowMode = TextOverflowModes.Overflow;
+    text.alignment = TextAlignmentOptions.Center;
+    text.margin = Vector4.zero;
+    return text;
+  }
+}

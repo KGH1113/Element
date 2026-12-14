@@ -1,7 +1,11 @@
+using System.Linq;
 using Element.Configuration;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Overlay.KeyViewer;
+using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.KeyViewerEditor;
+using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.Ui.Theme;
 using ElementUI.Ugui;
 using TMPro;
@@ -13,6 +17,72 @@ namespace Element.Editor
 {
   public static partial class SettingsPreview
   {
+    private static void CheckPlacedViewerEditor(OverlayEditorScreen editor, ViewerOverlayElement first,
+      ViewerOverlayElement selected, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    {
+      var session = Session(editor);
+      var screen = (KeyViewerEditorScreen)Kind<ViewerKind>(editor).ViewerEditor;
+      int version = session.History.Version;
+      var counts = session.Host.ViewerCounts;
+      var tab = session.Preferences.KeyViewers.Find(selected.TabId);
+      var live = counts.Create(tab, session.Preferences.KeyViewers.Notes);
+      live.Press(tab.Keys[0].Binding, 1);
+      live.Advance(2);
+      Assert(live.Count(0) == 1, "the viewer has a press to reset");
+
+      void Click(string button)
+      {
+        Settle();
+        Press(ByName<Pressable>(screen.Frame.Root.transform, button));
+        Settle();
+      }
+
+      void Rename(string title)
+      {
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        Assert(ElementBar(editor).Model.Target == selected, "the selected viewer has its toolbar");
+        Press(ByName<Pressable>(ElementBar(editor).Root, "Edit viewer"));
+        Assert(screen.IsOpen && screen.Tab.Id == "foot-4k", "the toolbar edits the selected foot viewer");
+        Click("Viewer chooser");
+        Click("More foot-4k");
+        Click("Clear counts");
+        Click("Viewer chooser");
+        Click("More foot-4k");
+        Click("Rename viewer");
+        var gallery = Field<ViewerGalleryPanel>(screen, "_gallery");
+        var model = Field<ViewerGalleryViewModel>(gallery, "_model");
+        model.Name = title;
+        model.End(false);
+        screen.Escape();
+        Assert(live.Count(0) == 1, "the pending reset waits for Done");
+      }
+
+      void CheckChip(string title)
+      {
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        string label = L("발 ", "Foot ") + title;
+        Assert(!screen.IsOpen && first.Label == label && selected.Label == label, "both placements show " + label);
+        Assert(ByName<Pressable>(ElementBar(editor).Root, "Choose viewer")
+          .GetComponentsInChildren<TextMeshProUGUI>().Any(text => text.text == label), "the chip shows " + label);
+        Assert(session.History.Version == version, "editing a shared viewer adds no placement step");
+      }
+
+      Rename("Discard");
+      Click("Key viewer editor cancel");
+      Assert(screen.Frame.Asking, "Cancel asks whether to discard");
+      Click("Confirm");
+      CheckChip("4K");
+      Assert(live.Count(0) == 1, "discard keeps the counts");
+      SaveFrame(camera, texture, canvases, name + "-viewer-cancelled");
+      Rename("Practice");
+      SaveFrame(camera, texture, canvases, name + "-viewer-edit");
+      Click("Key viewer editor done");
+      CheckChip("Practice");
+      Assert(live.Count(0) == 0, "Done clears live counts");
+      counts.Release(live);
+      SaveFrame(camera, texture, canvases, name + "-viewer-done");
+    }
+
     private static void CheckKeyViewerEditor()
     {
       foreach (SystemLanguage language in new[] { SystemLanguage.Korean, SystemLanguage.English })

@@ -10,6 +10,7 @@ internal sealed class KeyViewerCounts
 {
   private readonly object _gate = new();
   private readonly Dictionary<string, Dictionary<string, int>> _live;
+  private readonly Dictionary<KeyViewerPlay, string> _playing = new();
   private Dictionary<string, Dictionary<string, int>> _replay;
   private long _version;
 
@@ -49,7 +50,27 @@ internal sealed class KeyViewerCounts
       };
     }
     play.RestoreCounts(initial);
+    if (bank == _live)
+      _playing.Add(play, tab.Id);
     return play;
+  }
+
+  public void Release(KeyViewerPlay play) => _playing.Remove(play);
+
+  /// <summary>Clear every key and ghost in this viewer, including copies on other overlays. Replays keep their own totals.</summary>
+  public void ClearTab(string tabId)
+  {
+    lock (_gate)
+    {
+      if (!_live.TryGetValue(tabId, out var counts) || counts == null)
+        return;
+      // Live plays keep writing to this same dictionary after the reset.
+      counts.Clear();
+      _version++;
+    }
+    foreach (var pair in _playing)
+      if (pair.Value == tabId)
+        pair.Key.RestoreCounts(null);
   }
 
   public void BeginReplay(Dictionary<string, Dictionary<string, int>> saved)

@@ -138,7 +138,10 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   private void Stop()
   {
     if (_play != null)
+    {
       _host.ViewerInput.Remove(_play);
+      _host.ViewerCounts.Release(_play);
+    }
     _play = null;
   }
 

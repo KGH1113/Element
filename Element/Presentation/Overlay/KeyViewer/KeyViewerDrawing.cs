@@ -4,6 +4,7 @@ using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
+using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Ui.Widgets;
 using UnityEngine;
 
@@ -182,11 +183,44 @@ internal sealed class KeyViewerDrawing : IDisposable
     if (live.Revision != _revision)
     {
       _revision = live.Revision;
+      _spotsVersion++;
       FollowState(live, now);
     }
     else if (_bouncing)
+    {
+      _spotsVersion++;
       Animate(now);
+    }
     DrawNotes(live);
+  }
+
+  private int _spotsVersion;
+  internal int SpotsVersion => _spotsVersion + (_fonts?.Atlases.Version ?? 0);
+  internal int CoverVersion => SpotsVersion + NotesDrawnVersion;
+
+  /// <summary>Moves on whenever any of the note meshes went to the renderer.</summary>
+  internal int NotesDrawnVersion
+  {
+    get
+    {
+      int version = 0;
+      for (int i = 0; i < _noteGraphics.Count; i++)
+        version += _noteGraphics[i].DrawnVersion;
+      return version;
+    }
+  }
+
+  /// <summary>The note meshes, back to front; those past the ones in use are empty.</summary>
+  internal IReadOnlyList<KeyViewerNotesGraphic> NotesGraphics => _noteGraphics;
+
+  internal void RasterizeSpots(ShapeCover shapes, ViewerCoverRuns runs)
+  {
+    foreach (var spot in _keys)
+      spot.Rasterize(shapes, runs);
+    foreach (var spot in _ghosts)
+      spot.Rasterize(shapes, runs);
+    foreach (var spot in _stats)
+      spot.Rasterize(shapes, runs);
   }
 
   public void Dispose()
@@ -316,6 +350,7 @@ internal sealed class KeyViewerDrawing : IDisposable
     float pixelsPerUnit = Mathf.Abs(_root.lossyScale.x) / Mathf.Max(1e-6f, Mathf.Abs(canvasScale)) * factor;
     if (pixelsPerUnit <= 0 || Mathf.Abs(pixelsPerUnit - _pixelsPerUnit) < _pixelsPerUnit * .01f)
       return;
+    _spotsVersion++;
     _pixelsPerUnit = pixelsPerUnit;
     SetPixelsPerUnit(_keys, pixelsPerUnit);
     SetPixelsPerUnit(_ghosts, pixelsPerUnit);

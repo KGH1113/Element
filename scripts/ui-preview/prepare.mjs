@@ -68,7 +68,8 @@ const files = [
 const sources = files.map(file => path.join(root, file));
 for (const folder of folders)
   for (const name of fs.readdirSync(path.join(root, folder), { recursive: true }))
-    if (name.endsWith('.cs'))
+    // The viewer editor needs the first-run layouts, but the import converter depends on the game's JSON library.
+    if (name.endsWith('.cs') && !(folder === 'Element/Domain/KeyViewer' && /^Import[\\/]/.test(name)))
       sources.push(path.join(root, folder, name));
 // ElementKit, minus Kit.cs: the preview attaches values through KitRegistry and
 // lists its element's mod itself, without UMM.

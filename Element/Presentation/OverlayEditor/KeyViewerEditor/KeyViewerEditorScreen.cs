@@ -5,6 +5,7 @@ using Element.Application.Layout;
 using Element.Configuration;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
+using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
@@ -16,9 +17,9 @@ using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
-internal sealed class KeyViewerEditorScreen : IContentEditor, IKeyViewerEditorContext, IKeyViewerEditorActions
+internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorContext, IKeyViewerEditorActions
 {
-  private readonly Transform _parent;
+  private readonly Func<Transform> _parent;
   private readonly TMP_FontAsset _font;
   private readonly ElementSettings _settings;
   private readonly Action<string> _resetCounts;
@@ -39,6 +40,17 @@ internal sealed class KeyViewerEditorScreen : IContentEditor, IKeyViewerEditorCo
 
   public KeyViewerEditorScreen(
     Transform parent,
+    TMP_FontAsset font,
+    ElementSettings settings,
+    Action<string> resetCounts,
+    Func<IKeyViewerCanvas> makeCanvas = null,
+    Func<IKeyViewerColumn> makeColumn = null
+  )
+    : this(() => parent, font, settings, resetCounts, makeCanvas, makeColumn) { }
+
+  // The layout editor creates its canvas only when it first opens.
+  public KeyViewerEditorScreen(
+    Func<Transform> parent,
     TMP_FontAsset font,
     ElementSettings settings,
     Action<string> resetCounts,
@@ -69,6 +81,8 @@ internal sealed class KeyViewerEditorScreen : IContentEditor, IKeyViewerEditorCo
     return Open(_settings.OverlayLayouts.Find(layout => layout.Id == target.Id)?.KeyViewer?.TabId, closed);
   }
 
+  void IViewerEditor.Open(string tabId, Action<bool> closed) => Open(tabId, closed);
+
   internal bool Open(string tabId, Action<bool> closed)
   {
     Close(false, false);
@@ -86,7 +100,7 @@ internal sealed class KeyViewerEditorScreen : IContentEditor, IKeyViewerEditorCo
     UpdateBar();
     Frame = new EditorFramePanel(
       "Key viewer editor",
-      _parent,
+      _parent(),
       _font,
       () => _settings.ReduceUiMotion,
       L("키뷰어 편집", "Edit key viewer"),

@@ -60,16 +60,20 @@ internal static class ModElementTests
   }
 
   // An element whose body reads its settings and an editing screen, both written with ElementUI.
-  [global::ElementKit.Element("screen", "화면", "Screen")]
+  [global::ElementKit.Element("screen", "화면", "Screen", Scales = true)]
   internal sealed class WithScreen : OverlayElement<ScreenSettings>
   {
     public ElementContext<ScreenSettings> Seen;
+    public bool UseEditorParts;
 
     protected override ElementUI.View Body(ElementContext<ScreenSettings> element)
     {
       Seen = element;
       return ElementUI.UI.Text(element.L("화면", "Screen"));
     }
+
+    protected override ElementUI.View Toolbar(EditorViewModel<ScreenSettings> vm) =>
+      UseEditorParts ? EditorParts.FontPicker("Font", default) : ElementUI.UI.Text(vm.L("너비", "Width"));
 
     protected override ElementUI.View Editor(EditorViewModel<ScreenSettings> vm) =>
       ElementUI.UI.Text(vm.L("화면", "Screen"));
@@ -144,7 +148,33 @@ internal static class ModElementTests
       bars.RunEditor(true, out ElementUI.ViewModel noModel) == null && noModel == null,
       "an element without Editor has no editing screen"
     );
-    WithScreen withScreen = (WithScreen)found.Single(type => type.Info.Key == "screen").Create(out _);
+    Check(bars.RunToolbar(true, out noModel) == null && noModel == null, "a toolbar is optional");
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    for (int i = 0; i < 10000; i++)
+      bars.RunToolbar(true, out _);
+    long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+    Check(allocated == 0, $"keeping an element without a toolbar selected allocated {allocated} bytes");
+    ElementClass typeWithScreen = found.Single(type => type.Info.Key == "screen");
+    Check(typeWithScreen.Info.Scales && !found[0].Info.Scales, "only elements that opt in get scale handles");
+    WithScreen withScreen = (WithScreen)typeWithScreen.Create(out _);
+    Check(
+      withScreen.RunToolbar(true, out ElementUI.ViewModel toolbar) != null
+        && toolbar is EditorViewModel<ScreenSettings> controls
+        && controls.Settings == withScreen.Settings
+        && controls.Korean,
+      "a toolbar edits the placed element's own settings in the player's language"
+    );
+    toolbar.Dispose();
+    withScreen.UseEditorParts = true;
+    try
+    {
+      withScreen.RunToolbar(false, out _);
+      Check(false, "a toolbar cannot open a picker from the editing screen");
+    }
+    catch (InvalidOperationException errorFromPicker)
+    {
+      Check(errorFromPicker.Message.Contains("OverlayElement<T>.Editor"), "the error says where EditorParts work");
+    }
     ElementUI.View screen = withScreen.RunEditor(false, out ElementUI.ViewModel model);
     Check(
       screen != null

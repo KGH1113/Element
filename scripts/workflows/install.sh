@@ -7,4 +7,4 @@ TASKS_DIR="$SCRIPTS_DIR/tasks"
 # shellcheck source=../lib/logging.sh
 source "$SCRIPTS_DIR/lib/logging.sh"
 
-run_task "Install mod and ElementNote" "$TASKS_DIR/install/mod.sh"
+run_task "Install mod" "$TASKS_DIR/install/mod.sh"

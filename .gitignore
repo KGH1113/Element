@@ -33,9 +33,6 @@ Element.Unity/*.csproj
 Element.Unity/*.sln
 Element.Unity/*.slnx
 
-# Verified bundled IPC binaries are source dependencies.
-!vendor/adofai-ipc-runtime/*.dll
-!vendor/adofai-ipc-runtime/ipc/*.dll
 !vendor/elementui/*.dll
 !vendor/elementui/analyzers/*.dll
 

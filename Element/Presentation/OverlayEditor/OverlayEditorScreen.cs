@@ -14,6 +14,7 @@ using Element.Presentation.OverlayEditor.Canvas.ElementBar;
 using Element.Presentation.OverlayEditor.Canvas.Layers;
 using Element.Presentation.OverlayEditor.Canvas.Toolbar;
 using Element.Presentation.OverlayEditor.FloatView;
+using Element.Presentation.OverlayEditor.KeyViewerEditor;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Confirm;
@@ -82,7 +83,17 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _popovers = new CanvasPopovers(_session, _toolbar);
     _addMenu = new AddMenuPanel(_session, _toolbar, _popovers.Stack) { Kinds = _kinds };
     _kinds.Add(new TextKind(this, this));
-    _kinds.Add(new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root));
+    _kinds.Add(
+      new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root)
+      {
+        ViewerEditor = new KeyViewerEditorScreen(
+          () => _session.Root.transform,
+          font,
+          preferences,
+          host.ViewerCounts.ClearTab
+        ),
+      }
+    );
     _kinds.Add(new KeyViewerKind(this, this));
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));

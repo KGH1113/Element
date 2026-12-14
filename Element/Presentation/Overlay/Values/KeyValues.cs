@@ -12,46 +12,30 @@ namespace Element.Presentation.Overlay.Values;
 /// keys. Each key event is put in on its own, so a storage watching it sees
 /// every press and release, also several in one frame.
 /// </summary>
-internal sealed class KeyValues
+internal sealed class KeyValues : IOverlayKeySubscriber
 {
   private readonly OverlayValues _values;
   private readonly List<string> _held = new(16);
   private readonly OverlayDatum _list = new();
   private readonly StringBuilder _shown = new(64);
 
-  public KeyValues(OverlayValues values)
+  private readonly Action _after;
+
+  public KeyValues(OverlayValues values, Action after)
   {
     _values = values;
+    _after = after;
     Publish();
   }
 
-  /// <summary>Where key events come from; null for none.</summary>
-  public IOverlayKeyEvents Events { get; set; }
-
-  /// <summary>Takes every key event waiting, putting each in, then calling <paramref name="after"/>.</summary>
-  public void Pump(Action after)
+  public void OnKey(in OverlayKeyEvent key)
   {
-    if (Events == null)
-      return;
-    while (Events.TryTake(out string key, out bool down))
-    {
-      if (!Apply(key, down))
-        continue;
-      Publish();
-      after?.Invoke();
-    }
-  }
-
-  private bool Apply(string key, bool down)
-  {
-    int index = _held.IndexOf(key);
-    if (down == index >= 0)
-      return false;
-    if (down)
-      _held.Add(key);
+    if (key.Down)
+      _held.Add(key.Key);
     else
-      _held.RemoveAt(index);
-    return true;
+      _held.Remove(key.Key);
+    Publish();
+    _after?.Invoke();
   }
 
   private void Publish()

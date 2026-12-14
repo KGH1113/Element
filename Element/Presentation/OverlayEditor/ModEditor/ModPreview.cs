@@ -8,23 +8,24 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementKit;
+using ElementKit.Hosting;
 using UnityEngine;
+using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
 /// <summary>
 /// The live preview on a mod element's editing screen: a second instance of
-/// the mod's element, at its in-game size unless that doesn't fit, showing
-/// each change as it happens; while Grow from is open, a dot marks its point.
+/// the mod's element showing its body, at its in-game size unless that
+/// doesn't fit, following each change as it happens; while Grow from is open,
+/// a dot marks its point.
 /// </summary>
 internal sealed class ModPreview
 {
   private readonly ModFailureGuard _guard;
   private RectTransform _holder;
-  private RectTransform _root;
-  private ModDrawing _drawing;
+  private ModBodyPanel _body;
   private OverlayElement _instance;
-  private Action _update;
   private UiCapsuleGraphic _growMark;
   private Rect _area;
   private float _elementScale = 1;
@@ -55,7 +56,7 @@ internal sealed class ModPreview
     _area = area;
     _holder = ui.Rect("Preview", screen.Stage, 0, 0, 10, 10);
     _holder.anchorMin = _holder.anchorMax = _holder.pivot = new Vector2(0, 1);
-    _drawing = new ModDrawing(fonts);
+    _body = new ModBodyPanel(_holder, "Mod body", fonts);
   }
 
   public void BuildGrowMark(UiFactory ui, RectTransform frame)
@@ -65,7 +66,7 @@ internal sealed class ModPreview
   }
 
   /// <summary>A second instance of <paramref name="type"/>, with <paramref name="data"/>; false when the mod failed.</summary>
-  public bool Create(ElementClass type, OverlayModSettings settings, string data)
+  public bool Create(ElementClass type, string data)
   {
     OverlayElement instance = type.Create(out Exception error);
     if (instance == null)
@@ -73,32 +74,36 @@ internal sealed class ModPreview
       _guard.Failed("being made", error);
       return false;
     }
-    GameObject root = new("Mod drawing", typeof(RectTransform));
-    _root = root.GetComponent<RectTransform>();
-    _root.SetParent(_holder, false);
-    Drawing.Place(_root, 0, 0, Mathf.Max(1, settings.Width), Mathf.Max(1, settings.Height));
     _instance = instance;
-    _update = instance.RunUpdate;
-    instance.Bind(_root, _drawing, true);
-    return _guard.Run(
-      "starting",
-      () =>
-      {
-        instance.RunLoad(data);
-        instance.RunCreate();
-        instance.RunSettingsChanged();
-      }
-    );
+    if (
+      !_guard.Run(
+        "starting",
+        () =>
+        {
+          instance.RunLoad(data);
+          instance.RunShow(true, Korean);
+        }
+      )
+    )
+      return false;
+    Exception drawn = _body.Show(instance.RunBody);
+    if (drawn == null)
+      return true;
+    _guard.Failed("drawing", drawn);
+    return false;
   }
 
-  /// <summary>Once a frame: the mod updates what it drew. One that fails to update stays as it last drew.</summary>
+  /// <summary>Once a frame: the body follows what it reads and the screen's scale. One that fails stays as it last drew.</summary>
   public void Tick(float frameScale)
   {
-    if (_instance == null)
+    if (_instance == null || _guard.HasFailed("drawing") || _guard.HasFailed("reading its mod"))
       return;
-    if (!_guard.HasFailed("updating"))
-      _guard.Run("updating", _update);
-    _drawing.Tick(_unitsToFrame * frameScale);
+    KitFrame.Publish(UiTheme.Accent);
+    if (!_guard.Run("reading its mod", _instance.RunPolls))
+      return;
+    Exception error = _body.Tick(_unitsToFrame * frameScale);
+    if (error != null)
+      _guard.Failed("drawing", error);
   }
 
   /// <summary>
@@ -108,9 +113,9 @@ internal sealed class ModPreview
   public bool Fit(float frameScale, out Vector2 box)
   {
     box = default;
-    if (_root == null)
+    if (_body == null || !_body.Shown)
       return false;
-    Vector2 size = _root.sizeDelta;
+    Vector2 size = _body.Size;
     size = new Vector2(Mathf.Max(1, size.x), Mathf.Max(1, size.y));
     float units = _elementScale * OverlayLayoutPosition.ScreenScale(Screen.width, Screen.height) / frameScale;
     float fit = Mathf.Min(1, _area.width / (size.x * units), _area.height / (size.y * units));
@@ -141,12 +146,8 @@ internal sealed class ModPreview
   /// <summary>The mod's instance goes; its drawing is cleared.</summary>
   public void TearDown()
   {
-    if (_instance != null)
-      _guard.Run("going away", _instance.RunDestroy);
+    _body?.Dispose();
+    _body = null;
     _instance = null;
-    _update = null;
-    _drawing?.Clear();
-    _drawing = null;
-    _root = null;
   }
 }

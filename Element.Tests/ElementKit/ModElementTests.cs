@@ -6,9 +6,12 @@ using Element.Configuration;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Infrastructure.Mods;
+using Element.Presentation.Overlay.Mods;
 using Element.Tests.Support;
 using Element.Tests.Support.Fakes;
 using ElementKit;
+using ElementKit.Hosting;
+using UnityEngine;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.ElementKit;
@@ -20,33 +23,32 @@ internal static class ModElementTests
 {
   private const string ModId = "Bars";
 
-  [global::ElementKit.Element("bars", "막대", "Bars")]
-  internal sealed class Bars : OverlayElement
+  // A base of the mod's own, with nothing to change and a body of one word; left alone.
+  internal abstract class Base : OverlayElement<object>
   {
-    public string Kept = "";
-
-    protected override string SaveSettings() => Kept;
-
-    protected override void LoadSettings(string data) => Kept = data;
+    protected override ElementUI.View Body(ElementContext<object> element) => ElementUI.UI.Text("bars");
   }
 
+  [global::ElementKit.Element("bars", "막대", "Bars")]
+  internal sealed class Bars : Base { }
+
   [global::ElementKit.Element("bars", "또 막대", "Bars again")]
-  internal sealed class Twin : OverlayElement { }
+  internal sealed class Twin : Base { }
 
   [global::ElementKit.Element("Bad Key", "나쁨", "Bad")]
-  internal sealed class BadKey : OverlayElement { }
+  internal sealed class BadKey : Base { }
 
   [global::ElementKit.Element("unnamed", "", "")]
-  internal sealed class Unnamed : OverlayElement { }
+  internal sealed class Unnamed : Base { }
 
   [global::ElementKit.Element("needs-argument", "인자", "Argument")]
-  internal sealed class NeedsArgument : OverlayElement
+  internal sealed class NeedsArgument : Base
   {
     public NeedsArgument(int size) => _ = size;
   }
 
   [global::ElementKit.Element("throws", "실패", "Throws")]
-  internal sealed class Throws : OverlayElement
+  internal sealed class Throws : Base
   {
     public Throws() => throw new InvalidOperationException("no element today");
   }
@@ -57,19 +59,24 @@ internal static class ModElementTests
     public int Width = 3;
   }
 
-  // An element with an editing screen, written with ElementUI.
+  // An element whose body reads its settings and an editing screen, both written with ElementUI.
   [global::ElementKit.Element("screen", "화면", "Screen")]
   internal sealed class WithScreen : OverlayElement<ScreenSettings>
   {
+    public ElementContext<ScreenSettings> Seen;
+
+    protected override ElementUI.View Body(ElementContext<ScreenSettings> element)
+    {
+      Seen = element;
+      return ElementUI.UI.Text(element.L("화면", "Screen"));
+    }
+
     protected override ElementUI.View Editor(EditorViewModel<ScreenSettings> vm) =>
       ElementUI.UI.Text(vm.L("화면", "Screen"));
   }
 
   // Not offered, and said so.
-  internal sealed class Unmarked : OverlayElement { }
-
-  // A base of the mod's own; left alone.
-  internal abstract class Base : OverlayElement { }
+  internal sealed class Unmarked : Base { }
 
   private static bool _active = true;
 
@@ -79,6 +86,10 @@ internal static class ModElementTests
     _active = true;
     ElementsAreFoundAndChecked();
     InstancesAreMadeAndTheirFailuresKept();
+    BodiesReadTheirElement();
+    BodiesPollTheirMod();
+    OnlyElementReachesUgui();
+    PaintsFollowTheHighlight();
     TheCatalogFollowsTheMods();
     OnlyKitModsAreRead();
     SettingsAreKeptThroughUndoAndSaving();
@@ -90,7 +101,9 @@ internal static class ModElementTests
     List<ElementClass> found = ElementClasses.Find(ModId, typeof(ModElementTests).Assembly, reports.Add);
     string all = string.Join(" | ", reports);
     Check(
-      found.Select(type => type.FullKey).SequenceEqual(new[] { "Bars/bars", "Bars/throws", "Bars/screen" }),
+      found
+        .Select(type => type.FullKey)
+        .SequenceEqual(new[] { "Bars/bars", "Bars/combo", "Bars/throws", "Bars/screen" }),
       "only well-made elements are offered: " + string.Join(",", found.Select(type => type.FullKey)) + " / " + all
     );
     Check(found[0].Type == typeof(Bars) && found[0].Info.KoreanName == "막대", "an element keeps its class and names");
@@ -125,9 +138,8 @@ internal static class ModElementTests
     OverlayElement bars = found.Single(type => type.Info.Key == "bars").Create(out Exception none);
     Check(bars is Bars && none == null, "Element makes an instance per placed element");
     bars.RunLoad("{\"groups\":12}");
-    Check(bars.RunSave() == "{\"groups\":12}", "an element's settings come back as it wrote them");
-    bars.RunLoad(null);
-    Check(bars.RunSave() == "", "a new element starts with empty settings");
+    Check(bars.RunSave() == "", "an element with nothing to change saves nothing");
+    Check(bars.RunBody() != null, "and still has a body");
     Check(
       bars.RunEditor(true, out ElementUI.ViewModel noModel) == null && noModel == null,
       "an element without Editor has no editing screen"
@@ -162,6 +174,99 @@ internal static class ModElementTests
     );
   }
 
+  private static void BodiesReadTheirElement()
+  {
+    WithScreen element = (WithScreen)
+      ElementClasses
+        .Find(ModId, typeof(ModElementTests).Assembly, _ => { })
+        .Single(type => type.Info.Key == "screen")
+        .Create(out _);
+    element.RunLoad(null);
+    element.RunShow(true, false);
+    Check(element.RunBody() != null && element.Seen != null, "Element builds the body with the element's context");
+    ElementContext<ScreenSettings> seen = element.Seen;
+    Check(
+      seen.IsPreview && !seen.Korean && seen.L("화면", "Screen") == "Screen",
+      "the body reads where it shows, in the player's language"
+    );
+    ScreenSettings before = seen.Settings;
+    Check(before.Width == 3, "a new element's body reads the defaults");
+    element.RunLoad(null);
+    Check(
+      !ReferenceEquals(before, seen.Settings),
+      "after undo or Cancel the body reads the settings Element loaded last"
+    );
+    element.RunShow(false, true);
+    Check(!seen.IsPreview && seen.Korean, "in the game, and in Korean");
+    Check(element.RunBody() != null, "a body is built again whenever Element draws the element anew");
+  }
+
+  // A mod's plain state, as an element reads it once a frame.
+  private static int _combo;
+
+  [global::ElementKit.Element("combo", "콤보", "Combo")]
+  internal sealed class Combo : OverlayElement<object>
+  {
+    public Polled<int> Read;
+
+    protected override ElementUI.View Body(ElementContext<object> element)
+    {
+      Read = element.Poll(() => _combo);
+      return ElementUI.UI.Text("combo");
+    }
+  }
+
+  private static void BodiesPollTheirMod()
+  {
+    _combo = 3;
+    Combo element = new();
+    element.RunBody();
+    Polled<int> first = element.Read;
+    Check(first.Value == 3, "a poll reads the mod's state when the body is built");
+    _combo = 5;
+    Check(first.Value == 3, "and keeps it until Element reads again");
+    element.RunPolls();
+    Check(first.Value == 5, "Element reads it once a frame while the element shows");
+    element.RunBody();
+    _combo = 7;
+    element.RunPolls();
+    Check(first.Value == 5 && element.Read.Value == 7, "a new body polls on its own; the old one's polls are dropped");
+  }
+
+  private static void OnlyElementReachesUgui()
+  {
+    Check(
+      ModBodyPanel.IsTrusted(typeof(ModBodyPanel).Assembly)
+        && ModBodyPanel.IsTrusted(typeof(OverlayElement).Assembly)
+        && ModBodyPanel.IsTrusted(typeof(ElementUI.UI).Assembly),
+      "Element, ElementKit and ElementUI draw the parts of a mod's body"
+    );
+    Check(
+      !ModBodyPanel.IsTrusted(typeof(ModElementTests).Assembly) && !ModBodyPanel.IsTrusted(null),
+      "a mod's own code can't reach UGUI there"
+    );
+  }
+
+  private static void PaintsFollowTheHighlight()
+  {
+    Color before = KitTheme.Current.Highlight;
+    try
+    {
+      KitTheme.Current.SetHighlight(new Color(.2f, .4f, .6f));
+      Color highlight = Painting.Solid(Paint.HighlightColor(.5f));
+      Check(
+        highlight == new Color(.2f, .4f, .6f, .5f),
+        "a paint that follows the highlight takes it, with its own opacity"
+      );
+      Check(Painting.Solid(Paint.Solid(Color.green)) == Color.green, "a color of its own stays");
+      Check(Painting.Solid(null) == Color.white, "no paint is white");
+    }
+    finally
+    {
+      KitTheme.Current.SetHighlight(before);
+    }
+  }
+
   private static void TheCatalogFollowsTheMods()
   {
     ListedModAssemblies mods = new();
@@ -173,7 +278,7 @@ internal static class ModElementTests
     );
     mods.Add(new ModAssembly(ModId, typeof(ModElementTests).Assembly, () => _active));
     types.Refresh();
-    Check(types.Find("Bars/bars")?.Type == typeof(Bars) && types.Offered.Count == 3, "a mod that loads later is found");
+    Check(types.Find("Bars/bars")?.Type == typeof(Bars) && types.Offered.Count == 4, "a mod that loads later is found");
     int version = types.Version;
     types.Refresh();
     Check(types.Version == version, "nothing new changes nothing");

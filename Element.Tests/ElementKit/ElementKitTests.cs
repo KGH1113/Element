@@ -154,12 +154,22 @@ internal static class ElementKitTests
       "players calculate with it"
     );
 
+    Check(
+      ModFields.LeftKeys.Number == 5 && ModFields.Rest.Seconds == 65.4 && ModFields.Pattern.Text == "<b>2</b> + 1",
+      "the mod's own elements read what it set, as it set it"
+    );
+
     Task.Run(() => ModFields.LeftKeys.Set(6)).Wait();
     feed.Pump(values);
     Check(Text(values, "Sample/left-keys") == "6", "a value set on another thread shows on the next frame");
+    Check(Task.Run(() => ModFields.LeftKeys.Number).Result == 6, "and reads back on any thread");
     ModFields.LeftKeys.Set(double.NaN);
     feed.Pump(values);
     Check(!values.TryGet(left, out _), "NaN clears the value");
+    Check(
+      double.IsNaN(ModFields.LeftKeys.Number) && !ModFields.LeftKeys.HasValue,
+      "and a cleared value reads as nothing"
+    );
     ModFields.LeftKeys.Set(6);
     feed.Pump(values);
   }

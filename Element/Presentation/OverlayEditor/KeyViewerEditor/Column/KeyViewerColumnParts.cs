@@ -31,6 +31,7 @@ internal sealed class KeyViewerColumnParts
     PictureSide = 30;
 
   private static readonly UiColor Rest = UiPalette.Wash(UiPalette.EditorControl, .06f);
+  private static readonly UiColor Clear = new Color(0, 0, 0, 0);
   private static readonly UiColor Lit = Color.Lerp(UiPalette.EditorControl, UiPalette.SoftAccent, .34f);
 
   private readonly KeyViewerColumnViewModel _vm;
@@ -153,6 +154,8 @@ internal sealed class KeyViewerColumnParts
         () => edit.Set(on, onGhost, !edit.Get(on, onGhost)),
         ButtonStyle.Plain
       )
+      // The switch is what reacts: no light of its own across a slice of the row.
+      .ButtonStyle(new ButtonSurfaceStyle(Clear, 0, hovered: Clear, pressed: Clear, selected: Clear, disabled: Clear))
       .Named("Switch " + name);
     return open.Overlay(flip.Padding(new Insets(0, 0, 0, 26)), Alignment.Trailing);
   }
@@ -290,7 +293,8 @@ internal sealed class KeyViewerColumnParts
     KeyViewerFaceField<OverlayImageFit> fit,
     bool ghost,
     bool pressed,
-    string name
+    string name,
+    string tool = null
   )
   {
     KeyViewerColumnEdit edit = _vm.Edit;
@@ -302,7 +306,7 @@ internal sealed class KeyViewerColumnParts
           Row.Value(() => ImageName(edit.Get(image, ghost)), () => Colors.Muted),
           Row.Chevron()
         ),
-        () => OpenImages(title, image, fit, ghost, pressed),
+        () => OpenImages(tool ?? title, image, fit, ghost, pressed),
         ButtonStyle.Plain
       )
       .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
@@ -425,6 +429,7 @@ internal sealed class KeyViewerColumnParts
     KeyViewerColumnEdit edit = _vm.Edit;
     int mine = ghost ? 1 : 0;
     string waiting = L("키를 누르세요", "Press a key");
+    UiColor waitingInk = UiPalette.SoftAccent;
     return Button(
         Row.Of(
           Row.Icon(UiIconKind.Keyboard, () => Colors.Foreground),
@@ -432,7 +437,7 @@ internal sealed class KeyViewerColumnParts
           false,
           UI.Text(() => Cap(vm.Recording.Value == mine, waiting, edit.Binding(ghost)))
             .Font(Font.Caption.Sized(12))
-            .Foreground(() => vm.Recording.Value == mine ? (UiColor)UiPalette.SoftAccent : Colors.Foreground)
+            .Foreground(() => vm.Recording.Value == mine ? waitingInk : Colors.Foreground)
             .LineLimit(1)
             .Padding(new Insets(0, 9, 0, 9))
             .Frame(minWidth: 30, height: 24)

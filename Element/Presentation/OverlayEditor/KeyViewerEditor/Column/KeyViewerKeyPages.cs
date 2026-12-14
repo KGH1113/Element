@@ -222,10 +222,26 @@ internal static class KeyViewerKeyPages
       name = ghost ? "ghost " : "";
     return Stack(
       KeyViewerColumnParts.Heading(idle),
-      parts.ImageRow(L("이미지", "Image"), F.IdleImage, F.IdleImageFit, ghost, false, name + "idle"),
+      parts.ImageRow(
+        L("이미지", "Image"),
+        F.IdleImage,
+        F.IdleImageFit,
+        ghost,
+        false,
+        name + "idle",
+        L("이미지", "Image") + " · " + idle
+      ),
       Toggle(L("투명", "Transparent"), parts.Bind(F.IdleTransparent, ghost)),
       KeyViewerColumnParts.Heading(pressed),
-      parts.ImageRow(L("이미지", "Image"), F.ActiveImage, F.ActiveImageFit, ghost, true, name + "pressed"),
+      parts.ImageRow(
+        L("이미지", "Image"),
+        F.ActiveImage,
+        F.ActiveImageFit,
+        ghost,
+        true,
+        name + "pressed",
+        L("이미지", "Image") + " · " + pressed
+      ),
       Toggle(L("투명", "Transparent"), parts.Bind(F.ActiveTransparent, ghost))
     );
   }

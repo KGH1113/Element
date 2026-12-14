@@ -26,13 +26,13 @@ internal static class KeyViewerPartPages
     string name = ghost ? "Ghost notes" : "Notes";
     return Stack
       .Stack(
-        Picker(L("색", "Color"), new[] { L("단색", "Solid"), L("그라디언트", "Gradient") }, Gradient(parts, ghost)),
+        Picker(L("채우기", "Fill"), new[] { L("단색", "Solid"), L("그라디언트", "Gradient") }, Gradient(parts, ghost)),
         If(
           () => edit.Get(F.NoteGradient, ghost),
           () =>
             Stack.Stack(
-              parts.ColorRow(L("위", "Top"), F.NoteTop, ghost, name + " top"),
-              parts.ColorRow(L("아래", "Bottom"), F.NoteBottom, ghost, name + " bottom")
+              parts.ColorRow(L("위 색", "Top color"), F.NoteTop, ghost, name + " top"),
+              parts.ColorRow(L("아래 색", "Bottom color"), F.NoteBottom, ghost, name + " bottom")
             ),
           () => parts.ColorRow(L("색", "Color"), F.NoteColor, ghost, name + " color")
         ),
@@ -61,11 +61,11 @@ internal static class KeyViewerPartPages
         ),
         Slider(L("두께", "Width"), parts.Bind(F.NoteBorderWidth, ghost), 0, 10, 1),
         KeyViewerColumnParts.Heading(L("빛", "Glow")),
-        Toggle(L("빛", "Glow"), parts.Bind(F.GlowOn, ghost)),
+        Toggle(L("켜기", "On"), parts.Bind(F.GlowOn, ghost)),
         Stack
           .Stack(
-            parts.ColorRow(L("빛 색", "Glow color"), F.GlowColor, ghost, name + " glow"),
-            Slider(L("빛 크기", "Glow size"), parts.Bind(F.GlowSize, ghost), 0, 60, 1)
+            parts.ColorRow(L("색", "Color"), F.GlowColor, ghost, name + " glow"),
+            Slider(L("크기", "Size"), parts.Bind(F.GlowSize, ghost), 0, 60, 1)
           )
           .Disabled(() => !edit.Get(F.GlowOn, ghost))
       )
@@ -113,7 +113,7 @@ internal static class KeyViewerPartPages
         name
       ),
       KeyViewerColumnParts.Heading(L("움직임", "Motion")),
-      Toggle(L("움직임", "Motion"), parts.Bind(F.CounterAnimated, ghost)),
+      Toggle(L("켜기", "On"), parts.Bind(F.CounterAnimated, ghost)),
       Stack
         .Stack(
           Slider(L("커지기", "Grow"), parts.Bind(F.CounterScale, ghost), 1, 2, .05f),
@@ -123,11 +123,7 @@ internal static class KeyViewerPartPages
     );
     // A ghost's presses are its key's: the count is typed on the key's page.
     if (!ghost)
-      rows = Stack.Stack(
-        rows,
-        KeyViewerColumnParts.Heading(L("누른 횟수", "Presses")),
-        NumberField(L("누른 횟수", "Presses"), Count(parts), 0, 99999999)
-      );
+      rows = Stack.Stack(rows, NumberField(L("누른 횟수", "Presses"), Count(parts), 0, 99999999));
     return rows.Disabled(() => !edit.Get(F.CounterOn, ghost));
   }
 
@@ -171,7 +167,6 @@ internal static class KeyViewerPartPages
       Toggle(L("아래로 흐르기", "Fall down"), parts.Notes(N.Reverse)),
       Slider(L("시작 페이드", "Fade in"), parts.Notes(N.FadeNear), 0, KeyViewerNoteSettings.MaxFade, 1),
       Slider(L("끝 페이드", "Fade out"), parts.Notes(N.FadeFar), 0, KeyViewerNoteSettings.MaxFade, 1),
-      KeyViewerColumnParts.Heading(L("짧은 노트", "Short notes")),
       Toggle(L("짧은 노트", "Short notes"), parts.Notes(N.DelayedNotes)),
       Stack
         .Stack(
@@ -179,7 +174,6 @@ internal static class KeyViewerPartPages
           NumberField(L("최소 길이", "Min length"), parts.Notes(N.ShortNoteLength), 0, 500)
         )
         .Disabled(() => !edit.Notes(N.DelayedNotes)),
-      KeyViewerColumnParts.Heading(L("키", "Keys")),
       NumberField(L("키 표시 지연 ms", "Key delay ms"), parts.Notes(N.KeyDelayMs), 0, 1000),
       If(() => edit.OwnNotes, () => SameAsAll(edit))
     );

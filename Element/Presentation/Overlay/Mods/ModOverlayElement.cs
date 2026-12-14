@@ -135,6 +135,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     if (_preview == preview)
       return;
     _preview = preview;
+    base.SetPreview(preview);
     _instance?.SetPreview(preview);
     if (Settings == null)
       return;
@@ -154,6 +155,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   {
     if (Settings == null)
       return;
+    FollowFields(changes);
     if (_types != null && _types.Version != _typesVersion)
     {
       ApplyContent();

@@ -249,24 +249,61 @@ internal sealed class TextLayoutMap
 
   // ---- Values under the pointer ----
 
-  /// <summary>The value under a screen point.</summary>
+  /// <summary>
+  /// The value under a screen point. Near the edge it shares with another
+  /// value right beside it, there is none: a click there puts the caret
+  /// between the two (<see cref="IndexAt"/>).
+  /// </summary>
   public bool TryValueAt(Vector2 screen, out int index)
   {
     OverlayTextDocument document = _text.Document;
-    for (index = 0; index < document.Count; index++)
-      if (document[index].IsValue && ItemContains(index, screen))
-        return true;
+    // Over a value's own characters first, and only then a little beside one: a narrow value right after another
+    // is picked as itself, not as its neighbour's margin.
+    for (int pass = 0; pass < 2; pass++)
+      for (index = 0; index < document.Count; index++)
+        if (document[index].IsValue && ItemContains(index, screen, pass == 0 ? 0 : Margin))
+          return !BetweenValues(index, screen);
     index = -1;
     return false;
   }
 
+  // How far beside its characters a click still lands on a value, in the preview's units at scale 1.
+  private const float Margin = 3;
+
+  // How near the edge two values share a click counts as between them, in screen pixels.
+  private const float BetweenReach = 5;
+
+  private bool BetweenValues(int item, Vector2 screen)
+  {
+    if (!ItemRect(item, out Rect rect))
+      return false;
+    RectTransformUtility.ScreenPointToLocalPointInRectangle(Preview.rectTransform, screen, null, out Vector2 point);
+    // Never more than a quarter of the value, so a narrow one can still be picked in its middle.
+    float reach = Mathf.Min(BetweenReach / Mathf.Max(.01f, _preview.Scale), rect.width / 4);
+    return (point.x - rect.xMin < reach && ValuesSideBySide(item - 1, item))
+      || (rect.xMax - point.x < reach && ValuesSideBySide(item, item + 1));
+  }
+
+  // Two values one right after the other on the same line.
+  private bool ValuesSideBySide(int left, int right)
+  {
+    OverlayTextDocument document = _text.Document;
+    return left >= 0
+      && right < document.Count
+      && document[left].IsValue
+      && document[right].IsValue
+      && LineOf(left) == LineOf(right);
+  }
+
   /// <summary>Whether a screen point is over the item, a little wider than its characters.</summary>
-  public bool ItemContains(int item, Vector2 screen)
+  public bool ItemContains(int item, Vector2 screen) => ItemContains(item, screen, Margin);
+
+  private bool ItemContains(int item, Vector2 screen, float margin)
   {
     if (!ItemRect(item, out Rect local))
       return false;
     RectTransformUtility.ScreenPointToLocalPointInRectangle(Preview.rectTransform, screen, null, out Vector2 point);
-    float padding = 3 / Mathf.Max(.01f, _preview.Scale);
+    float padding = margin / Mathf.Max(.01f, _preview.Scale);
     local.xMin -= padding;
     local.xMax += padding;
     return local.Contains(point);

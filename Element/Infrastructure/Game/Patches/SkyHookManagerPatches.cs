@@ -37,7 +37,11 @@ internal static class SkyHookManagerPatches
     private static bool Prefix(SkyHookEvent ev)
     {
       // Releases must reach the game's hook state even while a modal is open.
-      return ev.Type != SkyHook.EventType.KeyPressed || !InputGate.BlocksAsyncKeyboard;
+      bool passes = ev.Type != SkyHook.EventType.KeyPressed || !InputGate.BlocksAsyncKeyboard;
+      // What reaches the game is what the overlay's "눌린 키" sees.
+      if (passes)
+        GameHooks.OverlayKeys?.OnHook(ev);
+      return passes;
     }
   }
 }

@@ -184,7 +184,13 @@ internal sealed class OverlayFonts : IDisposable
         if (layout?.Text?.Runs != null)
           foreach (OverlayTextRun run in layout.Text.Runs)
             if (run != null && !string.IsNullOrEmpty(run.Font))
-              used.Add(OverlayFontKey.Normalize(run.Font));
+            {
+              // A font a function gives keeps every font its answers can give.
+              if (Text.OverlayTextComposer.IsFontFormula(run.Font))
+                Text.OverlayTextComposer.FontKeysIn(run.Font, used);
+              else
+                used.Add(OverlayFontKey.Normalize(run.Font));
+            }
     List<string> unused = null;
     foreach (string key in _loaded.Keys)
       if (!used.Contains(key))

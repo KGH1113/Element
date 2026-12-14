@@ -41,6 +41,9 @@ internal sealed class LayerRowViewModel : ViewModel
   /// <summary>Picked on the canvas.</summary>
   public bool Selected;
 
+  /// <summary>보이기 hides the element now: its card says so with a struck-through eye.</summary>
+  public bool Hidden;
+
   /// <summary>The group's color: the stripe on its card and beside its elements.</summary>
   public UiColor Rail;
 

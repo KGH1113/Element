@@ -86,13 +86,84 @@ internal static class OverlayFormulaText
       case OverlayPieceKind.Bool:
         output.Append(piece.Bool ? Ui.Theme.UiLocale.L("참", "true") : Ui.Theme.UiLocale.L("거짓", "false"));
         break;
-      case OverlayPieceKind.Condition:
-        Append(output, OverlayVariableEvaluator.Chosen(piece, source), values, samples, depth + 1);
+      case OverlayPieceKind.Function:
+        AppendFunction(output, piece, values, samples, source, depth);
         break;
       case OverlayPieceKind.Group:
         Append(output, piece.Slots[0], values, samples, depth + 1);
         break;
+      case OverlayPieceKind.Time:
+        output.Append(piece.Text);
+        break;
+      case OverlayPieceKind.Key:
+        output.Append(OverlayKeyLabels.Label(piece.Text));
+        break;
     }
+  }
+
+  // A function writes what it gives: the answer it chooses, its words, true or false, or its number
+  // (round, floor and ceil at their own decimals, zeros kept, so the text keeps its width).
+  private static void AppendFunction(
+    StringBuilder output,
+    OverlayPiece piece,
+    OverlayValues values,
+    bool samples,
+    IOverlayNumberSource source,
+    int depth
+  )
+  {
+    Domain.Overlay.Functions.OverlayFunction function = Domain.Overlay.Functions.OverlayFunctions.Of(piece);
+    if (function == null)
+      return;
+    if (function.FollowsPlace)
+    {
+      Append(output, OverlayVariableEvaluator.Chosen(piece, source), values, samples, depth + 1);
+      return;
+    }
+    OverlayVariable alone = Alone(piece);
+    switch (function.Gives)
+    {
+      case OverlayValueType.Text:
+        OverlayVariableEvaluator.TryAppendText(output, alone, source);
+        return;
+      case OverlayValueType.Bool:
+        if (OverlayVariableEvaluator.TryBool(alone, source, out bool holds))
+          output.Append(holds ? Ui.Theme.UiLocale.L("참", "true") : Ui.Theme.UiLocale.L("거짓", "false"));
+        return;
+      case OverlayValueType.List:
+        // Its items one after another, as the keys held down show.
+        _list ??= new OverlayDatum();
+        if (OverlayVariableEvaluator.TryDatum(alone, source, _list))
+          OverlayStorages.Show(output, _list);
+        return;
+      case OverlayValueType.Number:
+        if (!OverlayVariableEvaluator.TryNumber(alone, source, out double number, out bool time))
+          return;
+        // Digits writes its number its own way: so many decimals, padded, with commas or not.
+        if (OverlayVariableEvaluator.TryDigitsWriting(piece, source, out int decimals, out int whole, out bool commas))
+        {
+          Domain.Overlay.Functions.OverlayNumberWriting.Append(output, number, decimals, true, whole, commas);
+          return;
+        }
+        AppendResult(output, number, time);
+        return;
+    }
+  }
+
+  [ThreadStatic]
+  private static OverlayDatum _list;
+
+  // One piece as a variable of its own, to work it out alone; one kept for each depth, so nothing allocates.
+  [ThreadStatic]
+  private static OverlayVariable[] _alone;
+
+  private static OverlayVariable Alone(OverlayPiece piece)
+  {
+    _alone ??= new OverlayVariable[1];
+    OverlayVariable alone = _alone[0] ??= new OverlayVariable();
+    alone.Clear();
+    alone.Add(piece);
+    return alone;
   }
 
   public static StringBuilder AppendResult(StringBuilder output, double value, bool time)

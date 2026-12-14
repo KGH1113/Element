@@ -164,6 +164,9 @@ internal sealed class TextKeyboardInput
         CloseDock();
       return true;
     }
+    // A key open takes whatever key is pressed next (KeyCapture): none of them does what it would otherwise.
+    if (_formulas.Editing.TakesKey)
+      return true;
     // Enter: what is open is done, from however deep inside it; refused, with a shake, while it doesn't fit.
     if (code == KeyCode.Return || code == KeyCode.KeypadEnter)
     {

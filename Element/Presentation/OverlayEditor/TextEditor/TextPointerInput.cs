@@ -95,23 +95,38 @@ internal sealed class TextPointerInput
         return;
       }
       int index = _map.IndexAt(screen);
-      bool again = Time.unscaledTime - _lastClick < .35f;
-      _lastClick = Time.unscaledTime;
-      _clicks = again ? _clicks + 1 : 1;
-      if (_clicks >= 2)
+      OverlayTextDocument document = _text.Document;
+      // A click on words picks their whole 글자 value, as a click on a value picks it; a click on the words
+      // already picked puts the caret where it lands, and a quick one more there picks a word.
+      if (!Shift && OverlayTextRuns.RunOfCaret(document, index, out int start, out int end) && start < end)
       {
-        // Twice a word, three times the whole 글자 value, never past it.
-        OverlayTextDocument document = _text.Document;
-        if (_clicks >= 3 && OverlayTextRuns.RunOfCaret(document, index, out int start, out int end))
+        bool picked = Mathf.Min(_text.Anchor, _text.Caret) == start && Mathf.Max(_text.Anchor, _text.Caret) == end;
+        bool inside = _text.Anchor == _text.Caret && _text.Caret >= start && _text.Caret <= end;
+        bool quick = Time.unscaledTime - _lastClick < .35f;
+        _lastClick = Time.unscaledTime;
+        if (!picked && !(inside && quick))
+        {
           _text.Select(start, end);
-        else
+          _clicks = 0;
+          _dragging = false;
+          _text.GoalX = float.NaN;
+          _editor.Render();
+          return;
+        }
+        _clicks = picked ? 1 : _clicks + 1;
+        if (_clicks >= 2)
         {
           int word = document.WordStart(Mathf.Min(document.Count, index + 1));
           _text.Select(word, document.WordEnd(word));
+          _dragging = false;
+          _editor.Render();
+          return;
         }
-        _dragging = false;
-        _editor.Render();
-        return;
+      }
+      else
+      {
+        _lastClick = Time.unscaledTime;
+        _clicks = 1;
       }
       if (Shift)
         _text.Select(_text.Anchor, index);

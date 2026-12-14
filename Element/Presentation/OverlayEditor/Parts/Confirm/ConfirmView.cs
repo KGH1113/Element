@@ -20,7 +20,8 @@ internal sealed class ConfirmView : View<ConfirmViewModel>
         spacing: 12,
         Spacer(),
         WideButton(VM.CancelLabel, "Cancel", () => VM.Cancel, 128, 40),
-        WideButton(VM.ConfirmLabel, "Confirm", () => VM.Confirm, 116, 40, ButtonStyle.Prominent)
+        // A change that throws work away for good is red, so it isn't pressed by mistake.
+        WideButton(VM.ConfirmLabel, "Confirm", () => VM.Confirm, 116, 40, VM.Destructive ? ButtonStyle.Destructive : ButtonStyle.Prominent)
       )
       .Padding(new Insets(8, 0, 0, 0));
     View title = Text(VM.Title).Font(Font.Title.Sized(23));

@@ -39,8 +39,8 @@ internal static class OverlayImageTests
     OverlayVariable condition = OverlayVariable.Parse("if({combo};>=;100;img(\"Gold.png\");img(\"Silver.png\"))");
     Check(
       condition.Count == 1
-        && condition[0].Slots[OverlayPiece.Result][0].Text == "Gold.png"
-        && condition[0].Slots[OverlayPiece.Default][0].Text == "Silver.png",
+        && condition[0].Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Then][0].Text == "Gold.png"
+        && condition[0].Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Otherwise][0].Text == "Silver.png",
       "a condition's answers can be images"
     );
     Check(OverlayVariable.Parse("img(\"\")")[0].Text == "", "an image yet to be picked reads as one with no name");

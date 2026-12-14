@@ -128,6 +128,10 @@ internal sealed class OverlayVariable
   public bool TryColor(IOverlayNumberSource source, out OverlayPiece color) =>
     OverlayVariableEvaluator.TryColor(this, source, out color);
 
+  /// <summary>The color it gives, worked out: a function's mix too; the highlight color as <paramref name="highlight"/>.</summary>
+  public bool TryRgba(IOverlayNumberSource source, Gradient.OverlayRgba highlight, out Gradient.OverlayRgba color) =>
+    OverlayVariableEvaluator.TryRgba(this, source, highlight, out color);
+
   public bool TryPaint(IOverlayNumberSource source, out OverlayPiece paint) =>
     OverlayVariableEvaluator.TryPaint(this, source, out paint);
 
@@ -146,7 +150,7 @@ internal sealed class OverlayVariable
     return Math.Round(number, 2).ToString("0.##", CultureInfo.InvariantCulture);
   }
 
-  /// <summary>+ - * / and their display forms (− × ÷ x) become + - * /; '\0' for none.</summary>
+  /// <summary>+ - * / ^ and their display forms (− × ÷ x) become + - * / ^; '\0' for none.</summary>
   public static char NormalizeOperator(char c) =>
     c switch
     {
@@ -154,6 +158,7 @@ internal sealed class OverlayVariable
       '-' or '−' => '-',
       '*' or '×' or 'x' or 'X' => '*',
       '/' or '÷' => '/',
+      '^' => '^',
       _ => '\0',
     };
 

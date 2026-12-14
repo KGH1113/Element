@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using ElementUI;
@@ -9,7 +10,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Formula;
 
 /// <summary>
 /// The variable the dock has open: the field's (<see cref="Slot"/>), and the
-/// path into it, a condition's slot or a group being a variable of its own
+/// path into it, a function's slot or a group being a variable of its own
 /// (<see cref="Path"/>). One piece of the innermost is picked; values go in
 /// after it or in its place, the keypad types into a number, and what the
 /// picked piece is decides the input method. Every change is checked
@@ -173,7 +174,7 @@ internal sealed class FormulaEditing : Observable
     Changed();
   }
 
-  /// <summary>Whether the picked piece has a variable to go into: a condition's slot or a group's.</summary>
+  /// <summary>Whether the picked piece has a variable to go into: a function's slot or a group's.</summary>
   public bool CanEnter(int slot)
   {
     OverlayPiece piece = SelectedPiece;
@@ -181,24 +182,55 @@ internal sealed class FormulaEditing : Observable
   }
 
   /// <summary>
-  /// What slot <paramref name="slot"/> of the picked condition must give: a
-  /// number where it compares, a comparison to compare by, and for its
-  /// result and default whatever the condition must give where it sits.
+  /// What slot <paramref name="slot"/> of the picked function must give: what
+  /// the function says, and for a condition's, steps' or pick's answers
+  /// whatever the function must give where it sits.
   /// </summary>
   public OverlayValueType SlotType(int slot)
   {
     Reading();
-    return slot == OverlayPiece.Compare ? OverlayValueType.Compare
-      : slot == OverlayPiece.Left || slot == OverlayPiece.Right ? OverlayValueType.Number
-      : NeededAt(_selected, replacing: true);
+    OverlayPiece piece = SelectedPiece;
+    return piece == null ? OverlayValueType.Any
+      : piece.Kind == OverlayPieceKind.Group ? NeededAt(_selected, replacing: true)
+      : OverlayVariableTypes.SlotType(piece, slot, NeededAt(_selected, replacing: true));
   }
 
-  /// <summary>Goes into slot <paramref name="slot"/> of the picked condition or group.</summary>
+  /// <summary>What the picked function must give where it sits: a condition's answers are of this type.</summary>
+  public OverlayValueType PickedGives
+  {
+    get
+    {
+      Reading();
+      return NeededAt(_selected, replacing: true);
+    }
+  }
+
+  /// <summary>Goes into slot <paramref name="slot"/> of the picked function or group.</summary>
   public void Enter(int slot)
   {
     if (!CanEnter(slot))
       return;
     Open(slot);
+    Changed();
+  }
+
+  /// <summary>
+  /// Goes into slot <paramref name="slot"/> of the picked function, then into
+  /// slot <paramref name="inner"/> of the function it holds: a comparison
+  /// list's row, then what that comparison compares.
+  /// </summary>
+  public void Enter(int slot, int inner)
+  {
+    if (!CanEnter(slot))
+      return;
+    Open(slot);
+    OverlayVariable working = _path[_path.Count - 1].Variable;
+    if (working.Count == 1 && working[0].Kind == OverlayPieceKind.Function)
+    {
+      _selected = 0;
+      if (CanEnter(inner))
+        Open(inner);
+    }
     Changed();
   }
 
@@ -236,12 +268,9 @@ internal sealed class FormulaEditing : Observable
     OverlayPiece piece = SelectedPiece;
     OverlayValueType around = NeededAt(_selected, replacing: true);
     OverlayValueType type =
-      piece.Kind == OverlayPieceKind.Group ? around
-      : slot == OverlayPiece.Compare ? OverlayValueType.Compare
-      : slot == OverlayPiece.Left || slot == OverlayPiece.Right ? OverlayValueType.Number
-      : around;
+      piece.Kind == OverlayPieceKind.Group ? around : OverlayVariableTypes.SlotType(piece, slot, around);
     bool mayBeEmpty =
-      piece.Kind == OverlayPieceKind.Condition && slot >= OverlayPiece.Result && around == OverlayValueType.Any;
+      piece.Kind == OverlayPieceKind.Function && OverlayVariableTypes.SlotMayBeEmpty(piece, slot, around);
     OverlayVariable inner = piece.Slots[slot];
     _path.Add(new FormulaFrame(inner, type, slot, mayBeEmpty, piece) { Outer = _selected });
     _selected = inner.Count - 1;
@@ -265,9 +294,9 @@ internal sealed class FormulaEditing : Observable
     while (_path.Count > depth + 1 && Back()) { }
   }
 
-  // ---- Inside a condition ----
+  // ---- Inside a function ----
 
-  /// <summary>How many conditions' slots the dock went into, one inside another; 0 at the field.</summary>
+  /// <summary>How many functions' slots the dock went into, one inside another; 0 at the field.</summary>
   public int Depth
   {
     get
@@ -275,13 +304,42 @@ internal sealed class FormulaEditing : Observable
       Reading();
       int depth = 0;
       for (int i = 1; i < _path.Count; i++)
-        if (_path[i].Owner?.Kind == OverlayPieceKind.Condition)
+        if (Folds(i))
           depth++;
       return depth;
     }
   }
 
-  /// <summary>The condition whose slot the dock is in, the nearest one; null at the field.</summary>
+  /// <summary>
+  /// The step of the path whose variable the line holds: the one the
+  /// innermost function the dock is in sits in, so that function is laid out
+  /// on the line with the open slot in it. 0 at the field, and while the
+  /// dock is in no function.
+  /// </summary>
+  public int LineStep
+  {
+    get
+    {
+      Reading();
+      return LineStart();
+    }
+  }
+
+  /// <summary>The step of the path the function folded over the input method opened; 0 for none.</summary>
+  public int HeldStep
+  {
+    get
+    {
+      Reading();
+      return Held();
+    }
+  }
+
+  /// <summary>
+  /// The function folded over the input method: the nearest one around the
+  /// variable the line holds. Null while the line holds the field's own,
+  /// where everything the dock is in shows on the line.
+  /// </summary>
   public OverlayPiece Around
   {
     get
@@ -292,7 +350,7 @@ internal sealed class FormulaEditing : Observable
     }
   }
 
-  /// <summary>Which of <see cref="Around"/>'s slots the dock is in; -1 at the field.</summary>
+  /// <summary>Which of <see cref="Around"/>'s slots the dock is in; -1 for none.</summary>
   public int AroundSlot
   {
     get
@@ -303,32 +361,118 @@ internal sealed class FormulaEditing : Observable
     }
   }
 
-  /// <summary>What <see cref="Around"/>'s answers must give, where that condition sits.</summary>
+  /// <summary>What <see cref="Around"/>'s answers must give, where that function sits.</summary>
   public OverlayValueType AroundGives
   {
     get
     {
       Reading();
-      int held = Held();
-      if (held == 0)
-        return Kind;
-      FormulaFrame outside = _path[held - 1];
-      return InCalculation(outside.Variable, _path[held].Outer) ? OverlayValueType.Number : outside.Type;
+      return GivesAt(Held());
     }
   }
 
-  // The innermost step of the path that is a condition's slot; 0 for none.
-  private int Held()
+  /// <summary>
+  /// The function whose slot the dock is in: the nearest around the variable
+  /// open (a comparison in a list counts as the list's row). Null at the
+  /// field's own variable. Its input method opens up around the slot's.
+  /// </summary>
+  public OverlayPiece Inside
+  {
+    get
+    {
+      Reading();
+      int at = Innermost();
+      return at > 0 ? _path[at].Owner : null;
+    }
+  }
+
+  /// <summary>Which of <see cref="Inside"/>'s slots the dock is in; -1 for none.</summary>
+  public int InsideSlot
+  {
+    get
+    {
+      Reading();
+      int at = Innermost();
+      return at > 0 ? _path[at].Slot : -1;
+    }
+  }
+
+  /// <summary>What <see cref="Inside"/>'s answers must give, where that function sits.</summary>
+  public OverlayValueType InsideGives
+  {
+    get
+    {
+      Reading();
+      return GivesAt(Innermost());
+    }
+  }
+
+  // What the function opened at step <paramref name="step"/> must give where it sits; the field's own type for none.
+  private OverlayValueType GivesAt(int step)
+  {
+    if (step == 0)
+      return Kind;
+    FormulaFrame outside = _path[step - 1];
+    return InCalculation(outside.Variable, _path[step].Outer) ? OverlayValueType.Number : outside.Type;
+  }
+
+  // The nearest step into a function that opens up around the dock's input method; 0 for none.
+  private int Innermost()
   {
     for (int i = _path.Count - 1; i > 0; i--)
-      if (_path[i].Owner?.Kind == OverlayPieceKind.Condition)
+      if (Folds(i))
         return i;
     return 0;
   }
 
+  // Where the line starts: the function slot (or the field) holding the innermost function the dock is in.
+  private int LineStart()
+  {
+    int inner = InnerFunction(_path.Count - 1);
+    return inner == 0 ? 0 : InnerFunction(inner - 1);
+  }
+
+  // The innermost function the dock is in, laid out on the line with its slots; null for none.
+  private OverlayPiece LineFunction()
+  {
+    int inner = InnerFunction(_path.Count - 1);
+    return inner > 0 ? _path[inner].Owner : null;
+  }
+
+  // The nearest step at or before <paramref name="from"/> that goes into a function's slot; 0 for none.
+  private int InnerFunction(int from)
+  {
+    for (int i = from; i > 0; i--)
+      if (_path[i].Owner?.Kind == OverlayPieceKind.Function)
+        return i;
+    return 0;
+  }
+
+  // The function folded over the input method: the nearest that folds at or before where the line starts; 0 for none.
+  private int Held()
+  {
+    for (int i = LineStart(); i > 0; i--)
+      if (Folds(i))
+        return i;
+    return 0;
+  }
+
+  // Whether step <paramref name="step"/> goes into a function that folds over the input method: any
+  // function but a comparison in a list, which the list shows as one of its rows.
+  private bool Folds(int step)
+  {
+    OverlayPiece owner = _path[step].Owner;
+    if (owner == null || owner.Kind != OverlayPieceKind.Function)
+      return false;
+    return !(
+      OverlayFunctions.Is(owner, OverlayFunctions.Comparison) && step > 1 && OverlayFunctions.IsList(_path[step - 1].Owner)
+    );
+  }
+
   /// <summary>
-  /// One step back out: out of the slot the dock is in, as far as the nearest
-  /// condition, which is picked again. False at the field, with no further out.
+  /// One step back out (Esc): out of the slot the dock is in, as far as the
+  /// nearest function, which is picked again. False at the field, with no
+  /// further out.
   /// </summary>
   public bool Leave()
   {
@@ -340,42 +484,93 @@ internal sealed class FormulaEditing : Observable
   }
 
   /// <summary>
-  /// From inside a condition's slot straight into slot <paramref name="slot"/>
-  /// of the same condition, without coming out in between.
+  /// Out of the function folded over the input method (its strip's back),
+  /// which is picked again. False with none folded.
   /// </summary>
-  public bool Hop(int slot)
+  public bool LeaveFolded()
   {
-    if (Held() == 0)
+    int held = Held();
+    if (held == 0)
       return false;
-    Unwind();
+    OutTo(held);
+    Changed();
+    return true;
+  }
+
+  /// <summary>Out of the function the dock is <see cref="Inside"/>, which is picked again. False in none.</summary>
+  public bool LeaveInside()
+  {
+    int at = Innermost();
+    if (at == 0)
+      return false;
+    OutTo(at);
+    Changed();
+    return true;
+  }
+
+  /// <summary>From inside a slot of <see cref="Inside"/> straight into its slot <paramref name="slot"/>.</summary>
+  public bool HopInside(int slot)
+  {
+    int at = Innermost();
+    if (at == 0)
+      return false;
+    OutTo(at);
     if (CanEnter(slot))
       Open(slot);
     Changed();
     return true;
   }
 
-  // Out to the nearest condition, through any group inside its slot, without telling the readers yet.
+  /// <summary>
+  /// From inside the function folded over the input method straight into its
+  /// slot <paramref name="slot"/>, without coming out in between.
+  /// </summary>
+  public bool Hop(int slot)
+  {
+    int held = Held();
+    if (held == 0)
+      return false;
+    OutTo(held);
+    if (CanEnter(slot))
+      Open(slot);
+    Changed();
+    return true;
+  }
+
+  // Out to the nearest function that folds, through any group or row inside its slot, without telling the readers yet.
   private void Unwind()
   {
     while (_path.Count > 1)
     {
+      bool folds = Folds(_path.Count - 1);
       FormulaFrame left = _path[_path.Count - 1];
       _path.RemoveAt(_path.Count - 1);
       _selected = left.Outer;
-      if (left.Owner?.Kind == OverlayPieceKind.Condition)
+      if (folds)
         break;
+    }
+  }
+
+  // Back out until step <paramref name="step"/> is left too, the piece it opened picked, without telling the readers yet.
+  private void OutTo(int step)
+  {
+    while (_path.Count > step)
+    {
+      FormulaFrame left = _path[_path.Count - 1];
+      _path.RemoveAt(_path.Count - 1);
+      _selected = left.Outer;
     }
   }
 
   /// <summary>
   /// Goes to where what is in the way (<see cref="Problem"/>) can be seen:
-  /// a condition's empty slot shows on that condition, so it is picked,
+  /// a function's empty slot shows on that function, so it is picked,
   /// however far in or out it is. Where it already shows, the dock stays.
   /// </summary>
   public void FaceProblem()
   {
-    OverlayPiece at = _problem?.Condition;
-    if (at == null || _root == null || at == SelectedPiece || at == Around)
+    OverlayPiece at = _problem?.Owner;
+    if (at == null || _root == null || at == SelectedPiece || at == Around || at == LineFunction())
       return;
     List<FormulaStep> route = new();
     if (Find(_root, at, route, out int index))
@@ -411,6 +606,10 @@ internal sealed class FormulaEditing : Observable
   {
     if (!Active)
       return false;
+    if (key == '(')
+      return CanOpenGroup();
+    if (key == ')')
+      return CanCloseGroup();
     OverlayVariable working = Working;
     OverlayValueType kind = Kind;
     OverlayPiece picked = SelectedPiece;
@@ -420,7 +619,12 @@ internal sealed class FormulaEditing : Observable
         && (picked != null ? picked.Kind == OverlayPieceKind.Compare && picked.Op != key : working.Count == 0);
     if (IsCompare(key))
       return false;
-    if (kind != OverlayValueType.Number && kind != OverlayValueType.Any)
+    // A time is typed on the keypad with its colons: "14:30:00".
+    if (picked is { Kind: OverlayPieceKind.Time } || (kind == OverlayValueType.Time && picked == null && working.Count == 0))
+      return CanTypeTime(picked, key);
+    if (key == ':')
+      return false;
+    if (kind != OverlayValueType.Number && kind != OverlayValueType.Any && kind != OverlayValueType.Comparable && kind != OverlayValueType.Time)
       return false;
     if (char.IsDigit(key) || key == '.')
     {
@@ -452,8 +656,24 @@ internal sealed class FormulaEditing : Observable
   {
     if (!CanPress(key))
       return false;
+    if (key == '(')
+    {
+      OpenGroup();
+      return true;
+    }
+    if (key == ')')
+      return Back();
     OverlayVariable working = Working;
     OverlayPiece picked = SelectedPiece;
+    if (picked is { Kind: OverlayPieceKind.Time } || (Kind == OverlayValueType.Time && picked == null && working.Count == 0))
+    {
+      if (picked is { Kind: OverlayPieceKind.Time })
+        picked.Text += key;
+      else
+        Put(OverlayPiece.TimePiece(key == ':' ? "0:" : key == '.' ? "0." : key.ToString()));
+      Commit();
+      return true;
+    }
     if (Kind == OverlayValueType.Compare)
     {
       if (picked != null)
@@ -502,7 +722,86 @@ internal sealed class FormulaEditing : Observable
     return true;
   }
 
+  // A digit, a point or a colon fits a time while it still reads as one: at most hours, minutes and seconds, decimals last.
+  private static bool CanTypeTime(OverlayPiece picked, char key)
+  {
+    if (!char.IsDigit(key) && key != '.' && key != ':')
+      return false;
+    string text = (picked?.Text ?? "") + key;
+    if (text.Length > 12)
+      return false;
+    if (key == ':' && text.IndexOf('.') >= 0)
+      return false;
+    string seconds = text.Substring(text.LastIndexOf(':') + 1);
+    if (key == '.' && seconds.IndexOf('.') != seconds.Length - 1)
+      return false;
+    return OverlayTimes.TryParse(text.EndsWith(":") || text.EndsWith(".") ? text + "0" : text, out _);
+  }
+
+  // A group opens where a number could start: in an empty place, after an operator, or over the number an operator brought.
+  private bool CanOpenGroup()
+  {
+    OverlayValueType kind = Kind;
+    if (kind != OverlayValueType.Number && kind != OverlayValueType.Any && kind != OverlayValueType.Comparable)
+      return false;
+    OverlayVariable working = Working;
+    if (working.Count >= OverlayVariable.MaxPieces || _path.Count > 12)
+      return false;
+    OverlayPiece picked = SelectedPiece;
+    if (picked == null)
+      return working.Count == 0 || working.Last.Kind == OverlayPieceKind.Operator;
+    if (picked.Kind == OverlayPieceKind.Operator)
+      return true;
+    // A number, a value or a function picked goes into the group it opens, to calculate on inside it.
+    return Calculable(picked);
+  }
+
+  // A group closes from inside it once it holds something.
+  private bool CanCloseGroup() =>
+    _path.Count > 1 && _path[_path.Count - 1].Owner?.Kind == OverlayPieceKind.Group && !Working.IsEmpty;
+
+  // A group opens and the dock goes into it: after an operator, in an empty place or over the number an operator
+  // brought, an empty one; around the picked number, value or function otherwise, which stays picked inside it.
+  private void OpenGroup()
+  {
+    OverlayPiece picked = SelectedPiece;
+    // The number an operator brought, to be typed over, gives its place to an empty group.
+    bool typedOver =
+      picked is { Kind: OverlayPieceKind.Number } && _selected > 0 && Working[_selected - 1].Kind == OverlayPieceKind.Operator;
+    bool around = picked != null && picked.Kind != OverlayPieceKind.Operator && !typedOver;
+    OverlayPiece group = OverlayPiece.GroupPiece(around ? new OverlayVariable(picked) : new OverlayVariable());
+    if (around || typedOver)
+      Working.Set(_selected, group);
+    else
+      InsertAfter(group);
+    _typed = true;
+    _problem = Check();
+    Open(0);
+    if (!around)
+      _selected = -1;
+    Changed();
+  }
+
   public bool CanBackspace => Active && SelectedPiece is { Kind: OverlayPieceKind.Number };
+
+  /// <summary>
+  /// Whether backspace (the keyboard's or the keypad's) has a step to take
+  /// back: a digit, a letter, or the picked piece (with nothing picked, the
+  /// last one), an operator among them.
+  /// </summary>
+  public bool CanErase
+  {
+    get
+    {
+      if (!Active || Working.Count == 0)
+        return false;
+      OverlayPiece piece = SelectedPiece ?? Working.Last;
+      return piece.Kind == OverlayPieceKind.Number
+        || piece.Kind == OverlayPieceKind.Time
+        || piece.Kind == OverlayPieceKind.Text && piece.Text.Length > 0
+        || Kind != OverlayValueType.Compare && Kind != OverlayValueType.Point;
+    }
+  }
 
   /// <summary>
   /// Takes the picked number's last digit away: its last digit leaves 0, and
@@ -543,6 +842,12 @@ internal sealed class FormulaEditing : Observable
     OverlayPiece piece = working[_selected];
     if (piece.Kind == OverlayPieceKind.Number)
       return Backspace();
+    if (piece.Kind == OverlayPieceKind.Time && piece.Text.Length > 1)
+    {
+      piece.Text = piece.Text.Substring(0, piece.Text.Length - 1);
+      Commit();
+      return true;
+    }
     if (piece.Kind == OverlayPieceKind.Text && piece.Text.Length > 0)
     {
       // A letter outside the basic plane is two chars: both go.
@@ -609,8 +914,11 @@ internal sealed class FormulaEditing : Observable
   // ---- What input methods set ----
 
   /// <summary>The picked words become <paramref name="words"/>.</summary>
+  /// <summary>The picked words become <paramref name="words"/>; an empty place for words takes them.</summary>
   public void SetText(string words)
   {
+    if (!string.IsNullOrEmpty(words) && PutWhereEmpty(OverlayPiece.TextPiece(words), OverlayValueType.Text, OverlayValueType.Any))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Text || piece.Text == (words ?? ""))
       return;
@@ -618,9 +926,44 @@ internal sealed class FormulaEditing : Observable
     Commit();
   }
 
+  /// <summary>
+  /// The key pressed (<paramref name="name"/>, Unity's name for it) goes in:
+  /// into the picked key, or where a key is asked for and nothing is yet.
+  /// </summary>
+  public void SetKey(string name)
+  {
+    if (string.IsNullOrEmpty(name))
+      return;
+    if (PutWhereEmpty(OverlayPiece.KeyPiece(name), OverlayValueType.Key, OverlayValueType.Key))
+      return;
+    OverlayPiece piece = SelectedPiece;
+    if (piece == null || piece.Kind != OverlayPieceKind.Key || piece.Text == name)
+      return;
+    piece.Text = name;
+    Commit();
+  }
+
+  /// <summary>The element whose fields are edited: its storages are the ones the list offers.</summary>
+  public string ElementId { get; set; } = "";
+
+  /// <summary>The picked piece becomes <paramref name="piece"/>, in its place.</summary>
+  public void ReplacePicked(OverlayPiece piece)
+  {
+    if (!Active || piece == null || _selected < 0 || _selected >= Working.Count)
+      return;
+    Working.Set(_selected, piece);
+    Commit();
+  }
+
+  /// <summary>Whether the picked piece, or the empty place, takes a key pressed now.</summary>
+  public bool TakesKey =>
+    Active && (SelectedPiece is { Kind: OverlayPieceKind.Key } || (SelectedPiece == null && Working.IsEmpty && Kind == OverlayValueType.Key));
+
   /// <summary>The picked image becomes the one named <paramref name="name"/>.</summary>
   public void SetImage(string name)
   {
+    if (PutWhereEmpty(OverlayPiece.ImagePiece(name ?? ""), OverlayValueType.Image, OverlayValueType.Paint))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Image || piece.Text == (name ?? ""))
       return;
@@ -631,6 +974,8 @@ internal sealed class FormulaEditing : Observable
   /// <summary>The picked color becomes <paramref name="color"/>: one picked by hand, or the highlight color.</summary>
   public void SetColor(OverlayPiece color)
   {
+    if (PutWhereEmpty(color, OverlayValueType.Color, OverlayValueType.Paint))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || !IsColor(piece) || piece.SameAs(color))
       return;
@@ -638,9 +983,33 @@ internal sealed class FormulaEditing : Observable
     Commit();
   }
 
+  /// <summary>
+  /// The picked font becomes the one <paramref name="key"/> names; where no
+  /// font is picked and a font goes (an empty font, a condition's empty
+  /// answer), it goes in as one.
+  /// </summary>
+  public void SetFont(string key)
+  {
+    OverlayPiece piece = SelectedPiece;
+    if (piece != null && piece.Kind == OverlayPieceKind.Font)
+    {
+      if (piece.Text == (key ?? ""))
+        return;
+      piece.Text = key ?? "";
+      Commit();
+      return;
+    }
+    if (Kind != OverlayValueType.Font || (piece != null && piece.Kind != OverlayPieceKind.Font && !Working.IsEmpty))
+      return;
+    Put(OverlayPiece.FontPiece(key));
+    Commit();
+  }
+
   /// <summary>The picked point becomes <paramref name="point"/>.</summary>
   public void SetPoint(OverlayGrowth point)
   {
+    if (PutWhereEmpty(OverlayPiece.PointPiece(point), OverlayValueType.Point, OverlayValueType.Point))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Point || piece.Point == point)
       return;
@@ -649,33 +1018,142 @@ internal sealed class FormulaEditing : Observable
   }
 
   /// <summary>
-  /// The picked value is read at <paramref name="digits"/> decimals here: in
-  /// a condition it is compared at them, in a text written at them. Its own
-  /// decimals are none of its own.
+  /// Slot <paramref name="slot"/> of the picked function holds
+  /// <paramref name="number"/> alone now: how many decimals or whole digits
+  /// digits keep, pressed on the number its input method writes.
   /// </summary>
-  public void SetDigits(int digits)
+  public void SetSlot(int slot, double number)
   {
     OverlayPiece piece = SelectedPiece;
-    if (piece == null || piece.Kind != OverlayPieceKind.Value)
+    if (piece == null || piece.Kind != OverlayPieceKind.Function || slot < 0 || slot >= piece.Slots.Length)
       return;
-    OverlayValueDefinition value = OverlayValueCatalog.Get(piece.Value);
-    if (!value.HasDigits)
+    OverlayVariable held = piece.Slots[slot];
+    string text = OverlayVariable.NumberText(number);
+    if (held.Count == 1 && held[0].Kind == OverlayPieceKind.Number && held[0].Text == text)
       return;
-    int chosen = Math.Max(0, Math.Min(value.MostDigits, digits));
-    int kept = chosen == value.Digits ? -1 : chosen;
-    if (piece.Digits == kept)
-      return;
-    piece.Digits = kept;
+    held.Clear();
+    held.Add(OverlayPiece.NumberPiece(text));
     Commit();
   }
 
+  /// <summary>The picked true or false becomes <paramref name="value"/>; an empty place for one takes it.</summary>
   public void SetBool(bool value)
   {
+    if (PutWhereEmpty(OverlayPiece.BoolPiece(value), OverlayValueType.Bool, OverlayValueType.Bool))
+      return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Bool || piece.Bool == value)
       return;
     piece.Bool = value;
     Commit();
+  }
+
+  // An input method writes a fixed value: where the place is empty and takes <paramref name="a"/> or
+  // <paramref name="b"/>, <paramref name="piece"/> goes in and is picked. False anywhere else.
+  private bool PutWhereEmpty(OverlayPiece piece, OverlayValueType a, OverlayValueType b)
+  {
+    if (!Active || SelectedPiece != null || !Working.IsEmpty || (Kind != a && Kind != b))
+      return false;
+    Put(piece);
+    Commit();
+    return true;
+  }
+
+  // ---- Functions ----
+
+  /// <summary>The picked function, when one is picked; null otherwise.</summary>
+  public OverlayFunction PickedFunction
+  {
+    get
+    {
+      Reading();
+      return OverlayFunctions.Of(SelectedPiece);
+    }
+  }
+
+  /// <summary>
+  /// The picked function becomes <paramref name="key"/>, one of its family
+  /// (smallest and largest; round, floor and ceil; all and any): its slots
+  /// keep what they hold.
+  /// </summary>
+  public void SetFunction(string key)
+  {
+    OverlayPiece piece = SelectedPiece;
+    OverlayFunction from = OverlayFunctions.Of(piece);
+    if (from == null || !OverlayFunctions.TryGet(key, out OverlayFunction to) || to.Family != from.Family)
+      return;
+    if (piece.Text == key || !to.Fits(piece.Slots.Length))
+      return;
+    piece.Text = key;
+    Commit();
+  }
+
+  /// <summary>Whether the picked function can take one more of what repeats in it: a number, a color, a row, an answer.</summary>
+  public bool CanGrow
+  {
+    get
+    {
+      Reading();
+      OverlayPiece piece = SelectedPiece;
+      return OverlayFunctions.Of(piece)?.CanGrow(piece.Slots.Length) == true;
+    }
+  }
+
+  /// <summary>Whether the picked function can let one of what repeats in it go.</summary>
+  public bool CanShrink
+  {
+    get
+    {
+      Reading();
+      OverlayPiece piece = SelectedPiece;
+      return OverlayFunctions.Of(piece)?.CanShrink(piece.Slots.Length) == true;
+    }
+  }
+
+  /// <summary>
+  /// One more of what repeats in the picked function, at its end: another
+  /// number to compare, a color to mix, a comparison row, a step with a
+  /// bound a little past the last, an answer to pick.
+  /// </summary>
+  public void Grow()
+  {
+    OverlayPiece piece = SelectedPiece;
+    OverlayFunction function = OverlayFunctions.Of(piece);
+    if (function == null || !function.CanGrow(piece.Slots.Length))
+      return;
+    int at = piece.Slots.Length;
+    for (int i = 0; i < function.Repeat.Length; i++)
+      piece.InsertSlot(at + i, StartOf(function, piece, at + i));
+    Commit();
+  }
+
+  /// <summary>The group of repeating slots slot <paramref name="slot"/> of the picked function is in goes.</summary>
+  public void Shrink(int slot)
+  {
+    OverlayPiece piece = SelectedPiece;
+    OverlayFunction function = OverlayFunctions.Of(piece);
+    if (function == null || !function.CanShrink(piece.Slots.Length))
+      return;
+    int start = function.GroupStart(slot);
+    if (start < 0)
+      return;
+    for (int i = 0; i < function.Repeat.Length; i++)
+      piece.RemoveSlot(start);
+    Commit();
+  }
+
+  // What a slot added to a function starts with.
+  private static OverlayVariable StartOf(OverlayFunction function, OverlayPiece piece, int slot)
+  {
+    switch (function.Key)
+    {
+      // One more comparison, empty, as everything put in starts.
+      case OverlayFunctions.All:
+      case OverlayFunctions.Any:
+        return new OverlayVariable(OverlayFunctions.BlankComparison());
+      default:
+        return new OverlayVariable();
+    }
   }
 
   // ---- Values ----
@@ -692,8 +1170,13 @@ internal sealed class FormulaEditing : Observable
     OverlayValueType type = OverlayVariableTypes.TypeOf(value);
     if (type == OverlayValueType.Image)
       return slot.Type == OverlayValueType.Image || slot.Type == OverlayValueType.Paint;
-    // Numbers also go into a condition's comparison, wherever it is.
-    return OverlayVariableTypes.Fits(slot.Type, type) || type == OverlayValueType.Number;
+    // Numbers, words and true or false also go into a comparison or a function's slot, wherever it is;
+    // so does anything made on the spot. Where exactly it goes is checked once the field is open.
+    return OverlayVariableTypes.Fits(slot.Type, type)
+      || type == OverlayValueType.Number
+      || type == OverlayValueType.Text
+      || type == OverlayValueType.Bool
+      || value.IsMaker;
   }
 
   /// <summary>Whether <paramref name="value"/> can go where values go now: after the picked piece, or in its place.</summary>
@@ -708,12 +1191,22 @@ internal sealed class FormulaEditing : Observable
     if (!Active)
       return false;
     OverlayPiece piece = PieceFor(value);
+    // A function picked while a piece is picked takes that piece in: it must give what the piece's place
+    // takes, and have a slot the piece fits.
+    if (Wraps(value))
+    {
+      OverlayValueType place = NeededAt(_selected, replacing: true);
+      OverlayPiece made = Made(value, place);
+      return made != null
+        && OverlayVariableTypes.Fits(place, OverlayVariableTypes.TypeOf(made))
+        && WrapSlot(made, SelectedPiece, place) >= 0;
+    }
     OverlayValueType needed = NeededAt(_selected, Replaces());
     OverlayValueType found = OverlayVariableTypes.TypeOf(piece);
     // A comparison or a point goes only where one is needed, and only one or a condition goes there.
     bool own = needed == OverlayValueType.Compare || needed == OverlayValueType.Point;
     if (own)
-      return found == needed || piece.Kind == OverlayPieceKind.Condition;
+      return found == needed || OverlayFunctions.Of(piece)?.FollowsPlace == true;
     // An image only fills a shape: it goes nowhere else, not even where anything goes.
     if (found == OverlayValueType.Image)
       return needed == OverlayValueType.Image || needed == OverlayValueType.Paint;
@@ -735,10 +1228,58 @@ internal sealed class FormulaEditing : Observable
     Activate(slot);
     if (!CanDrop(value))
       return FormulaDropResult.Refused;
-    Put(PieceFor(value));
+    if (Wraps(value))
+    {
+      // The picked piece goes into the function's first slot it fits, and the function stands in its place, picked.
+      OverlayValueType place = NeededAt(_selected, replacing: true);
+      OverlayPiece taken = SelectedPiece;
+      OverlayPiece function = Made(value, place);
+      OverlayVariable into = function.Slots[WrapSlot(function, taken, place)];
+      into.Clear();
+      into.Add(taken);
+      Working.Set(_selected, function);
+      Commit();
+      return FormulaDropResult.Applied;
+    }
+    Put(Made(value, NeededAt(_selected, Replaces())));
     Commit();
     return FormulaDropResult.Applied;
   }
+
+  // A function picked while a value is picked wraps that value: a game value, words or another function. A number,
+  // a color or anything else written by hand (what a field opens with picked) is replaced by the example instead.
+  private bool Wraps(OverlayValueDefinition value) =>
+    value.IsFunction
+    && SelectedPiece is { } picked
+    && picked.Kind is OverlayPieceKind.Value or OverlayPieceKind.Function or OverlayPieceKind.Text;
+
+  // The first slot of <paramref name="function"/>, sitting where <paramref name="place"/> is asked for, that
+  // <paramref name="piece"/> fits; -1 for none.
+  private static int WrapSlot(OverlayPiece function, OverlayPiece piece, OverlayValueType place)
+  {
+    OverlayValueType type = OverlayVariableTypes.TypeOf(piece);
+    // A condition, steps or the like gives what its place takes.
+    if (type == OverlayValueType.Any)
+      type = place;
+    for (int i = 0; i < function.Slots.Length; i++)
+    {
+      OverlayValueType slot = OverlayVariableTypes.SlotType(function, i, place);
+      if (slot == OverlayValueType.Compare || slot == OverlayValueType.Point && type != OverlayValueType.Point)
+        continue;
+      if (type == OverlayValueType.Image && slot != OverlayValueType.Image && slot != OverlayValueType.Paint)
+        continue;
+      if (OverlayVariableTypes.Fits(slot, type))
+        return i;
+    }
+    return -1;
+  }
+
+  /// <summary>
+  /// The piece a value put where <paramref name="place"/> is asked for
+  /// becomes: a function comes with its slots empty, to be filled; anything
+  /// else as <see cref="PieceFor"/>.
+  /// </summary>
+  public static OverlayPiece Made(OverlayValueDefinition value, OverlayValueType place) => PieceFor(value);
 
   /// <summary>The piece a value becomes: a reference to a live value, or a new piece of a made kind.</summary>
   public static OverlayPiece PieceFor(OverlayValueDefinition value) =>
@@ -747,12 +1288,19 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.MakeNumber => OverlayPiece.NumberPiece("0"),
       OverlayValueId.MakeText => OverlayPiece.TextPiece(""),
       OverlayValueId.MakeBool => OverlayPiece.BoolPiece(true),
-      OverlayValueId.MakeCondition => OverlayPiece.ConditionPiece(),
+      OverlayValueId.MakeFalse => OverlayPiece.BoolPiece(false),
+      OverlayValueId.MakeList => OverlayFunctions.Blank(OverlayFunctions.All),
       OverlayValueId.MakeGroup => OverlayPiece.GroupPiece(new OverlayVariable()),
       OverlayValueId.MakeCompare => OverlayPiece.ComparePiece('≥'),
       OverlayValueId.MakePoint => OverlayPiece.PointPiece(OverlayGrowth.Auto),
       OverlayValueId.CustomColor => OverlayPiece.ColorPiece("#FFFFFF"),
       OverlayValueId.MakeImage => OverlayPiece.ImagePiece(""),
+      OverlayValueId.MakeDefaultFont => OverlayPiece.FontPiece(""),
+      OverlayValueId.MakeKey => OverlayPiece.KeyPiece(""),
+      // A storage of another element, to be picked from their list.
+      OverlayValueId.MakeStorageRef => OverlayPiece.ValuePiece(OverlayValueId.MakeStorageRef),
+      OverlayValueId.MakeTime => OverlayPiece.TimePiece(""),
+      _ when value.IsFunction => OverlayFunctions.Blank(OverlayFunctions.MadeBy(value.Id)?.Key),
       _ => OverlayPiece.ValuePiece(value.Id),
     };
 
@@ -826,7 +1374,7 @@ internal sealed class FormulaEditing : Observable
     piece.Kind == OverlayPieceKind.Color
     || (piece.Kind == OverlayPieceKind.Value && OverlayValueCatalog.Get(piece.Value).IsColor);
 
-  private static bool IsCompare(char key) => key is '<' or '≤' or '=' or '≠' or '≥' or '>';
+  private static bool IsCompare(char key) => key is '<' or '≤' or '=' or '≠' or '≥' or '>' or '~';
 
   private static int Digits(string text)
   {

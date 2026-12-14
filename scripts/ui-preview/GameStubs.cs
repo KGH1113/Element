@@ -177,3 +177,24 @@ namespace UnityModManagerNet
     public class UI { public static UI Instance; public void ToggleWindow(bool visible) { } }
   }
 }
+
+// The game's judgments, as the overlay's last judgment names them.
+public enum HitMargin
+{
+  TooEarly,
+  VeryEarly,
+  EarlyPerfect,
+  PerfectMinus,
+  XPerfect,
+  PerfectPlus,
+  LatePerfect,
+  VeryLate,
+  TooLate,
+  Multipress,
+  FailMiss,
+  FailOverload,
+  Auto,
+  OverPress,
+  Midspin,
+  FailedFloor,
+}

@@ -165,7 +165,18 @@ namespace Element.Editor
       public string ResultText => Vm.Line.Result;
       public bool IsTyping => ElementUI.Ugui.Keyboard.IsTaken;
       public bool Contains(Vector2 screen) => Panel.Contains(screen);
-      public void Tick() => Panel.Tick();
+      /// <summary>
+      /// Catches up with the dock. The values' sidebar folding and the list gliding to a category are brought to
+      /// rest first: the batch editor's clock stands still within a check, so they would never get there.
+      /// </summary>
+      public void Tick()
+      {
+        if (Vm.Values.Fold.Running)
+          Vm.Values.Fold.Play(0);
+        if (Vm.Values.Glide.Running)
+          Vm.Values.Glide.Play(0);
+        Panel.Tick();
+      }
 
       /// <summary>The dock has no caret of its own any more: what is typed shows on its piece.</summary>
       public void Blink(bool visible) { }
@@ -210,13 +221,29 @@ namespace Element.Editor
 
       public void Point(OverlayGrowth point) { }
 
-      public void Digits(int digits) { }
+      public void Key(string name) { }
+
+      public void PickStorage(OverlayValueDefinition storage) { }
+
+      public void SetSlot(int slot, double number) { }
 
       public void Enter(int slot) { }
 
       public void Hop(int slot) { }
 
       public void Leave() { }
+
+      public void HopInside(int slot) { }
+
+      public void LeaveInside() { }
+
+      public void EnterInner(int slot, int inner) { }
+
+      public void SetFunction(string key) { }
+
+      public void Grow() { }
+
+      public void Shrink(int slot) { }
 
       public void Remove() { }
 
@@ -283,6 +310,16 @@ namespace Element.Editor
       Settle();
     }
 
+    /// <summary>A color of its own in the open picker: while it follows the highlight, the dock's Custom color is picked.</summary>
+    private static void PickOwnColor(DockProbe dock, Element.Presentation.Ui.ColorPicker.UiColorPicker picker)
+    {
+      Settle();
+      if (picker.Model.FollowsHighlight)
+        Press(DockChip(dock, "Value custom-color"));
+      Settle();
+      Assert(!picker.Model.FollowsHighlight, "the picker picks a color of its own");
+    }
+
     /// <summary>The × on the line's picked piece; null while none shows.</summary>
     private static Pressable RemoveKey(DockProbe dock)
     {
@@ -310,25 +347,50 @@ namespace Element.Editor
       return dock.Root.GetComponentsInChildren<Pressable>(false).Where(chip => chip.name.StartsWith("Value ")).ToArray();
     }
 
-    /// <summary>A value's chip in the list: every section shows at once, so a listed value is there to press.</summary>
+    /// <summary>A value's card in the list, its tab opened first: a listed value is there to press.</summary>
     private static Pressable DockChip(DockProbe dock, string name)
     {
+      DockTab(dock, name);
       Pressable[] chips = DockChips(dock);
       if (!chips.Any(chip => chip.name == name))
         throw new System.InvalidOperationException("The list does not show " + name
         + "; listing=" + dock.Values.Listing.Value
+        + ", tab=" + dock.Values.Tab.Value
         + ", listed=" + string.Join(",", chips.Select(chip => chip.name)));
-      return chips.Single(chip => chip.name == name);
+      Pressable found = chips.Single(chip => chip.name == name);
+      if (!found.IsInteractable())
+        throw new System.InvalidOperationException("The list shows " + name + " dimmed: it can't go where values go now"
+        + "; type=" + dock.Values.Type.Value + ", tab=" + dock.Values.Tab.Value);
+      return found;
     }
 
-    /// <summary>Whether a value is listed now: it fits where values go, and so its section shows too.</summary>
+    /// <summary>Opens the tab a value is under, pressing it as the player would, when another is open.</summary>
+    private static void DockTab(DockProbe dock, string name)
+    {
+      Settle();
+      ValueFolderViewModel section = dock.Values.Sections.FirstOrDefault(each => each.Chips.Any(chip => chip.Name == name));
+      if (section == null || dock.Values.Tab.Value == section.Tab)
+        return;
+      Press(ByName<Pressable>(dock.Root, "Values tab " + section.Tab));
+      Settle();
+      dock.Tick();
+      Settle();
+      Assert(dock.Values.Tab.Value == section.Tab, "a tab with values that fit opens when pressed: " + section.Tab);
+    }
+
+    /// <summary>Whether a value is listed now: it fits where values go, and its tab counts it.</summary>
     private static bool DockListed(DockProbe dock, string name)
     {
       Settle();
       ValueBrowserViewModel values = dock.Values;
       ValueFolderViewModel section = values.Sections.First(each => each.Chips.Any(chip => chip.Name == name));
       bool listed = values.Listing.Value && section.Chips.Single(chip => chip.Name == name).Fits.Value;
-      Assert(!listed || (section.Shown.Value && DockSection(dock, section.Key) != null), "a value that is listed has its section's heading: " + name);
+      Assert(!listed || values.Tabs[(int)section.Tab].Count.Value > 0, "a value that is listed is counted on its tab: " + name);
+      // The game's values stand under their section's heading.
+      Assert(
+        !listed || section.Tab != ValueTab.Game || values.Tab.Value != ValueTab.Game || (section.Shown.Value && DockSection(dock, section.Key) != null),
+        "a game value that is listed has its section's heading: " + name
+      );
       return listed;
     }
 
@@ -434,8 +496,8 @@ namespace Element.Editor
         && line.Name == L("기준점", "Grow from") && line.Whose == "" && line.Root.Pieces.Length == 1,
         "the grow point opens in the dock like any field, of the point type: " + line.Whose + line.Name);
       Assert(dock.Vm.Method.Value == DockMethod.Points && grow.Button.Active, "a point's input method is the nine points; the field is lit");
-      Assert(DockListed(dock, "Value make-point") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
-        && !DockListed(dock, "Value make-group"), "only a point or a condition that gives points goes there");
+      Assert(!DockListed(dock, "Value make-point") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
+        && !DockListed(dock, "Value make-group"), "only the functions that give points are listed: a point itself comes from the nine points");
       Pressable[] points = dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Where(point => point.name.StartsWith("Grow from ")).ToArray();
       Assert(points.Select(point => point.name).SequenceEqual(Enumerable.Range(0, 9).Select(i => "Grow from " + (OverlayGrowth)i)),
         "the input method offers the nine points, row by row");

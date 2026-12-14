@@ -3,6 +3,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Images;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
+using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
@@ -179,8 +180,11 @@ internal sealed class OverlayShapeResolver
     OverlayColorSettings fill = resolved.Fill;
     float opacity = OverlayTextComposer.Resolve(fill, highlight, FillAlpha, source).a;
     Color tint;
-    if (_tintCases != null && _tintCases.TryColor(source, out OverlayPiece given))
-      tint = OverlayTextComposer.Given(given, highlight);
+    if (
+      _tintCases != null
+      && OverlayVariableEvaluator.TryRgba(_tintCases, source, OverlayTextComposer.Rgba(highlight), out OverlayRgba given)
+    )
+      tint = new Color(given.R, given.G, given.B, 1);
     else
       tint =
         fill == null ? Color.white
@@ -195,7 +199,7 @@ internal sealed class OverlayShapeResolver
     OverlayTextComposer.Resolve(resolved.Stroke, highlight, StrokeAlpha, source, StrokeCases, out _);
 
   private static bool Holds(OverlayVariable cases, IOverlayNumberSource source) =>
-    cases != null && cases.TryColor(source, out _);
+    cases != null && OverlayVariableEvaluator.TryRgba(cases, source, default, out _);
 
   private static float Number(OverlayVariable formula, IOverlayNumberSource source, float fallback)
   {

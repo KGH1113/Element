@@ -42,12 +42,15 @@ internal sealed class UiScrollCues : IDisposable
   private readonly UiCapsuleGraphic _bar;
   private readonly System.Collections.Generic.List<UiSizeWatcher> _watched = new();
 
-  private UiScrollCues(ScrollRect scroll, Color under, float radius)
+  private readonly bool _sideways;
+
+  private UiScrollCues(ScrollRect scroll, Color under, float radius, bool sideways = false)
   {
     _scroll = scroll;
+    _sideways = sideways;
     _viewport = scroll.viewport != null ? scroll.viewport : (RectTransform)scroll.transform;
-    _top = UiEdgeFadeGraphic.Make(_viewport, "Top fade", under, true, FadeHeight, radius);
-    _bottom = UiEdgeFadeGraphic.Make(_viewport, "Bottom fade", under, false, FadeHeight, radius);
+    _top = UiEdgeFadeGraphic.Make(_viewport, sideways ? "Left fade" : "Top fade", under, true, FadeHeight, radius, sideways);
+    _bottom = UiEdgeFadeGraphic.Make(_viewport, sideways ? "Right fade" : "Bottom fade", under, false, FadeHeight, radius, sideways);
     _bar = MakeBar(_viewport);
     scroll.onValueChanged.AddListener(Changed);
     // What shows may grow or shrink without scrolling: the bar and the fades follow that too.
@@ -70,6 +73,18 @@ internal sealed class UiScrollCues : IDisposable
   /// <summary>Cues on <paramref name="scroll"/>, its fades in <paramref name="under"/> (the color of the base under it) rounded by its <paramref name="radius"/>.</summary>
   public static UiScrollCues Add(ScrollRect scroll, Color under, float radius) => new(scroll, under, radius);
 
+  /// <summary>
+  /// Cues on a scroll view that scrolls sideways: its left and right edges
+  /// fade where more lies beyond, and no bar. The mouse wheel scrolls it
+  /// sideways too (<see cref="UiSidewaysWheel"/>).
+  /// </summary>
+  public static UiScrollCues AddSideways(ScrollRect scroll, Color under)
+  {
+    UiScrollCues cues = new(scroll, under, 0, true);
+    UiSidewaysWheel.Add(scroll, cues.Follow);
+    return cues;
+  }
+
   public void Dispose()
   {
     if (_scroll != null)
@@ -87,6 +102,19 @@ internal sealed class UiScrollCues : IDisposable
   {
     if (_scroll == null || _scroll.content == null)
       return;
+    if (_sideways)
+    {
+      RectTransform content = _scroll.content;
+      float width = _viewport.rect.width;
+      float beyond = content.rect.width - width;
+      bool wider = beyond > .5f;
+      // How far the content's left edge lies left of the view's, read where they stand, whatever their pivots.
+      float left = _viewport.InverseTransformPoint(content.TransformPoint(new Vector3(content.rect.xMin, 0, 0))).x;
+      float along = wider ? Mathf.Clamp(_viewport.rect.xMin - left, 0, beyond) : 0;
+      _top.Show(wider ? along / Reach : 0);
+      _bottom.Show(wider ? (beyond - along) / Reach : 0);
+      return;
+    }
     float height = _viewport.rect.height;
     float overflow = _scroll.content.rect.height - height;
     bool more = overflow > .5f;

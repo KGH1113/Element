@@ -14,6 +14,7 @@ internal sealed class KeypadKeyView : View<KeypadKeyViewModel>
 {
   private readonly float _size;
   private readonly float _height;
+  private readonly float _radius;
   private readonly UiColor _fill,
     _offFill,
     _ink,
@@ -21,11 +22,13 @@ internal sealed class KeypadKeyView : View<KeypadKeyViewModel>
 
   /// <param name="size">The label's size.</param>
   /// <param name="height">How tall it is: a key of the pad, or of a shorter row.</param>
-  public KeypadKeyView(KeypadKeyViewModel vm, float size, float height = KeypadView.PadKeyHeight)
+  /// <param name="radius">How round its corners are; a capsule for none.</param>
+  public KeypadKeyView(KeypadKeyViewModel vm, float size, float height = KeypadView.PadKeyHeight, float radius = -1)
     : base(vm)
   {
     _size = size;
     _height = height;
+    _radius = radius < 0 ? height / 2 : radius;
     Color accent = UiPalette.SoftAccent;
     // Opaque, so the overlay behind never shows through a key.
     _fill = UiPalette.EditorControl;
@@ -41,7 +44,7 @@ internal sealed class KeypadKeyView : View<KeypadKeyViewModel>
         () => VM.Press,
         ButtonStyle.Plain
       )
-      .Background(() => VM.Enabled.Value ? _fill : _offFill, _height / 2)
+      .Background(() => VM.Enabled.Value ? _fill : _offFill, _radius)
       .Named(VM.Name)
       .Frame(height: _height);
 

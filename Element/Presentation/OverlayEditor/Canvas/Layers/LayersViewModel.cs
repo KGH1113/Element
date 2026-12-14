@@ -4,6 +4,7 @@ using Element.Application.Layout;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
+using Element.Presentation.Overlay.Elements;
 using Element.Presentation.OverlayEditor.Kinds;
 using ElementUI;
 using UnityEngine;
@@ -282,6 +283,7 @@ internal sealed class LayersViewModel : ViewModel
     row.Child = child;
     row.Name = target != null ? _kinds.Label(target) : layout.Id;
     row.What = target != null ? _kinds.KindName(target) : "";
+    row.Hidden = target is OverlayElementTarget element && !element.Shown;
     row.Count = "";
     row.Open = false;
     row.Selected =
@@ -351,6 +353,7 @@ internal sealed class LayersViewModel : ViewModel
         stamp = stamp * 31 + (layout.Group ?? "").GetHashCode();
         stamp = stamp * 31 + (layout.GroupName ?? "").GetHashCode();
         stamp = stamp * 31 + (layout.Enabled ? 1 : 0);
+        stamp = stamp * 31 + (layout.Visible ? 1 : 0) + (layout.VisibleFormula ?? "").GetHashCode();
       }
       foreach (IOverlayLayoutTarget target in _selection.Targets)
         stamp = stamp * 31 + target.Id.GetHashCode();

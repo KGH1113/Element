@@ -30,10 +30,11 @@ internal sealed class EditorPreviewSpace
     InspectorPanel inspector,
     bool reduceMotion,
     out float left,
-    out float right
+    out float right,
+    float start = EditorFramePanel.Margin
   )
   {
-    left = EditorFramePanel.Margin;
+    left = start;
     right = Mathf.Min(screen.Width - EditorFramePanel.Margin, inspector.Left - 24);
     if (picker != null && picker.Visible)
       right = Mathf.Min(right, ColorPickerPlacement.Left(picker, dock) - 16);

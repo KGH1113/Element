@@ -850,7 +850,8 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       DiscardWords.Discard,
       () => Close(false),
       AskCancel,
-      DiscardWords.KeepEditing
+      DiscardWords.KeepEditing,
+      destructive: true
     );
   }
 

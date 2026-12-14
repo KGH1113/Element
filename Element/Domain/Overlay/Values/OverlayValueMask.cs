@@ -4,20 +4,25 @@ namespace Element.Domain.Overlay.Values;
 
 /// <summary>
 /// A set of values by catalog id: the values a formula uses, or the values
-/// that changed. Two words wide, so values other mods add fit beside the
-/// built-in ones; testing a set against another stays one comparison.
+/// that changed. Four words wide, so values other mods add and the elements'
+/// storages fit beside the built-in ones; testing a set against another
+/// stays a few word comparisons.
 /// </summary>
 internal readonly struct OverlayValueMask : IEquatable<OverlayValueMask>
 {
-  public const int Capacity = 128;
+  public const int Capacity = 256;
 
-  private readonly ulong _low;
-  private readonly ulong _high;
+  private readonly ulong _a;
+  private readonly ulong _b;
+  private readonly ulong _c;
+  private readonly ulong _d;
 
-  private OverlayValueMask(ulong low, ulong high)
+  private OverlayValueMask(ulong a, ulong b, ulong c, ulong d)
   {
-    _low = low;
-    _high = high;
+    _a = a;
+    _b = b;
+    _c = c;
+    _d = d;
   }
 
   public static OverlayValueMask None => default;
@@ -28,28 +33,36 @@ internal readonly struct OverlayValueMask : IEquatable<OverlayValueMask>
     int index = (int)id;
     if (index < 0 || index >= Capacity)
       return default;
-    return index < 64 ? new OverlayValueMask(1UL << index, 0) : new OverlayValueMask(0, 1UL << (index - 64));
+    ulong bit = 1UL << (index & 63);
+    return (index >> 6) switch
+    {
+      0 => new OverlayValueMask(bit, 0, 0, 0),
+      1 => new OverlayValueMask(0, bit, 0, 0),
+      2 => new OverlayValueMask(0, 0, bit, 0),
+      _ => new OverlayValueMask(0, 0, 0, bit),
+    };
   }
 
-  public bool IsEmpty => (_low | _high) == 0;
+  public bool IsEmpty => (_a | _b | _c | _d) == 0;
 
-  public bool Overlaps(OverlayValueMask other) => ((_low & other._low) | (_high & other._high)) != 0;
+  public bool Overlaps(OverlayValueMask other) =>
+    ((_a & other._a) | (_b & other._b) | (_c & other._c) | (_d & other._d)) != 0;
 
   public bool Contains(OverlayValueId id) => Overlaps(Of(id));
 
   public static OverlayValueMask operator |(OverlayValueMask a, OverlayValueMask b) =>
-    new(a._low | b._low, a._high | b._high);
+    new(a._a | b._a, a._b | b._b, a._c | b._c, a._d | b._d);
 
   public static OverlayValueMask operator &(OverlayValueMask a, OverlayValueMask b) =>
-    new(a._low & b._low, a._high & b._high);
+    new(a._a & b._a, a._b & b._b, a._c & b._c, a._d & b._d);
 
   public static bool operator ==(OverlayValueMask a, OverlayValueMask b) => a.Equals(b);
 
   public static bool operator !=(OverlayValueMask a, OverlayValueMask b) => !a.Equals(b);
 
-  public bool Equals(OverlayValueMask other) => _low == other._low && _high == other._high;
+  public bool Equals(OverlayValueMask other) => _a == other._a && _b == other._b && _c == other._c && _d == other._d;
 
   public override bool Equals(object obj) => obj is OverlayValueMask other && Equals(other);
 
-  public override int GetHashCode() => (_low ^ (_high * 31)).GetHashCode();
+  public override int GetHashCode() => (_a ^ (_b * 31) ^ (_c * 961) ^ (_d * 29791)).GetHashCode();
 }

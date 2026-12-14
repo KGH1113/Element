@@ -3,8 +3,7 @@
 The overlay editor (Settings → Overlay) places three kinds of elements: **Text**, **Key viewer** and **Shape**. A shape whose fill is a picture is called an **Image** (see [Image](#image)).
 
 - **Texts and shapes** only move on the canvas; their size is set in their editor. While one is selected, the toolbar shows **Edit text** or **Edit shape** where the scale was. Double-clicking or pressing Enter opens the same editor. Scales from earlier versions stay as they were.
-- **Key viewers** keep the scale and resize handles. Selecting one opens a second toolbar with hand and foot; drag it by its grip. It keeps its place for the next selection and never blocks the canvas.
-- **Edit key viewer** in that toolbar, a double-click or Enter brings ElementNote in front of the game on the tab that viewer shows. If ElementNote is closed or too old to take the request, the help line under the main toolbar says what to do.
+- **Key viewers** have scale handles and a toolbar for choosing a tab. Choose **Edit key viewer**, double-click the viewer or press Enter to edit its keys.
 
 ## Selecting several
 
@@ -20,7 +19,7 @@ The overlay editor (Settings → Overlay) places three kinds of elements: **Text
 
 What is in front and what is grouped is one list: the overlay draws the saved elements in their order, the last one in front. Key viewers are elements of that list like any other.
 
-- **Order panel.** **Order** in the toolbar opens the order panel and closes it again. It opens at the view's top right, clear of the toolbar (smaller if it must be), is carried by its head (the grip, its name and Float view) and stays where it is left, also when it is closed and opened again. It has a card per element, front-most at the top ("Front" over the list), and the game itself as the last card ("Back"). Each card shows the element as it looks, small, its name (a text is called by what it says) and under it what it is (Text, Shape, Key viewer, or the mod that adds it). A key viewer, drawn outside the game, shows as a pane with keys. The cards are as large as the toolbar's buttons.
+- **Order panel.** **Order** in the toolbar opens the order panel and closes it again. It opens at the view's top right, clear of the toolbar (smaller if it must be), is carried by its head (the grip, its name and Float view) and stays where it is left, also when it is closed and opened again. It has a card per element, front-most at the top ("Front" over the list), and the game itself as the last card ("Back"). Each card shows the element as it looks, small, its name (a text is called by what it says) and under it what it is (Text, Shape, Key viewer, or the mod that adds it). The cards are as large as the toolbar's buttons.
 - **Float view** is in the order panel's head: the elements stand apart in depth, in the order the cards show. While it is on, the panel steps aside and the scene has the whole view; **End Float view** in the toolbar's hint line or Esc turns it off (Cmd/Ctrl + Enter still saves and leaves).
 - **Moving a card.** Dragging a card up or down shows a line where it will land, and the canvas shows the new order while it is held. Letting it go is one undo step; letting it go outside the list changes nothing.
 - **Picking.** A click on a card picks its element; Shift or Cmd/Ctrl adds it. The pointer over a card outlines its elements on the canvas in the highlight color.
@@ -34,7 +33,7 @@ What is in front and what is grouped is one list: the overlay draws the saved el
 - **Picking.** A press on a grouped element picks the whole group; a second press picks the element inside. A double-click opens its editor, as for any element. A marquee takes a group once all of it is inside. The toolbar names a picked group ("Group · Combo").
 - **On the order panel** a group is a card with a colored stripe, the group pictured whole and how many elements it holds. Its arrow shows its elements under it, set in beside the stripe; picking one of them on the canvas opens its group's card. A second click on a picked group's card renames it. Dragging the group's card moves the whole group; dragging an element card between a group's elements puts it in that group, and out of the group takes it out. A group's card never lands inside another group.
 - **Ungrouping.** With a group picked, the element toolbar shows its name and **Ungroup** (Cmd/Ctrl + Shift + G). Its elements stay where they are, picked.
-- **Together on any screen.** When a group moves, every element of it is saved against the same screen point, the one nearest the group as a whole, so the group stays together when the resolution changes. With a key viewer in it, that point is a corner or the middle, the points a key viewer can hold.
+- **Together on any screen.** When a group moves, every element of it is saved against the same screen point, the one nearest the group as a whole, so the group stays together when the resolution changes.
 - **Lining up.** Several groups and elements line up and space out with each group as one box. A group picked alone lines up its own elements.
 - **Built in.** The progress bar's three shapes and the combo with its "Perfect" title start as groups, named "Progress bar" and "Combo" in the player's language. Reset all brings back the first order and these groups.
 
@@ -273,7 +272,7 @@ A shape's fill and border and a text's color can be gradients, as in Figma: line
 - **Gradient** in a color's list of values makes it a gradient; its tool (the color bar, the kinds and the numbers) opens in the column above the keypad. The first added color is a neighbor of the current one (a little further round the color wheel, a little brighter), so the gradient shows at once.
 - The bar's squares are the colors. Drag one to move it; it sticks to 0, 25, 50, 75 and 100% and to the other colors (Alt lets go). The picked one shows its position above it, typed in the input dock like W and H, with a delete button beside it. Delete also removes it in the shape editor, and ←/→ move it 1% (10% with Shift). One color left is solid again.
 - Four tiles drawn in the current colors pick the kind, beside flip and a quarter turn.
-- Over the preview, circles are handles and squares are colors. The round start and end handles (and a width handle for radial, angular and diamond) only move the gradient. They stick to the box's edges, middle and center and line up with each other, with guides as in the layout editor; Alt lets go and Shift turns in 15° steps. Colors hang just off the line as squares pointing at where they sit; dragging one moves its color, and clicking the line adds one. The angle shows beside the line; 90° runs left to right, as in ElementNote.
+- Over the preview, circles are handles and squares are colors. The round start and end handles (and a width handle for radial, angular and diamond) only move the gradient. They stick to the box's edges, middle and center and line up with each other, with guides as in the layout editor; Alt lets go and Shift turns in 15° steps. Colors hang just off the line as squares pointing at where they sit; dragging one moves its color, and clicking the line adds one. The angle shows beside the line; 90° runs left to right.
 - Positions, opacities and the angle take values, so a color can follow progress.
 - A gradient is always of colors of its own. Made from the highlight color, it starts from that color as a custom one; picking the highlight color for a gradient makes it that one color again.
 - A text's gradient spans the whole text's box, so a gradient on part of a text carries on across it. Colors are worked out at the corners of each character, which is exact for two-color linear gradients.
@@ -302,11 +301,9 @@ When a text or shape changes size (a value grows longer, a width follows progres
 
 ## Key viewer
 
-Added at once as a hand viewer. Its toolbar switches between hand and foot in the same place. It is available while ElementNote runs with **Inside ADOFAI** on (Settings → Where to show); otherwise Add Element says what to turn on.
+Choose **Add Element → Key viewer** to place the first hand tab. Pick another tab on its toolbar. You can place several viewers and show the same tab more than once.
 
-Editor panels over a key viewer cut it out with their own rounded corners, so the viewer never covers the editor.
-
-A key viewer takes its place in the [order](#order-and-groups) like other elements and can be in a group. It is drawn by ElementNote above the game, so an element in front of it cuts its own shape out of the viewer, in the game and in the editor: opaque elements look exactly in front, and where a see-through element covers it the game shows through instead of the viewer.
+The viewer follows the [drawing order](#order-and-groups) and can be grouped with other elements. Use the resize handles or the scale field to change its size.
 
 ## Settings from earlier versions
 

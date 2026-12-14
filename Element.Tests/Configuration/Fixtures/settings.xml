@@ -5,6 +5,7 @@
   <NativeEditorTrackpad>true</NativeEditorTrackpad>
   <ShowDmNoteInGame>true</ShowDmNoteInGame>
   <AutoOpenCloseDmNote>true</AutoOpenCloseDmNote>
+  <ElementNoteModNotice>Moved</ElementNoteModNotice>
   <SettingsVersion>1</SettingsVersion>
   <HighlightColor>HighlightColor</HighlightColor>
   <RecentHighlightColors>

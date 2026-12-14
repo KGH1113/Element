@@ -108,6 +108,21 @@ internal sealed class NativeViewerLayoutTarget
       return _effectiveScale;
     }
   }
+
+  /// <summary>
+  /// What one unit of this viewer's saved Scale is in 1080p layout units: its
+  /// scale counts the page's CSS pixels in desktop units (points or DIPs).
+  /// Null until the game view's desktop units are known.
+  /// </summary>
+  public float? ScaleInLayoutUnits
+  {
+    get
+    {
+      _ = Bounds;
+      return _sizeUnit > 0 && _screenScale > 0 ? _sizeUnit / _screenScale : null;
+    }
+  }
+
   public Rect Bounds
   {
     get

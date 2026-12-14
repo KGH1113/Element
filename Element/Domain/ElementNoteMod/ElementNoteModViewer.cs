@@ -24,7 +24,8 @@ internal static class ElementNoteModViewer
   public static OverlayModSettings Settings(string limb) =>
     new()
     {
-      Data = "{\"Limb\":\"" + limb + "\"}",
+      // ElementNoteMod's own setting: 0 for the hand, 1 for the foot.
+      Data = "{\"Limb\":" + (limb == Foot ? 1 : 0) + "}",
       Width = PlaceholderWidth,
       Height = PlaceholderHeight,
       KoreanName = limb == Foot ? "ElementNote 발 키뷰어" : "ElementNote 손 키뷰어",

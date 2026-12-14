@@ -33,7 +33,8 @@ public static class EditorParts
 
   /// <summary>
   /// A font from the ones on this PC or added to Element; empty for the
-  /// overlay's default font. Draw with it through <see cref="Drawing.SetFont"/>.
+  /// overlay's default font. Draw words in it in a body with
+  /// <c>.Font(() =&gt; Font.Custom(e.Settings.Font, 25))</c>.
   /// </summary>
   public static View FontPicker(string label, Binding<string> font) => Parts.FontPicker(label, font);
 

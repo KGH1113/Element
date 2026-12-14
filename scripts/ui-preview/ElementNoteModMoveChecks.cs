@@ -66,6 +66,8 @@ namespace Element.Editor
         words += text.text + "\n";
       }
       bool korean = language == SystemLanguage.Korean;
+      if (korean)
+        CheckWordBreaks(card, name);
       switch (step)
       {
         case ElementNoteModStep.Ask:
@@ -102,6 +104,25 @@ namespace Element.Editor
       Object.DestroyImmediate(image); camera.targetTexture = null; Object.DestroyImmediate(target); Object.DestroyImmediate(cameraRoot);
       screen.Close();
       Assert(!screen.IsOpen && screen.Root == null, name + ": closing takes the window apart");
+    }
+
+    // Korean lines end at a space, never inside a word, and the game's own text keeps its rule.
+    private static void CheckWordBreaks(RectTransform card, string name)
+    {
+      foreach (TextMeshProUGUI text in card.GetComponentsInChildren<TextMeshProUGUI>())
+      {
+        text.ForceMeshUpdate();
+        TMP_TextInfo info = text.textInfo;
+        for (int line = 0; line < info.lineCount - 1; line++)
+        {
+          int last = info.lineInfo[line].lastCharacterIndex;
+          string words = text.text;
+          bool atSpace = char.IsWhiteSpace(info.characterInfo[last].character)
+            || (last + 1 < words.Length && char.IsWhiteSpace(words[last + 1]));
+          Assert(atSpace, name + ": a Korean line breaks between words: …" + words.Substring(System.Math.Max(0, last - 4), System.Math.Min(8, words.Length - System.Math.Max(0, last - 4))) + "…");
+        }
+      }
+      Assert(!TMP_Settings.useModernHangulLineBreakingRules, name + ": the game's own text keeps its line breaking");
     }
 
     // Enter presses the step's main button, Esc its other one; a running install can't be left.

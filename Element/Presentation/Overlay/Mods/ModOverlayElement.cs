@@ -44,6 +44,10 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private bool _faulted;
   private Vector2 _size = PlaceholderMinimum;
 
+  // What the mod asked to keep (e.Keep) and the scale with it, taken after its polls.
+  private bool _keep;
+  private float? _keptScale;
+
   public ModOverlayElement(Transform parent, ModElements types, OverlayFonts fonts, ScreenSurfaces surfaces)
     : base(parent, "Mod element")
   {
@@ -208,6 +212,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       // A screen layer polls after layout, when this frame's covers are known.
       if (_instance.Surface == null)
         _instance.RunPolls();
+      TakeKept();
     }
     catch (Exception exception)
     {
@@ -233,6 +238,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       return;
     }
     _instance = instance;
+    instance.Kept = Keep;
     if (_class.Info.ScreenSurface)
     {
       instance.Surface = new ScreenSurfaceState();
@@ -309,6 +315,35 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     runs.FillRect(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
+  private void Keep(float? scale)
+  {
+    _keep = true;
+    if (scale is float value && value > 0 && !float.IsInfinity(value) && !float.IsNaN(value))
+      _keptScale = value;
+  }
+
+  // The mod changed its settings or scale in code: they go into the layout as
+  // a player's change would, but only on the placed element, never into an
+  // editor's copy, which waits until the editor closes.
+  private void TakeKept()
+  {
+    if (!_keep || _preview || _instance == null || Settings == null)
+      return;
+    _keep = false;
+    string data = _instance.RunSave();
+    if (data != _loaded)
+    {
+      Settings.Mod.Data = _loaded = data;
+      _instance.RunSettingsChanged();
+    }
+    if (_keptScale is float scale)
+    {
+      _keptScale = null;
+      Settings.Scale = scale;
+      ApplyPosition();
+    }
+  }
+
   public bool SurfaceShown => _instance?.Surface?.Shown.Value == true;
 
   public bool SurfaceVisible => Drawn && OnScreen && !_surfaces.SettingsOpen;
@@ -326,6 +361,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       {
         _surfaceFrame = Time.frameCount;
         _instance.RunPolls();
+        TakeKept();
       }
     }
     catch (Exception exception)
@@ -355,6 +391,8 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     _body.Clear();
     _instance = null;
     _loaded = null;
+    _keep = false;
+    _keptScale = null;
   }
 
   private void BodyResized()

@@ -17,6 +17,9 @@ public abstract class OverlayElement
   /// <summary>Only a placed element that draws outside Unity needs screen updates.</summary>
   internal ScreenSurfaceState Surface { get; set; }
 
+  /// <summary>Set by Element for a placed element: <see cref="ElementContext{TSettings}.Keep"/> goes here.</summary>
+  internal Action<float?> Kept { get; set; }
+
   /// <summary>The element as players see it, written with ElementUI; made again whenever Element draws it anew.</summary>
   internal abstract View RunBody();
 

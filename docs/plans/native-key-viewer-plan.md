@@ -20,11 +20,11 @@
 | 게임 위 웹 레이어 | Element에서 **뺍니다**(분리하는 이유). `native/game-webview`와 ElementNote 뷰어 코드는 ElementNoteMod로 갑니다. ElementKit은 Unity 바깥에 그리는 모드를 위해 요소의 화면 위치·보임·덮개를 엽니다(`ScreenSurface`) |
 | ElementNote 저장소 | 별도 저장소 `~/dev/src/ElementNote`: ElementNote 앱(`apps/element-note`, 기록째), ElementNoteMod, `native/game-webview`. 원격 저장소와 공개 릴리스는 사용자 확인 뒤 |
 | 키 리미터 | Element 키뷰어의 키로. 화면에 놓인 키뷰어의 탭 키를 모아 게임 키 리미터에 넣습니다(`LimiterExcluded`, 고스트 제외) |
-| 기존 ElementNote 게임 내 키뷰어 | 업데이트 뒤 "키뷰어가 ElementNoteMod로 옮겨졌어요"를 묻고, 설치하겠다고 하면 ElementNoteMod를 설치하고 얼불춤을 다시 켜라고 안내. 놓여 있던 자리·크기는 ElementNoteMod 요소로 넘어갑니다. 쉽고 깔끔한 화면(시안 먼저) |
+| 기존 ElementNote 게임 내 키뷰어 | 시안 A(`docs/plans/native-key-viewer/elementnotemod-move.html`, 문구 그대로): 업데이트 뒤 게임을 켤 때, ElementNote 키뷰어를 놓아 두었던 사람에게만 "ElementNote 키뷰어가 별도 모드로 옮겨졌어요" 창 → 같은 창에서 설치 → "얼불춤을 다시 켜면 …" + 얼불춤 끄기. 나중에 → 다음에 켤 때 다시 물음. 설정 창에는 줄을 두지 않음(사용자 결정). 놓여 있던 자리·크기는 ElementNoteMod 요소로 넘어갑니다. 모드 이름은 **ElementNoteMod**, 문구는 처음 보는 사람도 알게 |
 
 ## 정할 것 (사용자)
 
-- ElementNoteMod로 옮겨 가는 안내 화면 시안.
+- ElementNoteMod 설치 파일을 받을 곳(GitHub 릴리스 또는 Element 업데이트에 한 번 실어 보내기), ElementNoteMod 라이선스(GPL-3.0).
 - ElementNote 원격 저장소 만들기와 첫 공개 릴리스(바깥에 보이는 일이라 그때 묻기).
 
 ## ElementKit `ScreenSurface`

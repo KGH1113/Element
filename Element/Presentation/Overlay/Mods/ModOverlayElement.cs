@@ -5,6 +5,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
 using ElementKit;
@@ -29,6 +30,8 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private static readonly Vector2 StartSize = new(100, 100);
 
   private readonly ModElements _types;
+  private readonly ScreenSurfaces _surfaces;
+  private int _surfaceFrame = -1;
   private readonly ModBodyPanel _body;
   private readonly ModBodyPanel _placeholder;
   private string _placeholderLine;
@@ -41,10 +44,11 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private bool _faulted;
   private Vector2 _size = PlaceholderMinimum;
 
-  public ModOverlayElement(Transform parent, ModElements types, OverlayFonts fonts)
+  public ModOverlayElement(Transform parent, ModElements types, OverlayFonts fonts, ScreenSurfaces surfaces)
     : base(parent, "Mod element")
   {
     _types = types;
+    _surfaces = surfaces;
     _body = new ModBodyPanel(Rect, "Mod body", fonts);
     _placeholder = new ModBodyPanel(Rect, "Placeholder", fonts);
     _body.Resized += BodyResized;
@@ -201,7 +205,9 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     Show();
     try
     {
-      _instance.RunPolls();
+      // A screen layer polls after layout, when this frame's covers are known.
+      if (_instance.Surface == null)
+        _instance.RunPolls();
     }
     catch (Exception exception)
     {
@@ -227,6 +233,11 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       return;
     }
     _instance = instance;
+    if (_class.Info.ScreenSurface)
+    {
+      instance.Surface = new ScreenSurfaceState();
+      _surfaces.Elements.Add(this);
+    }
     _loaded = Settings.Mod.Data ?? string.Empty;
     try
     {
@@ -275,6 +286,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private void Fault(string doing, Exception exception)
   {
     _faulted = true;
+    RemoveSurface();
     _types?.Failed(_class, doing, exception);
     _body.Clear();
     FollowSize();
@@ -297,8 +309,49 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     runs.FillRect(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
+  public bool SurfaceShown => _instance?.Surface?.Shown.Value == true;
+
+  public bool SurfaceVisible => Drawn && OnScreen && !_surfaces.SettingsOpen;
+
+  // A canvas can be rendered more than once in a frame. A move or a final
+  // hide still reaches the mod immediately, even when its canvas stops ticking.
+  public void UpdateSurface(Rect bounds, bool shown, List<Rect> covers)
+  {
+    if (_instance?.Surface == null)
+      return;
+    try
+    {
+      bool changed = _instance.Surface.Update(bounds, shown, covers);
+      if (changed || (shown && _surfaceFrame != Time.frameCount))
+      {
+        _surfaceFrame = Time.frameCount;
+        _instance.RunPolls();
+      }
+    }
+    catch (Exception exception)
+    {
+      if (!_faulted)
+        Fault("updating its screen layer", exception);
+    }
+  }
+
+  public void HideSurface()
+  {
+    if (_instance?.Surface != null)
+      UpdateSurface(_instance.Surface.Bounds.Value, false, null);
+  }
+
+  private void RemoveSurface()
+  {
+    if (_instance?.Surface == null)
+      return;
+    _surfaces.Elements.Remove(this);
+    HideSurface();
+  }
+
   private void DestroyInstance()
   {
+    RemoveSurface();
     _body.Clear();
     _instance = null;
     _loaded = null;

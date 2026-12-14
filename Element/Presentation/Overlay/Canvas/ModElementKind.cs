@@ -22,7 +22,7 @@ internal sealed class ModElementKind : OverlayElementKind<ModOverlayElement>
   protected override ModOverlayElement Make()
   {
     _host.ModElements?.Refresh();
-    return new ModOverlayElement(Layer, _host.ModElements, _host.Fonts);
+    return new ModOverlayElement(Layer, _host.ModElements, _host.Fonts, _host.Surfaces);
   }
 
   public override void Tick(OverlayValueMask changes, bool settle)

@@ -74,6 +74,9 @@ internal sealed class StatusFeature : IOverlayFeature
             && _snapshot.TotalSeconds == next.TotalSeconds
           )
         )
+        && _snapshot.HasMapTime == next.HasMapTime
+        && _snapshot.MapCurrentSeconds == next.MapCurrentSeconds
+        && _snapshot.MapTotalSeconds == next.MapTotalSeconds
         && _snapshot.HasFps == next.HasFps
         && (!next.HasFps || _snapshot.Fps == next.Fps)
         && _snapshot.Language == next.Language

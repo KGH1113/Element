@@ -8,4 +8,7 @@ internal enum ShapeColorTarget
 
   /// <summary>An image fill's tint.</summary>
   Tint,
+
+  /// <summary>The shadow under the shape.</summary>
+  Shadow,
 }

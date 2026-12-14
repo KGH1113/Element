@@ -72,6 +72,7 @@ internal sealed class OverlayGradientTexture : IDisposable
     int fillRows = _hasFill ? Rows(_fill) : 0,
       strokeRows = _hasStroke ? Rows(_stroke) : 0;
     int total = 3 + fillRows + strokeRows;
+    White = Layer(null, 0, 0, total);
     fillLayer = Layer(_hasFill ? _fill : null, 3, fillRows, total);
     strokeLayer = Layer(_hasStroke ? _stroke : null, 3 + fillRows, strokeRows, total);
     if (_hasFill)
@@ -103,6 +104,9 @@ internal sealed class OverlayGradientTexture : IDisposable
     _texture.Apply(false, false);
     return true;
   }
+
+  /// <summary>A layer of the white row, for what a solid color draws while the texture is in use.</summary>
+  public OverlayGradientLayer White { get; private set; }
 
   private int Rows(OverlayResolvedGradient gradient) => gradient.Kind == OverlayGradientKind.Linear ? 3 : _rasterRows;
 

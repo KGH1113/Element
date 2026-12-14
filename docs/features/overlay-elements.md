@@ -46,7 +46,7 @@ A value is something the game knows, kept live. It behaves as one character: the
 | --- | --- |
 | Progress | Start, current |
 | Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, Pure Perfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale, Judgments (all of them counted), Last judgment |
-| Time | Elapsed, total, Clock |
+| Time | Elapsed, total, map time, map length, Clock |
 | Speed | Tile BPM, current BPM, keys per second |
 | Keys | Keys held, Key |
 | Storage | The edited element's own storages (see [Storage](#storage)) |
@@ -229,7 +229,7 @@ A text's color, a shape's fill and its border are color [variables](#variables).
 - **Search.** Typing part of a name narrows the list; Enter applies the first match.
 - **Saved by name.** A font is saved by family and style, such as Pretendard Bold, so a layout finds the same font on another PC whether it is installed there or sits in the Fonts folder. A font this PC lacks is drawn in the default font, and the list says so with what to do.
 - **Missing characters.** Characters a font lacks, such as Hangul in a Latin font, come from the built-in font. A font with no Latin letters, such as Arial Hebrew, takes them from the system's Latin font (Helvetica on macOS, Segoe UI on Windows) first, as other apps show it.
-- Every font keeps the overlay's black outline and shadow.
+- Every font keeps the overlay's thin black outline; the shadow is the text's own (see [Shadow](#shadow)).
 
 ## Shape
 
@@ -278,6 +278,18 @@ A shape's fill and border and a text's color can be gradients, as in Figma: line
 - A gradient is always of colors of its own. Made from the highlight color, it starts from that color as a custom one; picking the highlight color for a gradient makes it that one color again.
 - A text's gradient spans the whole text's box, so a gradient on part of a text carries on across it. Colors are worked out at the corners of each character, which is exact for two-color linear gradients.
 - Shapes read their gradient from a small texture built only when it changes, so the game's stock UI shader draws them on every platform. Earlier versions show a gradient's first color.
+
+## Shadow
+
+- **Shadow** (그림자) is a group in both editors' columns: color, opacity, offset (→ and ↓), thickness and blur. Each is a field like the others, so values, conditions and functions go in.
+- **A text's shadow** belongs to the whole text and is drawn by the letters' distance field. Its numbers are percent of the letters' size, and it reaches about a tenth of that altogether; a fall of 10% → and ↓ is the dark half-see-through shadow texts always had, which is also what settings from earlier versions keep.
+- **A shape's shadow** is drawn under its fill and border, in pixels as drawn like the border width. A new shape has none until its shadow has some opacity; a color picked for it starts at 50%. Shapes filled with an image draw no shadow, and their column hides the group.
+- Texts with the same shadow share one material per font, so shadows cost nothing more while they are unchanged.
+
+## Map time
+
+- **Elapsed** and **total** read the song: its place in its clip. A level without a song shows its map time there instead.
+- **Map time** and **map length** always read the level: from the first tile to the last, the way JipperResourcePack's map time reads it, so they differ from the song's time where the song has silence or the level ends before it.
 
 ## Move and Visible
 

@@ -16,6 +16,8 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
     OverlayValueId.Accuracy,
     OverlayValueId.CurrentTime,
     OverlayValueId.TotalTime,
+    OverlayValueId.MapTime,
+    OverlayValueId.MapTotalTime,
     OverlayValueId.Fps,
   };
   private readonly OverlayValues _values;
@@ -27,6 +29,8 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
   private bool _lastWasMapTime;
   private int _lastCurrentSeconds = -1;
   private int _lastTotalSeconds = -1;
+  private int _lastMapSeconds = -1;
+  private int _lastMapTotalSeconds = -1;
 
   public StatusValues(OverlayValues values)
   {
@@ -40,6 +44,7 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
     foreach (OverlayValueId id in Live)
       _values.Clear(id);
     _hasLastTime = false;
+    _lastMapSeconds = _lastMapTotalSeconds = -1;
   }
 
   public void Render(StatusSnapshot snapshot)
@@ -55,6 +60,8 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
       RenderMetrics(snapshot);
     if (snapshot.HasTime)
       RenderTime(snapshot, languageChanged);
+    if (snapshot.HasMapTime)
+      RenderMapTime(snapshot);
     if (snapshot.HasFps && snapshot.Fps == StatusSnapshot.UnknownFps)
       _values.Set(OverlayValueId.Fps, "-");
     else if (snapshot.HasFps)
@@ -105,6 +112,25 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
     _lastWasMapTime = snapshot.IsMapTime;
     _lastCurrentSeconds = snapshot.CurrentSeconds;
     _lastTotalSeconds = snapshot.TotalSeconds;
+  }
+
+  private void RenderMapTime(StatusSnapshot snapshot)
+  {
+    if (_lastMapSeconds == snapshot.MapCurrentSeconds && _lastMapTotalSeconds == snapshot.MapTotalSeconds)
+      return;
+
+    _values.Set(
+      OverlayValueId.MapTime,
+      AppendTime(_builder.Clear(), snapshot.MapCurrentSeconds, snapshot.MapTotalSeconds),
+      snapshot.MapCurrentSeconds
+    );
+    _values.Set(
+      OverlayValueId.MapTotalTime,
+      AppendTime(_builder.Clear(), snapshot.MapTotalSeconds, snapshot.MapTotalSeconds),
+      snapshot.MapTotalSeconds
+    );
+    _lastMapSeconds = snapshot.MapCurrentSeconds;
+    _lastMapTotalSeconds = snapshot.MapTotalSeconds;
   }
 
   private static StringBuilder AppendTime(StringBuilder builder, int seconds, int totalSeconds) =>

@@ -13,6 +13,11 @@ internal readonly struct StatusSnapshot
   public int CurrentSeconds { get; }
   public int TotalSeconds { get; }
 
+  /// <summary>Time along the level's tiles, whether or not it has a song: from the first tile to the last.</summary>
+  public bool HasMapTime { get; }
+  public int MapCurrentSeconds { get; }
+  public int MapTotalSeconds { get; }
+
   /// <summary>A frame rate that means nothing for what is shown, such as an OrbitRender video. Shown as "-".</summary>
   public const int UnknownFps = 0;
 
@@ -29,6 +34,9 @@ internal readonly struct StatusSnapshot
     bool isMapTime,
     int currentSeconds,
     int totalSeconds,
+    bool hasMapTime,
+    int mapCurrentSeconds,
+    int mapTotalSeconds,
     bool hasFps,
     int fps,
     SystemLanguage language
@@ -42,6 +50,9 @@ internal readonly struct StatusSnapshot
     IsMapTime = isMapTime;
     CurrentSeconds = currentSeconds;
     TotalSeconds = totalSeconds;
+    HasMapTime = hasMapTime;
+    MapCurrentSeconds = mapCurrentSeconds;
+    MapTotalSeconds = mapTotalSeconds;
     HasFps = hasFps;
     Fps = fps;
     Language = language;
@@ -58,6 +69,9 @@ internal readonly struct StatusSnapshot
       IsMapTime,
       CurrentSeconds,
       TotalSeconds,
+      HasMapTime,
+      MapCurrentSeconds,
+      MapTotalSeconds,
       HasFps,
       Fps,
       language
@@ -75,6 +89,9 @@ internal readonly struct StatusSnapshot
       isMapTime,
       currentSeconds,
       totalSeconds,
+      HasMapTime,
+      MapCurrentSeconds,
+      MapTotalSeconds,
       HasFps,
       Fps,
       language
@@ -92,8 +109,31 @@ internal readonly struct StatusSnapshot
       IsMapTime,
       CurrentSeconds,
       TotalSeconds,
+      HasMapTime,
+      MapCurrentSeconds,
+      MapTotalSeconds,
       hasFps,
       fps,
+      Language
+    );
+  }
+
+  public StatusSnapshot WithMapTime(int currentSeconds, int totalSeconds)
+  {
+    return new StatusSnapshot(
+      HasMetrics,
+      StartProgress,
+      Progress,
+      XAccuracy,
+      HasTime,
+      IsMapTime,
+      CurrentSeconds,
+      TotalSeconds,
+      true,
+      currentSeconds,
+      totalSeconds,
+      HasFps,
+      Fps,
       Language
     );
   }

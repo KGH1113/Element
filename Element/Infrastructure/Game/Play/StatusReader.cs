@@ -48,6 +48,10 @@ internal sealed class StatusReader : IStatusSource
     if (controller == null || conductor == null)
       return current;
 
+    bool hasMapTime = TryReadMapTime(controller, conductor, out int mapSeconds, out int mapTotalSeconds);
+    if (hasMapTime)
+      current = current.WithMapTime(mapSeconds, mapTotalSeconds);
+
     AudioSource song = conductor.song;
     if (song != null && song.clip != null)
     {
@@ -73,15 +77,29 @@ internal sealed class StatusReader : IStatusSource
       return current.WithTime(false, currentSeconds, totalSeconds, RDString.language);
     }
 
+    // A level without a song shows its map time in the time values too.
+    return hasMapTime ? current.WithTime(true, mapSeconds, mapTotalSeconds, RDString.language) : current;
+  }
+
+  // Read the way JipperResourcePack reads it: the conductor's place in the level, up to the last tile.
+  private static bool TryReadMapTime(
+    scrController controller,
+    scrConductor conductor,
+    out int currentSeconds,
+    out int totalSeconds
+  )
+  {
+    currentSeconds = totalSeconds = 0;
     scrLevelMaker levelMaker = scrLevelMaker.instance;
     if (levelMaker == null || levelMaker.listFloors == null || levelMaker.listFloors.Count == 0)
-      return current;
+      return false;
 
-    double totalTime = levelMaker.listFloors[levelMaker.listFloors.Count - 1].entryTime;
+    double totalTime = Math.Max(0d, levelMaker.listFloors[levelMaker.listFloors.Count - 1].entryTime);
     double mapTime = controller.state == States.Start ? 0d : conductor.addoffset + conductor.songposition_minusi;
     mapTime = Math.Max(0d, Math.Min(mapTime, totalTime));
-
-    return current.WithTime(true, (int)mapTime, Math.Max(0, (int)totalTime), RDString.language);
+    currentSeconds = (int)mapTime;
+    totalSeconds = (int)totalTime;
+    return true;
   }
 
   private static float ProgressAt(int floor)

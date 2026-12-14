@@ -758,6 +758,27 @@ namespace Element.Editor
       Assert(dock.ResultText.Contains("99.5%"), "the dock shows the opacity in percent: " + dock.ResultText);
       SaveFrame(camera, texture, canvases, name + "-shape-opacity");
       Finish(shapes);
+      // The shadow: its color takes the picker; a color picked for a shadow nobody sees starts half see-through.
+      PropertyButtonViewModel shadowColor = ShapeColorsOf(shapes).ShadowRows[0],
+        shadowBlur = ShapeNumbersOf(shapes).ShadowRows[2];
+      PressBar(shapes, shadowColor);
+      Assert(picker.Visible && shadowColor.Active && ShapeColorsOf(shapes).ForShadow, "the shadow's color opens the picker");
+      ColorPickerProbe.Hex(picker.Root).text = "#FFD040";
+      Settle();
+      Assert(picker.Commit(), "the shadow's color is confirmed");
+      working = Field<OverlayShapeSettings>(shapes, "_shape");
+      Assert(working.Shadow.Color.Hex == "#FFD040" && Mathf.Abs(working.Shadow.Color.Alpha - .5f) < .001f,
+        "the shadow takes the color, half see-through: " + working.Shadow.Color.Hex + " " + working.Shadow.Color.Alpha);
+      PressBar(shapes, shadowBlur);
+      Assert(dock.Owner == "shadow-blur" && shadowBlur.Active, "the shadow's blur opens in the dock: " + dock.Owner);
+      foreach (char key in "\b\b\b\b12")
+        ShapeNumbersOf(shapes).KeypadPress(key);
+      Settle();
+      working = Field<OverlayShapeSettings>(shapes, "_shape");
+      Assert(Mathf.Abs(working.Shadow.Blur * Field<float>(shapes, "_elementScale") - 12) < .05f && shadowBlur.Value == "12",
+        "a typed blur sets the shadow's, in pixels as drawn: " + shadowBlur.Value);
+      SaveFrame(camera, texture, canvases, name + "-shape-shadow");
+      Finish(shapes);
       PressBar(shapes, fillButton);
       Assert(picker.Visible && picker.InCompactPlace && dock.Owner == "color", "the color opens again in the keypad's place");
       ColorPickerProbe.Hex(picker.Root).text = "#3060B0";
@@ -1316,12 +1337,14 @@ namespace Element.Editor
       PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, textGrow };
       Pressable[] barButtons = format.GetComponentsInChildren<Pressable>(true);
       Element.Presentation.OverlayEditor.Parts.Place.ElementPlace textPlace = Field<Element.Presentation.OverlayEditor.Parts.Place.ElementPlace>(text, "_place");
-      // 이동's → and ↓ are two presses in one row, then 보이기.
-      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 8
+      // 이동's → and ↓ are two presses in one row, then 보이기; the shadow's 위치 too.
+      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 14
         && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0
         && new[] { "Move x", "Move y", "Visible" }.All(part => barButtons.Any(button => button.name == part))
+        && new[] { "Text shadow", "Text shadow opacity", "Text shadow x", "Text shadow y", "Text shadow size", "Text shadow blur" }
+          .All(part => barButtons.Any(button => button.name == part))
         && textPlace.MoveButton.Parts.Length == 2,
-        "size, color, opacity, font, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
+        "size, color, opacity, font, the shadow, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
       Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));
@@ -1507,6 +1530,27 @@ namespace Element.Editor
       ColorPickerProbe.Hex(picker.Root).text = "#40C0FF";
       picker.Commit();
       SaveFrame(camera, texture, canvases, name + "-text-color");
+      // The whole text's shadow: its color takes the same picker, its numbers are percent of the letters.
+      PropertyButtonViewModel[] textShadow = Field<PropertyButtonViewModel[]>(text, "_shadowRows");
+      PressBar(text, textShadow[0]);
+      Settle();
+      Assert(picker.Visible && textShadow[0].Active && TextColorOf(text).ForShadow && !colorButton.Active,
+        "the shadow's color takes the picker from the letters'");
+      ColorPickerProbe.Hex(picker.Root).text = "#FF3060";
+      Settle();
+      bool shadowCommitted = picker.Commit();
+      Assert(shadowCommitted && TextDocumentOf(text).Shadow.Color.Hex == "#FF3060",
+        "the shadow takes the color: " + shadowCommitted + " " + TextDocumentOf(text).Shadow.Color.Hex + " formula "
+        + TextDocumentOf(text).Shadow.Color.Formula + " / letters " + TextDocumentOf(text).Document[0].Color.Hex);
+      PressBar(text, textShadow[3]);
+      Assert(dock.Owner == "shadow-size" && textShadow[3].Active, "the shadow's thickness opens in the dock: " + dock.Owner);
+      foreach (char key in "\b\b\b\b4")
+        TextFormulasOf(text).KeypadPress(key);
+      Settle();
+      Assert(Mathf.Abs(TextDocumentOf(text).Shadow.Size - 4) < .001f && textShadow[3].Value == "4",
+        "a typed thickness sets the shadow's: " + textShadow[3].Value);
+      SaveFrame(camera, texture, canvases, name + "-text-shadow");
+      Call(text, "CloseOpen");
       // The opacity is a number field of its own.
       PressBar(text, opacityButton);
       Settle();

@@ -284,6 +284,7 @@ internal static class KeyViewerFirstRun
         Arrangement = KeyViewerCounterArrangement.Between,
         IdleFill = White(.5f),
         ActiveFill = Color.white,
+        IdleStroke = White(0f),
         FontSize = 20,
         Animated = true,
       },

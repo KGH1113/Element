@@ -12,6 +12,8 @@
   <ItemGroup>
     <!-- Saved files written by an earlier build, read back by SavedFormatTests. -->
     <EmbeddedResource Include="Configuration/Fixtures/*" LogicalName="Fixtures/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Domain/KeyViewer/Fixtures/*" LogicalName="KeyViewerFixtures/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../apps/element-note/src-tauri/initial_key_viewers.json" LogicalName="KeyViewerFixtures/initial_key_viewers.json" />
   </ItemGroup>
 
   <ItemGroup>

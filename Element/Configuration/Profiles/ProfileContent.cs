@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using Element.Configuration.Effects;
 using Element.Configuration.Gameplay;
+using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 
 namespace Element.Configuration.Profiles;
 
 /// <summary>
-/// What a profile carries: the overlay, effect presets, gameplay tweaks, the
-/// highlight color and the overlay's default font. The chatter filter suits
+/// What a profile carries: the overlay, Element's key viewers, effect presets,
+/// gameplay tweaks, the highlight color and the overlay's default font. The chatter filter suits
 /// one keyboard, and general preferences such as shortcuts suit one PC, so
 /// every profile shares those.
 /// </summary>
@@ -23,6 +24,7 @@ public sealed class ProfileContent
   public GameplayTweaksSettings Gameplay = new();
   public EffectSettings Effects = new();
   public List<OverlayLayoutSettings> OverlayLayouts = new();
+  public KeyViewerSettings KeyViewers = new();
 
   /// <summary>A copy of the profile values in <paramref name="settings"/>.</summary>
   public static ProfileContent Capture(ElementSettings settings)
@@ -36,6 +38,7 @@ public sealed class ProfileContent
         Gameplay = settings.Gameplay,
         Effects = settings.Effects,
         OverlayLayouts = settings.OverlayLayouts,
+        KeyViewers = settings.KeyViewers,
       }
     );
     copy.Gameplay.Chatter = null;
@@ -59,6 +62,7 @@ public sealed class ProfileContent
       Gameplay = copy.Gameplay ?? new(),
       Effects = copy.Effects ?? new(),
       OverlayLayouts = copy.OverlayLayouts ?? new(),
+      KeyViewers = copy.KeyViewers ?? new(),
     };
     settings.OverlayLayouts.RemoveAll(layout => layout == null);
     return settings;
@@ -82,5 +86,6 @@ public sealed class ProfileContent
         preset.ClearShortcut();
     live.OverlayLayouts.Clear();
     live.OverlayLayouts.AddRange(prepared.OverlayLayouts);
+    SettingsCopy.Into(live.KeyViewers, prepared.KeyViewers);
   }
 }

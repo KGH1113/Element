@@ -9,9 +9,13 @@ public sealed class OverlayTextSettings
 {
   public List<OverlayTextRun> Runs = new();
 
+  // 그림자 of all its letters. Settings saved before texts had one keep the
+  // shadow every text had: this default.
+  public OverlayShadowSettings Shadow = OverlayShadowSettings.ForText();
+
   public OverlayTextSettings Clone()
   {
-    OverlayTextSettings copy = new();
+    OverlayTextSettings copy = new() { Shadow = (Shadow ?? OverlayShadowSettings.ForText()).Clone() };
     if (Runs != null)
       foreach (OverlayTextRun run in Runs)
         if (run != null)
@@ -21,7 +25,7 @@ public sealed class OverlayTextSettings
 
   public bool SameAs(OverlayTextSettings other)
   {
-    if (other == null)
+    if (other == null || !(Shadow?.SameAs(other.Shadow) ?? other.Shadow == null))
       return false;
     int count = Runs?.Count ?? 0;
     if (count != (other.Runs?.Count ?? 0))

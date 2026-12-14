@@ -79,7 +79,7 @@ internal static class OverlayTextComposer
     bool samples,
     Color highlight,
     float elementScale,
-    OverlayFonts fonts = null,
+    IOverlayFontTags fonts = null,
     List<(int Start, int Length)> animated = null
   )
   {

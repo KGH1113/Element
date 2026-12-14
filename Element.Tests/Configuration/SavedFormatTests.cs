@@ -161,7 +161,7 @@ internal static class SavedFormatTests
       Array values = Enum.GetValues(type);
       return values.GetValue(values.Length - 1);
     }
-    if (depth > 8)
+    if (depth > 10)
       return null;
     if (type.IsArray)
     {

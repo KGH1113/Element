@@ -29,6 +29,9 @@ public sealed class OverlayShapeSettings
   // Whether the height keeps the ratio, as a variable giving true or false; empty for the plain switch.
   public string KeepRatioFormula = string.Empty;
 
+  // 그림자 under the fill and the border; none until its color has some opacity.
+  public OverlayShadowSettings Shadow = OverlayShadowSettings.ForShape();
+
   public OverlayShapeSettings Clone()
   {
     OverlayShapeSettings copy = new()
@@ -46,6 +49,7 @@ public sealed class OverlayShapeSettings
       RotationFormula = RotationFormula ?? string.Empty,
       KeepRatio = KeepRatio,
       KeepRatioFormula = KeepRatioFormula ?? string.Empty,
+      Shadow = (Shadow ?? OverlayShadowSettings.ForShape()).Clone(),
     };
     if (Points != null)
       foreach (OverlayShapePoint point in Points)
@@ -71,6 +75,7 @@ public sealed class OverlayShapeSettings
       || !OverlayColorSettings.SameFormula(StrokeWidthFormula, other.StrokeWidthFormula)
       || !(Fill?.SameAs(other.Fill) ?? other.Fill == null)
       || !(Stroke?.SameAs(other.Stroke) ?? other.Stroke == null)
+      || !(Shadow?.SameAs(other.Shadow) ?? other.Shadow == null)
     )
       return false;
     int count = Points?.Count ?? 0;

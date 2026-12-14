@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Images;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
-using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
@@ -31,6 +31,7 @@ internal sealed class OverlayShapeResolver
     _strokeGradient = new();
   private readonly OverlayResolvedGradient _fillPaint = new(),
     _strokePaint = new();
+  private readonly OverlayShadowResolver _shadow = new();
 
   public OverlayValueMask Mask { get; private set; }
   public OverlayVariable FillAlpha { get; private set; }
@@ -65,8 +66,10 @@ internal sealed class OverlayShapeResolver
     StrokeCases = OverlayTextComposer.Cases(shape.Stroke);
     _fillGradient.Compile(shape.Fill);
     _strokeGradient.Compile(shape.Stroke);
+    _shadow.Compile(shape.Shadow);
     Mask =
-      Bits(_width)
+      _shadow.Mask
+      | Bits(_width)
       | Bits(_height)
       | Bits(_stroke)
       | Bits(_rotation)
@@ -182,7 +185,12 @@ internal sealed class OverlayShapeResolver
     Color tint;
     if (
       _tintCases != null
-      && OverlayVariableEvaluator.TryRgba(_tintCases, source, OverlayTextComposer.Rgba(highlight), out OverlayRgba given)
+      && OverlayVariableEvaluator.TryRgba(
+        _tintCases,
+        source,
+        OverlayTextComposer.Rgba(highlight),
+        out OverlayRgba given
+      )
     )
       tint = new Color(given.R, given.G, given.B, 1);
     else
@@ -192,6 +200,17 @@ internal sealed class OverlayShapeResolver
         : OverlayTextComposer.ParseHex(fill.TintHex);
     tint.a = opacity;
     return tint;
+  }
+
+  /// <summary>
+  /// The shadow as drawn now, in the box's units: its numbers are pixels as
+  /// drawn, like the border width's, so they are divided by the element's scale.
+  /// </summary>
+  public OverlayShadowLook Shadow(OverlayShapeSettings shape, IOverlayNumberSource source, Color highlight, float scale)
+  {
+    scale = Mathf.Max(.01f, scale);
+    OverlayShadowLook look = _shadow.Resolve(shape?.Shadow, source, highlight, scale);
+    return new OverlayShadowLook(look.Color, look.X / scale, look.Y / scale, look.Size / scale, look.Blur / scale);
   }
 
   /// <summary>The border as drawn now: its own color, or the one a case gives.</summary>

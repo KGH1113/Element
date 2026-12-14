@@ -118,10 +118,14 @@ internal sealed class TextGradient
     _editor.Render();
   }
 
-  /// <summary>The handles over the text's box while the picker shows a gradient, with their numbers.</summary>
-  public void Show()
+  /// <summary>
+  /// The handles over the text's box while the picker shows a gradient, with
+  /// their numbers. The picker shows the color it is on: the letters', or the
+  /// shadow's (<paramref name="shadow"/>), which is never a gradient.
+  /// </summary>
+  public void Show(bool shadow = false)
   {
-    OverlayColorSettings color = _text.RangeColor();
+    OverlayColorSettings color = shadow ? _text.Shadow.Color : _text.RangeColor();
     if (!_gradient.Refresh(color))
       return;
     if (!_preview.Box(out Rect box))

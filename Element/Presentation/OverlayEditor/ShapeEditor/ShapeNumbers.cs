@@ -12,8 +12,8 @@ using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Place;
-using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.OverlayEditor.Parts.Property;
+using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.Ui.Graphics;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -35,6 +35,15 @@ internal sealed class ShapeNumbers
 
   public const string StrokeKey = "stroke";
 
+  /// <summary>The shadow's numbers: its fall → and ↓, its thickness and its blur, in pixels as drawn.</summary>
+  public const string ShadowXKey = "shadow-x",
+    ShadowYKey = "shadow-y",
+    ShadowSizeKey = "shadow-size",
+    ShadowBlurKey = "shadow-blur";
+
+  /// <summary>How far a shadow falls, grows or softens at most, in pixels as drawn.</summary>
+  public const float MaximumShadow = 500;
+
   private readonly IShapeEditorActions _editor;
   private readonly IShapeEditorContext _context;
   private readonly OverlayValues _values;
@@ -44,6 +53,11 @@ internal sealed class ShapeNumbers
   private GrowFrom _grow;
   private ShapeImage _image;
   private PropertyButtonViewModel _strokeWidth;
+  private PropertyButtonViewModel _shadowPlace,
+    _shadowX,
+    _shadowY,
+    _shadowSize,
+    _shadowBlur;
   private FormulaSlot _slot;
 
   public ShapeNumbers(
@@ -93,6 +107,70 @@ internal sealed class ShapeNumbers
       field: OverlayValueType.Number
     );
 
+  /// <summary>The shadow's 위치 row: → and ↓ side by side.</summary>
+  public PropertyButtonViewModel BuildShadowPlace()
+  {
+    _shadowX = new PropertyButtonViewModel(
+      "Shadow x",
+      "→",
+      () => _editor.Activate(ShadowXKey),
+      field: OverlayValueType.Number
+    );
+    _shadowY = new PropertyButtonViewModel(
+      "Shadow y",
+      "↓",
+      () => _editor.Activate(ShadowYKey),
+      field: OverlayValueType.Number
+    );
+    return _shadowPlace = new PropertyButtonViewModel(
+      "Shadow place",
+      L("위치", "Offset"),
+      () => _editor.Activate(ShadowXKey),
+      field: OverlayValueType.Number,
+      parts: new[] { _shadowX, _shadowY }
+    );
+  }
+
+  public PropertyButtonViewModel BuildShadowSize() =>
+    _shadowSize = new PropertyButtonViewModel(
+      "Shadow size",
+      L("두께", "Thickness"),
+      () => _editor.Activate(ShadowSizeKey),
+      field: OverlayValueType.Number
+    );
+
+  public PropertyButtonViewModel BuildShadowBlur() =>
+    _shadowBlur = new PropertyButtonViewModel(
+      "Shadow blur",
+      L("흐림", "Blur"),
+      () => _editor.Activate(ShadowBlurKey),
+      field: OverlayValueType.Number
+    );
+
+  /// <summary>The shadow's number rows, like the border width's.</summary>
+  public void ShowShadow()
+  {
+    ShowNumber(_shadowX, ShadowXKey);
+    ShowNumber(_shadowY, ShadowYKey);
+    ShowNumber(_shadowSize, ShadowSizeKey);
+    ShowNumber(_shadowBlur, ShadowBlurKey);
+  }
+
+  /// <summary>The shadow's number rows, which go while an image fill draws no shadow.</summary>
+  public PropertyButtonViewModel[] ShadowRows => new[] { _shadowPlace, _shadowSize, _shadowBlur };
+
+  private void ShowNumber(PropertyButtonViewModel row, string key)
+  {
+    if (row == null)
+      return;
+    OverlayVariable shown = Shown(key);
+    row.ShowField(
+      shown,
+      shown.IsEmpty ? "" : FormulaFieldView.Number(Result(shown, Plain(key))) + Unit(key),
+      Field == key
+    );
+  }
+
   /// <summary>
   /// Points the keypad at the open number; with none, at <paramref name="otherwise"/>
   /// (the open picker's color) or lets it rest.
@@ -132,6 +210,11 @@ internal sealed class ShapeNumbers
       ShapeMeasures.RotationKey => shape.Rotation,
       "fill-opacity" => (shape.Fill?.Alpha ?? 1) * 100,
       "stroke-opacity" => (shape.Stroke?.Alpha ?? 1) * 100,
+      ShapeColors.ShadowOpacity => ShapeColors.ShadowOf(shape).Color.Alpha * 100,
+      ShadowXKey => ShapeColors.ShadowOf(shape).X * scale,
+      ShadowYKey => ShapeColors.ShadowOf(shape).Y * scale,
+      ShadowSizeKey => ShapeColors.ShadowOf(shape).Size * scale,
+      ShadowBlurKey => ShapeColors.ShadowOf(shape).Blur * scale,
       "radius" when index >= 0 && index < shape.Points.Count => shape.Points[index].Radius * scale,
       _ => double.NaN,
     };
@@ -168,6 +251,16 @@ internal sealed class ShapeNumbers
         return OpacityFieldView.Read(shape.Fill);
       case "stroke-opacity":
         return OpacityFieldView.Read(shape.Stroke);
+      case ShapeColors.ShadowOpacity:
+        return OpacityFieldView.Read(ShapeColors.ShadowOf(shape).Color);
+      case ShadowXKey:
+        return Number(ShapeColors.ShadowOf(shape).XFormula, ShapeColors.ShadowOf(shape).X * scale);
+      case ShadowYKey:
+        return Number(ShapeColors.ShadowOf(shape).YFormula, ShapeColors.ShadowOf(shape).Y * scale);
+      case ShadowSizeKey:
+        return Number(ShapeColors.ShadowOf(shape).SizeFormula, ShapeColors.ShadowOf(shape).Size * scale);
+      case ShadowBlurKey:
+        return Number(ShapeColors.ShadowOf(shape).BlurFormula, ShapeColors.ShadowOf(shape).Blur * scale);
       case "radius" when index >= 0 && index < shape.Points.Count:
         return Number(shape.Points[index].RadiusFormula, shape.Points[index].Radius * scale);
       default:
@@ -235,6 +328,29 @@ internal sealed class ShapeNumbers
         break;
       case "stroke-opacity":
         shape.Stroke = OpacityFieldView.Write(shape.Stroke, formula);
+        break;
+      case ShapeColors.ShadowOpacity:
+        ShapeColors.ShadowOf(shape).Color = OpacityFieldView.Write(ShapeColors.ShadowOf(shape).Color, formula);
+        break;
+      case ShadowXKey:
+        if (plain)
+          ShapeColors.ShadowOf(shape).X = Mathf.Clamp(number, -MaximumShadow, MaximumShadow) / scale;
+        ShapeColors.ShadowOf(shape).XFormula = text;
+        break;
+      case ShadowYKey:
+        if (plain)
+          ShapeColors.ShadowOf(shape).Y = Mathf.Clamp(number, -MaximumShadow, MaximumShadow) / scale;
+        ShapeColors.ShadowOf(shape).YFormula = text;
+        break;
+      case ShadowSizeKey:
+        if (plain)
+          ShapeColors.ShadowOf(shape).Size = Mathf.Clamp(number, 0, MaximumShadow) / scale;
+        ShapeColors.ShadowOf(shape).SizeFormula = text;
+        break;
+      case ShadowBlurKey:
+        if (plain)
+          ShapeColors.ShadowOf(shape).Blur = Mathf.Clamp(number, 0, MaximumShadow) / scale;
+        ShapeColors.ShadowOf(shape).BlurFormula = text;
         break;
       case "radius" when index >= 0 && index < shape.Points.Count:
         if (plain)
@@ -404,6 +520,11 @@ internal sealed class ShapeNumbers
         ShapeMeasures.RotationKey => L("회전", "Rotation"),
         "fill-opacity" => L("채우기 불투명도", "Fill opacity"),
         "stroke-opacity" => L("테두리 불투명도", "Border opacity"),
+        ShapeColors.ShadowOpacity => L("그림자 불투명도", "Shadow opacity"),
+        ShadowXKey => L("그림자 위치 →", "Shadow offset →"),
+        ShadowYKey => L("그림자 위치 ↓", "Shadow offset ↓"),
+        ShadowSizeKey => L("그림자 두께", "Shadow thickness"),
+        ShadowBlurKey => L("그림자 흐림", "Shadow blur"),
         _ => L("꼭짓점 ", "Corner ") + (index + 1) + L(" 둥글기", " rounding"),
       };
 

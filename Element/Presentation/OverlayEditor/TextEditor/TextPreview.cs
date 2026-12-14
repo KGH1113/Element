@@ -35,12 +35,17 @@ internal sealed class TextPreview
   private OverlayTextGradients _previewGradients;
   private float _previewScale = 1;
   private int _fontVersion = -1;
+  private TextShadow _shadow;
+  private OverlayShadowedFonts _shadowFonts;
 
   public TextPreview(TextDocumentEditing text, OverlayValues values)
   {
     _text = text;
     _values = values;
   }
+
+  /// <summary>The shadow the preview draws, as it is edited.</summary>
+  public void UseShadow(TextShadow shadow) => _shadow = shadow;
 
   public TextMeshProUGUI Text => _preview;
 
@@ -101,6 +106,7 @@ internal sealed class TextPreview
       Horizontal(element.Alignment)
     );
     _fontVersion = element.Fonts.Version;
+    _shadowFonts = new OverlayShadowedFonts(element.Fonts);
     _preview.textWrappingMode = TextWrappingModes.NoWrap;
     _preview.overflowMode = TextOverflowModes.Overflow;
     _previewGradients = preview.gameObject.AddComponent<OverlayTextGradients>();
@@ -130,6 +136,7 @@ internal sealed class TextPreview
     Empty = _text.Document.Count == 0 && _text.Composition.Length == 0;
     if (_preview.gameObject.activeSelf == Empty)
       _preview.gameObject.SetActive(!Empty);
+    ApplyShadow();
     Compose(elementScale);
     _preview.fontSize = OverlayElementDefaults.TextSize;
     _preview.text = _builder.ToString();
@@ -163,8 +170,18 @@ internal sealed class TextPreview
     _fontVersion = fonts.Version;
     if (_preview.font != fonts.DefaultAsset)
       _preview.font = fonts.DefaultAsset;
-    if (_preview.fontSharedMaterial != fonts.DefaultMaterial)
-      _preview.fontSharedMaterial = fonts.DefaultMaterial;
+    Material material = _shadowFonts?.DefaultMaterial ?? fonts.DefaultMaterial;
+    if (_preview.fontSharedMaterial != material)
+      _preview.fontSharedMaterial = material;
+  }
+
+  // The shadow as edited: other materials for the text's own font and its runs' tags.
+  private void ApplyShadow()
+  {
+    if (_shadow == null || _shadowFonts == null || !_shadowFonts.Use(_shadow.Look()))
+      return;
+    if (_preview.fontSharedMaterial != _shadowFonts.DefaultMaterial)
+      _preview.fontSharedMaterial = _shadowFonts.DefaultMaterial;
   }
 
   /// <summary>The box the text's gradients span, in its local space.</summary>
@@ -266,7 +283,7 @@ internal sealed class TextPreview
   }
 
   // A run in another font than the default switches to it, as in the game.
-  private string FontTag(string font) => _element?.Fonts?.OpenTag(font);
+  private string FontTag(string font) => _shadowFonts?.OpenTag(font) ?? _element?.Fonts?.OpenTag(font);
 
   private static float ItemSize(OverlayTextItem item, IOverlayNumberSource samples, float elementScale) =>
     OverlayTextComposer.Size(item.Size, OverlayFormulaText.Compile(item.SizeFormula), samples, elementScale);

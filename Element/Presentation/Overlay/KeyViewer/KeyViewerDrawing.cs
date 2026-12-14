@@ -27,7 +27,10 @@ internal sealed class KeyViewerDrawing : IDisposable
   private readonly OverlayImages _images;
   private readonly RectTransform _root;
   private readonly UnityEngine.Canvas _canvas;
-  private readonly KeyViewerNotesGraphic _notes;
+
+  // Notes spread over as many meshes as they need, kept for the next frame.
+  private readonly List<KeyViewerNotesGraphic> _noteGraphics = new();
+  private int _noteGraphicsUsed;
   private readonly RectTransform _keysLayer,
     _ghostsLayer,
     _statsLayer,
@@ -64,12 +67,7 @@ internal sealed class KeyViewerDrawing : IDisposable
     _root.anchoredPosition = Vector2.zero;
     _canvas = root.AddComponent<UnityEngine.Canvas>();
 
-    GameObject notes = new("Notes", typeof(RectTransform));
-    notes.layer = root.layer;
-    notes.transform.SetParent(_root, false);
-    _notes = notes.AddComponent<KeyViewerNotesGraphic>();
-    _notes.raycastTarget = false;
-    Corner(_notes.rectTransform);
+    AddNoteGraphic();
     _keysLayer = Layer("Keys");
     _ghostsLayer = Layer("Ghost Keys");
     _statsLayer = Layer("Stats");
@@ -86,7 +84,19 @@ internal sealed class KeyViewerDrawing : IDisposable
   public KeyViewerTracks Tracks => _tracks;
 
   /// <summary>How many notes the last frame drew.</summary>
-  public int NotesDrawn => _notes.Notes.Drawn;
+  public int NotesDrawn
+  {
+    get
+    {
+      int drawn = 0;
+      for (int i = 0; i < _noteGraphics.Count; i++)
+        drawn += _noteGraphics[i].Notes.Drawn;
+      return drawn;
+    }
+  }
+
+  /// <summary>How many note meshes the viewer has made so far.</summary>
+  public int NoteMeshes => _noteGraphics.Count;
 
   /// <summary>
   /// Draws <paramref name="tab"/>, its notes following <paramref name="notes"/>
@@ -105,7 +115,8 @@ internal sealed class KeyViewerDrawing : IDisposable
     _tracks = tab != null ? KeyViewerTracks.Build(tab, notes, padding) : null;
     Size = _tracks?.Bounds.Size ?? Vector2.zero;
     _root.sizeDelta = Size;
-    _notes.rectTransform.sizeDelta = Size;
+    foreach (KeyViewerNotesGraphic graphic in _noteGraphics)
+      graphic.rectTransform.sizeDelta = Size;
 
     Fit(_keys, keyCount, _keysLayer, _countsLayer, "Key ");
     Fit(_ghosts, keyCount, _ghostsLayer, _countsLayer, "Ghost ");
@@ -244,7 +255,8 @@ internal sealed class KeyViewerDrawing : IDisposable
     int count = live.NoteCount;
     if (count == 0 && !_notesShown)
       return;
-    KeyViewerNoteMesh mesh = _notes.Notes;
+    int used = 0;
+    KeyViewerNoteMesh mesh = _noteGraphics[0].Notes;
     mesh.Clear();
     float feather = 1f / Mathf.Max(.01f, _pixelsPerUnit);
     float length = _noteSettings.TrackHeight;
@@ -257,19 +269,42 @@ internal sealed class KeyViewerDrawing : IDisposable
       if (note.Key < 0 || note.Key >= keyCount || _tab.Keys[note.Key].Hidden)
         continue;
       KeyViewerTrack track = _tracks.Track(note.Key, note.Ghost);
-      mesh.Add(
-        track,
-        _paints[2 * note.Key + (note.Ghost ? 1 : 0)],
-        note.Near,
-        note.Far,
-        _noteSettings.Reverse,
-        fadeTop,
-        fadeBottom,
-        feather
-      );
+      KeyViewerNotePaint paint = _paints[2 * note.Key + (note.Ghost ? 1 : 0)];
+      bool reverse = _noteSettings.Reverse;
+      if (mesh.Add(track, paint, note.Near, note.Far, reverse, fadeTop, fadeBottom, feather))
+        continue;
+      // This mesh is full: the note starts the next one, made once and kept.
+      _noteGraphics[used].Commit();
+      used++;
+      if (used == _noteGraphics.Count)
+        AddNoteGraphic();
+      mesh = _noteGraphics[used].Notes;
+      mesh.Clear();
+      mesh.Add(track, paint, note.Near, note.Far, reverse, fadeTop, fadeBottom, feather);
     }
-    _notes.Commit();
+    _noteGraphics[used].Commit();
+    // Meshes that held notes last frame and none now are emptied once.
+    for (int i = used + 1; i < _noteGraphicsUsed; i++)
+    {
+      _noteGraphics[i].Notes.Clear();
+      _noteGraphics[i].Commit();
+    }
+    _noteGraphicsUsed = used + 1;
     _notesShown = count > 0;
+  }
+
+  // A mesh for notes, behind the keys and after the meshes before it.
+  private void AddNoteGraphic()
+  {
+    GameObject notes = new("Notes " + _noteGraphics.Count, typeof(RectTransform));
+    notes.layer = _root.gameObject.layer;
+    notes.transform.SetParent(_root, false);
+    notes.transform.SetSiblingIndex(_noteGraphics.Count);
+    KeyViewerNotesGraphic graphic = notes.AddComponent<KeyViewerNotesGraphic>();
+    graphic.raycastTarget = false;
+    Corner(graphic.rectTransform);
+    graphic.rectTransform.sizeDelta = Size;
+    _noteGraphics.Add(graphic);
   }
 
   // Edges stay one screen pixel soft whatever the viewer's scale.

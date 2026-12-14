@@ -19,7 +19,7 @@ namespace Element.Presentation.Overlay.KeyViewer;
 /// </summary>
 internal sealed class KeyViewerNoteMesh
 {
-  /// <summary>UGUI meshes index vertices with 16 bits; notes past this many vertices wait for room.</summary>
+  /// <summary>UGUI meshes index vertices with 16 bits: a note past this many vertices goes into the next mesh.</summary>
   public const int MaxVertices = 64000;
 
   // Grid lines along a note's width (c, from its middle) and length (s, from the track's start).
@@ -47,9 +47,10 @@ internal sealed class KeyViewerNoteMesh
   /// Adds one note from <paramref name="near"/> to <paramref name="far"/> along
   /// <paramref name="track"/>. <paramref name="reverse"/> says the track starts
   /// at its far end, so the key is at its end. <paramref name="feather"/> is
-  /// one screen pixel in viewer units.
+  /// one screen pixel in viewer units. False only when this mesh is too full
+  /// for the note: it goes into another one.
   /// </summary>
-  public void Add(
+  public bool Add(
     in KeyViewerTrack track,
     in KeyViewerNotePaint paint,
     float near,
@@ -61,13 +62,13 @@ internal sealed class KeyViewerNoteMesh
   )
   {
     if (!paint.Visible || track.Length <= 0 || track.Width <= 0)
-      return;
+      return true;
     float lo = Mathf.Min(near, far),
       hi = Mathf.Max(near, far);
     float length = track.Length;
     // ElementNote culls a note once it is past the track.
     if (lo >= length || hi < 0)
-      return;
+      return true;
     lo = Mathf.Clamp(lo, 0, length);
     hi = Mathf.Clamp(hi, 0, length);
     float half = track.Width * .5f;
@@ -100,7 +101,7 @@ internal sealed class KeyViewerNoteMesh
     int columns = _acrossCount,
       rows = _alongCount;
     if (Positions.Count + columns * rows > MaxVertices)
-      return;
+      return false;
     Vector2 across = new(-track.Along.y, track.Along.x);
     int start = Positions.Count;
     for (int r = 0; r < rows; r++)
@@ -140,6 +141,7 @@ internal sealed class KeyViewerNoteMesh
       Triangles.Add(a + 1);
     }
     Drawn++;
+    return true;
   }
 
   // ElementNote's note shader at one point, (x, y) from the note's middle.

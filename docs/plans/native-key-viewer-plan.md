@@ -1,6 +1,6 @@
 # 인게임 키뷰어와 ElementNote 분리
 
-> 상태: 구현 중 · 2026-12-14 · 브랜치 `feat/native-key-viewer`
+> 상태: 작업 1–10c 끝, dev에 합치는 중 · 2026-12-15 · 브랜치 `feat/native-key-viewer`. 남은 것은 아래 "남은 것"
 
 ## 목표
 
@@ -99,3 +99,11 @@ ElementNote `apps/element-note/src/types/key/keys.ts`(`baseKeyPositionSchema`, 2
 | 9d | ElementNoteMod 패키지·자동 업데이트 | 9b |
 | 10a | Element의 "ElementNoteMod로 옮겨졌어요" 안내와 설치 | 시안, 9d |
 | 10b | Element에서 ElementNote 코드·웹 레이어 걷어 내기 | 6, 9c, 10a |
+
+## 남은 것 (2026-12-15)
+
+- ElementNoteMod 설치 파일을 받을 곳(GitHub 릴리스 또는 Element 업데이트에 실어 보내기)과 라이선스 — 사용자 결정. 그전까지 안내 창은 Element 버전 폴더의 사본을 찾고, 없으면 "받지 못했어요"를 보입니다.
+- 9d: ElementNoteMod 패키지·자동 업데이트·Windows 빌드·CI(ElementNote 저장소).
+- 편집 화면 다듬기: 여러 키를 골랐을 때 값이 다르다는 표시, 통계의 레이닝·횟수 페이지, 고스트의 누른 횟수, 트랙패드 핀치, ElementNote의 우클릭 메뉴·정렬·묶음.
+- ElementNote 배치 가져오기(`ElementNoteConverter`)를 쓰는 화면이 아직 없음(갤러리의 "새 키뷰어"에서 "ElementNote에서 가져오기" 제안).
+- 실제 게임에서 확인: 키 입력 시각, 노트, 키 리미터, 렌더 영상, ElementNoteMod 뷰어·덮개·포커스.

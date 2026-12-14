@@ -106,6 +106,20 @@ namespace Element.Editor
       // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
+      // UI_PREVIEW_ONLY=keyviewer checks only the key viewer editor's column, in both languages.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer")
+      {
+        RenderKeyViewerColumns();
+        ElementUI.Runtime.ErrorReported -= RecordUiError;
+        ElementUI.Runtime.CheckPlacement = false;
+        Assert(_uiErrors.Count == 0, "no screen reported an ElementUI error (" + _uiErrors.Count + ")"
+          + (_uiErrors.Count > 0 ? ": " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)) : ""));
+        UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
+        string[] broken = UiTidyAudit.Broken.ToArray();
+        Assert(broken.Length == 0, "every screen is tidy (ui-audit.txt): " + string.Join(" | ", broken.Take(6)));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewer column only");
+        return;
+      }
       CheckMigration();
       CheckSpacingGuides();
       _checks += PlanetPreviewChecks.Run(_output);
@@ -149,6 +163,7 @@ namespace Element.Editor
       RenderLayout(Screen.width, Screen.height, SystemLanguage.English, "layout-en");
       RenderLayout(760, 720, SystemLanguage.English, "layout-en-narrow");
       RenderValueDocks();
+      RenderKeyViewerColumns();
       RenderShapeMotion();
       CheckColorPicker();
       RenderInputCarets();

@@ -46,18 +46,17 @@ namespace Element.Editor
       GameObject root = check.Root;
       PageUi.Settle(check);
 
-      // Profiles first, then the shortcut, then motion, ElementNote and updates.
+      // Profiles first, then the shortcut, then motion and updates.
       TMP_Text link = PageUi.Label(root, UiText("프로필", "Profiles"));
       TMP_Text shortcutTitle = PageUi.Label(root, UiText("설정 단축키", "Settings shortcut"));
       Assert(link != null && shortcutTitle != null && PageUi.World(link).yMin > PageUi.World(shortcutTitle).yMax,
         "General starts with the profile link, above the shortcut card");
       Assert(PageUi.Shows(root, UiText("사용 중: ", "In use: ") + check.Features.Profiles.Active.Name),
         "the profile link names the profile in use");
-      Assert(PageUi.Switches(root).Length == 3
+      Assert(PageUi.Switches(root).Length == 2
         && PageUi.Shows(root, UiText("움직임 줄이기", "Reduce motion"))
-        && PageUi.Shows(root, UiText("ElementNote 자동 열기/닫기", "Auto open/close ElementNote"))
         && PageUi.Shows(root, UiText("자동 업데이트", "Automatic updates")),
-        "General has the shortcut, motion, ElementNote auto open and automatic update switches");
+        "General has the shortcut, motion and automatic update switches");
       Assert(PageUi.Shows(root, Element.Presentation.Notices.UpdateStatusText.For(check.Features.Updates)),
         "the update switch says what happened to updates");
 
@@ -72,13 +71,6 @@ namespace Element.Editor
       PageUi.Press(PageUi.SwitchBeside(root, UiText("움직임 줄이기", "Reduce motion")));
       PageUi.Settle(check);
       Assert(settings.ReduceUiMotion == motion, "the motion switch turns it back");
-      bool note = settings.AutoOpenCloseDmNote;
-      PageUi.Press(PageUi.SwitchBeside(root, UiText("ElementNote 자동 열기/닫기", "Auto open/close ElementNote")));
-      PageUi.Settle(check);
-      Assert(settings.AutoOpenCloseDmNote == !note, "the ElementNote switch writes its setting");
-      PageUi.Press(PageUi.SwitchBeside(root, UiText("ElementNote 자동 열기/닫기", "Auto open/close ElementNote")));
-      PageUi.Settle(check);
-      Assert(settings.AutoOpenCloseDmNote == note, "the ElementNote switch turns it back");
       PageUi.Press(PageUi.SwitchBeside(root, UiText("자동 업데이트", "Automatic updates")));
       PageUi.Settle(check);
       Assert(!check.Features.Updates.AutomaticUpdates

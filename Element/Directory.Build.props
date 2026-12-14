@@ -12,8 +12,5 @@
       >$(AdofaiManaged)/UnityModManager/UnityModManager.dll</UnityModManagerDll>
     <HarmonyDll Condition="'$(HarmonyDll)' == ''">$(AdofaiManaged)/UnityModManager/0Harmony.dll</HarmonyDll>
 
-    <AdofaiIpcDll Condition="'$(AdofaiIpcDll)' == '' and '$(ADOFAI_IPC_DLL)' != ''"
-      >$(ADOFAI_IPC_DLL)</AdofaiIpcDll>
-    <AdofaiIpcDll Condition="'$(AdofaiIpcDll)' == ''">$(AdofaiDir)/Mods/AdofaiIpc/AdofaiIpc.dll</AdofaiIpcDll>
   </PropertyGroup>
 </Project>

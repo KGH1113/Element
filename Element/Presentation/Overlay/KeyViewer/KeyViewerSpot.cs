@@ -14,7 +14,7 @@ using UnityEngine.UI;
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// One box of a key viewer, as ElementNote's key draws it: a key, the look a
+/// One box of a key viewer: a key, the look a
 /// ghost key gives its spot, or a stat. A rounded box with its border, a
 /// picture in place of box and label when it has one (the resting picture
 /// dimmed while held without one of its own), its label, and its press count
@@ -23,7 +23,7 @@ namespace Element.Presentation.Overlay.KeyViewer;
 /// </summary>
 internal sealed class KeyViewerSpot
 {
-  // ElementNote dims the resting picture to 62% while the key is held without a held picture.
+  // Dim the resting picture to 62% while the key is held without a held picture.
   private const float DimmedPicture = .62f;
   private const string CountFormat = "{0}";
 
@@ -71,7 +71,7 @@ internal sealed class KeyViewerSpot
     _picture = _pictureRect.gameObject.AddComponent<ShapeGraphic>();
     _picture.raycastTarget = false;
     _picture.FitsRect = true;
-    // The box hides what spills past its border, as ElementNote's keys do (overflow: hidden).
+    // The box hides what spills past its border.
     _content = Stretched("Content", _root);
     _content.gameObject.AddComponent<RectMask2D>();
     _label = Text("Label", _content);
@@ -141,7 +141,7 @@ internal sealed class KeyViewerSpot
     );
     _label.text = label ?? string.Empty;
     _labelWidth = _label.preferredWidth;
-    // A count without a font of its own takes the label's, as it inherits the key's in ElementNote.
+    // A count without a font of its own takes the label's.
     TMP_FontAsset countFont = labelFont;
     Material countMaterial = labelMaterial;
     if (!string.IsNullOrEmpty(_counter.Font))
@@ -158,7 +158,7 @@ internal sealed class KeyViewerSpot
         _counter.Underline,
         _counter.Strikethrough
       );
-      // ElementNote strokes a count one pixel wide when its outline color shows at all.
+      // Stroke a count one pixel wide when its outline color shows at all.
       bool stroked = _counter.IdleStroke.a > 0 || _counter.ActiveStroke.a > 0;
       if (stroked)
         text.outlineWidth = Mathf.Clamp01(1.6f / Mathf.Max(1, _counter.FontSize));
@@ -241,7 +241,7 @@ internal sealed class KeyViewerSpot
     _drawnActive = active;
     _imageReady = imageReady;
 
-    // A picture takes the place of the box's color and the label, as in ElementNote.
+    // A picture takes the place of the box's color and the label.
     OverlayImage picture = active && held != null ? held : idle;
     bool pictured = picture != null;
     Color background = active ? _style.ActiveBackground : _style.IdleBackground;

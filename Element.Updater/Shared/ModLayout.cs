@@ -9,10 +9,9 @@ namespace Element.Updates;
 /// <code>
 /// Mods/Element/
 ///   Info.json                        UMM entry: the launcher of the current version
-///   AdofaiIpc.*.dll, ipc/            shared IPC bundle other mods discover here
 ///   Runtime/state.json               Current / Previous / Trial / Failed
 ///   Runtime/launchers/&lt;v&gt;/          Element.Launcher.dll
-///   Runtime/versions/&lt;v&gt;/           the mod, its updater, native libraries, fonts, ElementNote
+///   Runtime/versions/&lt;v&gt;/           the mod, its updater, native libraries and fonts
 /// </code>
 /// </summary>
 internal static class ModLayout
@@ -24,19 +23,13 @@ internal static class ModLayout
   public const string LauncherEntry = "Element.Launcher.Entry.Load";
   public const string UpdaterAssembly = "Element.Updater.dll";
   public const string InfoFile = "Info.json";
+
   /// <summary>Marks a version installed by ./scripts/run.sh install; it never updates itself.</summary>
   public const string DevelopmentMarker = ".development";
+
   /// <summary>Written next to a downloaded version: the package it came from.</summary>
   public const string InstalledManifest = ".update.json";
   public const string PreferencesFile = "UpdateSettings.json";
-
-  public static readonly string[] IpcBundle =
-  {
-    "AdofaiIpc.Contracts.dll",
-    "AdofaiIpc.Loader.dll",
-    "ipc/AdofaiIpc.Runtime.dll",
-    "ipc/manifest.json",
-  };
 
   public static string RuntimeRoot(string install) => Path.Combine(install, "Runtime");
 

@@ -138,19 +138,13 @@ internal sealed class ArrangeViewModel : ElementBarViewModel
       Arrange(boxes => LayoutArrange.Align(boxes, alignment), L("이미 맞춰져 있어요", "They're already lined up"))
     );
 
-  // Lines the selection up in one space: native viewers measure from their
-  // own window origin, read from where the pointer is in both spaces. A
-  // group among several lines up as one box; a group alone lines up its own
+  // A group among several lines up as one box; a group alone lines up its own
   // elements. When nothing would move, says so instead of looking like nothing happened.
   private void Arrange(Action<List<LayoutBounds>> arrange, string unchanged)
   {
     List<IOverlayLayoutTarget> selection = _selection.Targets;
     if (selection.Count < 2)
       return;
-    bool native = false;
-    foreach (IOverlayLayoutTarget target in selection)
-      native |= target is IOverlayLayoutPointer;
-    Vector2 mouse = native ? CanvasSession.Mouse : Vector2.zero;
     Units(selection);
     _bounds.Clear();
     foreach (List<IOverlayLayoutTarget> unit in _units)
@@ -159,7 +153,6 @@ internal sealed class ArrangeViewModel : ElementBarViewModel
       for (int i = 0; i < unit.Count; i++)
       {
         Rect bounds = unit[i].Bounds;
-        bounds.position -= CanvasSession.PointerFor(unit[i], mouse) - mouse;
         union =
           i == 0
             ? bounds

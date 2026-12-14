@@ -34,14 +34,6 @@ internal sealed class GeneralView : View<GeneralViewModel>
         L("설정 전환과 스위치 움직임을 즉시 적용합니다.", "Use immediate menu and switch transitions."),
         Bind(() => VM.Settings.ReduceUiMotion)
       ),
-      SwitchCard(
-        L("ElementNote 자동 열기/닫기", "Auto open/close ElementNote"),
-        L(
-          "게임을 켜면 ElementNote를 열고, 게임을 끄면 함께 닫습니다.",
-          "Open ElementNote with the game and close it when the game quits."
-        ),
-        Bind(() => VM.Settings.AutoOpenCloseDmNote)
-      ),
       VM.HasUpdates
         ? SwitchCard(
           L("자동 업데이트", "Automatic updates"),

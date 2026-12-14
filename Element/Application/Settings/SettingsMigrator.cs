@@ -70,7 +70,7 @@ internal static class SettingsMigrator
     if (version < 12)
       OverlayElementMigration.ConvertAnimations(settings.OverlayLayouts);
     // Element draws its own key viewers now. New players and players from
-    // before start with ElementNote's first viewers; viewers already there stay.
+    // before start with the default viewers; viewers already there stay.
     settings.KeyViewers ??= new();
     settings.KeyViewers.Tabs ??= new();
     settings.KeyViewers.Notes ??= new();

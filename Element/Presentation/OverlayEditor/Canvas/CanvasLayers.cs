@@ -276,11 +276,9 @@ internal sealed class CanvasLayers
     return union;
   }
 
-  // Native viewers measure from their own window origin; move them into the editor's space.
   private static Rect ScreenBounds(IOverlayLayoutTarget target)
   {
     Rect bounds = target.SelectionBounds;
-    bounds.position -= CanvasSession.OffsetOf(target);
     return bounds;
   }
 

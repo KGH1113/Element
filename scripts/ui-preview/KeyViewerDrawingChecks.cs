@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Element.Application.Input;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
@@ -113,6 +114,9 @@ namespace Element.Editor
         footView.Root.gameObject.SetActive(false);
         Features(overlay, host, camera, target);
         Allocations(overlay, host, hand, settings);
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        host.SetVisible(true);
+        PlacedViewer(host, hand, settings);
         handView.Dispose();
         footView.Dispose();
       }
@@ -213,6 +217,30 @@ namespace Element.Editor
     }
 
     // Idle frames, held keys and 300 moving notes draw without allocating.
+    private static void PlacedViewer(OverlayCanvasHost host, KeyViewerTab hand, KeyViewerSettings settings)
+    {
+      host.ViewerSettings = () => settings;
+      var element = (ViewerOverlayElement)host.Add(ViewerElementKind.NewSettings(hand));
+      var graphic = element.Rect.GetComponentInChildren<KeyViewerNotesGraphic>();
+      Canvas.ForceUpdateCanvases();
+      Assert(graphic != null && graphic.Notes.Drawn == 0, "the placed viewer starts with empty tracks");
+      Assert(element.TryGetCoverBounds(out var idle), "the placed viewer covers its keys");
+      host.Keys.Accept(new OverlayKeyEvent("TAB", "TAB", true, 0));
+      long bytes = 0;
+      for (int frame = 1; frame <= 160; frame++)
+      {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        element.Tick(frame, frame / 480d);
+        Canvas.ForceUpdateCanvases();
+        if (frame > 40)
+          bytes += GC.GetAllocatedBytesForCurrentThread() - before;
+      }
+      Assert(graphic.Notes.Drawn == 1, "a press from the overlay pump grows a note in the placed viewer");
+      Assert(bytes == 0, "moving notes inside the placed viewer allocated " + bytes + " bytes");
+      Assert(element.TryGetCoverBounds(out var held) && held.Height > idle.Height, "the moving note extends coverage above the keys");
+      Debug.Log("Placed viewer with moving notes allocated " + bytes + " bytes over 120 frames.");
+    }
+
     private static void Allocations(RectTransform overlay, OverlayCanvasHost host, KeyViewerTab hand, KeyViewerSettings settings)
     {
       KeyViewerPlay play = new KeyViewerPlay(hand, settings.Notes);

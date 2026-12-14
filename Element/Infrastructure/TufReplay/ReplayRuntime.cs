@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Element.Infrastructure.TufReplay;
 
 /// <summary>
-/// Element in TUFReplay's runs: the attempt counts and ElementNote key counts each run was
+/// Element in TUFReplay's runs: the attempt counts and Element key counts each run was
 /// played at, shown again when TUFReplay replays or renders that run, and the overlay and key
 /// viewers in the videos it renders. Registers with TUFReplay once it loads, and again after it
 /// is turned off and on. Unity main thread.

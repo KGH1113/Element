@@ -3,21 +3,13 @@ namespace Element.Application.Profiles;
 /// <summary>What a profile action did, for the settings window to put into words.</summary>
 internal readonly struct ProfileOutcome
 {
-  private ProfileOutcome(
-    ProfileProblem problem,
-    ProfileNameProblem nameProblem,
-    string name,
-    string detail,
-    bool saved,
-    KeyViewersLeftOut keyViewersLeftOut = KeyViewersLeftOut.No
-  )
+  private ProfileOutcome(ProfileProblem problem, ProfileNameProblem nameProblem, string name, string detail, bool saved)
   {
     Problem = problem;
     NameProblem = nameProblem;
     Name = name;
     Detail = detail;
     Saved = saved;
-    KeyViewersLeftOut = keyViewersLeftOut;
   }
 
   public ProfileProblem Problem { get; }
@@ -32,17 +24,10 @@ internal readonly struct ProfileOutcome
   /// <summary>False when the change applied but the settings file could not be written.</summary>
   public bool Saved { get; }
 
-  /// <summary>Export: whether, and why, the file went out without the profile's key viewers.</summary>
-  public KeyViewersLeftOut KeyViewersLeftOut { get; }
-
   public bool Ok => Problem == ProfileProblem.None;
 
-  public static ProfileOutcome Done(
-    string name,
-    bool saved,
-    string detail = null,
-    KeyViewersLeftOut keyViewersLeftOut = KeyViewersLeftOut.No
-  ) => new(ProfileProblem.None, ProfileNameProblem.None, name, detail, saved, keyViewersLeftOut);
+  public static ProfileOutcome Done(string name, bool saved, string detail = null) =>
+    new(ProfileProblem.None, ProfileNameProblem.None, name, detail, saved);
 
   public static ProfileOutcome Fail(ProfileProblem problem, string detail = null) =>
     new(problem, ProfileNameProblem.None, null, detail, true);

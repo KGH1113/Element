@@ -541,19 +541,21 @@ internal sealed class ShapeGraphic : MaskableGraphic
     Color clear = color;
     clear.a = 0;
     int count = _local.Count;
-    float[] offsets =
-    {
-      inset - feather * .5f,
-      inset + feather * .5f,
-      inset + width - feather * .5f,
-      inset + width + feather * .5f,
-    };
-    if (offsets[2] < offsets[1])
-      offsets[1] = offsets[2] = inset + width * .5f;
+    // Four offsets in locals: a key viewer's keys redraw their rings on every press, so no array.
+    float offset0 = inset - feather * .5f,
+      offset1 = inset + feather * .5f,
+      offset2 = inset + width - feather * .5f,
+      offset3 = inset + width + feather * .5f;
+    if (offset2 < offset1)
+      offset1 = offset2 = inset + width * .5f;
     int start = mesh.currentVertCount;
     for (int i = 0; i < count; i++)
-    for (int band = 0; band < 4; band++)
-      Vert(mesh, _local[i] - _normals[i] * offsets[band], band == 0 || band == 3 ? clear : color, layer);
+    {
+      Vert(mesh, _local[i] - _normals[i] * offset0, clear, layer);
+      Vert(mesh, _local[i] - _normals[i] * offset1, color, layer);
+      Vert(mesh, _local[i] - _normals[i] * offset2, color, layer);
+      Vert(mesh, _local[i] - _normals[i] * offset3, clear, layer);
+    }
     for (int i = 0; i < count; i++)
     {
       int a = start + i * 4,

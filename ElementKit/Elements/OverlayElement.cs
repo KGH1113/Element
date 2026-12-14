@@ -14,6 +14,12 @@ public abstract class OverlayElement
   // drawn by its Body and saved as its settings class.
   internal OverlayElement() { }
 
+  /// <summary>Only a placed element that draws outside Unity needs screen updates.</summary>
+  internal ScreenSurfaceState Surface { get; set; }
+
+  /// <summary>Set by Element for a placed element: <see cref="ElementContext{TSettings}.Keep"/> goes here.</summary>
+  internal Action<float?> Kept { get; set; }
+
   /// <summary>The element as players see it, written with ElementUI; made again whenever Element draws it anew.</summary>
   internal abstract View RunBody();
 
@@ -22,6 +28,8 @@ public abstract class OverlayElement
   /// null when the element has none (it has no settings to change).
   /// </summary>
   internal abstract View RunEditor(bool korean, out ViewModel model);
+
+  internal abstract View RunToolbar(bool korean, out ViewModel model);
 
   /// <summary>Once a frame while the element shows: what its body polls is read again.</summary>
   internal abstract void RunPolls();
@@ -105,6 +113,7 @@ public abstract class OverlayElement<TSettings> : OverlayElement
   where TSettings : class, new()
 {
   private readonly ElementContext<TSettings> _context;
+  private bool _noToolbar;
 
   /// <summary>Element makes the element with your constructor that takes nothing; keep it light, the body does the drawing.</summary>
   protected OverlayElement() => _context = new ElementContext<TSettings>(this);
@@ -139,6 +148,16 @@ public abstract class OverlayElement<TSettings> : OverlayElement
   /// <param name="vm">The settings the screen edits; see <see cref="EditorViewModel{TSettings}"/>.</param>
   protected virtual View Editor(EditorViewModel<TSettings> vm) => null;
 
+  /// <summary>
+  /// Quick controls shown when this element alone is selected. Return an
+  /// ElementUI view such as an HStack of a Picker and a Button. Bind to
+  /// <c>vm.Settings</c> as in <see cref="Editor"/>. Each action takes effect
+  /// immediately and is one layout undo step. <see cref="EditorParts"/> are
+  /// for the editing screen only. By default there is no toolbar.
+  /// </summary>
+  /// <param name="vm">The placed element's settings and language.</param>
+  protected virtual View Toolbar(EditorViewModel<TSettings> vm) => null;
+
   internal sealed override View RunBody()
   {
     _context.ClearPolls();
@@ -147,10 +166,32 @@ public abstract class OverlayElement<TSettings> : OverlayElement
 
   internal sealed override void RunPolls() => _context.RunPolls();
 
-  internal sealed override View RunEditor(bool korean, out ViewModel model)
+  internal sealed override View RunEditor(bool korean, out ViewModel model) => Controls(korean, false, out model);
+
+  internal sealed override View RunToolbar(bool korean, out ViewModel model)
+  {
+    // The layout editor checks each frame when the selection has no toolbar.
+    model = null;
+    if (_noToolbar)
+      return null;
+    View toolbar = Controls(korean, true, out model);
+    _noToolbar = toolbar == null;
+    return toolbar;
+  }
+
+  private View Controls(bool korean, bool toolbar, out ViewModel model)
   {
     EditorViewModel<TSettings> vm = new(this, korean);
-    View view = Editor(vm);
+    View view;
+    try
+    {
+      view = toolbar ? Toolbar(vm) : Editor(vm);
+    }
+    catch
+    {
+      vm.Dispose();
+      throw;
+    }
     if (view == null)
     {
       vm.Dispose();
@@ -175,6 +216,7 @@ public abstract class OverlayElement<TSettings> : OverlayElement
     if (!string.IsNullOrEmpty(data) && typeof(TSettings) != typeof(object))
       JsonUtility.FromJsonOverwrite(data, settings);
     Settings = settings;
+    _noToolbar = false;
     _context.SettingsChanged();
   }
 }

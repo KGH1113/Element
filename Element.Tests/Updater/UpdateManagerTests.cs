@@ -87,10 +87,6 @@ internal static class UpdateManagerTests
     Check(result.Outcome == UpdateResult.CandidateOutcome, "A newer release is installed: " + result.Outcome);
     Check(result.RuntimePath == ModLayout.VersionPath(install.Path, "0.3.0"), "It lands in its own version folder.");
     Check(
-      File.Exists(Path.Combine(result.RuntimePath, "ElementNote", "macos", "ElementNote.app.zip")),
-      "The bundled app comes along."
-    );
-    Check(
       File.Exists(Path.Combine(result.RuntimePath, ModLayout.InstalledManifest)),
       "The package identity is recorded."
     );

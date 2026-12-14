@@ -26,13 +26,11 @@ internal sealed class ProfileService : IProfiles
   private readonly Action _backup;
   private readonly string _modVersion;
   private readonly Action<string, Exception> _logError;
-  private readonly ProfileKeyViewers _keyViewers;
   private readonly IOverlayImageLibrary _images;
 
   /// <param name="files">Reads and writes the picked files. Without it or <paramref name="dialogs"/>, import and export are hidden.</param>
   /// <param name="settingsReplaced">Applies the live settings after a switch changed them.</param>
   /// <param name="backup">Copies the current settings aside before an import or a delete.</param>
-  /// <param name="keyViewers">Each profile's ElementNote key viewers; null leaves ElementNote alone.</param>
   /// <param name="images">The Images folder, whose pictures files carry; null leaves them out.</param>
   public ProfileService(
     ProfileLibrary library,
@@ -43,7 +41,6 @@ internal sealed class ProfileService : IProfiles
     Action backup,
     string modVersion,
     Action<string, Exception> logError,
-    ProfileKeyViewers keyViewers = null,
     IOverlayImageLibrary images = null
   )
   {
@@ -55,7 +52,6 @@ internal sealed class ProfileService : IProfiles
     _backup = backup ?? (() => { });
     _modVersion = modVersion ?? "";
     _logError = logError ?? ((_, _) => { });
-    _keyViewers = keyViewers;
     _images = images;
   }
 
@@ -63,8 +59,6 @@ internal sealed class ProfileService : IProfiles
   public ElementProfile Active => _library.Active;
   public bool CanDelete => _library.CanDelete;
   public bool FilesSupported => _dialogs != null && _files != null;
-  public string KeyViewersFailedProfile => _keyViewers?.FailedProfileName;
-  public int KeyViewerFailures => _keyViewers?.Failures ?? 0;
 
   public ProfileSummary Summarize(ElementProfile profile) => _library.Summarize(profile);
 
@@ -87,7 +81,6 @@ internal sealed class ProfileService : IProfiles
       _logError("Switch to profile '" + target.Name + "'", exception);
       return ProfileOutcome.Fail(ProfileProblem.Damaged);
     }
-    _keyViewers?.Sync();
     _settingsReplaced();
     return ProfileOutcome.Done(target.Name, _save());
   }
@@ -96,7 +89,6 @@ internal sealed class ProfileService : IProfiles
   {
     if (!_library.TryCreate(name, out ElementProfile profile, out ProfileNameProblem problem))
       return ProfileOutcome.InvalidName(problem);
-    _keyViewers?.Created(profile);
     _settingsReplaced();
     return ProfileOutcome.Done(profile.Name, _save());
   }
@@ -116,7 +108,6 @@ internal sealed class ProfileService : IProfiles
       _logError("Duplicate profile '" + source.Name + "'", exception);
       return ProfileOutcome.Fail(ProfileProblem.Damaged);
     }
-    _keyViewers?.Duplicated(source, copy);
     return ProfileOutcome.Done(copy.Name, _save());
   }
 
@@ -137,7 +128,6 @@ internal sealed class ProfileService : IProfiles
     if (!_library.CanDelete)
       return ProfileOutcome.Fail(ProfileProblem.LastProfile);
     Backup();
-    _keyViewers?.Deleting(profile);
     bool switched;
     try
     {
@@ -189,7 +179,6 @@ internal sealed class ProfileService : IProfiles
       _logError("Import profile file " + picked.Path, exception);
       return ProfileOutcome.Fail(ProfileProblem.Damaged);
     }
-    _keyViewers?.Imported(profile, read.File.KeyViewers);
     _settingsReplaced();
     return ProfileOutcome.Done(profile.Name, _save());
   }
@@ -227,25 +216,16 @@ internal sealed class ProfileService : IProfiles
       return Task.FromResult(ProfileOutcome.Fail(ProfileProblem.Damaged));
     }
     string name = profile.Name;
-    Task<KeyViewersExport> keyViewers = _keyViewers?.Export(profile) ?? Task.FromResult(default(KeyViewersExport));
-    return keyViewers.ContinueWith(
-      viewers =>
+    return Task.Run(() =>
+    {
+      Exception failure = _files.Write(path, file);
+      if (failure != null)
       {
-        KeyViewersExport included =
-          viewers.Status == TaskStatus.RanToCompletion
-            ? viewers.Result
-            : KeyViewersExport.Without(KeyViewersLeftOut.Failed);
-        file.KeyViewers = included.Json;
-        Exception failure = _files.Write(path, file);
-        if (failure != null)
-        {
-          _logError("Write profile file " + path, failure);
-          return ProfileOutcome.Fail(ProfileProblem.WriteFailed);
-        }
-        return ProfileOutcome.Done(name, true, Path.GetFileName(path), included.LeftOut);
-      },
-      TaskScheduler.Default
-    );
+        _logError("Write profile file " + path, failure);
+        return ProfileOutcome.Fail(ProfileProblem.WriteFailed);
+      }
+      return ProfileOutcome.Done(name, true, Path.GetFileName(path));
+    });
   }
 
   /// <summary>A file name that works on macOS and Windows alike, from a profile name.</summary>

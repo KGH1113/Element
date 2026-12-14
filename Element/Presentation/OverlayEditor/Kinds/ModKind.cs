@@ -6,6 +6,7 @@ using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
+using Element.Presentation.OverlayEditor.Canvas.ElementBar;
 using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Popovers;
@@ -42,6 +43,19 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
   }
 
   public override string EditCaption => L("요소 편집", "Edit element");
+
+  public override bool SizedInEditor(IOverlayLayoutTarget target) =>
+    ((ModOverlayElement)target).Class?.Info.Scales != true;
+
+  public override ElementBarContent Bar(IOverlayLayoutTarget target)
+  {
+    ModOverlayElement element = (ModOverlayElement)target;
+    ElementUI.View controls = element.Toolbar(out ElementUI.ViewModel model);
+    if (controls == null)
+      return null;
+    ModBarViewModel bar = new(element, model, Context.Session, Actions);
+    return new ElementBarContent(bar, new ModBarView(bar, controls, !SizedInEditor(target)));
+  }
 
   private int Offered
   {

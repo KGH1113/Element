@@ -4,12 +4,14 @@ using Element.Application.Attempts;
 using Element.Application.Bpm;
 using Element.Application.Gameplay;
 using Element.Application.Judgement;
+using Element.Application.KeyViewer;
 using Element.Application.Mods;
 using Element.Application.Overlay;
 using Element.Application.Rendering;
 using Element.Application.Status;
 using Element.Domain.Judgement;
 using Element.Domain.Overlay.Images;
+using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.Game.Play;
 using Element.Infrastructure.Platform;
 using Element.Infrastructure.Storage;
@@ -37,11 +39,22 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 
   /// <param name="attempts">Null when attempt counting could not start.</param>
   /// <param name="video">A video rendered offline, which values follow while it renders.</param>
-  public OverlayRuntime(Main main, Action<int> onTimeTick, IAttemptSource attempts, IRenderVideo video)
+  public OverlayRuntime(
+    Main main,
+    Action<int> onTimeTick,
+    IAttemptSource attempts,
+    IRenderVideo video,
+    KeyViewerCounts viewerCounts
+  )
   {
     try
     {
-      Canvas = new OverlayCanvasHost();
+      Canvas = new OverlayCanvasHost
+      {
+        ViewerSettings = () => main.Settings.KeyViewers,
+        ViewerCounts = viewerCounts,
+        KeyBinding = KeyNames.Binding,
+      };
       // While a video renders, the clock moves a game frame of it at a time.
       Canvas.Clock.Video = video;
       // Values other mods add through ElementKit; shapes use them even without the font.

@@ -140,8 +140,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   public virtual int CoverVersion => _placementVersion;
 
   /// <summary>On, and on screen: its canvas shows, nothing hides it and 보이기 says to draw it.</summary>
-  protected bool OnScreen =>
-    Rect != null && Settings != null && Enabled && _shown && Rect.gameObject.activeInHierarchy;
+  protected bool OnScreen => Rect != null && Settings != null && Enabled && _shown && Rect.gameObject.activeInHierarchy;
 
   /// <summary>Its rectangle on screen while it shows; kinds whose drawing reaches further say so.</summary>
   public virtual bool TryGetCoverBounds(out LayoutBounds screenTopLeft)
@@ -165,7 +164,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   /// <paramref name="toWorld"/> (its <see cref="Transform.localToWorldMatrix"/>,
   /// read once per drawing). An overlay canvas's world space is the screen's.
   /// </summary>
-  protected static NVector2 ToScreen(in Matrix4x4 toWorld, Vector3 local, float screenHeight)
+  protected internal static NVector2 ToScreen(in Matrix4x4 toWorld, Vector3 local, float screenHeight)
   {
     Vector3 world = toWorld.MultiplyPoint3x4(local);
     return new NVector2(world.x, screenHeight - world.y);
@@ -676,7 +675,10 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   {
     if (Rect == null)
       return;
-    float alpha = _shown ? 1 : _faintWhenHidden ? HiddenFaint : 0;
+    float alpha =
+      _shown ? 1
+      : _faintWhenHidden ? HiddenFaint
+      : 0;
     if (_fade == null)
     {
       if (alpha >= 1)

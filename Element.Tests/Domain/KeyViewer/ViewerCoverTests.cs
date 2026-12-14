@@ -20,6 +20,7 @@ internal static class ViewerCoverTests
   {
     FrontRule();
     DrawOrder();
+    SurfaceOrder();
     RectanglePixels();
     RingPixels();
     JoinedRectangles();
@@ -114,6 +115,20 @@ internal static class ViewerCoverTests
     Check(order.Refresh(layouts) && order.Position("text") == 2, "the first entry of an id keeps its place");
     layouts.Clear();
     Check(order.Refresh(layouts) && order.Position("hand") == -1, "an emptied list is a change");
+  }
+
+  private static void SurfaceOrder()
+  {
+    OverlayLayoutSettings surface = Layout("mod-surface");
+    List<OverlayLayoutSettings> layouts = new() { Layout("back"), surface, Layout("text") };
+    OverlayDrawOrder order = new();
+    LayoutBounds frame = new(10, 12, 120, 80);
+    bool CoveredBy(string id) => ViewerCoverRule.Covers(order.Position(id), frame, order.Position(surface.Id), frame);
+    order.Refresh(layouts);
+    Check(!CoveredBy("back") && !CoveredBy(surface.Id) && CoveredBy("text"), "a surface never cuts itself out");
+    layouts.Reverse();
+    order.Refresh(layouts);
+    Check(CoveredBy("back") && !CoveredBy("text"), "a surface follows a changed layer order");
   }
 
   private static OverlayLayoutSettings Layout(string id) => new() { Id = id, Enabled = true };

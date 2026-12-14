@@ -275,12 +275,18 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   /// </summary>
   public override void Rasterize(ViewerCoverRuns runs)
   {
-    TMP_TextInfo info = OnScreen ? _text.textInfo : null;
+    if (OnScreen)
+      RasterizeText(_text, _fonts, runs);
+  }
+
+  internal static void RasterizeText(TextMeshProUGUI text, OverlayFonts fonts, ViewerCoverRuns runs)
+  {
+    TMP_TextInfo info = text.isActiveAndEnabled ? text.textInfo : null;
     if (info == null)
       return;
-    Matrix4x4 toWorld = _text.rectTransform.localToWorldMatrix;
+    Matrix4x4 toWorld = text.rectTransform.localToWorldMatrix;
     float height = Screen.height;
-    FontAtlasPixels atlases = _fonts.Atlases;
+    FontAtlasPixels atlases = fonts?.Atlases;
     // Most glyphs share one material, and so one atlas: read them once.
     Material shaded = null;
     bool traced = false;
@@ -303,7 +309,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       {
         shaded = material;
         Texture texture = material != null ? material.mainTexture : null;
-        traced = texture != null && atlases.TryRead(texture, out atlas);
+        traced = texture != null && atlases != null && atlases.TryRead(texture, out atlas);
         if (traced)
           shading = GlyphShading.Of(material, atlas.Width, atlas.Height);
       }

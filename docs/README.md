@@ -5,7 +5,7 @@
 | 폴더 | 들어가는 것 |
 | --- | --- |
 | [features/](features) | 기능 하나가 무엇을 하고 어떤 규칙을 따르는지 |
-| [integrations/](integrations) | 다른 프로그램·모드와 주고받는 방식: ADOFAI-IPC, 시도 횟수 API |
+| [integrations/](integrations) | 다른 프로그램·모드와 주고받는 방식: 시도 횟수 API |
 | [research/](research) | 날짜가 붙은 조사와 당시 기록. 고치지 않고 남겨 둠 |
 | [plans/](plans) | 아직 진행 중인 작업의 계획 |
 | [process/](process) | 개발 절차: 릴리스 |

@@ -32,7 +32,7 @@ internal abstract class ContentElementKind<T> : IElementKind
 
   public abstract string KindName(IOverlayLayoutTarget target);
 
-  public bool SizedInEditor => true;
+  public virtual bool SizedInEditor(IOverlayLayoutTarget target) => true;
 
   public abstract string EditCaption { get; }
 
@@ -48,7 +48,7 @@ internal abstract class ContentElementKind<T> : IElementKind
     return true;
   }
 
-  public ElementBarContent Bar(IOverlayLayoutTarget target) => null;
+  public virtual ElementBarContent Bar(IOverlayLayoutTarget target) => null;
 
   protected abstract IContentEditor MakeEditor();
 

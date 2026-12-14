@@ -1,0 +1,127 @@
+{
+  "hardwareAcceleration": true,
+  "alwaysOnTop": true,
+  "overlayLocked": false,
+  "noteEffect": true,
+  "noteSettings": {
+    "frameLimit": 0,
+    "speed": 600,
+    "trackHeight": 250,
+    "reverse": true,
+    "fadePosition": "auto",
+    "fadeTopPx": 40,
+    "fadeBottomPx": 0,
+    "reverseFadeTopPx": 0,
+    "reverseFadeBottomPx": 60,
+    "delayedNoteEnabled": true,
+    "shortNoteThresholdMs": 80,
+    "shortNoteMinLengthPx": 25,
+    "keyDisplayDelayMs": 15
+  },
+  "selectedKeyType": "my-hand",
+  "customTabs": [
+    { "id": "my-hand", "name": "My very long hand name", "viewerKind": "hand" },
+    { "id": "my-foot", "name": "Feet", "viewerKind": "foot" }
+  ],
+  "selectedViewerTabs": { "hand": "my-hand", "foot": "my-foot" },
+  "keys": {
+    "my-hand": ["D", { "keys": ["LEFT SHIFT", "J"], "match": "all" }, "K"],
+    "my-foot": ["F1"],
+    "4key": ["S", "D", "L", ";"]
+  },
+  "keyPositions": {
+    "my-hand": [
+      {
+        "id": "key-d",
+        "dx": 10,
+        "dy": 20,
+        "width": 50,
+        "height": 55,
+        "rotation": 15,
+        "count": 12,
+        "zIndex": 3,
+        "noteColor": { "type": "gradient", "top": "#FF0000", "bottom": "#0000FF" },
+        "noteOpacity": 70,
+        "noteOpacityTop": 100,
+        "noteOpacityBottom": 20,
+        "noteAlignment": "left",
+        "noteBorderSide": "vertical",
+        "noteGlowEnabled": true,
+        "noteGlowColor": "#00FF00",
+        "backgroundColor": "#112233",
+        "activeBackgroundColor": "rgba(10, 20, 30, 0.5)",
+        "fontColor": "#ABC",
+        "fontSize": 20,
+        "fontFamily": "Pretendard",
+        "fontWeight": 400,
+        "fontItalic": true,
+        "displayText": "Dee",
+        "layerName": "Left",
+        "keyLimiterExcluded": true,
+        "inactiveImage": "/Users/someone/Pictures/idle.png",
+        "imageFit": "contain",
+        "activeImageFit": "fill",
+        "className": ".mine",
+        "soundEnabled": true,
+        "soundPath": "/Users/someone/click.wav",
+        "counter": {
+          "enabled": false,
+          "placement": "outside",
+          "align": "bottom",
+          "alignMode": "between",
+          "fill": { "idle": "#FFFFFF80", "active": "white" },
+          "stroke": { "idle": "transparent", "active": "#000" },
+          "gap": 9,
+          "fontSize": 12,
+          "fontWeight": 400,
+          "animation": { "enabled": true, "bezier": [0.34, 1.56, 0.64, 1.0], "scale": 1.15, "durationMs": 360 }
+        },
+        "ghost": {
+          "enabled": true,
+          "key": "F",
+          "settings": {
+            "dx": 0,
+            "dy": 0,
+            "width": 50,
+            "height": 55,
+            "count": 0,
+            "noteColor": "#FFFF00",
+            "noteOpacity": 0,
+            "noteBorderWidth": 3,
+            "idleTransparent": true,
+            "displayText": "Eff"
+          }
+        }
+      },
+      { "dx": 70, "dy": 20, "width": 50, "height": 55, "count": 0, "noteColor": "#FFFFFF", "noteOpacity": 90, "zIndex": 1 },
+      { "dx": 130, "dy": 20, "width": 50, "count": 0, "noteColor": "#FFFFFF", "noteOpacity": 90, "zIndex": 2, "hidden": true }
+    ],
+    "my-foot": [{ "dx": 0, "dy": 0, "width": 35, "height": 35, "count": 0, "noteColor": "#FFFFFF", "noteOpacity": 90 }],
+    "4key": []
+  },
+  "statPositions": {
+    "my-hand": [
+      {
+        "statType": "kpsAvg",
+        "dx": 10,
+        "dy": 90,
+        "width": 170,
+        "height": 30,
+        "count": 0,
+        "noteColor": "#FFFFFF",
+        "noteOpacity": 90,
+        "displayText": "AVG"
+      }
+    ]
+  },
+  "graphPositions": { "my-hand": [{ "statType": "kps", "dx": 0, "dy": 0, "width": 100, "height": 40 }] },
+  "keyCounters": { "my-hand": { "D": 12 } },
+  "tabNoteOverrides": { "my-foot": { "speed": 300 } },
+  "fontSettings": {
+    "customFonts": [
+      { "id": "font-1", "type": "local", "name": "Pretendard", "displayName": "Pretendard", "enabled": true, "localPath": "/Users/someone/fonts/Pretendard-Regular.otf" }
+    ]
+  },
+  "useCustomCSS": false,
+  "customCSS": { "path": null, "content": "" }
+}

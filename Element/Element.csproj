@@ -1,6 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AdofaiIpcBundle Condition="'$(AdofaiIpcBundle)' == ''">$(MSBuildThisFileDirectory)../vendor/adofai-ipc-runtime</AdofaiIpcBundle>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -19,6 +18,8 @@
     <Compile Include="../Element.Updater/Shared/SemanticVersion.cs" Link="Updates/SemanticVersion.cs" />
     <Compile Include="../Element.Updater/Shared/UpdatePreferences.cs" Link="Updates/UpdatePreferences.cs" />
     <Compile Include="../Element.Updater/Shared/UpdateReport.cs" Link="Updates/UpdateReport.cs" />
+    <!-- Downloading, checking and unpacking a package: ElementNoteMod is installed with the same code as Element's updates. -->
+    <Compile Include="../Element.Updater/Packages/*.cs" Link="Updates/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <!-- Ships next to Element.dll in each version folder; other mods bind to it. -->
@@ -41,14 +42,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="AdofaiIpc.Contracts">
-      <HintPath>$(AdofaiIpcBundle)/AdofaiIpc.Contracts.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="AdofaiIpc.Loader">
-      <HintPath>$(AdofaiIpcBundle)/AdofaiIpc.Loader.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
     <Reference Include="UnityModManager">
       <HintPath>$(UnityModManagerDll)</HintPath>
       <Private>false</Private>

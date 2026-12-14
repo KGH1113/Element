@@ -25,6 +25,8 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   private readonly Action<string> _resetCounts;
   private readonly Func<IKeyViewerCanvas> _makeCanvas;
   private readonly Func<IKeyViewerColumn> _makeColumn;
+  private readonly Func<string, string, int> _countOf;
+  private readonly Action<string, string, int> _setCount;
   private readonly Event _event = new();
   private KeyViewerSession _session;
   private Action<bool> _closed;
@@ -44,9 +46,11 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     ElementSettings settings,
     Action<string> resetCounts,
     Func<IKeyViewerCanvas> makeCanvas = null,
-    Func<IKeyViewerColumn> makeColumn = null
+    Func<IKeyViewerColumn> makeColumn = null,
+    Func<string, string, int> countOf = null,
+    Action<string, string, int> setCount = null
   )
-    : this(() => parent, font, settings, resetCounts, makeCanvas, makeColumn) { }
+    : this(() => parent, font, settings, resetCounts, makeCanvas, makeColumn, countOf, setCount) { }
 
   // The layout editor creates its canvas only when it first opens.
   public KeyViewerEditorScreen(
@@ -55,7 +59,9 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     ElementSettings settings,
     Action<string> resetCounts,
     Func<IKeyViewerCanvas> makeCanvas = null,
-    Func<IKeyViewerColumn> makeColumn = null
+    Func<IKeyViewerColumn> makeColumn = null,
+    Func<string, string, int> countOf = null,
+    Action<string, string, int> setCount = null
   )
   {
     _parent = parent;
@@ -64,6 +70,8 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     _resetCounts = resetCounts;
     _makeCanvas = makeCanvas;
     _makeColumn = makeColumn;
+    _countOf = countOf;
+    _setCount = setCount;
   }
 
   internal Vector2Int? Viewport { get; set; }
@@ -73,6 +81,23 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   public KeyViewerNoteSettings Notes => _session.Working.Notes;
   public IReadOnlyList<int> Keys => _keys;
   public IReadOnlyList<int> Stats => _stats;
+
+  /// <summary>Every viewer as edited now (the padding lives here); null while closed.</summary>
+  public KeyViewerSettings Working => _session?.Working;
+
+  /// <summary>How many times the key at <paramref name="key"/> of the open viewer was pressed, as Done will keep it.</summary>
+  public int CountOf(int key) =>
+    Tab != null && key >= 0 && key < Tab.Keys.Count ? _session.Count(Tab, Tab.Keys[key]) : 0;
+
+  /// <summary>The player typed a key's count (0 starts it over): a step to undo, kept on Done.</summary>
+  public void SetCount(int key, int count)
+  {
+    if (Tab == null || key < 0 || key >= Tab.Keys.Count)
+      return;
+    _session.SetCount(Tab, Tab.Keys[key], count);
+    UpdateBar();
+    Refresh(false);
+  }
 
   bool IContentEditor.Open(IOverlayLayoutTarget target, Action<bool> closed)
   {
@@ -87,7 +112,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   {
     Close(false, false);
     _closed = closed;
-    _session = new(_settings, tabId, _resetCounts);
+    _session = new(_settings, tabId, _resetCounts, _countOf, _setCount);
     _limb = Tab?.Limb ?? KeyViewerLimb.Hand;
     Build();
     return true;

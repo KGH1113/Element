@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Element.Configuration;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
 using Element.Infrastructure.Storage;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
+using Element.Presentation.OverlayEditor.KeyViewerEditor;
 using Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
@@ -30,8 +32,106 @@ namespace Element.Editor
     private static void RenderKeyViewerColumns()
     {
       foreach (SystemLanguage language in new[] { SystemLanguage.Korean, SystemLanguage.English })
-        RenderKeyViewerColumn(language, "kv-column-" + (language == SystemLanguage.Korean ? "ko" : "en"));
+      {
+        string tag = language == SystemLanguage.Korean ? "ko" : "en";
+        RenderKeyViewerColumn(language, "kv-column-" + tag);
+        RenderKeyViewerScreenColumn(language, 1280, 720, "kv-screen-" + tag + "-720");
+      }
+      RenderKeyViewerScreenColumn(SystemLanguage.English, 760, 720, "kv-screen-en-narrow");
     }
+
+    // The key viewer editor as players open it, its column mounted the way the layout editor mounts it.
+    private static void RenderKeyViewerScreenColumn(SystemLanguage language, int width, int height, string name)
+    {
+      RDString.language = language;
+      TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset");
+      var settings = new ElementSettings { ReduceUiMotion = true, KeyViewers = KeyViewerFirstRun.Settings() };
+      UiTheme.SetHighlight(settings.HighlightColor);
+      var events = new GameObject("Viewer column events", typeof(EventSystem));
+      Call(events.GetComponent<EventSystem>(), "OnEnable");
+      var root = new GameObject("Viewer column screen fixture", typeof(Canvas));
+      var cameraRoot = new GameObject("Viewer column camera", typeof(Camera));
+      Camera camera = cameraRoot.GetComponent<Camera>();
+      camera.orthographic = true; camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.04f, .05f, .07f);
+      var texture = new RenderTexture(width, height, 24);
+      camera.targetTexture = texture;
+      Canvas canvas = root.GetComponent<Canvas>();
+      canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1;
+      var saved = new Dictionary<string, int>();
+      var catalog = new OverlayFontCatalog(_fonts, new PreviewFontPicker(VerdanaFile), Debug.LogWarning,
+        (action, exception) => Debug.LogException(exception));
+      var fonts = new OverlayFonts(font, font.material, catalog, catalog);
+      KeyViewerEditorScreen screen = null;
+      KeyViewerColumn column = null;
+      try
+      {
+        screen = new KeyViewerEditorScreen(root.transform, font, settings, _ => {},
+          makeColumn: () => column = new KeyViewerColumn(new KeyViewerColumnServices
+          {
+            Fonts = () => fonts,
+            Viewers = () => screen.Working,
+            CountOf = key => screen.CountOf(key),
+            SetCount = (key, count) => screen.SetCount(key, count),
+            ReduceMotion = () => true,
+          }),
+          countOf: (tab, key) => saved.TryGetValue(tab + "/" + key, out int count) ? count : 0,
+          setCount: (tab, key, count) => saved[tab + "/" + key] = count)
+          { Viewport = new Vector2Int(width, height) };
+        bool? committed = null;
+        Assert(screen.Open(KeyViewerFirstRun.HandTab, value => committed = value) && column != null, name + ": the screen mounts the column");
+        KeyViewerColumnPanel panel = column.Panel;
+        int two = screen.Tab.Keys.FindIndex(key => key.Binding == "2");
+        string countKey = "hand-16k/" + screen.Tab.Keys[two].Id;
+        saved[countKey] = 1287;
+        void Shot(string state)
+        {
+          screen.Tick();
+          Settle();
+          SaveFrame(camera, texture, width, height, name + "-" + state);
+        }
+        Shot("viewer");
+        Assert(Words(panel.Root).Contains(L(language, "키뷰어 전체", "Whole viewer")), name + ": nothing picked shows the whole viewer");
+        screen.Select(new[] { two });
+        Shot("key");
+        Assert(panel.ViewModel.Edit.KeyCount == 1 && Words(panel.Root).Contains("2"), name + ": a key picked on the screen shows its rows");
+        Press(panel.Root.GetComponentsInChildren<Pressable>(false).First(button => button.name == "Count"));
+        Shot("count");
+        TMP_InputField presses = panel.Root.GetComponentsInChildren<TMP_InputField>(false)
+          .Last(field => field.name == "Number " + L(language, "누른 횟수", "Presses"));
+        Assert(presses.text == "1287", name + ": the count shows the saved one: " + presses.text);
+        presses.text = "0";
+        Assert(screen.CountOf(two) == 0 && saved[countKey] == 1287, name + ": 0 starts the count over, kept for Done");
+        Assert(screen.Tab.Keys[two].Counter.Enabled, name + ": typing a count changes nothing else");
+        screen.Escape();
+        Settle();
+        Assert(screen.IsOpen && panel.ViewModel.Page.Value == (int)KeyViewerColumnPage.Rows, name + ": Esc closes the page before the editor");
+        Press(panel.Root.GetComponentsInChildren<Pressable>(false).First(button => button.name == "Look"));
+        Settle();
+        Press(panel.Root.GetComponentsInChildren<Pressable>(false).First(button => button.name == "Color background idle"));
+        screen.Tick();
+        Settle();
+        Assert(panel.ToolRoot != null, name + ": a color opens in the column");
+        Shot("color");
+        Rect tool = ScreenRectOf(panel.ToolRoot), canvasArea = ScreenRectOf(ByName<RectTransform>(screen.Frame.Root.transform, "Viewer canvas"));
+        Assert(tool.xMin >= canvasArea.xMax - .5f, name + ": the picker keeps right of the canvas: " + tool + " / " + canvasArea);
+        screen.Escape();
+        screen.Escape();
+        Settle();
+        Press(ByName<Pressable>(screen.Frame.Root.transform, "Key viewer editor done"));
+        Settle();
+        Assert(committed == true && saved[countKey] == 0, name + ": Done keeps the typed count");
+      }
+      finally
+      {
+        screen?.Dispose();
+        Object.DestroyImmediate(root);
+        Object.DestroyImmediate(cameraRoot);
+        Object.DestroyImmediate(texture);
+        Object.DestroyImmediate(events);
+      }
+    }
+
+    private static string L(SystemLanguage language, string ko, string en) => language == SystemLanguage.Korean ? ko : en;
 
     private static void RenderKeyViewerColumn(SystemLanguage language, string name)
     {

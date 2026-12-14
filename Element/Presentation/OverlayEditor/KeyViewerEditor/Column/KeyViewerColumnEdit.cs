@@ -224,7 +224,8 @@ internal sealed class KeyViewerColumnEdit : Observable
   public void SetCount(int count)
   {
     count = Mathf.Max(0, count);
-    foreach (int key in _keys)
+    // The screen reads the pick again after each count it takes.
+    foreach (int key in _keys.ToArray())
       _actions.SetCount(key, count);
     Changed();
   }

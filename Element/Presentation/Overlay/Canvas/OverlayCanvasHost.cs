@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Element.Application.Input;
 using Element.Application.KeyViewer;
 using Element.Application.Layout;
@@ -164,7 +165,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     ApplyOrder();
     _comboFit.Pending = true;
     // Every image the layouts can show is read now, not when a condition first gives it during play.
-    Images.Retain(_layoutSettings);
+    Images.Retain(_layoutSettings, ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: false));
     NotifyViewers();
   }
 
@@ -246,8 +247,11 @@ internal sealed class OverlayCanvasHost : IDisposable
       _layoutSettings.RemoveAll(settings => settings != null && settings.Id == id);
     }
     // Fonts tried in the editor and no longer used go with them; other mods' elements keep theirs.
-    _fonts?.Retain(_layoutSettings, _mods.UsedFonts());
-    Images.Retain(_layoutSettings);
+    _fonts?.Retain(
+      _layoutSettings,
+      _mods.UsedFonts().Concat(ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: true))
+    );
+    Images.Retain(_layoutSettings, ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: false));
   }
 
   public void SetLayoutPreview(bool preview)

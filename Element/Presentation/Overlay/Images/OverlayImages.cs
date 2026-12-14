@@ -71,10 +71,14 @@ internal sealed class OverlayImages : IDisposable
   /// Reads every image <paramref name="layouts"/> name now, and gives back the
   /// textures of the others. Call when nothing else draws them: after editing.
   /// </summary>
-  public void Retain(IEnumerable<OverlayLayoutSettings> layouts)
+  public void Retain(IEnumerable<OverlayLayoutSettings> layouts, IEnumerable<string> alsoUsed = null)
   {
     _keep.Clear();
     OverlayImageUse.Collect(layouts, _keep);
+    if (alsoUsed != null)
+      foreach (var image in alsoUsed)
+        if (!string.IsNullOrEmpty(image))
+          _keep.Add(image);
     foreach (string name in _keep)
       Get(name);
     bool released = false;

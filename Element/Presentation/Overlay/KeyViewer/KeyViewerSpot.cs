@@ -5,6 +5,7 @@ using Element.Domain.Overlay.Shape;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
+using Element.Presentation.Overlay.Text;
 using Element.Presentation.Ui.Widgets;
 using TMPro;
 using UnityEngine;
@@ -408,5 +409,14 @@ internal sealed class KeyViewerSpot
     text.alignment = TextAlignmentOptions.Center;
     text.margin = Vector4.zero;
     return text;
+  }
+
+  public void Rasterize(ShapeCover shapes, ViewerCoverRuns runs)
+  {
+    shapes.Rasterize(_box, runs);
+    shapes.Rasterize(_picture, runs);
+    TextOverlayElement.RasterizeText(_label, _fonts, runs);
+    TextOverlayElement.RasterizeText(_count, _fonts, runs);
+    TextOverlayElement.RasterizeText(_outside, _fonts, runs);
   }
 }

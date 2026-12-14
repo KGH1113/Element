@@ -38,6 +38,9 @@ stage_mod() {
   version="$(mod_version)"
   runtime="$destination/Runtime/versions/$version"
 
+  # The version folder is written whole: files an earlier build of the same
+  # version left (a library that moved to another mod) must not stay behind.
+  [ -d "$runtime" ] && safe_remove_tree "$runtime" "$destination"
   copy_core_payload "$runtime" "$target"
   copy_assets "$runtime" "$fonts"
   rm -f "$runtime/.update.json"

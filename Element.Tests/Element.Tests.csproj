@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AdofaiIpcBundle Condition="'$(AdofaiIpcBundle)' == ''">$(MSBuildThisFileDirectory)../vendor/adofai-ipc-runtime</AdofaiIpcBundle>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -13,7 +12,6 @@
     <!-- Saved files written by an earlier build, read back by SavedFormatTests. -->
     <EmbeddedResource Include="Configuration/Fixtures/*" LogicalName="Fixtures/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Domain/KeyViewer/Fixtures/*" LogicalName="KeyViewerFixtures/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../apps/element-note/src-tauri/initial_key_viewers.json" LogicalName="KeyViewerFixtures/initial_key_viewers.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,10 +30,6 @@
     <!-- Canvas: OrbitRender's overlay provider hands it canvases to capture. -->
     <Reference Include="UnityEngine.UIModule">
       <HintPath>$(AdofaiManaged)/UnityEngine.UIModule.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-    <Reference Include="AdofaiIpc.Contracts">
-      <HintPath>$(AdofaiIpcBundle)/AdofaiIpc.Contracts.dll</HintPath>
       <Private>true</Private>
     </Reference>
     <!-- Elements may write their editing screens as ElementUI views. -->

@@ -8,9 +8,6 @@ namespace Element.Infrastructure.TufReplay;
 /// </summary>
 internal sealed class KeyCountRunState
 {
-  /// <summary>ElementNote tab id → key slot label → presses.</summary>
-  public Dictionary<string, Dictionary<string, int>> ByTab = new();
-
   /// <summary>Element viewer tab id → owner or ghost key id → presses.</summary>
   public Dictionary<string, Dictionary<string, int>> Viewers;
 }

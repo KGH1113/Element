@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Element.Configuration.KeyViewer;
 
 /// <summary>
-/// How a key's notes look: ElementNote's note settings for one key, with its
-/// defaults. Opacities are percent (0–100) as in ElementNote; the colors'
+/// How a key's notes look: the viewer's note settings for one key, with its
+/// defaults. Opacities are percent (0–100); the colors'
 /// own alpha stays 1. Lengths are in 1080p pixels.
 /// </summary>
 [Serializable]

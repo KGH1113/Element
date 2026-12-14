@@ -2,7 +2,6 @@ using Element.Application.Layout;
 using Element.Configuration.Overlay;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.OverlayEditor.Canvas;
-using Element.Presentation.OverlayEditor.KeyViewers;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -52,25 +51,6 @@ internal sealed class FloatLayer
         Copy(Visual, offset, graphic, mesh, source.GetColor());
         Copy(shadow, offset, graphic, mesh, new Color(0, 0, 0, .65f));
       }
-    }
-    else
-    {
-      session.Ui.Panel(
-        "Key viewer shadow",
-        shadows,
-        bounds.x,
-        bounds.y,
-        bounds.width,
-        bounds.height,
-        new Color(0, 0, 0, .65f)
-      );
-      var sample = NativeViewerMock.Create(
-        target.TemplateId == OverlayElementKinds.FootKeyViewer ? "foot" : "hand",
-        Visual,
-        session.Font,
-        false
-      );
-      sample.localScale = new Vector3(bounds.width / sample.rect.width, bounds.height / sample.rect.height, 1);
     }
   }
 

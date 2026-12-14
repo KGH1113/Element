@@ -8,11 +8,11 @@ using UnityEngine;
 namespace Element.Infrastructure.Game.Input;
 
 /// <summary>
-/// Applies the ElementNote key profile through ADOFAI's own key limiter
+/// Applies the Element key profile through ADOFAI's own key limiter
 /// (<c>Persistence.keyLimiterKeys</c>). The game filters both Unity and async
 /// keyboard input with it on the main thread, so no input hook is needed.
 /// Only the in-memory caches change: the player's saved keys stay on disk and
-/// return as soon as ElementNote lets go, even after a crash.
+/// return as soon as Element lets go, even after a crash.
 /// </summary>
 internal sealed class GameKeyLimiter : IDisposable
 {
@@ -32,7 +32,7 @@ internal sealed class GameKeyLimiter : IDisposable
   private HashSet<KeyCode> _unityKeys;
   private HashSet<ushort> _asyncKeys;
 
-  /// <param name="menuLabel">What the pause menu's Key Limiter row reads while ElementNote's keys apply.</param>
+  /// <param name="menuLabel">What the pause menu's Key Limiter row reads while Element's keys apply.</param>
   /// <param name="menuDescription">The row's description then: where to change the keys.</param>
   public GameKeyLimiter(Func<KeyLimiterSnapshot> current, Func<string> menuLabel, Func<string> menuDescription)
   {
@@ -41,14 +41,14 @@ internal sealed class GameKeyLimiter : IDisposable
     _menuDescription = menuDescription;
   }
 
-  /// <summary>True while the game's limiter uses ElementNote's keys. Main thread only.</summary>
+  /// <summary>True while the game's limiter uses Element's keys. Main thread only.</summary>
   public bool Active { get; private set; }
 
   public string MenuLabel => _menuLabel();
 
   public string MenuDescription => _menuDescription();
 
-  /// <summary>Whether <paramref name="setting"/> is the pause menu's Key Limiter row and shows ElementNote's keys.</summary>
+  /// <summary>Whether <paramref name="setting"/> is the pause menu's Key Limiter row and shows Element's keys.</summary>
   public bool OwnsMenuRow(PauseSettingButton setting) => Active && KeyLimiterMenuRow.IsRow(setting);
 
   /// <summary>Main thread, once per frame: two reference checks unless the profile changed.</summary>
@@ -61,7 +61,7 @@ internal sealed class GameKeyLimiter : IDisposable
       return;
     }
     // The pause menu's own key editor replaces the caches through the game's
-    // setters; put ElementNote's keys back while its profile is active.
+    // setters; put Element's keys back while its profile is active.
     if (
       _unityKeys != null
       && (

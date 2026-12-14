@@ -12,6 +12,5 @@ internal static class ProfileTests
   {
     ProfileSwitchTests.Run();
     ProfileFileTests.Run();
-    ProfileKeyViewersTests.Run();
   }
 }

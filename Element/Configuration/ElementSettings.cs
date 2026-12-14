@@ -15,9 +15,9 @@ public sealed class ElementSettings : UnityModManager.ModSettings
 
   public bool NativeEditorTrackpad = true;
 
+  // Retained for layouts saved before the viewer moved to a separate mod.
   public bool ShowDmNoteInGame = true;
 
-  /// <summary>Open the bundled ElementNote with the game; it closes when the game quits.</summary>
   public bool AutoOpenCloseDmNote = true;
 
   /// <summary>Whether the notice that the in-game ElementNote viewer moved to ElementNoteMod still shows at start.</summary>
@@ -65,7 +65,7 @@ public sealed class ElementSettings : UnityModManager.ModSettings
 
   /// <summary>
   /// Element's own key viewers; key viewer elements show one of them. Empty
-  /// until SettingsMigrator gives a new player ElementNote's first viewers.
+  /// until SettingsMigrator gives a new player the default viewers.
   /// </summary>
   public KeyViewer.KeyViewerSettings KeyViewers = new();
 

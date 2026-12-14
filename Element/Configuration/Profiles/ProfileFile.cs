@@ -23,13 +23,6 @@ public sealed class ProfileFile
   public ProfileContent Content;
 
   /// <summary>
-  /// The profile's ElementNote key viewers, every one of them, as ElementNote's
-  /// own "Save all" file (JSON). Null when the file came without them; Element
-  /// versions before this field skip it.
-  /// </summary>
-  public string KeyViewers;
-
-  /// <summary>
   /// The images the profile's layouts use, each once; empty when they use
   /// none. Element versions before this field skip it.
   /// </summary>

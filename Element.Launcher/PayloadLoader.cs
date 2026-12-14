@@ -58,7 +58,7 @@ internal static class PayloadLoader
       throw new InvalidOperationException(runtime.EntryMethod + " returned false. The UMM log has the reason.");
   }
 
-  // The mod's own dependencies (AdofaiIpc) sit next to it in its version folder.
+  // The mod's own dependencies sit next to it in its version folder.
   private static void ResolveFrom(string directory)
   {
     lock (Sync)

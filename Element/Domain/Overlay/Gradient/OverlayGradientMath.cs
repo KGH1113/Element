@@ -106,7 +106,7 @@ internal static class OverlayGradientMath
 
   /// <summary>
   /// The direction from the start handle to the end handle, in degrees with
-  /// 90 running left to right and 180 top to bottom, as in ElementNote.
+  /// 90 running left to right and 180 top to bottom.
   /// </summary>
   public static float Angle(OverlayGradient gradient, float width, float height)
   {

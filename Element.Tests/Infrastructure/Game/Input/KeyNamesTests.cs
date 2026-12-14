@@ -6,7 +6,7 @@ using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Infrastructure.Game.Input;
 
-/// <summary>ElementNote's key names, read as Unity keys and native async key codes.</summary>
+/// <summary>The key names, read as Unity keys and native async key codes.</summary>
 internal static class KeyNamesTests
 {
   [Suite("normalizes DM Note names")]

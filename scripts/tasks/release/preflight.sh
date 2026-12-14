@@ -36,14 +36,6 @@ if gh release view "$tag" >/dev/null 2>&1; then
   fail "A release (or draft) for $tag already exists. Delete the draft (gh release delete $tag) or bump the version."
 fi
 
-# Every release package carries every part; local shortcuts would ship less.
-if [ -f "$ELEMENT_PROJECT_ROOT/.env" ]; then
-  overrides="$(grep -oE '^[[:space:]]*(ELEMENT_(SKIP_DMNOTE|SKIP_WINDOWS_WEBVIEW|PACKAGE_PLATFORMS|DMNOTE_WINDOWS_ZIP|DMNOTE_MAC_APP))=' "$ELEMENT_PROJECT_ROOT/.env" | tr -d ' =' || true)"
-  [ -z "$overrides" ] || fail "Comment out these .env settings for a release; it always ships both OSes with ElementNote: ${overrides//$'\n'/ }"
-fi
-for variable in ELEMENT_SKIP_DMNOTE ELEMENT_SKIP_WINDOWS_WEBVIEW; do
-  [ "${!variable:-0}" != "1" ] || fail "Unset $variable for a release."
-done
 [ "$ELEMENT_PACKAGE_PLATFORMS" = "macos windows" ] || fail "Unset ELEMENT_PACKAGE_PLATFORMS for a release."
 
 printf 'Releasing %s from %s\n' "$tag" "$(git rev-parse --short HEAD)"

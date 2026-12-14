@@ -9,7 +9,7 @@ using Font = ElementUI.Font;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
-internal static class ViewerCardMenuView
+internal static class ViewerActionsMenuView
 {
   public static View Rows(Action rename, Action clear, Action reset, Action delete) =>
     VStack(

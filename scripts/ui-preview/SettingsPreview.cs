@@ -1251,6 +1251,12 @@ namespace Element.Editor
       Frames(() => Call(editor, "UpdateFrames"), 3);
       Assert(foot.TabId == "foot-4k" && hand.TabId == "hand-16k", "hand and foot are independent");
       SaveFrame(camera, texture, canvases, name + "-viewer-pair");
+      var copy = AddViewer();
+      Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
+      CheckPlacedViewerEditor(editor, foot, copy, camera, texture, canvases, name);
+      Call(editor, "Undo");
+      Assert(copy.TabId == "hand-16k" && foot.Label.EndsWith("Practice"), "layout undo changes the placement and keeps the shared name");
+      Call(editor, "Undo");
       Call(editor, "Undo");
       Call(editor, "Undo");
       Call(editor, "Undo");

@@ -34,6 +34,7 @@ const folders = [
   'Element/Presentation/Overlay/Fonts',
   'Element/Presentation/Overlay/Images',
   'Element/Presentation/Overlay/Migration',
+  'Element/Presentation/Overlay/KeyViewer',
 ];
 
 // Single files from folders whose other files need the running game, the OS
@@ -65,10 +66,13 @@ const files = [
     .map(name => `Element/Infrastructure/Game/Planets/${name}.cs`),
 ];
 
+// Subfolders of the folders above the preview leaves out: ElementNote import reads JSON with Newtonsoft, which the preview lacks.
+const skipped = ['Element/Domain/KeyViewer/Import'];
+
 const sources = files.map(file => path.join(root, file));
 for (const folder of folders)
   for (const name of fs.readdirSync(path.join(root, folder), { recursive: true }))
-    if (name.endsWith('.cs'))
+    if (name.endsWith('.cs') && !skipped.some(skip => path.join(folder, name).split(path.sep).join('/').startsWith(skip + '/')))
       sources.push(path.join(root, folder, name));
 // ElementKit, minus Kit.cs: the preview attaches values through KitRegistry and
 // lists its element's mod itself, without UMM.

@@ -108,6 +108,7 @@ namespace Element.Editor
       ElementUI.Runtime.ErrorReported += RecordUiError;
       CheckMigration();
       CheckSpacingGuides();
+      CheckKeyViewerEditor();
       _checks += PlanetPreviewChecks.Run(_output);
       _checks += OverlayTargetChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"),
         AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset").material);

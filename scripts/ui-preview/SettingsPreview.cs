@@ -98,6 +98,13 @@ namespace Element.Editor
       PrepareImages();
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
+      // UI_PREVIEW_ONLY=keyviewer draws only Element's own key viewers and checks their allocations.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer")
+      {
+        CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewers only");
+        return;
+      }
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "layout")
       {
         RenderLayout(Screen.width, Screen.height, SystemLanguage.Korean, "layout-ko");
@@ -114,6 +121,7 @@ namespace Element.Editor
       _checks += OverlayTargetChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"),
         AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset").material);
       _checks += NativeLayoutChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+      CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
       Render(1280, 720, SystemLanguage.Korean, "_home", "home-ko-720");
       Render(1920, 1080, SystemLanguage.Korean, "_home", "home-ko-1080");
       Render(760, 720, SystemLanguage.English, "_home", "home-en-narrow");

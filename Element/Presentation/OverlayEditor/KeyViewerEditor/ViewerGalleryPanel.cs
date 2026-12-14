@@ -107,7 +107,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     _menu.Open(
       _frame.Frame,
       _frame.NewBackend(),
-      ViewerMenuView.Rows(
+      ViewerCardMenuView.Rows(
         () =>
         {
           _menu.Hide();

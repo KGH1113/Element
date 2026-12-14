@@ -4,7 +4,7 @@ using System.Text;
 namespace Element.Domain.KeyViewer;
 
 /// <summary>
-/// How a key viewer labels a key it has no text for: ElementNote's short
+/// How a key viewer labels a key it has no text for: short
 /// names for its key names (KeyMaps.ts), such as "LCtrl" for "LEFT CTRL".
 /// Keys pressed together ("+") or that each count ("|") show each name.
 /// </summary>
@@ -90,7 +90,7 @@ internal static class KeyViewerKeyNames
     ["GP_RIGHT"] = "Pad Right",
   };
 
-  /// <summary>The label for <paramref name="binding"/>; a name ElementNote doesn't shorten shows as it is.</summary>
+  /// <summary>The label for <paramref name="binding"/>; an unshortened name shows as it is.</summary>
   public static string Display(string binding)
   {
     if (string.IsNullOrEmpty(binding))

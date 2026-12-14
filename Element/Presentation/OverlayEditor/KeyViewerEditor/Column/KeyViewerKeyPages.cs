@@ -15,7 +15,7 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 /// <summary>
 /// The column's rows for what is picked, and the pages for a key's place,
 /// look and words. One key: its input, place, look, words, notes, count and
-/// ghost key, as ElementNote's sidebar has them. Several keys: what they
+/// ghost key. Several keys: what they
 /// share. A stat: what it counts, its name, place, look and words. Nothing:
 /// the whole viewer (<see cref="KeyViewerPartPages"/>).
 /// </summary>

@@ -5,15 +5,14 @@ using Element.Domain.Layout;
 namespace Element.Domain.KeyViewer;
 
 /// <summary>
-/// Where boxes land in the key viewer editor, as ElementNote's canvas puts
-/// them: onto other boxes' edges and middles, at equal spacing, or to the same
+/// Where boxes land in the key viewer editor: onto other boxes' edges and middles, at equal spacing, or to the same
 /// size as another box when they come within the tolerance (the guides then
 /// show where), otherwise onto the grid. Positions and sizes end up whole
 /// numbers. Nothing here allocates.
 /// </summary>
 internal static class KeyViewerSnap
 {
-  /// <summary>ElementNote's grid step.</summary>
+  /// <summary>The viewer's grid step.</summary>
   public const float Grid = 5;
 
   /// <summary>The smallest a box can be resized to.</summary>

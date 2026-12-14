@@ -14,7 +14,7 @@ using UnityEngine.EventSystems;
 
 namespace Element.Editor
 {
-  // The key viewer editor's canvas on ElementNote's first-run hand 16K: a key
+  // The key viewer editor's canvas on the viewer's first-run hand 16K: a key
   // picked, an area being dragged, a row stretched together, guides while a
   // key is dragged, zoomed in, and keys lit while pressed. The checks have no
   // mouse, so the canvas is handed a pointer of their own.

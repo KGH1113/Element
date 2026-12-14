@@ -13,7 +13,7 @@ using static Element.Tests.Support.Assert;
 namespace Element.Tests.Application.Settings;
 
 /// <summary>
-/// Settings from version 12 gain ElementNote's first key viewers once and keep
+/// Settings from version 12 gain the default key viewers once and keep
 /// everything else; viewers a player already has, or deleted, stay as they are.
 /// </summary>
 internal static class KeyViewerMigrationTests
@@ -32,10 +32,7 @@ internal static class KeyViewerMigrationTests
     ElementSettings fresh = new();
     SettingsMigrator.Migrate(fresh);
     Check(fresh.SettingsVersion == ElementSettings.CurrentSettingsVersion, "a new player's settings are current");
-    Check(
-      fresh.KeyViewers.SameAs(KeyViewerFirstRun.Settings()),
-      "a new player starts with ElementNote's first viewers"
-    );
+    Check(fresh.KeyViewers.SameAs(KeyViewerFirstRun.Settings()), "a new player starts with the default viewers");
   }
 
   private static void UpgradeKeepsEverythingElse()
@@ -56,7 +53,7 @@ internal static class KeyViewerMigrationTests
     SettingsMigrator.Migrate(settings);
     Check(settings.SettingsVersion == 13, "the settings are brought to version 13");
     Check(settings.KeyViewers.Tabs.Count == 10, "the ten first viewers arrive: " + settings.KeyViewers.Tabs.Count);
-    Check(settings.KeyViewers.SameAs(KeyViewerFirstRun.Settings()), "they are ElementNote's first viewers");
+    Check(settings.KeyViewers.SameAs(KeyViewerFirstRun.Settings()), "they are the default viewers");
 
     settings.SettingsVersion = 12;
     settings.KeyViewers = new KeyViewerSettings();

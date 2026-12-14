@@ -10,7 +10,7 @@ using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.Settings.General;
 
-/// <summary>General: the profiles link, the settings shortcut, reduced motion, ElementNote and automatic updates.</summary>
+/// <summary>General: the profiles link, the settings shortcut, reduced motion and automatic updates.</summary>
 internal sealed class GeneralViewModel : SettingsPageViewModel
 {
   /// <summary>Automatic updates, at the end; null leaves the row out.</summary>

@@ -215,7 +215,7 @@ namespace Element.Editor
       try
       {
         Settle();
-        // One key: its rows, as ElementNote's sidebar has them.
+        // One key: its rows.
         Assert(vm.Page.Value == (int)KeyViewerColumnPage.Rows, name + ": a picked key shows its rows");
         Frame("key");
         Assert(Words(panel.Root).Contains(L("입력", "Input")) && Words(panel.Root).Contains("2"), name + ": the input row shows the key it is bound to");

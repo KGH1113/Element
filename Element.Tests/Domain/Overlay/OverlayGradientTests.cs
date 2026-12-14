@@ -19,7 +19,7 @@ internal static class OverlayGradientTests
     RemovingDownToOneColorIsSolidAgain();
     ColorsMixWithTheirOpacity();
     EachKindMeasuresItsOwnWay();
-    AnglesTurnLikeElementNote();
+    AnglesTurnClockwise();
     FlipRotateAndKindKeepTheGradientUsable();
     TheHighlightIsOneColor();
     StopsSnapToQuartersAndEachOther();
@@ -136,7 +136,7 @@ internal static class OverlayGradientTests
     Check(!OverlayGradientMath.Frame(gradient, 200, 100).Valid, "handles on one point show the first color");
   }
 
-  private static void AnglesTurnLikeElementNote()
+  private static void AnglesTurnClockwise()
   {
     OverlayGradient gradient = new();
     OverlayGradientMath.ResetHandles(gradient, OverlayGradientKind.Linear);

@@ -6,8 +6,7 @@ using UnityEngine;
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// Builds every note of a viewer into one mesh, as ElementNote's note shader
-/// paints them: a rounded box with a one-pixel soft edge, its color and opacity
+/// Builds every note of a viewer into one mesh. Each note is a rounded box with a one-pixel soft edge, its color and opacity
 /// running from the far end of the track to the key, a border on the chosen
 /// sides, a glow fading with the square of the distance and scaled by the
 /// note's own opacity, and fades at the track's ends. UGUI has no per-pixel
@@ -66,7 +65,7 @@ internal sealed class KeyViewerNoteMesh
     float lo = Mathf.Min(near, far),
       hi = Mathf.Max(near, far);
     float length = track.Length;
-    // ElementNote culls a note once it is past the track.
+    // Cull a note once it is past the track.
     if (lo >= length || hi < 0)
       return true;
     lo = Mathf.Clamp(lo, 0, length);
@@ -144,7 +143,7 @@ internal sealed class KeyViewerNoteMesh
     return true;
   }
 
-  // ElementNote's note shader at one point, (x, y) from the note's middle.
+  // The note shader at one point, (x, y) from the note's middle.
   private static Color32 Shade(
     float x,
     float y,

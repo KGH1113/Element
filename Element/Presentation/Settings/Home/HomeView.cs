@@ -45,13 +45,10 @@ internal sealed class HomeView : View<HomeViewModel>
         L("일반", "General"),
         VM.HasProfiles
           ? L(
-            "프로필, 설정 단축키, UI 움직임, ElementNote 자동 실행, 업데이트를 설정합니다.",
-            "Profiles, your shortcut, motion, ElementNote and update preferences."
+            "프로필, 설정 단축키, UI 움직임, 업데이트를 설정합니다.",
+            "Profiles, your shortcut, motion and update preferences."
           )
-          : L(
-            "설정 단축키, UI 움직임, ElementNote 자동 실행, 업데이트를 설정합니다.",
-            "Set your shortcut, motion, ElementNote and update preferences."
-          ),
+          : L("설정 단축키, UI 움직임, 업데이트를 설정합니다.", "Set your shortcut, motion and update preferences."),
         L("일반 설정", "Open general"),
         () => VM.OpenGeneral
       )

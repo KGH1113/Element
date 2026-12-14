@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// A key's note style worked out once for drawing, as ElementNote hands it to
-/// its note shader: colors and opacities at the track's far end (Top) and at
+/// A key's note style worked out once for drawing: colors and opacities at the track's far end (Top) and at
 /// the key (Bottom), the glow, the border and its sides. Opacities are 0 to 1.
 /// </summary>
 internal readonly struct KeyViewerNotePaint
@@ -44,12 +43,15 @@ internal readonly struct KeyViewerNotePaint
 
     Radius = Mathf.Max(0, style.Radius);
     Border = Mathf.Clamp(style.BorderWidth, 0, 20);
-    BorderColor = new Color(style.BorderColor.r, style.BorderColor.g, style.BorderColor.b, Percent(style.BorderOpacity));
+    BorderColor = new Color(
+      style.BorderColor.r,
+      style.BorderColor.g,
+      style.BorderColor.b,
+      Percent(style.BorderOpacity)
+    );
     Side = style.BorderSide;
-    // A note with no body never shows its glow either: ElementNote scales the glow by the body.
-    Visible =
-      style.Enabled
-      && (opacityTop > 0 || opacityBottom > 0 || (Border > 0 && BorderColor.a > 0));
+    // A note with no body never shows its glow either: the body scales the glow.
+    Visible = style.Enabled && (opacityTop > 0 || opacityBottom > 0 || (Border > 0 && BorderColor.a > 0));
   }
 
   /// <summary>Whether the style draws anything at all.</summary>

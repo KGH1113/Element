@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Element.Configuration;
 using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
-using Element.Domain.KeyViewer;
+using Element.Domain.Layout;
 
 namespace Element.Domain.ElementNoteMod;
 
@@ -69,7 +69,7 @@ internal static class ElementNoteViewerMove
       // A viewer the player never moved sat where the old viewers start.
       if (!old.Customized)
       {
-        viewer.CopyPlacementFrom(NativeViewerDefaultLayout.For(limb));
+        viewer.CopyPlacementFrom(DefaultPlacement(limb));
         viewer.Customized = true;
       }
       viewer.Mod = ElementNoteModViewer.Settings(limb, PositiveScale(viewer.Scale));
@@ -85,6 +85,17 @@ internal static class ElementNoteViewerMove
     }
     return moved;
   }
+
+  // The old viewer's original position, before the player moved it.
+  private static OverlayLayoutSettings DefaultPlacement(string limb) =>
+    new()
+    {
+      LayoutVersion = OverlayLayoutPosition.CurrentVersion,
+      Anchor = Anchor9.BottomLeft,
+      OffsetX = limb == ElementNoteModViewer.Foot ? 425.44f : 0,
+      OffsetY = limb == ElementNoteModViewer.Foot ? -4.375f : -202.04f,
+      Scale = 1,
+    };
 
   private static float PositiveScale(float scale) => scale > 0 && !float.IsInfinity(scale) ? scale : 1;
 

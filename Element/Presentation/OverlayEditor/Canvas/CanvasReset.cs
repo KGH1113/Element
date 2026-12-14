@@ -56,8 +56,6 @@ internal sealed class CanvasReset
   private void Restore()
   {
     List<string> others = new();
-    if (_session.KeyViewers != null)
-      others.AddRange(_session.KeyViewers.DefaultIds);
     OverlayElementDefaults.Restore(_session.Host.LayoutSettings, others);
     // Reset may bring back built-in texts whose entries were missing.
     _session.Host.ConfigureLayouts(_session.Host.LayoutSettings);

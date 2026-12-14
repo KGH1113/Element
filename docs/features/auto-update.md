@@ -1,8 +1,7 @@
 # 자동 업데이트
 
 게임을 켤 때 모드가 GitHub의 최신 릴리스를 확인하고, 새 버전을 받아 그
-실행에서 바로 적용합니다. 모드 패키지에 ElementNote가 들어 있으므로 앱도 함께
-업데이트됩니다([모드에 포함된 ElementNote](bundled-element-note.md)).
+실행에서 바로 적용합니다.
 **일반 → 자동 업데이트**에서 끌 수 있고, 같은 줄에 이번 실행의 결과가 표시됩니다.
 
 ## 설치된 모드 구조
@@ -14,10 +13,9 @@ Mods/Element/
   UpdateSettings.json           자동 업데이트 설정 (없으면 켜짐)
   Attempts.dat                  맵별 시도 횟수 (업데이트해도 그대로)
   Backups/                      프로필 가져오기·삭제 전 설정 백업 (업데이트해도 그대로)
-  AdofaiIpc.*.dll, ipc/         다른 모드가 찾는 IPC 번들
   Runtime/state.json            Current · Previous · Trial · Failed
   Runtime/launchers/<v>/        Element.Launcher.dll
-  Runtime/versions/<v>/         모드 DLL, 업데이터, 네이티브 라이브러리, 폰트, ElementNote
+  Runtime/versions/<v>/         모드 DLL, 업데이터, 네이티브 라이브러리, 폰트
 ```
 
 버전마다 폴더가 따로 있어서 실행 중인 파일을 덮어쓰지 않습니다. Windows의
@@ -56,9 +54,7 @@ GitHub에 릴리스가 없거나 매니페스트가 없으면 업데이트할 �
 - `Element.update.json`의 `schemaVersion: 1` 형식과 패키지 안의
   `Element/Runtime/versions/<v>/` 위치.
 
-모드는 버전 폴더(`Main.RuntimePath`)에서 폰트·네이티브 라이브러리·ElementNote를
-읽고, 모드 루트(`Main.Path`)에는 설정만 둡니다. 시작할 때 자기 IPC 번들을
-루트로 복사합니다. 다른 모드의 IPC 로더가 `Mods/<mod>/ipc/`에서 찾기 때문입니다.
+모드는 버전 폴더(`Main.RuntimePath`)에서 폰트와 네이티브 라이브러리를 읽습니다. 설정은 모드 루트(`Main.Path`)에 둡니다.
 
 ## 개발 빌드
 
@@ -70,7 +66,7 @@ GitHub에 릴리스가 없거나 매니페스트가 없으면 업데이트할 �
 
 1. `ELEMENT_INSTALL_UPDATABLE=1 ./scripts/run.sh build`로 표시 없이 설치합니다.
 2. 버전을 올려 패키지를 만들고(`./scripts/run.sh version 0.2.1`,
-   `ELEMENT_PACKAGE_PLATFORMS=macos ELEMENT_SKIP_DMNOTE=1 ./scripts/run.sh package`),
+   `ELEMENT_PACKAGE_PLATFORMS=macos ./scripts/run.sh package`),
    버전을 되돌립니다.
 3. GitHub과 같은 경로로 로컬 서버를 엽니다:
    `<root>/releases/latest/download/Element.update.json`,
@@ -83,7 +79,6 @@ GitHub에 릴리스가 없거나 매니페스트가 없으면 업데이트할 �
 
 - 프리릴리스(`0.3.0-beta.1`)는 GitHub의 latest가 아니므로 자동으로 받지 않습니다.
 - Linux용 패키지는 없어서 Linux에서는 확인하지 않습니다.
-- ElementNote가 이미 실행 중이면 새 앱은 다음에 앱이 닫힌 채로 게임을 켤 때 설치됩니다.
 - 무결성은 같은 릴리스의 SHA-256으로 확인합니다. 별도 서명은 없습니다.
 - 새 버전의 런처는 Trial에서 시험되지 않고 다음 실행부터 쓰입니다. 런처 자체가
   시작하지 못하는 릴리스는 롤백할 수 없어 다시 설치해야 하므로, 런처

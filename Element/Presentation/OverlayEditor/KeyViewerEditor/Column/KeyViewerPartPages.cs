@@ -14,7 +14,7 @@ using Stack = Element.Presentation.OverlayEditor.KeyViewerEditor.Column.KeyViewe
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
 /// <summary>
-/// The pages of a key's parts, ElementNote's sidebar tabs: the notes rising
+/// The pages of a key's parts: the notes rising
 /// from it and the count on it. With nothing picked, the whole viewer: its
 /// notes, the room around its keys, and keys and stats to add.
 /// </summary>

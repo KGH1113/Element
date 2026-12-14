@@ -53,15 +53,17 @@ internal sealed class EditorFramePanel : IDisposable
     Action cancel,
     Action done,
     bool noticesInDock,
-    Func<bool> edited
+    Func<bool> edited,
+    View besideTitle = null,
+    Vector2Int? viewport = null
   )
   {
     _font = font;
     _cancel = cancel;
     _edited = edited;
     _reduceMotion = reduceMotion;
-    ViewWidth = Screen.width;
-    ViewHeight = Screen.height;
+    ViewWidth = viewport?.x ?? Screen.width;
+    ViewHeight = viewport?.y ?? Screen.height;
     Ui = new UiFactory(font) { ReduceMotion = reduceMotion };
     Root = Ui.Rect(name, parent, 0, 0, ViewWidth, ViewHeight).gameObject;
     CanvasGroup fadeGroup = Root.AddComponent<CanvasGroup>();
@@ -100,13 +102,15 @@ internal sealed class EditorFramePanel : IDisposable
     ContentWidth = Mathf.Min(1600, Width - Margin * 2);
     ContentLeft = (Width - ContentWidth) * .5f;
     ScreenPanel top = Panel("Header", Color.clear);
-    top.Mount(NewBackend(), new EditorFrameView(_top), _top, ContentWidth);
+    Header = top;
+    top.Mount(NewBackend(), new EditorFrameView(_top, besideTitle), _top, ContentWidth);
     top.Root.anchoredPosition = new Vector2(Mathf.Round(ContentLeft), 0);
     Root.transform.SetAsLastSibling();
     EventSystem.current?.SetSelectedGameObject(null);
   }
 
   public UiFactory Ui { get; }
+  public ScreenPanel Header { get; }
   public GameObject Root { get; }
 
   /// <summary>Screen pixels from the top left, for content shown at its real size.</summary>

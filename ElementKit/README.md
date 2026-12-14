@@ -109,6 +109,73 @@ public sealed class StreakBar : OverlayElement<StreakSettings>
 
 실행 취소는 설정을 새 객체로 되돌리므로, 설정은 늘 `vm.Settings`로 읽습니다. 버튼처럼 여러 설정을 한 번에 바꾸는 것도 한 번의 실행 취소입니다.
 
+### 요소 툴바(`Toolbar`)
+
+요소를 하나만 선택했을 때 자주 쓰는 설정을 바로 바꿀 수 있습니다. `Editor`처럼 `vm.Settings`에 잇습니다. 고르거나 누르면 바로 반영되고, 버튼 하나가 여러 설정을 바꿔도 한 번에 실행 취소됩니다.
+
+```csharp
+protected override View Toolbar(EditorViewModel<ViewerSettings> vm) =>
+    HStack(8,
+        Picker("", new[] { vm.L("손", "Hand"), vm.L("발", "Foot") }, Bind(() => vm.Settings.Limb)),
+        Button(vm.L("초기화", "Reset"), () => vm.Settings.Limb = 0));
+```
+
+`Picker`는 선택지가 나란히 놓입니다. `EditorParts`는 편집 화면에서만 씁니다. `Toolbar`를 쓰지 않으면 요소 툴바가 뜨지 않습니다.
+
+### 배율(`Scales`)
+
+`[Element("hand", "손 키뷰어", "Hand viewer", Scales = true)]`로 두면 모서리 손잡이와 +/−로 요소 전체를 키우거나 줄입니다. 편집 화면의 미리보기에도 배율이 반영됩니다. 기본값은 `false`로, 크기는 편집 화면에서 정합니다.
+
+### 게임 화면 위에 따로 그리기(`ScreenSurface`)
+
+자기 창이나 네이티브 레이어에 그리는 요소는 `[Element("layer", "레이어", "Layer", ScreenSurface = true, Scales = true)]`로 두고, `Body`에는 자리를 잡을 투명한 뷰를 놓습니다. 메인 스레드에서 다음 세 값을 읽습니다. 바뀐 값만 식에 알려 줍니다.
+
+| 값 | 뜻 |
+| --- | --- |
+| `e.ScreenRect` | 화면 왼쪽 위에서 잰 요소의 위치와 크기(픽셀). 편집기에서 끌거나 배율을 바꿔도 따라갑니다 |
+| `e.Shown` | 레이어를 보여 줄지. 오버레이나 요소가 꺼지거나 설정 창이 열리면 꺼지고, 배치 편집기에서는 켜집니다 |
+| `e.Covers` | 앞에 놓인 요소와 편집기 패널을 위해 비워 둘 사각형 목록. 같은 화면 좌표이고, 내용이 같으면 같은 목록입니다 |
+
+`Poll`에서 바뀔 때만 내 레이어에 알려 주는 예입니다. 마지막으로 가려질 때도 한 번 읽습니다.
+
+```csharp
+protected override View Body(ElementContext<object> e)
+{
+    Rect last = default;
+    bool shown = false;
+    IReadOnlyList<Rect> covers = e.Covers;
+    e.Poll(() =>
+    {
+        if (shown != e.Shown || !last.Equals(e.ScreenRect) || covers != e.Covers)
+        {
+            shown = e.Shown;
+            last = e.ScreenRect;
+            covers = e.Covers;
+            MyLayer.Place(last, shown, covers);
+        }
+        return shown;
+    });
+    return Rectangle().Fill(Color.clear).Frame(width: 320, height: 120);
+}
+```
+
+### 코드에서 바꾼 설정과 배율 남기기(`Keep`)
+
+설정은 보통 편집 화면에서 플레이어가 바꿉니다. 모드가 코드에서 바꿔야 할 때(예: 예전 버전의 값을 새 방식으로 다시 계산)는 `e.Settings`의 필드를 바꾼 뒤 `e.Keep()`을 부릅니다. `e.Keep(scale: 1.4f)`처럼 배율을 주면 요소의 배율(1 = 원래 크기)도 바꿉니다. 플레이어가 바꾼 것처럼 레이아웃과 함께 저장되지만 실행 취소 단계는 아닙니다. Element는 그 프레임의 `Poll`이 끝난 뒤 반영하고, 편집기가 요소를 보여 주는 동안에는 편집기가 닫힐 때까지 기다립니다. 메인 스레드에서 부르고, 미리보기에서는 아무 일도 하지 않습니다. `Kit.ApiLevel` 4부터 있습니다.
+
+```csharp
+e.Poll(() =>
+{
+    if (e.Settings.LegacyScale > 0 && MyLayer.ContentKnown)
+    {
+        float scale = e.Settings.LegacyScale * MyLayer.DesktopUnit;
+        e.Settings.LegacyScale = 0;
+        e.Keep(scale);
+    }
+    return 0;
+});
+```
+
 ## Element 없이도 켜지게
 
 - 요소 클래스는 Element만 만듭니다. 모드의 나머지 코드가 요소 클래스를 건드리지 않으면 Element가 없어도 그대로 켜집니다. 요소가 모드 상태를 읽어 가게 하세요(`e.Poll`).

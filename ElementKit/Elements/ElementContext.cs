@@ -51,6 +51,30 @@ public sealed class ElementContext<TSettings> : Observable
     }
   }
 
+  /// <summary>
+  /// Where the placed element is, in screen pixels from the top left, including
+  /// its scale. With <see cref="ElementAttribute.ScreenSurface"/> Element
+  /// keeps it up to date even as players drag it in the layout editor.
+  /// Read on the main thread. Empty before the first layout.
+  /// </summary>
+  public Rect ScreenRect => _element.Surface?.Bounds.Value ?? default;
+
+  /// <summary>
+  /// Whether to show your own layer now. False when the overlay or this
+  /// element is hidden, the settings window is open, or this is a separate
+  /// editing preview. Only for <see cref="ElementAttribute.ScreenSurface"/>.
+  /// Read on the main thread.
+  /// </summary>
+  public bool Shown => _element.Surface?.Shown.Value ?? false;
+
+  /// <summary>
+  /// The rectangles to leave uncovered for elements in front and layout
+  /// editor panels, in the same screen pixels as <see cref="ScreenRect"/>.
+  /// The list stays the same until its contents change. Read on the main
+  /// thread. Empty without <see cref="ElementAttribute.ScreenSurface"/>.
+  /// </summary>
+  public IReadOnlyList<Rect> Covers => _element.Surface?.Covers.Value ?? Array.Empty<Rect>();
+
   /// <summary>Whether players see Element in Korean.</summary>
   public bool Korean
   {
@@ -85,6 +109,24 @@ public sealed class ElementContext<TSettings> : Observable
     _polls.Add(polled.Poll);
     return polled;
   }
+
+  /// <summary>
+  /// Keeps settings you changed in code rather than through the editor, such
+  /// as values from an older version of your mod worked out again, and, with
+  /// <paramref name="scale"/>, the element's own scale (1 is its natural
+  /// size). They are saved with the layout as if the player had made them,
+  /// though not as an undo step. Element takes them after this frame's polls;
+  /// while an editor shows the element it waits until the editor closes.
+  /// Main thread; nothing happens in a preview Element made.
+  /// </summary>
+  /// <example>
+  /// <code>
+  /// // In a poll, once the page's size is known:
+  /// e.Settings.LegacyScale = 0;
+  /// e.Keep(scale: worked);
+  /// </code>
+  /// </example>
+  public void Keep(float? scale = null) => _element.Kept?.Invoke(scale);
 
   /// <summary>A new body is built: the old one's polls go with it.</summary>
   internal void ClearPolls() => _polls.Clear();

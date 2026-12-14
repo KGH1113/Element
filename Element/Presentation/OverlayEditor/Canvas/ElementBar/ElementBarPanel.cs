@@ -1,4 +1,5 @@
 using Element.Application.Layout;
+using Element.Presentation.Overlay.Mods;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.Toolbar;
 using Element.Presentation.OverlayEditor.Kinds;
@@ -13,9 +14,8 @@ namespace Element.Presentation.OverlayEditor.Canvas.ElementBar;
 /// The frame of a second toolbar that follows the selection: what an
 /// element's kind offers for it alone (hand or foot for a key viewer), or
 /// align and distribute for several. It drags from anywhere but its controls
-/// like the main toolbar and keeps its place; it never blocks the canvas. An
-/// element sized in its editor has none: Edit, a double-click or Enter opens
-/// its editor. What it shows is a <see cref="ElementBarContent"/>.
+/// like the main toolbar and keeps its place; it never blocks the canvas.
+/// What it shows is a <see cref="ElementBarContent"/>.
 /// </summary>
 internal sealed class ElementBarPanel : IPopover
 {
@@ -165,8 +165,11 @@ internal sealed class ElementBarPanel : IPopover
     Close();
     _model = bar.Model;
     _panel = new ScreenPanel("Element toolbar", _session.Root.transform, UiPalette.Toolbar, keyboard: false);
-    _panel.Mount(_session.NewBackend(_status.Hint), bar.View, bar.Model);
+    ElementBackend backend = _session.NewBackend(_status.Hint);
+    backend.NativeAccess = ModBodyPanel.IsTrusted;
+    _panel.Mount(backend, bar.View, bar.Model);
     _panel.Host.Root.Edited += bar.Model.Edited;
+    _panel.Host.Root.Editing += bar.Model.Editing;
     _themeVersion = UiTheme.Version;
   }
 

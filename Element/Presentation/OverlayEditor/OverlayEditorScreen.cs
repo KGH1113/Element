@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Element.Application.Input;
-using Element.Application.KeyViewer;
 using Element.Application.Layout;
 using Element.Configuration;
 using Element.Configuration.Overlay;
@@ -14,6 +13,8 @@ using Element.Presentation.OverlayEditor.Canvas.ElementBar;
 using Element.Presentation.OverlayEditor.Canvas.Layers;
 using Element.Presentation.OverlayEditor.Canvas.Toolbar;
 using Element.Presentation.OverlayEditor.FloatView;
+using Element.Presentation.OverlayEditor.KeyViewerEditor;
+using Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Confirm;
@@ -68,20 +69,43 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
 
   public OverlayEditorScreen(
     OverlayCanvasHost host,
-    IKeyViewerElements keyViewers,
     TMP_FontAsset font,
     Action<bool> onClosed,
     ElementSettings preferences
   )
   {
-    _session = new CanvasSession(host, keyViewers, font, preferences);
+    host.ViewerSettings ??= () => preferences.KeyViewers;
+    _session = new CanvasSession(host, font, preferences);
     _onClosed = onClosed;
     _selection = new CanvasSelection(_session);
     _toolbar = new ToolbarPanel(_session, _selection, _status, _kinds);
     _popovers = new CanvasPopovers(_session, _toolbar);
     _addMenu = new AddMenuPanel(_session, _toolbar, _popovers.Stack) { Kinds = _kinds };
     _kinds.Add(new TextKind(this, this));
-    _kinds.Add(new KeyViewerKind(this, this));
+    KeyViewerEditorScreen viewers = null;
+    viewers = new KeyViewerEditorScreen(
+      () => _session.Root.transform,
+      font,
+      preferences,
+      host.ViewerCounts.ClearTab,
+      makeCanvas: () => new KeyViewerCanvasPanel(host.Fonts, host.Images, host.Keys, () => host.Clock.Now),
+      makeColumn: () =>
+        new KeyViewerColumn(
+          new KeyViewerColumnServices
+          {
+            Fonts = () => host.Fonts,
+            Images = host.Images,
+            BindingOf = host.KeyBinding,
+            Viewers = () => viewers.Working,
+            CountOf = key => viewers.CountOf(key),
+            SetCount = (key, count) => viewers.SetCount(key, count),
+            ReduceMotion = () => preferences.ReduceUiMotion,
+          }
+        ),
+      countOf: (tab, key) => host.ViewerCounts.Count(tab, key),
+      setCount: (tab, key, count) => host.ViewerCounts.SetCount(tab, key, count)
+    );
+    _kinds.Add(new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root) { ViewerEditor = viewers });
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));
     _kinds.Add(new ModKind(this, this));
@@ -383,7 +407,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   /// <summary>In screen pixels from the top left.</summary>
   public Rect ToolbarBounds => _toolbar.Bounds;
 
-  /// <summary>Screen pixels native key viewers must leave uncovered for the editor's own UI.</summary>
+  /// <summary>Screen pixels external layers must leave uncovered for the editor's own UI.</summary>
   public Rect NativeExclusionBounds
   {
     get
@@ -410,7 +434,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
 
   /// <summary>
   /// Every editor panel with its rounded corners, in screen pixels from the
-  /// top left. Native key viewers leave exactly these shapes uncovered.
+  /// top left. External layers leave exactly these shapes uncovered.
   /// </summary>
   public IReadOnlyList<LayoutExclusion> NativeExclusions
   {
@@ -454,9 +478,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       bool selected = !covered && _selection.Contains(frame.Target);
       // The pointer over a layer card outlines its elements in the highlight color.
       bool peek = !covered && !selected && peeked.Contains(frame.Target.Id);
-      (frame.Target as IExternalLayoutOutline)?.SetSelected(selected || peek);
-      bool visible =
-        (selected || peek) && !(frame.Target is IExternalLayoutOutline external && external.OwnsSelectionOutline);
+      bool visible = selected || peek;
       frame.Outline.gameObject.SetActive(visible);
       if (!visible)
         continue;
@@ -504,7 +526,6 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   {
     foreach (CanvasFrame frame in _session.Frames)
     {
-      (frame.Target as IExternalLayoutOutline)?.SetSelected(false);
       frame.Target.SetPreview(false);
     }
     _session.Host.SetLayoutPreview(false);
@@ -547,9 +568,6 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _status.Clear();
     _session.Host.ApplyLayouts();
     FloatOrder.Apply(_session);
-    if (_session.KeyViewers != null)
-      foreach (IOverlayLayoutTarget target in _session.KeyViewers.Targets)
-        target.RefreshLayout();
     _selection.Prune();
     _float?.Refresh();
   }
@@ -596,7 +614,6 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     // Every selected element goes, as one undo step.
     foreach (IOverlayLayoutTarget target in _selection.Targets)
     {
-      (target as IExternalLayoutOutline)?.SetSelected(false);
       target.SetEnabled(false);
     }
     _selection.SelectOnly(-1);
@@ -614,7 +631,8 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     Rect bounds = target.Bounds;
     if (bounds.width > 0 && bounds.height > 0)
     {
-      bounds.center = new Vector2(_session.ViewWidth * .5f, _session.ViewHeight * .5f);
+      if (target.TemplateId != OverlayElementKinds.KeyViewer)
+        bounds.center = new Vector2(_session.ViewWidth * .5f, _session.ViewHeight * .5f);
       target.SetBounds(bounds);
       target.CommitLayout(true, initialize: true);
     }

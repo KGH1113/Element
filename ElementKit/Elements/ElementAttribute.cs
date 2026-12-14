@@ -34,4 +34,15 @@ public sealed class ElementAttribute : Attribute
 
   /// <summary>The name players see in English.</summary>
   public string EnglishName { get; }
+
+  /// <summary>Let players scale the whole element with corner handles and +/−.
+  /// By default players change its size on its editing screen.</summary>
+  public bool Scales { get; set; }
+
+  /// <summary>
+  /// For an element drawn in a separate window or native layer. Element
+  /// reports its screen rectangle, visibility and covers to its body.
+  /// Leave this off for elements drawn entirely by ElementUI.
+  /// </summary>
+  public bool ScreenSurface { get; set; }
 }

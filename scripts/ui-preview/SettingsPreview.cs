@@ -1,3 +1,4 @@
+using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
@@ -97,6 +98,14 @@ namespace Element.Editor
       PrepareImages();
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
+      // UI_PREVIEW_ONLY=keyviewer draws only Element's own key viewers and checks their allocations.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer")
+      {
+        CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+        CheckKeyViewerCanvas();
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewers only");
+        return;
+      }
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "layout")
       {
         RenderLayout(Screen.width, Screen.height, SystemLanguage.Korean, "layout-ko");
@@ -106,12 +115,28 @@ namespace Element.Editor
       // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
+      // UI_PREVIEW_ONLY=keyviewer-column checks only the key viewer editor's column, in both languages.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-column")
+      {
+        RenderKeyViewerColumns();
+        ElementUI.Runtime.ErrorReported -= RecordUiError;
+        ElementUI.Runtime.CheckPlacement = false;
+        Assert(_uiErrors.Count == 0, "no screen reported an ElementUI error (" + _uiErrors.Count + ")"
+          + (_uiErrors.Count > 0 ? ": " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)) : ""));
+        UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
+        string[] broken = UiTidyAudit.Broken.ToArray();
+        Assert(broken.Length == 0, "every screen is tidy (ui-audit.txt): " + string.Join(" | ", broken.Take(6)));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewer column only");
+        return;
+      }
       CheckMigration();
       CheckSpacingGuides();
+      CheckKeyViewerEditor();
+      CheckKeyViewerCanvas();
       _checks += PlanetPreviewChecks.Run(_output);
       _checks += OverlayTargetChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"),
         AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset").material);
-      _checks += NativeLayoutChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+      CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
       Render(1280, 720, SystemLanguage.Korean, "_home", "home-ko-720");
       Render(1920, 1080, SystemLanguage.Korean, "_home", "home-ko-1080");
       Render(760, 720, SystemLanguage.English, "_home", "home-en-narrow");
@@ -149,11 +174,13 @@ namespace Element.Editor
       RenderLayout(Screen.width, Screen.height, SystemLanguage.English, "layout-en");
       RenderLayout(760, 720, SystemLanguage.English, "layout-en-narrow");
       RenderValueDocks();
+      RenderKeyViewerColumns();
       RenderShapeMotion();
       CheckColorPicker();
       RenderInputCarets();
       RenderNotice(1280, 720, SystemLanguage.Korean, "notice-ko-720");
       RenderNotice(360, 720, SystemLanguage.English, "notice-en-compact");
+      CheckElementNoteModMove();
       UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
       ElementUI.Runtime.ErrorReported -= RecordUiError;
       ElementUI.Runtime.CheckPlacement = false;
@@ -180,8 +207,7 @@ namespace Element.Editor
       host.SetFonts(new OverlayFonts(font, font.material, catalog, catalog));
       UseImages(host);
       host.ConfigureLayouts(settings.OverlayLayouts);
-      var viewers = new PreviewKeyViewers(screenWidth);
-      var editor = new OverlayEditorScreen(host, viewers, font, _ => {}, settings);
+      var editor = new OverlayEditorScreen(host, font, _ => {}, settings);
       var eventsRoot = new GameObject("Fixture events", typeof(EventSystem));
       // Batch edit mode does not run EventSystem's play-mode lifecycle.
       Call(eventsRoot.GetComponent<EventSystem>(), "OnEnable");
@@ -248,7 +274,7 @@ namespace Element.Editor
       var cutouts = editor.NativeExclusions;
       float toolbarScale = Session(editor).ToolbarScale;
       Assert(cutouts.Count == 1 && cutouts.All(cutout => Mathf.Abs(cutout.Radius - 8 * toolbarScale) < .01f),
-        "native viewers get the toolbar as a rounded cutout: " + cutouts.Count);
+        "external layers get the toolbar as a rounded cutout: " + cutouts.Count);
       Assert(root.GetComponentsInChildren<CanvasOutlineGraphic>(false).Length == 1, "only the selected element has an outline");
       Assert(!Field<bool>(root.GetComponentsInChildren<CanvasOutlineGraphic>(false).Single(), "_handles"),
         "a text's outline has no resize handles");
@@ -313,17 +339,12 @@ namespace Element.Editor
         "scale validation names the 1000% limit, warm: " + status.text);
       SaveFrame(camera, texture, canvases, name);
 
-      // Add Element: three kinds; key viewers explain why they're unavailable.
-      viewers.Availability = KeyViewerAvailability.AppClosed;
       Call(editor, "ToggleAddMenu");
       RectTransform menu = AddMenu(editor);
       Settle();
       Pressable[] kinds = Rows(menu);
-      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add KeyViewer", "Add Shape" }),
+      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add Viewer", "Add Shape" }),
         "Add Element offers Text, Key viewer and Shape: an image is a shape's fill");
-      Assert(kinds[0].IsInteractable() && !kinds[1].IsInteractable() && kinds[2].IsInteractable(), "a closed ElementNote disables only key viewers");
-      Assert(kinds[1].GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text.Contains("ElementNote")
-        && label.color == UiPalette.Error), "the disabled key viewer says how to enable it, warm");
       foreach (TextMeshProUGUI label in menu.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         label.ForceMeshUpdate();
@@ -340,9 +361,10 @@ namespace Element.Editor
       Call(editor, "ToggleAddMenu");
       Assert(AddMenu(editor) == null, "Add Element closes its menu again");
 
+      CheckPlacedViewers(editor, camera, texture, canvases, name);
       CheckShapes(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
       CheckImages(editor, host, camera, texture, canvases, name);
-      CheckKeyViewers(editor, viewers, camera, texture, canvases, name);
+      CheckFloatView(editor, camera, texture, canvases, name);
       CheckTextEditor(editor, host, camera, texture, canvases, name);
       CheckMultiSelect(editor, host, settings, camera, texture, canvases, name);
       CheckLayers(editor, host, camera, texture, canvases, name);
@@ -360,7 +382,7 @@ namespace Element.Editor
       ConfirmPanel modal = Field<ConfirmPanel>(editor, "_modal");
       Press(ToolbarButton(editor, "Reset all"));
       Assert(modal.IsOpen && editor.NativeExclusionBounds == new Rect(0, 0, screenWidth, screenHeight),
-        "Reset all asks first, covering native viewers");
+        "Reset all asks first, covering external layers");
       Settle();
       Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == L("오버레이를 처음 상태로 되돌릴까요?", "Reset all overlays?"))
         && ByName<Pressable>(modal.Dialog, "Confirm").GetComponentInChildren<TextMeshProUGUI>().text == L("전체 초기화", "Reset all"),
@@ -440,7 +462,7 @@ namespace Element.Editor
       ShapeOverlayElement shape = host.LayoutTargets.OfType<ShapeOverlayElement>().Last();
       ShapeEditorScreen shapes = (ShapeEditorScreen)Kind<ShapeKind>(editor).Editor;
       Assert(shape.Enabled && shape.Shape.Kind == OverlayShapeKind.Square && shapes.IsOpen, "a new square opens its editor at once");
-      Assert(editor.NativeExclusionBounds == new Rect(0, 0, Screen.width, Screen.height), "the shape editor covers native viewers");
+      Assert(editor.NativeExclusionBounds == new Rect(0, 0, Screen.width, Screen.height), "the shape editor covers external layers");
       float scale = shape.EffectiveScale;
       DockProbe dock = DockOf(shapes);
       Assert(dock.Root.gameObject.activeInHierarchy && dock.MethodRoot.gameObject.activeInHierarchy && dock.Owner == null && !dock.Vm.Line.Open
@@ -1196,105 +1218,65 @@ namespace Element.Editor
       Assert(before.Matches(new LayoutSnapshot(host.LayoutSettings)), "multi-select leaves the layout as it was");
     }
 
-    private static void CheckKeyViewers(OverlayEditorScreen editor, PreviewKeyViewers viewers, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    private static void CheckPlacedViewers(OverlayEditorScreen editor, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
     {
-      viewers.Availability = KeyViewerAvailability.Ready;
-      Call(editor, "ToggleAddMenu");
-      Press(Rows(AddMenu(editor)).Single(button => button.name == "Add KeyViewer"));
-      IOverlayLayoutTarget hand = viewers.Targets.Last();
-      Assert(hand.TemplateId == OverlayElementKinds.HandKeyViewer && Selection(editor).Selected == IndexOf(editor, hand),
-        "a key viewer is added at once, as a hand viewer");
+      ViewerOverlayElement AddViewer()
+      {
+        Call(editor, "ToggleAddMenu");
+        Press(Rows(AddMenu(editor)).Single(button => button.name == "Add Viewer"));
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        return (ViewerOverlayElement)ElementBar(editor).Model.Target;
+      }
+
+      RectTransform Choose()
+      {
+        Press(ByName<Pressable>(ElementBar(editor).Root, "Choose viewer"));
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        return Field<ListMenu>(Kind<ViewerKind>(editor), "_menu").Root;
+      }
+
+      var toolbar = Toolbar(editor);
+      Vector2 previous = toolbar.Bounds.position;
+      toolbar.BeginDrag(previous);
+      toolbar.Move(new Vector2(previous.x, 10));
+      toolbar.Dragging = false;
       Call(editor, "UpdateFrames");
-      Settle();
-      KeyViewerBarViewModel kind = (KeyViewerBarViewModel)ElementBar(editor).Model;
-      Assert(kind.Viewer == 0 && kind.Target == hand, "key viewer settings show hand selected");
-      Assert(SegmentShown(ElementBar(editor).Root) == 0, "the hand/foot control shows hand: " + SegmentShown(ElementBar(editor).Root));
-      AssertCutOut(editor, ElementBar(editor).Root, "the key viewer's toolbar");
-      List<Exception> uiErrors = new List<Exception>();
-      ElementUI.Runtime.ErrorReported += uiErrors.Add;
-      // As the player clicks: the click lands, then the editor's frame runs.
-      ClickOption(ElementBar(editor).Root, L("발", "Foot"));
-      IOverlayLayoutTarget foot = viewers.Targets.Last();
-      Assert(foot.TemplateId == OverlayElementKinds.FootKeyViewer && !hand.Enabled && foot.Bounds.center == hand.Bounds.center,
-        "switching to foot replaces the viewer in place");
-      Assert(Selection(editor).Selected == IndexOf(editor, foot), "the switched viewer stays selected");
-      // Frames as the game runs them: the editor's tick, then ElementUI's own driver, which sleeps when idle.
-      Frames(() => Call(editor, "UpdateFrames"), 3);
-      Assert(ElementBar(editor).Model == kind && kind.Target == foot && kind.Viewer == 1,
-        "the bar follows the switched viewer instead of being made again");
-      Assert(SegmentShown(ElementBar(editor).Root) == 1, "the hand/foot control moves to foot: " + SegmentShown(ElementBar(editor).Root));
-      AssertCutOut(editor, ElementBar(editor).Root, "the switched viewer's toolbar");
-      // And back: the same control keeps taking clicks after a switch.
-      ClickOption(ElementBar(editor).Root, L("손", "Hand"));
-      IOverlayLayoutTarget handAgain = viewers.Targets.Last();
-      // Frames as the game runs them: the editor's tick, then ElementUI's own driver, which sleeps when idle.
-      Frames(() => Call(editor, "UpdateFrames"), 3);
-      Assert(handAgain != foot && handAgain.TemplateId == OverlayElementKinds.HandKeyViewer && handAgain.Enabled && !foot.Enabled
-        && Selection(editor).Selected == IndexOf(editor, handAgain) && kind.Target == handAgain && kind.Viewer == 0,
-        "switching back to hand works from the same toolbar");
-      Assert(SegmentShown(ElementBar(editor).Root) == 0, "the hand/foot control moves back to hand: " + SegmentShown(ElementBar(editor).Root));
-      ClickOption(ElementBar(editor).Root, L("발", "Foot"));
-      foot = viewers.Targets.Last();
-      // Frames as the game runs them: the editor's tick, then ElementUI's own driver, which sleeps when idle.
-      Frames(() => Call(editor, "UpdateFrames"), 3);
-      Assert(foot.TemplateId == OverlayElementKinds.FootKeyViewer && foot.Enabled && kind.Target == foot && kind.Viewer == 1
-        && SegmentShown(ElementBar(editor).Root) == 1, "and to foot again");
-      ElementUI.Runtime.ErrorReported -= uiErrors.Add;
-      Assert(uiErrors.Count == 0, "switching hand and foot reports no ElementUI error" + (uiErrors.Count > 0 ? ": " + uiErrors[0] : ""));
-      Assert(ToolbarModel(editor).Selection.Value == L("발 키뷰어", "Foot key viewer"), "the toolbar names the foot viewer");
-      Pressable openInApp = ByName<Pressable>(ElementBar(editor).Root, "Edit key viewer");
-      TextMeshProUGUI openLabel = openInApp.GetComponentInChildren<TextMeshProUGUI>();
-      openLabel.ForceMeshUpdate();
-      Assert(!openLabel.isTextTruncated, "Edit key viewer fits its button: " + openLabel.text);
-      SaveFrame(camera, texture, canvases, name + "-keyviewer");
-      Press(openInApp);
-      Assert(viewers.OpenedInApp.Count == 1 && viewers.OpenedInApp[0] == foot,
-        "Edit key viewer opens the viewer it shows now, after switching to foot");
-      viewers.EditResult = KeyViewerEditResult.AppOutdated;
-      Press(openInApp);
-      Assert(StatusLabel(editor).text.Contains("ElementNote") && StatusLabel(editor).color == UiPalette.Error,
-        "a refused open says what to do with ElementNote: " + StatusLabel(editor).text);
-      viewers.EditResult = KeyViewerEditResult.Opened;
-      Status(editor).Clear();
-      PointerArea openArea = openInApp.GetComponentInParent<PointerArea>();
-      openArea.Hover(true);
-      Assert(Status(editor).Text.Value.Contains("ElementNote"), "hovering Edit key viewer says what it opens");
-      openArea.Hover(false);
+      var hand = AddViewer();
+      Assert(hand.TabId == "hand-16k" && Shown(ScaleField(editor)), "new viewers show the first hand tab with scale controls");
+      Assert(hand.Bounds.x < 2 && hand.Bounds.width > 0, "new viewers start at the left edge: " + hand.Bounds);
+      SaveFrame(camera, texture, canvases, name + "-viewer");
+      var menu = Choose();
+      Assert(menu != null && PopoverInside(editor, menu, Screen.width, Screen.height), "the viewer chooser fits");
+      SaveFrame(camera, texture, canvases, name + "-viewer-menu");
+      Press(ByName<Pressable>(menu, "Choose hand-4k"));
+      Assert(hand.TabId == "hand-4k", "picking another viewer changes this element");
+      Call(editor, "Undo");
       Call(editor, "UpdateFrames");
-      Settle();
-      Assert(!Shown(ToolbarButton(editor, "Edit element")) && Shown(ScaleField(editor)) && ScaleField(editor).interactable
-        && ToolbarButton(editor, "Increase size").IsInteractable(), "key viewers keep their scale");
-      // The field and the view model share the words: typed ones come in, dropped ones go back.
-      TMP_InputField viewerScale = ScaleField(editor);
-      viewerScale.text = "130";
-      Settle();
-      Assert(ToolbarModel(editor).Scale.Value == "130", "typing in the scale field writes the typed scale");
-      ToolbarModel(editor).DropTypedScale();
-      Settle();
-      Assert(viewerScale.text == "100", "a dropped typed scale shows the viewer's again: " + viewerScale.text);
-      RectTransform popup = ElementBar(editor).Root;
-      Assert(popup != null && popup.gameObject.activeSelf && ByName<RectTransform>(popup, "Drag element toolbar") != null,
-        "a key viewer's toolbar has a grip to move it");
-      Assert(!ElementBar(editor).ControlAt(PointerOn(ByName<RectTransform>(popup, "Drag element toolbar")))
-        && ElementBar(editor).ControlAt(PointerOn((RectTransform)openInApp.transform))
-        && ElementBar(editor).ControlAt(PointerOn((RectTransform)ByName<Pressable>(popup, "Option " + L("손", "Hand")).transform)),
-        "the key viewer's toolbar drags from its grip; hand, foot and Edit take their presses");
-      Rect barBefore = (Rect)typeof(ElementBarPanel).GetProperty("Bounds", Private).GetValue(ElementBar(editor));
-      Vector2 grab = barBefore.position + new Vector2(14, 20);
-      ElementBar(editor).BeginDrag(grab);
-      ElementBar(editor).Move(grab + new Vector2(-60, -40));
-      ElementBar(editor).Dragging = false;
-      Rect barAfter = (Rect)typeof(ElementBarPanel).GetProperty("Bounds", Private).GetValue(ElementBar(editor));
-      Assert(Mathf.Abs(barAfter.x - (barBefore.x - 60)) < .5f && Mathf.Abs(barAfter.y - (barBefore.y - 40)) < .5f,
-        "the element toolbar follows its grip one to one");
-      int footIndex = IndexOf(editor, foot);
-      Select(editor, -1);
-      Select(editor, footIndex);
-      Rect barKept = (Rect)typeof(ElementBarPanel).GetProperty("Bounds", Private).GetValue(ElementBar(editor));
-      Assert(barKept.position == barAfter.position, "the element toolbar keeps its place for the next selection");
-      var cutouts = editor.NativeExclusions;
-      Assert(cutouts.Count == 2, "native viewers get each panel as its own cutout: " + cutouts.Count);
-      CheckFloatView(editor, camera, texture, canvases, name);
+      Assert(hand.TabId == "hand-16k", "one undo restores the tab");
+      var foot = AddViewer();
+      Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
+      Rect bounds = foot.Bounds;
+      bounds.x = Screen.width - bounds.width;
+      foot.SetBounds(bounds);
+      foot.CommitLayout(true);
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(foot.TabId == "foot-4k" && hand.TabId == "hand-16k", "hand and foot are independent");
+      SaveFrame(camera, texture, canvases, name + "-viewer-pair");
+      var copy = AddViewer();
+      Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
+      CheckPlacedViewerEditor(editor, foot, copy, camera, texture, canvases, name);
+      Call(editor, "Undo");
+      Assert(copy.TabId == "hand-16k" && foot.Label.EndsWith("Practice"), "layout undo changes the placement and keeps the shared name");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "UpdateFrames");
+      Assert(!foot.Enabled && !hand.Enabled, "undo removes both viewers");
+      toolbar.BeginDrag(toolbar.Bounds.position);
+      toolbar.Move(previous);
+      toolbar.Dragging = false;
+      Call(editor, "UpdateFrames");
     }
 
     private static void CheckTextEditor(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
@@ -1717,7 +1699,7 @@ namespace Element.Editor
       Call(editor, "UpdatePopupPositions");
       Assert(popover.Visible && PopoverInside(editor, popover.Root, Screen.width, Screen.height), "the default font list opens on screen");
       Assert(editor.NativeExclusions.Count > 0 && editor.NativeExclusionBounds.Contains(ScreenCenter(editor, popover.Root)),
-        "native viewers leave the font list uncovered");
+        "external layers leave the font list uncovered");
       // An empty field draws its caret around a zero-width space; it must sit
       // in the middle of the field, beside the hint, not on the field's top edge.
       TMP_InputField search = Field<TMP_InputField>(popover, "_search");
@@ -1888,13 +1870,13 @@ namespace Element.Editor
       return -1;
     }
 
-    // Native key viewers draw above Unity: each editor panel must be cut out where it is drawn.
+    // Mod surfaces can draw above Unity: each editor panel must be cut out where it is drawn.
     private static void AssertCutOut(OverlayEditorScreen editor, RectTransform panel, string what)
     {
       Rect drawn = PopoverPlacement.ScreenRect(panel);
       bool covered = editor.NativeExclusions.Any(cutout => cutout.Bounds.X <= drawn.xMin + .5f && cutout.Bounds.Y <= drawn.yMin + .5f
         && cutout.Bounds.Right >= drawn.xMax - .5f && cutout.Bounds.Bottom >= drawn.yMax - .5f);
-      Assert(covered, what + " is cut out of native viewers where it is drawn: " + drawn + " / "
+      Assert(covered, what + " is cut out of external layers where it is drawn: " + drawn + " / "
         + string.Join(", ", editor.NativeExclusions.Select(cutout => cutout.Bounds.X + "," + cutout.Bounds.Y + " " + cutout.Bounds.Width + "x" + cutout.Bounds.Height)));
     }
     private static T Kind<T>(OverlayEditorScreen editor) where T : class, IElementKind => Field<ElementKinds>(editor, "_kinds").Get<T>();
@@ -1985,64 +1967,6 @@ namespace Element.Editor
     }
     private static Vector3 CenterIn(RectTransform child, Transform parent) => parent.InverseTransformPoint(child.TransformPoint(child.rect.center));
 
-    // ElementNote's viewers without ElementNote: fixed rectangles that move as told.
-    private sealed class PreviewKeyViewers : IKeyViewerElements
-    {
-      private readonly List<IOverlayLayoutTarget> _targets = new List<IOverlayLayoutTarget>();
-      private readonly int _width;
-      private int _count;
-      public PreviewKeyViewers(int width) { _width = width; }
-      public IReadOnlyList<IOverlayLayoutTarget> Targets => _targets;
-      public IReadOnlyCollection<string> DefaultIds => new string[0];
-      public KeyViewerAvailability Availability { get; set; } = KeyViewerAvailability.Ready;
-      public IOverlayLayoutTarget Add(string templateId)
-      {
-        var target = new ExternalPreviewTarget(new Rect(_width * .5f - 105, 200, 210, 140), templateId == OverlayElementKinds.FootKeyViewer ? "foot" : "hand", ++_count);
-        _targets.Add(target);
-        return target;
-      }
-      public IOverlayLayoutTarget Switch(IOverlayLayoutTarget target, string templateId)
-      {
-        if (target.TemplateId == templateId) return null;
-        var created = (ExternalPreviewTarget)Add(templateId);
-        created.SetBounds(target.Bounds);
-        target.SetEnabled(false);
-        return created;
-      }
-      public KeyViewerEditResult EditResult { get; set; } = KeyViewerEditResult.Opened;
-      public List<IOverlayLayoutTarget> OpenedInApp { get; } = new List<IOverlayLayoutTarget>();
-      public KeyViewerEditResult OpenInApp(IOverlayLayoutTarget target)
-      {
-        OpenedInApp.Add(target);
-        return EditResult;
-      }
-    }
-    private sealed class ExternalPreviewTarget : IOverlayLayoutTarget, IExternalLayoutOutline, IOverlayLayoutPointer
-    {
-      private readonly string _kind;
-      public ExternalPreviewTarget(Rect bounds, string kind, int number)
-      { Bounds = bounds; _kind = kind; Settings = new OverlayLayoutSettings { Id = "native-" + kind + ":" + number, TemplateId = "native-" + kind }; }
-      public readonly OverlayLayoutSettings Settings;
-      public string Id => Settings.Id;
-      public string TemplateId => Settings.TemplateId;
-      public string Label => _kind == "hand" ? "Hand viewer" : "Foot viewer";
-      public Rect Bounds { get; private set; }
-      public Rect SelectionBounds => new Rect(Bounds.x, Bounds.y + Bounds.height * .6f, Bounds.width, Bounds.height * .4f);
-      public bool Available => true;
-      public bool Enabled => Settings.Enabled;
-      public bool OwnsSelectionOutline => true;
-      public float EffectiveScale => 1;
-      public bool Selected { get; private set; }
-      public Vector2 PointerInLayoutSpace(Vector2 pointer) => pointer;
-      public void SetSelected(bool selected) { Selected = selected; }
-      public void SetEnabled(bool enabled) { Settings.Enabled = enabled; }
-      public void SetBounds(Rect bounds) { Bounds = bounds; }
-      public void CommitLayout(bool reselectAnchor, bool initialize = false) { }
-      public void CommitLayout(Anchor9 anchor) { }
-      public void SetPreview(bool preview) { }
-      public void RefreshLayout() { }
-      public void ResetLayout() { }
-    }
     private static void Assert(bool condition, string name)
     {
       if (!condition) throw new InvalidOperationException("UI preview assertion: " + name);

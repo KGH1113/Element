@@ -4,7 +4,7 @@ Copyright (c) 2026 KGH1113. All rights reserved.
 
 This license applies to the Element source code, binaries, documentation, and original assets (collectively, the "Software"), except for:
 
-- `apps/element-note/**`, which is an independent GPL-3.0-only component governed by its own `LICENSE`; and
+- `apps/element-note/**`, formerly in this repository as an independent GPL-3.0-only component governed by its own `LICENSE`; and
 - third-party code, fonts, icons, logos, and other assets identified in `THIRD_PARTY_NOTICES.md` or their accompanying notices.
 
 ## 1. Limited permissions
@@ -34,7 +34,7 @@ No patent, trademark, or other right is granted except the limited copyright per
 
 Contributions are accepted only under `CONTRIBUTOR_AGREEMENT.md`. Preparing or submitting a contribution does not grant the contributor any right to distribute the Software or a derivative work outside the contribution process.
 
-Contributions made specifically to `apps/element-note/**` remain distributable under GPL-3.0-only as part of ElementNote, as described in the Contributor Agreement.
+Contributions made specifically to `apps/element-note/**` remain distributable under GPL-3.0-only as part of that application, as described in the Contributor Agreement.
 
 ## 4. Ownership and excluded material
 

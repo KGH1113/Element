@@ -4,21 +4,17 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using AdofaiIpc.Contracts;
 using Element.Application.Attempts;
-using Element.Application.Rendering;
 using Element.Domain.Attempts;
 using Element.Domain.Overlay.Values;
-using Element.Infrastructure.ElementNote.Ipc;
 using Element.Infrastructure.TufReplay;
 using Element.Presentation.Overlay.Values;
 using Element.Tests.Support;
-using Newtonsoft.Json.Linq;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Infrastructure.TufReplay;
 
-// TUFReplay saves Element's attempts and ElementNote's key counts with each run and hands
+// TUFReplay saves Element's attempts and viewer key counts with each run and hands
 // them back through OnReplayState while it replays or renders that run.
 internal static class RunStateTests
 {
@@ -29,9 +25,6 @@ internal static class RunStateTests
     UnknownAttemptsShowAsDash();
     AttemptProviderCapturesAndRestores();
     ProvidersFollowTufReplaysContract();
-    KeyCountsNeedElementNote();
-    InGameReplaysCountFromTheRecordedCounts();
-    ReadsCountReplies();
   }
 
   private static void ReplaysShowTheRecordedAttempts()
@@ -137,90 +130,6 @@ internal static class RunStateTests
       );
   }
 
-  private static void KeyCountsNeedElementNote()
-  {
-    var counters = new KeyCounterIpc();
-    var renderCounts = new RecordedKeyCounts();
-    var provider = new KeyCountRunStateProvider(counters, renderCounts);
-    Check(!counters.Available, "no ElementNote is connected");
-    Task<KeyCountRunState> capture = provider.CaptureRunState();
-    Check(capture.IsCompleted && capture.Result == null, "without ElementNote a run saves no key counts");
-
-    var recorded = new KeyCountRunState
-    {
-      ByTab = new Dictionary<string, Dictionary<string, int>> { ["hand"] = new() { ["A"] = 40 } },
-    };
-    provider.OnReplayBegin(render: true);
-    Check(renderCounts.Counts == null, "a render has no counts until the run's arrive");
-    provider.OnReplayState(recorded, 0);
-    Check(renderCounts.Counts?["hand"]["A"] == 40, "a render starts from the run's key counts");
-    provider.OnReplayEnd();
-    Check(renderCounts.Counts == null, "the next render starts from the player's totals again");
-    provider.OnReplayState(recorded, 0);
-    Check(renderCounts.Counts == null, "a value outside a replay is dropped");
-    provider.OnReplayBegin(render: false);
-    provider.OnReplayState(recorded, 0);
-    Check(renderCounts.Counts == null, "an in-game replay leaves render counts alone");
-    provider.OnReplayEnd();
-  }
-
-  // ElementNote counts an in-game replay apart, from the counts the run was recorded at.
-  private static void InGameReplaysCountFromTheRecordedCounts()
-  {
-    var counters = new KeyCounterIpc();
-    var app = new FakeIpc();
-    counters.Attach(app);
-    counters.OnPeerEvent(
-      new PeerEvent(FakeIpc.Peer, "connection", KeyCounterIpc.AvailableEvent, "1", null, "{\"protocolVersion\":1}")
-    );
-    var provider = new KeyCountRunStateProvider(counters, new RecordedKeyCounts());
-
-    provider.OnReplayBegin(render: false);
-    Check(app.Sent.Count == 0, "ElementNote hears of the replay together with the run's counts");
-    provider.OnReplayState(Counts(40), 0);
-    Check(app.Sent.Count == 1, "the run's counts start the replay in ElementNote once");
-    Check(app.Counts(0)?["hand"]?.Value<int>("A") == 40, "the replay counts from the run's counts");
-    // A timeline seek starts the run over with its start value.
-    provider.OnReplayState(Counts(40), 20_000_000);
-    Check(
-      app.Sent.Count == 2 && app.Sent[1].Name == KeyCounterIpc.ReplayBeginCommand,
-      "a seek starts ElementNote over"
-    );
-    Check(app.Counts(1)?["hand"]?.Value<int>("A") == 40, "ElementNote counts from the run's counts again, not the sum");
-    provider.OnReplayEnd();
-    Check(app.Sent.Count == 3 && app.Sent[2].Name == KeyCounterIpc.ReplayEndCommand, "the replay ends in ElementNote");
-
-    provider.OnReplayBegin(render: false);
-    provider.OnReplayState(null, 0);
-    Check(
-      app.Sent.Count == 4 && app.Sent[3].Name == KeyCounterIpc.ReplayBeginCommand && app.Counts(3) == null,
-      "a run saved without counts counts on from the player's totals"
-    );
-    provider.OnReplayEnd();
-
-    provider.OnReplayBegin(render: true);
-    provider.OnReplayState(Counts(40), 0);
-    provider.OnReplayEnd();
-    Check(app.Sent.Count == 5, "a render starts no replay count in ElementNote");
-  }
-
-  private static void ReadsCountReplies()
-  {
-    Dictionary<string, Dictionary<string, int>> counts = KeyCounterIpc.ParseCounts(
-      "{\"ok\":true,\"counters\":{\"hand-default\":{\"A\":3,\"NUMPAD 1\":12}}}"
-    );
-    Check(counts?["hand-default"]["NUMPAD 1"] == 12, "ElementNote's counts are read");
-    Check(KeyCounterIpc.ParseCounts("{\"ok\":false,\"code\":\"x\"}") == null, "a failed read saves nothing");
-    Check(
-      KeyCounterIpc.ParseCounts("{\"ok\":true,\"counters\":{\"hand\":{\"A\":-1.5}}}") == null,
-      "a bad count saves nothing"
-    );
-    Check(KeyCounterIpc.ParseCounts("not json") == null, "an unreadable reply saves nothing");
-  }
-
-  private static KeyCountRunState Counts(int a) =>
-    new() { ByTab = new Dictionary<string, Dictionary<string, int>> { ["hand"] = new() { ["A"] = a } } };
-
   private static bool Takes(MethodInfo method, params Type[] parameters) =>
     method.GetParameters().Select(parameter => parameter.ParameterType).SequenceEqual(parameters);
 
@@ -237,36 +146,5 @@ internal static class RunStateTests
     public FixedAttempts(AttemptCounts counts) => _counts = counts;
 
     public AttemptCounts Read() => _counts;
-  }
-
-  // ElementNote at the other end of the `element` channel; keeps the commands sent to it.
-  private sealed class FakeIpc : IFeatureRegistration
-  {
-    public const string Peer = "element-note";
-
-    public readonly List<(string Name, string Json)> Sent = new();
-
-    public string Name => "element";
-
-    public JToken Counts(int index) => JObject.Parse(Sent[index].Json)["counters"] is JObject counts ? counts : null;
-
-    public string SendCommandToPeer(string peerId, string name, string json)
-    {
-      Check(peerId == Peer, "commands go to the ElementNote that offered its counts");
-      Sent.Add((name, json));
-      return "command-" + Sent.Count;
-    }
-
-    public void SendToPeer(string peerId, string name, string json, string correlationId = null) { }
-
-    public void Publish(string name, string json) { }
-
-    public void MarkInitializing() { }
-
-    public void MarkReady() { }
-
-    public void MarkError(string code, string message) { }
-
-    public void Dispose() { }
   }
 }

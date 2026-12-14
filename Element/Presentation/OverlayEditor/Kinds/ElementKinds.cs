@@ -38,7 +38,7 @@ internal sealed class ElementKinds : IDisposable
 
   public string KindName(IOverlayLayoutTarget target) => Of(target)?.KindName(target) ?? "";
 
-  public bool SizedInEditor(IOverlayLayoutTarget target) => Of(target)?.SizedInEditor ?? false;
+  public bool SizedInEditor(IOverlayLayoutTarget target) => Of(target)?.SizedInEditor(target) ?? false;
 
   public string EditCaption(IOverlayLayoutTarget target) => Of(target)?.EditCaption;
 

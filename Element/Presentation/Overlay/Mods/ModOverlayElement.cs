@@ -5,6 +5,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
 using ElementKit;
@@ -29,6 +30,8 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private static readonly Vector2 StartSize = new(100, 100);
 
   private readonly ModElements _types;
+  private readonly ScreenSurfaces _surfaces;
+  private int _surfaceFrame = -1;
   private readonly ModBodyPanel _body;
   private readonly ModBodyPanel _placeholder;
   private string _placeholderLine;
@@ -41,10 +44,15 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private bool _faulted;
   private Vector2 _size = PlaceholderMinimum;
 
-  public ModOverlayElement(Transform parent, ModElements types, OverlayFonts fonts)
+  // What the mod asked to keep (e.Keep) and the scale with it, taken after its polls.
+  private bool _keep;
+  private float? _keptScale;
+
+  public ModOverlayElement(Transform parent, ModElements types, OverlayFonts fonts, ScreenSurfaces surfaces)
     : base(parent, "Mod element")
   {
     _types = types;
+    _surfaces = surfaces;
     _body = new ModBodyPanel(Rect, "Mod body", fonts);
     _placeholder = new ModBodyPanel(Rect, "Placeholder", fonts);
     _body.Resized += BodyResized;
@@ -52,6 +60,43 @@ internal sealed class ModOverlayElement : OverlayElementTarget
 
   /// <summary>The kind that draws this element; null while its mod is missing or off.</summary>
   public ElementClass Class => _class;
+
+  public OverlayElement ToolbarOwner => Drawn ? _instance : null;
+
+  public View Toolbar(out ViewModel model)
+  {
+    model = null;
+    if (ToolbarOwner == null)
+      return null;
+    try
+    {
+      return _instance.RunToolbar(Korean, out model);
+    }
+    catch (Exception exception)
+    {
+      Fault("opening its toolbar", exception);
+      return null;
+    }
+  }
+
+  // The controls already changed the placed instance. Keep its body and the saved layout together.
+  public bool SaveToolbar()
+  {
+    try
+    {
+      string data = _instance.RunSave();
+      if (data == _loaded)
+        return false;
+      _instance.RunSettingsChanged();
+      Settings.Mod.Data = _loaded = data;
+      return true;
+    }
+    catch (Exception exception)
+    {
+      Fault("saving its toolbar changes", exception);
+      return false;
+    }
+  }
 
   /// <summary>The fonts its mod draws with, so Element keeps them loaded.</summary>
   public IEnumerable<string> UsedFonts => _body.UsedFonts;
@@ -164,7 +209,10 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     Show();
     try
     {
-      _instance.RunPolls();
+      // A screen layer polls after layout, when this frame's covers are known.
+      if (_instance.Surface == null)
+        _instance.RunPolls();
+      TakeKept();
     }
     catch (Exception exception)
     {
@@ -190,6 +238,12 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       return;
     }
     _instance = instance;
+    instance.Kept = Keep;
+    if (_class.Info.ScreenSurface)
+    {
+      instance.Surface = new ScreenSurfaceState();
+      _surfaces.Elements.Add(this);
+    }
     _loaded = Settings.Mod.Data ?? string.Empty;
     try
     {
@@ -238,6 +292,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private void Fault(string doing, Exception exception)
   {
     _faulted = true;
+    RemoveSurface();
     _types?.Failed(_class, doing, exception);
     _body.Clear();
     FollowSize();
@@ -260,11 +315,84 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     runs.FillRect(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
+  private void Keep(float? scale)
+  {
+    _keep = true;
+    if (scale is float value && value > 0 && !float.IsInfinity(value) && !float.IsNaN(value))
+      _keptScale = value;
+  }
+
+  // The mod changed its settings or scale in code: they go into the layout as
+  // a player's change would, but only on the placed element, never into an
+  // editor's copy, which waits until the editor closes.
+  private void TakeKept()
+  {
+    if (!_keep || _preview || _instance == null || Settings == null)
+      return;
+    _keep = false;
+    string data = _instance.RunSave();
+    if (data != _loaded)
+    {
+      Settings.Mod.Data = _loaded = data;
+      _instance.RunSettingsChanged();
+    }
+    if (_keptScale is float scale)
+    {
+      _keptScale = null;
+      Settings.Scale = scale;
+      ApplyPosition();
+    }
+  }
+
+  public bool SurfaceShown => _instance?.Surface?.Shown.Value == true;
+
+  public bool SurfaceVisible => Drawn && OnScreen && !_surfaces.SettingsOpen;
+
+  // A canvas can be rendered more than once in a frame. A move or a final
+  // hide still reaches the mod immediately, even when its canvas stops ticking.
+  public void UpdateSurface(Rect bounds, bool shown, List<Rect> covers)
+  {
+    if (_instance?.Surface == null)
+      return;
+    try
+    {
+      bool changed = _instance.Surface.Update(bounds, shown, covers);
+      if (changed || (shown && _surfaceFrame != Time.frameCount))
+      {
+        _surfaceFrame = Time.frameCount;
+        _instance.RunPolls();
+        TakeKept();
+      }
+    }
+    catch (Exception exception)
+    {
+      if (!_faulted)
+        Fault("updating its screen layer", exception);
+    }
+  }
+
+  public void HideSurface()
+  {
+    if (_instance?.Surface != null)
+      UpdateSurface(_instance.Surface.Bounds.Value, false, null);
+  }
+
+  private void RemoveSurface()
+  {
+    if (_instance?.Surface == null)
+      return;
+    _surfaces.Elements.Remove(this);
+    HideSurface();
+  }
+
   private void DestroyInstance()
   {
+    RemoveSurface();
     _body.Clear();
     _instance = null;
     _loaded = null;
+    _keep = false;
+    _keptScale = null;
   }
 
   private void BodyResized()

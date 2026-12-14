@@ -7,6 +7,7 @@ using System.Xml.Serialization;
 using Element.Configuration;
 using Element.Configuration.Profiles;
 using Element.Tests.Support;
+using UnityEngine;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Configuration;
@@ -41,7 +42,9 @@ internal static class SavedFormatTests
   {
     string saved = Fixture("profile.eprofile");
     Check(WriteProfile(SampleProfile()) == saved, "profiles are exported as before");
-    using MemoryStream stream = new(Encoding.UTF8.GetBytes(saved));
+    string legacy = saved.Replace("</Content>", "</Content><KeyViewers>old app data</KeyViewers>");
+    Check(legacy != saved, "include the old app data");
+    using MemoryStream stream = new(Encoding.UTF8.GetBytes(legacy));
     ProfileFileResult read = ProfileFileCodec.Read(stream);
     Check(read.Problem == ProfileFileProblem.None, "a profile file written before imports: " + read.Problem);
     Check(WriteProfile(read.File) == saved, "a profile file written before reads back whole");
@@ -108,7 +111,6 @@ internal static class SavedFormatTests
       ModVersion = "1.2.3",
       Name = "Sample",
       Content = content,
-      KeyViewers = "KeyViewers",
     };
   }
 
@@ -156,6 +158,8 @@ internal static class SavedFormatTests
       return 0.5f;
     if (type == typeof(double))
       return 0.25;
+    if (type == typeof(Color))
+      return new Color(0.5f, 0.25f, 0.75f, 1f);
     if (type.IsEnum)
     {
       Array values = Enum.GetValues(type);

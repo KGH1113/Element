@@ -1,11 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Element.Application.Input;
+using Element.Application.KeyViewer;
 using Element.Application.Layout;
 using Element.Application.Mods;
+using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
@@ -32,7 +37,14 @@ internal sealed class OverlayCanvasHost : IDisposable
   public ClockValues Clock { get; }
 
   /// <summary>The keys held down, put into <see cref="Values"/> key event by key event.</summary>
-  public KeyValues Keys { get; }
+  public OverlayKeyPump Keys { get; } = new();
+  public Func<KeyViewerSettings> ViewerSettings { get; set; }
+  public KeyViewerCounts ViewerCounts { get; set; } = new();
+
+  /// <summary>The name a key viewer's key is bound by for a key or mouse button pressed (such as "LEFT CTRL").</summary>
+  public Func<KeyCode, string> KeyBinding { get; set; }
+  public Action<KeyViewerSettings, List<OverlayLayoutSettings>> ViewersChanged { get; set; }
+  public KeyViewerInput ViewerInput { get; }
 
   /// <summary>The judgment just made.</summary>
   public HitValues Hits { get; }
@@ -45,7 +57,7 @@ internal sealed class OverlayCanvasHost : IDisposable
   private readonly ModElementKind _mods;
   private readonly ComboGroupFit _comboFit;
   private readonly Action<OverlayElementTarget> _contentChanged;
-  private readonly Action _stepStorages;
+
   private List<OverlayLayoutSettings> _layoutSettings = new();
   private OverlayFonts _fonts;
   private bool _visible;
@@ -57,6 +69,8 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   /// <summary>The element types other mods add; without it their elements wait as if the mod were missing.</summary>
   public ModElements ModElements { get; set; }
+
+  public ScreenSurfaces Surfaces { get; } = new();
 
   public IReadOnlyList<IOverlayLayoutTarget> LayoutTargets => _elements;
   internal List<OverlayLayoutSettings> LayoutSettings => _layoutSettings;
@@ -73,13 +87,14 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   public OverlayCanvasHost()
   {
+    ViewerInput = new KeyViewerInput(Keys);
     Clock = new ClockValues(Values);
-    Keys = new KeyValues(Values);
     Hits = new HitValues(Values);
     Storages = new OverlayStorages(Values);
-    _stepStorages = Storages.Step;
+    Keys.Subscribe(new KeyValues(Values, Storages.Step));
     Values.Storages = Storages;
-    Values.ElementName = id => Find(id) is { } named ? (named is Text.TextOverlayElement text ? text.Words : named.Label) : null;
+    Values.ElementName = id =>
+      Find(id) is { } named ? (named is Text.TextOverlayElement text ? text.Words : named.Label) : null;
     Values.ElementKind = id => Find(id)?.TemplateId;
     Root = new GameObject("Element Overlay");
     if (UnityEngine.Application.isPlaying)
@@ -99,7 +114,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     // Frame order: texts, shapes, then other mods' elements.
     TextElementKind texts = new(this);
     _mods = new ModElementKind(this);
-    _kinds = new OverlayElementKind[] { texts, new ShapeElementKind(this), _mods };
+    _kinds = new OverlayElementKind[] { texts, new ShapeElementKind(this), new ViewerElementKind(this), _mods };
     Transform layer = CreateLayer("Elements");
     foreach (OverlayElementKind kind in _kinds)
       kind.Layer = layer;
@@ -126,6 +141,8 @@ internal sealed class OverlayCanvasHost : IDisposable
     _visible = visible;
     if (Root != null)
       Root.SetActive(_visible || _layoutPreview);
+    if (!_visible && !_layoutPreview)
+      Surfaces.Hide();
   }
 
   public void ConfigureLayouts(List<OverlayLayoutSettings> layouts)
@@ -151,7 +168,8 @@ internal sealed class OverlayCanvasHost : IDisposable
     ApplyOrder();
     _comboFit.Pending = true;
     // Every image the layouts can show is read now, not when a condition first gives it during play.
-    Images.Retain(_layoutSettings);
+    Images.Retain(_layoutSettings, ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: false));
+    NotifyViewers();
   }
 
   /// <summary>
@@ -232,16 +250,22 @@ internal sealed class OverlayCanvasHost : IDisposable
       _layoutSettings.RemoveAll(settings => settings != null && settings.Id == id);
     }
     // Fonts tried in the editor and no longer used go with them; other mods' elements keep theirs.
-    _fonts?.Retain(_layoutSettings, _mods.UsedFonts());
-    Images.Retain(_layoutSettings);
+    _fonts?.Retain(
+      _layoutSettings,
+      _mods.UsedFonts().Concat(ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: true))
+    );
+    Images.Retain(_layoutSettings, ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: false));
   }
 
   public void SetLayoutPreview(bool preview)
   {
     _layoutPreview = preview;
+    if (!preview)
+      Surfaces.SetPanels(null);
     SetVisible(_visible);
     foreach (OverlayElementTarget element in _elements)
       element.SetPreview(preview);
+    NotifyViewers();
   }
 
   public void ApplyLayouts()
@@ -252,6 +276,13 @@ internal sealed class OverlayCanvasHost : IDisposable
       element.Apply();
     foreach (OverlayElementKind kind in _kinds)
       kind.Applied();
+    NotifyViewers();
+  }
+
+  private void NotifyViewers()
+  {
+    if (!_layoutPreview)
+      ViewersChanged?.Invoke(ViewerSettings?.Invoke(), _layoutSettings);
   }
 
   public void TickLayoutPreview() => Tick();
@@ -263,7 +294,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     Images.Tick();
     Clock.Tick(UnityEngine.Time.frameCount);
     // Each key event is a moment of its own for the storages, then the frame is one.
-    Keys.Pump(_stepStorages);
+    Keys.Tick(UnityEngine.Time.frameCount, Clock.Now);
     Storages.Step();
     Feed?.Pump(Values);
     OverlayValueMask changes = Values.TakeChanges();
@@ -321,6 +352,7 @@ internal sealed class OverlayCanvasHost : IDisposable
       element.Dispose();
     }
     _elements.Clear();
+    ViewerInput.Dispose();
     Images.Dispose();
     foreach (OverlayElementKind kind in _kinds)
       kind.Clear();

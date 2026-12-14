@@ -11,6 +11,7 @@ const folders = [
   'Element/Domain/Overlay',
   'Element/Domain/Layout',
   'Element/Domain/KeyViewer',
+  'Element/Domain/ElementNoteMod',
   // Ports and use cases the settings UI, the layout editor and the overlay use.
   'Element/Application/Updates',
   'Element/Application/Files',
@@ -23,13 +24,18 @@ const folders = [
   'Element/Application/Layout',
   'Element/Application/KeyViewer',
   'Element/Application/Mods',
+  // The ElementNoteMod move window and the install it drives.
+  'Element/Application/ElementNoteMod',
+  'Element/Presentation/ElementNoteMod',
   'Element/Presentation/Ui',
   'Element/Presentation/Settings',
   'Element/Presentation/OverlayEditor',
   'Element/Presentation/Overlay/Canvas',
+  'Element/Presentation/Overlay/Covers',
   'Element/Presentation/Overlay/Elements',
   'Element/Presentation/Overlay/Text',
   'Element/Presentation/Overlay/Shape',
+  'Element/Presentation/Overlay/KeyViewer',
   'Element/Presentation/Overlay/Mods',
   'Element/Presentation/Overlay/Fonts',
   'Element/Presentation/Overlay/Images',
@@ -42,7 +48,6 @@ const files = [
   'Element/Domain/Tweaks/ChatterFilter.cs',
   'Element/Domain/Tweaks/PlanetColorRule.cs',
   'Element/Domain/Judgement/JudgementColors.cs',
-  'Element/Domain/Rendering/RenderViewerPlacement.cs',
   'Element/Application/Gameplay/IPlanetPreview.cs',
   // The values texts show; the value writers need the game.
   'Element/Presentation/Overlay/Values/NumberText.cs',
@@ -59,8 +64,6 @@ const files = [
   ...['IFilePicker', 'FilePickers', 'MacFilePicker', 'WindowsFilePicker']
     .map(name => `Element/Infrastructure/Platform/${name}.cs`),
   'Element/Infrastructure/Mods/ElementClasses.cs',
-  ...['INativeViewerLayoutHost', 'INativeViewerHost', 'NativeViewerLayoutTarget', 'NativeViewerSamplePreview']
-    .map(name => `Element/Infrastructure/ElementNote/Viewers/${name}.cs`),
   ...['PlanetPreviewRenderer', 'PlanetPreviewSource', 'PlanetPreviewSources', 'PlanetPreviewVisual', 'PlanetPreviewObjects']
     .map(name => `Element/Infrastructure/Game/Planets/${name}.cs`),
 ];
@@ -68,7 +71,8 @@ const files = [
 const sources = files.map(file => path.join(root, file));
 for (const folder of folders)
   for (const name of fs.readdirSync(path.join(root, folder), { recursive: true }))
-    if (name.endsWith('.cs'))
+    // The viewer editor needs the first-run layouts, but the import converter depends on the game's JSON library.
+    if (name.endsWith('.cs') && !(folder === 'Element/Domain/KeyViewer' && /^Import[\\/]/.test(name)))
       sources.push(path.join(root, folder, name));
 // ElementKit, minus Kit.cs: the preview attaches values through KitRegistry and
 // lists its element's mod itself, without UMM.

@@ -21,7 +21,7 @@ public sealed class ElementSettings : UnityModManager.ModSettings
   public bool AutoOpenCloseDmNote = true;
 
   /// <summary>The version SettingsMigrator brings settings to. Raise it with each new migration step.</summary>
-  public const int CurrentSettingsVersion = 12;
+  public const int CurrentSettingsVersion = 13;
 
   public const string DefaultHighlightColor = "#BA712B";
 
@@ -59,6 +59,12 @@ public sealed class ElementSettings : UnityModManager.ModSettings
   }
 
   public List<OverlayLayoutSettings> OverlayLayouts = new();
+
+  /// <summary>
+  /// Element's own key viewers; key viewer elements show one of them. Empty
+  /// until SettingsMigrator gives a new player ElementNote's first viewers.
+  /// </summary>
+  public KeyViewer.KeyViewerSettings KeyViewers = new();
 
   /// <summary>
   /// Every profile, the one in use included. The values above belong to the

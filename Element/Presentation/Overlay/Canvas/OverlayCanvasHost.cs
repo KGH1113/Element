@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Element.Application.Input;
 using Element.Application.Layout;
 using Element.Application.Mods;
 using Element.Configuration.Overlay;
@@ -32,7 +33,7 @@ internal sealed class OverlayCanvasHost : IDisposable
   public ClockValues Clock { get; }
 
   /// <summary>The keys held down, put into <see cref="Values"/> key event by key event.</summary>
-  public KeyValues Keys { get; }
+  public OverlayKeyPump Keys { get; } = new();
 
   /// <summary>The judgment just made.</summary>
   public HitValues Hits { get; }
@@ -45,7 +46,7 @@ internal sealed class OverlayCanvasHost : IDisposable
   private readonly ModElementKind _mods;
   private readonly ComboGroupFit _comboFit;
   private readonly Action<OverlayElementTarget> _contentChanged;
-  private readonly Action _stepStorages;
+
   private List<OverlayLayoutSettings> _layoutSettings = new();
   private OverlayFonts _fonts;
   private bool _visible;
@@ -74,12 +75,12 @@ internal sealed class OverlayCanvasHost : IDisposable
   public OverlayCanvasHost()
   {
     Clock = new ClockValues(Values);
-    Keys = new KeyValues(Values);
     Hits = new HitValues(Values);
     Storages = new OverlayStorages(Values);
-    _stepStorages = Storages.Step;
+    Keys.Subscribe(new KeyValues(Values, Storages.Step));
     Values.Storages = Storages;
-    Values.ElementName = id => Find(id) is { } named ? (named is Text.TextOverlayElement text ? text.Words : named.Label) : null;
+    Values.ElementName = id =>
+      Find(id) is { } named ? (named is Text.TextOverlayElement text ? text.Words : named.Label) : null;
     Values.ElementKind = id => Find(id)?.TemplateId;
     Root = new GameObject("Element Overlay");
     if (UnityEngine.Application.isPlaying)
@@ -263,7 +264,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     Images.Tick();
     Clock.Tick(UnityEngine.Time.frameCount);
     // Each key event is a moment of its own for the storages, then the frame is one.
-    Keys.Pump(_stepStorages);
+    Keys.Tick(UnityEngine.Time.frameCount, Clock.Now);
     Storages.Step();
     Feed?.Pump(Values);
     OverlayValueMask changes = Values.TakeChanges();

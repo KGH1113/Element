@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using SkyHook;
 using UnityEngine;
 
-namespace Element.Infrastructure.ElementNote.Keys;
+namespace Element.Infrastructure.Game.Input;
 
 internal readonly struct ResolvedLimiterKey
 {

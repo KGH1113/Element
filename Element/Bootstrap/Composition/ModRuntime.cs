@@ -125,6 +125,8 @@ internal sealed class ModRuntime : IDisposable
       GameHooks.Trackpad = _trackpad;
       GameHooks.Chatter = _main.Chatter;
       _overlayKeys = new OverlayKeyFeed(() => _offlineRender.IsRendering);
+      _overlayKeys.SetFocus(UnityEngine.Application.isFocused);
+      UnityEngine.Application.focusChanged += _overlayKeys.SetFocus;
       GameHooks.OverlayKeys = _overlayKeys;
       _editorTweaks = new GuardedEditorTweaks(_main.Settings.Gameplay.Editor, _main.LogException);
       GameHooks.EditorTweaks = _editorTweaks;
@@ -157,7 +159,7 @@ internal sealed class ModRuntime : IDisposable
         _replayedAttempts,
         _offlineRender
       );
-      _overlay.Canvas.Keys.Events = _overlayKeys;
+      _overlay.Canvas.Keys.Source = _overlayKeys;
       _nativeViewers = new ElementNoteNativeViewers(
         NativeViewerPlatform.IsSupported,
         () => NativeViewerPlatform.CreateHost(_main.RuntimePath),
@@ -334,6 +336,8 @@ internal sealed class ModRuntime : IDisposable
     _guard.Stop();
     // The patches stay until the end; from now on they leave the game as it is.
     GameHooks.Clear();
+    if (_overlayKeys != null)
+      UnityEngine.Application.focusChanged -= _overlayKeys.SetFocus;
     _frameLoop = null;
 
     // Before the canvas and the viewers it reads go away.
@@ -451,7 +455,7 @@ internal sealed class ModRuntime : IDisposable
       new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_counterIpc, _recordedKeyCounts)),
     };
     if (_render != null)
-      providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys == null ? null : _overlayKeys.OnReplay)));
+      providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys)));
     return providers.ToArray();
   }
 

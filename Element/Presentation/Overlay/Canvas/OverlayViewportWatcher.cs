@@ -17,7 +17,11 @@ internal sealed class OverlayViewportWatcher : MonoBehaviour
     _canvas = GetComponent<UnityEngine.Canvas>();
   }
 
-  private void OnEnable() => UnityEngine.Canvas.willRenderCanvases += ApplyViewport;
+  private void OnEnable()
+  {
+    _host?.Keys.Resume();
+    UnityEngine.Canvas.willRenderCanvases += ApplyViewport;
+  }
 
   private void OnDisable() => UnityEngine.Canvas.willRenderCanvases -= ApplyViewport;
 

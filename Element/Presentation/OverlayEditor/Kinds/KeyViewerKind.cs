@@ -48,7 +48,7 @@ internal sealed class KeyViewerKind : IElementKind
     KeyViewerAvailability viewers = Viewers?.Availability ?? KeyViewerAvailability.Unsupported;
     return new AddMenuRow(
       UiIconKind.KeyViewer,
-      L("키뷰어", "Key viewer"),
+      "ElementNote",
       viewers switch
       {
         KeyViewerAvailability.Ready => L(

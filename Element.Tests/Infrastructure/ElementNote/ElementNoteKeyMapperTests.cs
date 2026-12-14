@@ -5,7 +5,7 @@ using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Infrastructure.ElementNote;
 
-/// <summary>ElementNote's key names, read as Unity keys and macOS key codes.</summary>
+/// <summary>ElementNote's key names, read as Unity keys and native async key codes.</summary>
 internal static class ElementNoteKeyMapperTests
 {
   [Suite("normalizes DM Note names")]
@@ -26,6 +26,17 @@ internal static class ElementNoteKeyMapperTests
     MapsTo("MOUSE5", KeyCode.Mouse4);
     MapsTo("GP_A", KeyCode.JoystickButton0);
     MapsTo("GP_RIGHT", KeyCode.JoystickButton15);
+  }
+
+  [Suite("maps the Windows context menu key independently of Alt")]
+  public static void MapsContextMenu()
+  {
+    foreach (string name in new[] { "CONTEXT MENU", "ContextMenu", "Menu", "APPS", "93" })
+      MapsTo(name, KeyCode.Menu);
+    Check(ElementNoteKeyMapper.TryGetWindowsAsyncKey(KeyCode.Menu, out ushort key), "Menu must reach async input");
+    Equal((ushort)0x5D, key);
+    Check(!ElementNoteKeyMapper.TryGetWindowsAsyncKey(KeyCode.LeftAlt, out _), "Alt must keep its SkyHook code");
+    Check(!ElementNoteKeyMapper.TryGetWindowsAsyncKey(KeyCode.RightAlt, out _), "AltGr must keep its SkyHook code");
   }
 
   [Suite("maps macOS modifier async keys")]

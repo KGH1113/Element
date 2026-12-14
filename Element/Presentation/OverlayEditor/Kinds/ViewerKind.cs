@@ -81,9 +81,9 @@ internal sealed class ViewerKind : IElementKind
       element.TabId,
       committed =>
       {
+        // Done changes shared tabs. Only choosing a different tab for this placement belongs to layout undo.
         if (committed)
-          Session.Commit();
-        _actions.RefreshLayouts();
+          _actions.RefreshLayouts();
         _actions.UpdateFrames();
       }
     );

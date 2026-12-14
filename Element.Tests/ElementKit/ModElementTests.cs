@@ -60,7 +60,7 @@ internal static class ModElementTests
   }
 
   // An element whose body reads its settings and an editing screen, both written with ElementUI.
-  [global::ElementKit.Element("screen", "화면", "Screen", Scales = true)]
+  [global::ElementKit.Element("screen", "화면", "Screen", Scales = true, ScreenSurface = true)]
   internal sealed class WithScreen : OverlayElement<ScreenSettings>
   {
     public ElementContext<ScreenSettings> Seen;
@@ -92,6 +92,7 @@ internal static class ModElementTests
     InstancesAreMadeAndTheirFailuresKept();
     BodiesReadTheirElement();
     BodiesPollTheirMod();
+    ScreenPlacementChangesOnlyWhenNeeded();
     OnlyElementReachesUgui();
     PaintsFollowTheHighlight();
     TheCatalogFollowsTheMods();
@@ -261,6 +262,73 @@ internal static class ModElementTests
     _combo = 7;
     element.RunPolls();
     Check(first.Value == 5 && element.Read.Value == 7, "a new body polls on its own; the old one's polls are dropped");
+  }
+
+  private sealed class SurfaceReader : ElementUI.ViewModel
+  {
+    public int Reads;
+    public readonly ElementUI.Computed<float> Width;
+
+    public SurfaceReader(ElementContext<ScreenSettings> context) => Width = Computed(() => Read(context.ScreenRect));
+
+    [ElementUI.Pure]
+    private float Read(Rect rect)
+    {
+      Reads++;
+      return rect.width;
+    }
+  }
+
+  private static void ScreenPlacementChangesOnlyWhenNeeded()
+  {
+    List<ElementClass> found = ElementClasses.Find(ModId, typeof(ModElementTests).Assembly, _ => { });
+    Check(
+      found.Single(t => t.Type == typeof(WithScreen)).Info.ScreenSurface && !found[0].Info.ScreenSurface,
+      "only the requested element gets a screen layer"
+    );
+    WithScreen element = new();
+    element.RunBody();
+    ElementContext<ScreenSettings> context = element.Seen;
+    Check(!context.Shown && context.Covers.Count == 0 && context.ScreenRect.width == 0, "a body starts hidden");
+    ScreenSurfaceState surface = element.Surface = new();
+    Rect bounds = new(30, 20, 140, 60);
+    List<Rect> covers = new() { new Rect(50, 31, 21, 10) };
+    Check(
+      surface.Update(bounds, true, covers) && context.Shown && context.ScreenRect.Equals(bounds),
+      "placement reaches the body"
+    );
+    using SurfaceReader reader = new(context);
+    Check(reader.Width.Value == 140, "an expression sees the screen width");
+    int reads = reader.Reads;
+    IReadOnlyList<Rect> first = context.Covers;
+    Check(!surface.Update(bounds, true, covers), "a repeated placement stays quiet");
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    for (int i = 0; i < 10000; i++)
+      surface.Update(bounds, true, covers);
+    long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+    Check(allocated == 0, $"quiet screen placements allocated {allocated} bytes");
+    Check(
+      reader.Width.Value == 140 && reader.Reads == reads && ReferenceEquals(first, context.Covers),
+      "quiet frames keep the same covers and do not wake readers"
+    );
+    covers[0] = new Rect(51, 31, 21, 10);
+    Check(
+      surface.Update(bounds, true, covers) && first[0].x == 50 && context.Covers[0].x == 51,
+      "a moved cover replaces the snapshot"
+    );
+    Check(reader.Width.Value == 140 && reader.Reads == reads, "changing covers leaves screen position readers alone");
+    bounds.width = 210;
+    Check(
+      surface.Update(bounds, true, null) && reader.Width.Value == 210 && reader.Reads > reads,
+      "a resize wakes readers"
+    );
+    Check(
+      surface.Update(bounds, false, null)
+        && !context.Shown
+        && context.Covers.Count == 0
+        && !surface.Update(bounds, false, null),
+      "hiding clears covers and reports only once"
+    );
   }
 
   private static void OnlyElementReachesUgui()

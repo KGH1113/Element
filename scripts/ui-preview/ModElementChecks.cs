@@ -16,6 +16,9 @@ using Element.Configuration.Overlay;
 using Element.Infrastructure.Mods;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.Overlay.Canvas;
+using Element.Presentation.Overlay.Covers;
+using Element.Presentation.Settings;
+using Element.Presentation.Settings.Window;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Popovers;
 using ElementKit;
@@ -56,12 +59,22 @@ namespace Element.Editor
   // follow the settings; its editing screen in three tabs. A line of words
   // over the tabs, cards and sections, a checkbox with a hint, a line between
   // groups, and a button that puts several settings back at once.
-  [ElementKit.Element("card", "미리보기 카드", "Preview card", Scales = true)]
+  [ElementKit.Element("card", "미리보기 카드", "Preview card", Scales = true, ScreenSurface = true)]
   public sealed class PreviewCard : OverlayElement<PreviewCardSettings>
   {
     private static readonly Paint White = Paint.Solid(Color.white);
 
-    protected override ElementUI.View Body(ElementContext<PreviewCardSettings> e) =>
+    public ElementContext<PreviewCardSettings> Context { get; private set; }
+    public bool LayerShown { get; private set; }
+
+    protected override ElementUI.View Body(ElementContext<PreviewCardSettings> e)
+    {
+      Context = e;
+      e.Poll(() => LayerShown = e.Shown);
+      return Card(e);
+    }
+
+    private static ElementUI.View Card(ElementContext<PreviewCardSettings> e) =>
       UI.ZStack(
         Alignment.TopLeading,
         UI.If(
@@ -527,11 +540,15 @@ namespace Element.Editor
         Call(editor, "UpdateFrames");
         Settle();
 
+        CheckScreenSurface(editor, host, element);
         CheckModElementView(editor, host, camera, texture, canvases, name, mods2);
 
         // The mod goes away: the element keeps its place and settings.
+        PreviewCard removedCard = (PreviewCard)element.ToolbarOwner;
         mods.Remove("Preview");
         host.TickLayoutPreview();
+        Assert(!removedCard.LayerShown && !removedCard.Context.Shown && host.Surfaces.Elements.Count == 0,
+          "unloading a mod hides its last layer and stops tracking it");
         Assert(!element.Drawn && element.Enabled && element.Settings.Mod.Data.Contains("\"Style\":1"), "without its mod the element stays, settings kept");
         Assert(element.Label == (Korean(name) ? "미리보기 카드" : "Preview card"), "it keeps its name: " + element.Label);
         RectTransform elementRect = (RectTransform)typeof(Element.Presentation.Overlay.Elements.OverlayElementTarget)
@@ -550,6 +567,95 @@ namespace Element.Editor
         ElementUI.Runtime.ErrorReported -= report;
         host.ModElements = null;
       }
+    }
+
+    private static void CheckScreenSurface(OverlayEditorScreen editor, OverlayCanvasHost host, ModOverlayElement element)
+    {
+      var covers = new KeyViewerCovers(host);
+      PreviewCard card = (PreviewCard)element.ToolbarOwner;
+      ElementContext<PreviewCardSettings> context = card.Context;
+      var panels = editor.NativeExclusions;
+      host.Surfaces.SetPanels(panels);
+      covers.Tick();
+      Assert(context.IsPreview && context.Shown && card.LayerShown && context.ScreenRect.Equals(element.Bounds),
+        "the layout editor shows a mod layer at the placed element's screen rectangle");
+      Assert(context.Covers.Count == panels.Count && context.Covers.Any(rect => rect.Contains(editor.ToolbarBounds.center)),
+        "the frontmost element leaves the editor's toolbars uncovered");
+      IReadOnlyList<Rect> snapshot = context.Covers;
+      covers.Tick();
+      Assert(ReferenceEquals(snapshot, context.Covers), "a quiet canvas keeps its cover snapshot");
+
+      Call(editor, "ToggleAddMenu");
+      Settle();
+      host.Surfaces.SetPanels(editor.NativeExclusions);
+      covers.Tick();
+      Assert(context.Covers.Any(rect => rect.Contains(PopoverPlacement.ScreenRect(AddMenu(editor)).center)),
+        "opening a menu updates the screen layer without moving it");
+      Call(editor, "ToggleAddMenu");
+      Settle();
+      host.Surfaces.SetPanels(editor.NativeExclusions);
+      covers.Tick();
+      Rect original = element.Bounds;
+      var fps = host.LayoutTargets.Single(target => target.Id == "fps");
+      Rect moved = new Rect(0, fps.Bounds.center.y - original.height * .5f, original.width, original.height);
+      element.SetBounds(moved);
+      covers.Tick();
+      Assert(context.ScreenRect.Equals(element.Bounds) && !context.ScreenRect.Equals(original),
+        "dragging a mod layer changes its screen position before release");
+      element.SetBounds(new Rect(0, moved.y, moved.width * .75f, moved.height * .75f));
+      covers.Tick();
+      Assert(context.ScreenRect.Equals(element.Bounds) && Mathf.Abs(context.ScreenRect.width - original.width * .75f) < 1,
+        "scaling a mod layer updates its screen size");
+      var layouts = host.LayoutSettings;
+      int index = layouts.FindIndex(layout => layout.Id == "fps");
+      var text = layouts[index];
+      layouts.RemoveAt(index);
+      layouts.Add(text);
+      host.ApplyOrder();
+      Settle();
+      covers.Tick();
+      Assert(context.Covers.Count > panels.Count && context.Covers.Any(rect => rect.Overlaps(fps.Bounds)),
+        "the FPS glyphs cut through a mod layer behind them: " + fps.Bounds + " / " + context.ScreenRect);
+      layouts.Remove(text);
+      layouts.Insert(index, text);
+      host.ApplyOrder();
+      element.Apply();
+      covers.Tick();
+      Assert(context.Covers.Count == panels.Count, "moving text behind a mod layer removes its cutouts");
+
+      host.SetVisible(true);
+      host.SetLayoutPreview(false);
+      covers.Tick();
+      Assert(context.Shown && !context.IsPreview && context.Covers.Count == 0, "play has no editor panels");
+      var settings = new Element.Configuration.ElementSettings { ReduceUiMotion = true };
+      var features = new SettingsFeatures
+      {
+        Updates = new PreviewUpdates(),
+        Profiles = PreviewProfiles(settings, new PreviewDialogs()),
+        OverlayFonts = () => host.Fonts
+      };
+      using (var window = new SettingsWindowScreen(settings, Session(editor).Font, () => {}, () => true,
+        () => {}, host.Surfaces.SetSettingsOpen, features))
+      {
+        window.Open();
+        covers.Tick();
+        Assert(!context.Shown && !card.LayerShown, "the settings window hides the mod layer");
+        window.Close();
+        covers.Tick();
+        Assert(context.Shown && card.LayerShown, "closing settings returns the layer");
+      }
+      host.SetVisible(false);
+      Assert(!context.Shown && !card.LayerShown, "hiding the overlay reaches a layer even without another canvas frame");
+      host.SetLayoutPreview(true);
+      host.Surfaces.SetPanels(editor.NativeExclusions);
+      covers.Tick();
+      Assert(context.IsPreview && context.Shown && card.LayerShown, "the layout editor shows the layer outside play");
+      element.SetEnabled(false);
+      covers.Tick();
+      Assert(!context.Shown && !card.LayerShown, "an element switched off hides its layer");
+      element.SetEnabled(true);
+      covers.Tick();
+      Assert(context.Shown && card.LayerShown, "turning an element on restores its layer");
     }
 
     private static readonly List<Exception> _modScreenErrors = new List<Exception>();

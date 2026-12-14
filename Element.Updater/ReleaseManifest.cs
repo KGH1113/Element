@@ -58,23 +58,11 @@ internal sealed class ReleaseManifest
       throw new InvalidDataException("The update manifest names an unexpected package: " + package.Asset);
     if (package.Bytes <= 0 || package.Bytes > UpdateManager.MaximumPackageBytes)
       throw new InvalidDataException("The update manifest package size is invalid.");
-    if (!IsSha256(package.Sha256))
+    if (!PackageChecksum.IsSha256(package.Sha256))
       throw new InvalidDataException("The update manifest checksum is invalid.");
     if (package.RuntimePath != ModLayout.ModId + "/Runtime/versions/" + Version)
       throw new InvalidDataException("The update manifest runtime path is invalid: " + package.RuntimePath);
     return package;
-  }
-
-  private static bool IsSha256(string value)
-  {
-    if (value == null || value.Length != 64)
-      return false;
-    foreach (char character in value)
-    {
-      if (!Uri.IsHexDigit(character))
-        return false;
-    }
-    return true;
   }
 }
 

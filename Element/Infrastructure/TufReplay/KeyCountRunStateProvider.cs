@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Element.Application.KeyViewer;
 using Element.Application.Rendering;
 using Element.Infrastructure.ElementNote.Ipc;
+using Element.Infrastructure.Game.Input;
+using UnityEngine;
 
 namespace Element.Infrastructure.TufReplay;
 
@@ -21,28 +24,39 @@ internal sealed class KeyCountRunStateProvider
 
   private readonly KeyCounterIpc _counters;
   private readonly RecordedKeyCounts _renderCounts;
+  private readonly KeyViewerCounts _viewers;
+  private readonly OverlayKeyFeed _keys;
   private bool _replaying;
   private bool _rendering;
 
-  public KeyCountRunStateProvider(KeyCounterIpc counters, RecordedKeyCounts renderCounts)
+  public KeyCountRunStateProvider(
+    KeyCounterIpc counters,
+    RecordedKeyCounts renderCounts,
+    KeyViewerCounts viewers = null,
+    OverlayKeyFeed keys = null
+  )
   {
+    _viewers = viewers;
+    _keys = keys;
     _counters = counters ?? throw new ArgumentNullException(nameof(counters));
     _renderCounts = renderCounts ?? throw new ArgumentNullException(nameof(renderCounts));
   }
 
   /// <summary>
-  /// Called as a run starts recording, before its first recorded key. ElementNote answers
-  /// from its own process, so the counts arrive a moment later; without ElementNote the run
-  /// is saved without them.
+  /// A run starts with Element's current totals, before the first recorded key.
+  /// When connected, ElementNote adds its own starting counts.
   /// </summary>
   public Task<KeyCountRunState> CaptureRunState()
   {
+    var viewers = _viewers?.Capture();
+    KeyCountRunState State(Dictionary<string, Dictionary<string, int>> external) =>
+      viewers == null && external == null ? null : new KeyCountRunState { ByTab = external, Viewers = viewers };
     if (!_counters.Available)
-      return Task.FromResult<KeyCountRunState>(null);
+      return Task.FromResult(State(null));
     return _counters
       .ReadAsync(ReadTimeout)
       .ContinueWith(
-        read => read.Result == null ? null : new KeyCountRunState { ByTab = read.Result },
+        read => State(read.Status == TaskStatus.RanToCompletion ? read.Result : null),
         TaskContinuationOptions.ExecuteSynchronously
       );
   }
@@ -56,6 +70,8 @@ internal sealed class KeyCountRunStateProvider
   {
     _replaying = true;
     _rendering = render;
+    _keys?.SetReplayPlayback(!render);
+    _viewers?.BeginReplay(null);
     _renderCounts.Counts = null;
   }
 
@@ -69,6 +85,9 @@ internal sealed class KeyCountRunStateProvider
   {
     if (!_replaying)
       return;
+    _keys?.BeginReplay();
+    _keys?.ReplayClock(ticks);
+    _viewers?.BeginReplay(state?.Viewers);
     // A render's key viewers read them when the video is first used.
     if (_rendering)
       _renderCounts.Counts = state?.ByTab;
@@ -76,9 +95,24 @@ internal sealed class KeyCountRunStateProvider
       _counters.BeginReplay(state?.ByTab);
   }
 
+  // The render provider feeds video frames. Here playback follows the replay clock in game.
+  public void OnReplayClock(long ticks)
+  {
+    if (_replaying && !_rendering)
+      _keys?.ReplayClock(ticks);
+  }
+
+  public void OnReplayKey(KeyCode key, int? nativeKey, bool down, long ticks)
+  {
+    if (_replaying && !_rendering)
+      _keys?.OnReplay(key, down, ticks);
+  }
+
   public void OnReplayEnd()
   {
     _replaying = false;
+    _keys?.SetReplayPlayback(false);
+    _viewers?.EndReplay();
     _renderCounts.Counts = null;
     _counters.EndReplay();
   }

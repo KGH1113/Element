@@ -51,6 +51,30 @@ public sealed class ElementContext<TSettings> : Observable
     }
   }
 
+  /// <summary>
+  /// Where the placed element is, in screen pixels from the top left, including
+  /// its scale. With <see cref="ElementAttribute.ScreenSurface"/> Element
+  /// keeps it up to date even as players drag it in the layout editor.
+  /// Read on the main thread. Empty before the first layout.
+  /// </summary>
+  public Rect ScreenRect => _element.Surface?.Bounds.Value ?? default;
+
+  /// <summary>
+  /// Whether to show your own layer now. False when the overlay or this
+  /// element is hidden, the settings window is open, or this is a separate
+  /// editing preview. Only for <see cref="ElementAttribute.ScreenSurface"/>.
+  /// Read on the main thread.
+  /// </summary>
+  public bool Shown => _element.Surface?.Shown.Value ?? false;
+
+  /// <summary>
+  /// The rectangles to leave uncovered for elements in front and layout
+  /// editor panels, in the same screen pixels as <see cref="ScreenRect"/>.
+  /// The list stays the same until its contents change. Read on the main
+  /// thread. Empty without <see cref="ElementAttribute.ScreenSurface"/>.
+  /// </summary>
+  public IReadOnlyList<Rect> Covers => _element.Surface?.Covers.Value ?? Array.Empty<Rect>();
+
   /// <summary>Whether players see Element in Korean.</summary>
   public bool Korean
   {

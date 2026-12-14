@@ -4,6 +4,7 @@ using Element.Application.Layout;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Presentation.Overlay.Elements;
+using UnityEngine;
 
 namespace Element.Presentation.Overlay.Covers;
 
@@ -21,6 +22,9 @@ internal sealed class ViewerCoverState
   public ViewerCoverState(IOverlayLayoutTarget target) => Target = target;
 
   public IOverlayLayoutTarget Target { get; }
+
+  /// <summary>The exact, unrounded screen position a mod draws at.</summary>
+  public Rect ScreenRect { get; set; }
 
   /// <summary>On, and its page or sample shows: only then do elements cover it.</summary>
   public bool Shown { get; private set; }

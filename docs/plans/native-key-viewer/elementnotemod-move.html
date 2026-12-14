@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; font-family: var(--font-sans, -apple-system, "Apple SD Gothic Neo", sans-serif); color: var(--foreground, #171717); background: var(--background, #fff); }
+  h2 { font-size: 15px; margin: 18px 0 6px; }
+  p.note { font-size: 13px; color: var(--muted-foreground, #666); margin: 0 0 10px; line-height: 1.5; }
+  .flow { display:grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .step { font-size: 12px; color: var(--muted-foreground,#666); margin: 6px 2px 0; }
+  .scr { --bg:#0a0c10; --panel:#1b1b1d; --row:#232326; --txt:#ececec; --mut:#9a9aa0; --acc:#ba712b;
+    position:relative; aspect-ratio: 16/10; background: radial-gradient(120% 90% at 50% 40%, #1c2433 0%, var(--bg) 70%); border-radius: var(--radius,10px); overflow:hidden; color: var(--txt); font-size: 11px; }
+  .hud { position:absolute; left:10px; top:8px; color:#fff9; font-size:9px; line-height:1.5; }
+  .dim { position:absolute; inset:0; background:#0008; }
+  .dlg { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width: 74%; background: var(--panel); border-radius: 12px; padding: 14px; box-shadow: 0 10px 40px #0009; }
+  .dlg .t { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .dlg .s { color: var(--mut); line-height: 1.55; margin-bottom: 12px; }
+  .row { display:flex; gap: 6px; justify-content:flex-end; }
+  .b { border-radius: 7px; padding: 6px 12px; font-weight: 700; background: var(--row); }
+  .b.pri { background: var(--acc); color:#fff; }
+  .bar { height: 6px; border-radius: 999px; background: #ffffff1a; overflow:hidden; margin: 8px 0 4px; }
+  .bar i { display:block; height:100%; width: 62%; background: var(--acc); }
+  .ico { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg,#ba712b,#e0a060); display:inline-flex; align-items:center; justify-content:center; font-weight:800; color:#fff; margin-bottom: 8px; }
+  .ico.err { background: #5a2a2a; color: #ffb4a8; }
+  .set { --panel:#1b1b1d; --row:#232326; --acc:#ba712b; background:#0f0f11; color:#ececec; border-radius: var(--radius,10px); padding: 16px; font-size: 11px; }
+  .set .r { background: var(--row); border-radius: 8px; padding: 8px 10px; display:flex; align-items:center; gap: 8px; margin-top: 6px; }
+  .set .r .m { color:#9a9aa0; }
+  .set .r .b { margin-left:auto; }
+</style>
+</head>
+<body>
+<h2>A · 게임을 켜면 한 번 묻는 창 (확정, 새 문구)</h2>
+<p class="note">업데이트 뒤 처음 게임을 켰을 때, 게임 안에 ElementNote 키뷰어를 놓아 두었던 사람에게만 한 번 뜹니다.</p>
+<div class="flow">
+  <div>
+    <div class="scr"><div class="hud">진행도 | 0%<br>정확도 | 100%</div><div class="dim"></div>
+      <div class="dlg"><div class="ico">N</div>
+        <div class="t">ElementNote 키뷰어가 별도 모드로 옮겨졌어요</div>
+        <div class="s">ElementNote 키뷰어를 게임 안에서 표시하는 기능이 ElementNoteMod라는 별도 모드로 옮겨졌어요. 설치하면 쓰던 키뷰어가 그 자리에 그대로 돌아와요.</div>
+        <div class="row"><span class="b">나중에</span><span class="b pri">ElementNoteMod 설치</span></div>
+      </div>
+    </div>
+    <div class="step">1. 처음 켰을 때 한 번</div>
+  </div>
+  <div>
+    <div class="scr"><div class="hud">진행도 | 0%<br>정확도 | 100%</div><div class="dim"></div>
+      <div class="dlg"><div class="ico">N</div>
+        <div class="t">ElementNoteMod 설치 중</div>
+        <div class="bar"><i></i></div>
+        <div class="s" style="margin-bottom:0">24.1 / 38.6 MB</div>
+      </div>
+    </div>
+    <div class="step">2. 같은 창에서 진행</div>
+  </div>
+  <div>
+    <div class="scr"><div class="hud">진행도 | 0%<br>정확도 | 100%</div><div class="dim"></div>
+      <div class="dlg"><div class="ico">✓</div>
+        <div class="t">ElementNoteMod를 설치했어요</div>
+        <div class="s">얼불춤을 다시 켜면 게임 안에 ElementNote 키뷰어가 다시 보여요.</div>
+        <div class="row"><span class="b">나중에</span><span class="b pri">얼불춤 끄기</span></div>
+      </div>
+    </div>
+    <div class="step">3. 다시 켜기 안내 ("얼불춤 끄기"는 설정을 저장하고 게임을 닫아요)</div>
+  </div>
+  <div>
+    <div class="scr"><div class="hud">진행도 | 0%<br>정확도 | 100%</div><div class="dim"></div>
+      <div class="dlg"><div class="ico err">!</div>
+        <div class="t">ElementNoteMod를 받지 못했어요</div>
+        <div class="s">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</div>
+        <div class="row"><span class="b">닫기</span><span class="b pri">다시 시도</span></div>
+      </div>
+    </div>
+    <div class="step">설치하지 못했을 때</div>
+  </div>
+</div>
+
+<h2>"나중에"를 누른 뒤: 설정 → 일반</h2>
+<div class="set">
+  <div style="font-weight:700">일반</div>
+  <div class="r"><span>ElementNoteMod</span><span class="m">게임 안 ElementNote 키뷰어</span><span class="b pri" style="background:#ba712b">설치</span></div>
+  <div class="step" style="color:#9a9aa0">설치하면 이 줄은 "설치됨 · 다시 켜면 적용돼요"로 바뀌고, 다시 켠 뒤에는 사라져요.</div>
+</div>
+</body>
+</html>

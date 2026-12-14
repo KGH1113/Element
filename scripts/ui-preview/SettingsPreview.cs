@@ -1,3 +1,4 @@
+using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
@@ -115,6 +116,7 @@ namespace Element.Editor
       ElementUI.Runtime.ErrorReported += RecordUiError;
       CheckMigration();
       CheckSpacingGuides();
+      CheckKeyViewerEditor();
       _checks += PlanetPreviewChecks.Run(_output);
       _checks += OverlayTargetChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"),
         AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset").material);
@@ -327,10 +329,10 @@ namespace Element.Editor
       RectTransform menu = AddMenu(editor);
       Settle();
       Pressable[] kinds = Rows(menu);
-      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add KeyViewer", "Add Shape" }),
+      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add Viewer", "Add KeyViewer", "Add Shape" }),
         "Add Element offers Text, Key viewer and Shape: an image is a shape's fill");
-      Assert(kinds[0].IsInteractable() && !kinds[1].IsInteractable() && kinds[2].IsInteractable(), "a closed ElementNote disables only key viewers");
-      Assert(kinds[1].GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text.Contains("ElementNote")
+      Assert(kinds[0].IsInteractable() && kinds[1].IsInteractable() && !kinds[2].IsInteractable() && kinds[3].IsInteractable(), "a closed ElementNote disables only key viewers");
+      Assert(kinds[2].GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text.Contains("ElementNote")
         && label.color == UiPalette.Error), "the disabled key viewer says how to enable it, warm");
       foreach (TextMeshProUGUI label in menu.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
@@ -348,6 +350,7 @@ namespace Element.Editor
       Call(editor, "ToggleAddMenu");
       Assert(AddMenu(editor) == null, "Add Element closes its menu again");
 
+      CheckPlacedViewers(editor, camera, texture, canvases, name);
       CheckShapes(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
       CheckImages(editor, host, camera, texture, canvases, name);
       CheckKeyViewers(editor, viewers, camera, texture, canvases, name);
@@ -1202,6 +1205,61 @@ namespace Element.Editor
       Selection(editor).SelectOnly(-1);
       Call(editor, "UpdateFrames");
       Assert(before.Matches(new LayoutSnapshot(host.LayoutSettings)), "multi-select leaves the layout as it was");
+    }
+
+    private static void CheckPlacedViewers(OverlayEditorScreen editor, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    {
+      ViewerOverlayElement AddViewer()
+      {
+        Call(editor, "ToggleAddMenu");
+        Press(Rows(AddMenu(editor)).Single(button => button.name == "Add Viewer"));
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        return (ViewerOverlayElement)ElementBar(editor).Model.Target;
+      }
+
+      RectTransform Choose()
+      {
+        Press(ByName<Pressable>(ElementBar(editor).Root, "Choose viewer"));
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        return Field<ListMenu>(Kind<ViewerKind>(editor), "_menu").Root;
+      }
+
+      var toolbar = Toolbar(editor);
+      Vector2 previous = toolbar.Bounds.position;
+      toolbar.BeginDrag(previous);
+      toolbar.Move(new Vector2(previous.x, 10));
+      toolbar.Dragging = false;
+      Call(editor, "UpdateFrames");
+      var hand = AddViewer();
+      Assert(hand.TabId == "hand-16k" && Shown(ScaleField(editor)), "new viewers show the first hand tab with scale controls");
+      Assert(hand.Bounds.x < 2 && hand.Bounds.width > 0, "new viewers start at the left edge: " + hand.Bounds);
+      SaveFrame(camera, texture, canvases, name + "-viewer");
+      var menu = Choose();
+      Assert(menu != null && PopoverInside(editor, menu, Screen.width, Screen.height), "the viewer chooser fits");
+      SaveFrame(camera, texture, canvases, name + "-viewer-menu");
+      Press(ByName<Pressable>(menu, "Choose hand-4k"));
+      Assert(hand.TabId == "hand-4k", "picking another viewer changes this element");
+      Call(editor, "Undo");
+      Call(editor, "UpdateFrames");
+      Assert(hand.TabId == "hand-16k", "one undo restores the tab");
+      var foot = AddViewer();
+      Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
+      Rect bounds = foot.Bounds;
+      bounds.x = Screen.width - bounds.width;
+      foot.SetBounds(bounds);
+      foot.CommitLayout(true);
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(foot.TabId == "foot-4k" && hand.TabId == "hand-16k", "hand and foot are independent");
+      SaveFrame(camera, texture, canvases, name + "-viewer-pair");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "UpdateFrames");
+      Assert(!foot.Enabled && !hand.Enabled, "undo removes both viewers");
+      toolbar.BeginDrag(toolbar.Bounds.position);
+      toolbar.Move(previous);
+      toolbar.Dragging = false;
+      Call(editor, "UpdateFrames");
     }
 
     private static void CheckKeyViewers(OverlayEditorScreen editor, PreviewKeyViewers viewers, Camera camera, RenderTexture texture, Canvas[] canvases, string name)

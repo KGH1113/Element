@@ -3,6 +3,7 @@ using Element.Application.KeyViewer;
 using Element.Application.Rendering;
 using Element.Configuration;
 using Element.Presentation.Overlay.Canvas;
+using Element.Presentation.Overlay.Covers;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.Settings;
 using Element.Presentation.Settings.Planets;
@@ -26,6 +27,7 @@ internal sealed class SettingsScreens : IDisposable
   private readonly ElementSettings _settings;
   private readonly TMP_FontAsset _font;
   private readonly INativeViewerLayer _nativeViewers;
+  private readonly ScreenSurfaces _surfaces;
   private readonly PlanetPreviews _planetPreviews;
   private readonly Action _apply;
   private readonly Func<bool> _save;
@@ -57,6 +59,7 @@ internal sealed class SettingsScreens : IDisposable
     _settings = settings;
     _font = font;
     _nativeViewers = nativeViewers;
+    _surfaces = canvas.Surfaces;
     _planetPreviews = planetPreviews;
     _apply = apply;
     _save = save;
@@ -93,7 +96,7 @@ internal sealed class SettingsScreens : IDisposable
       else
         _layoutEditor.Tick();
       if (_layoutEditor.IsOpen)
-        _nativeViewers.SetEditorExclusions(_layoutEditor.NativeExclusions);
+        UpdateExclusions();
       UiInputCapture.RestoreCursor();
     }
     else if (_panel != null)
@@ -119,6 +122,7 @@ internal sealed class SettingsScreens : IDisposable
       UiInputCapture.End();
       _planetPreviews.Release();
     }
+    _surfaces.SetSettingsOpen(visible);
     _nativeViewers.SetVisible(!visible);
   }
 
@@ -126,8 +130,16 @@ internal sealed class SettingsScreens : IDisposable
   {
     UiInputCapture.Begin(layoutEditing: true);
     _layoutEditor.Open();
-    _nativeViewers.SetEditorExclusions(_layoutEditor.NativeExclusions);
+    UpdateExclusions();
     _viewerModeChanged();
+  }
+
+  private void UpdateExclusions()
+  {
+    var panels = _layoutEditor.NativeExclusions;
+    _nativeViewers.SetEditorExclusions(panels);
+    if (_surfaces.Elements.Count > 0)
+      _surfaces.SetPanels(panels);
   }
 
   private void OnLayoutClosed(bool save)

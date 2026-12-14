@@ -57,6 +57,8 @@ internal sealed class KeyViewerPlay : IKeyViewerLive
     }
   }
 
+  public event Action<int, bool, int> CountChanged;
+
   public double Now { get; private set; }
   public int Revision { get; private set; }
 
@@ -123,6 +125,7 @@ internal sealed class KeyViewerPlay : IKeyViewerLive
       _counts[slot]++;
       _countedAt[slot] = time;
       _total++;
+      CountChanged?.Invoke(slot / 2, slot % 2 != 0, _counts[slot]);
     }
     Revision++;
   }

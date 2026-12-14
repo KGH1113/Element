@@ -29,7 +29,7 @@ internal interface IKeyViewerColumnContext
   /// <summary>How many times the key at <paramref name="key"/> has been pressed.</summary>
   int CountOf(int key);
 
-  /// <summary>The name a viewer's key is bound by (ElementNote's, such as "LEFT CTRL") for a key or mouse button pressed.</summary>
+  /// <summary>The name a viewer's key is bound by (such as "LEFT CTRL") for a key or mouse button pressed.</summary>
   string BindingOf(KeyCode key);
 
   /// <summary>The overlay fonts, for the font lists.</summary>

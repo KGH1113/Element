@@ -74,6 +74,3 @@ packages_platform() {
 package_zip() {
   printf '%s/Element-%s.zip\n' "$ELEMENT_PACKAGE_OUTPUT_DIR" "$1"
 }
-
-ADOFAI_IPC_BUNDLE="${ADOFAI_IPC_BUNDLE:-$ELEMENT_PROJECT_ROOT/vendor/adofai-ipc-runtime}"
-export ADOFAI_IPC_BUNDLE

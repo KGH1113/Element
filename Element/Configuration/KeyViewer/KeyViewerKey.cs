@@ -4,7 +4,7 @@ namespace Element.Configuration.KeyViewer;
 
 /// <summary>
 /// One key box of a key viewer: the key it shows, where it sits in the
-/// viewer (1080p pixels from the viewer's top left, like ElementNote's dx/dy)
+/// viewer (1080p pixels from the viewer's top left)
 /// and how it, its notes and its press count look.
 /// </summary>
 [Serializable]
@@ -15,7 +15,7 @@ public sealed class KeyViewerKey
   public string Id = string.Empty;
 
   /// <summary>
-  /// The key, by its ElementNote name (such as "LEFT CTRL"). Keys pressed
+  /// The key, by its binding name (such as "LEFT CTRL"). Keys pressed
   /// together are joined with "+", keys that each count with "|".
   /// </summary>
   public string Binding = string.Empty;

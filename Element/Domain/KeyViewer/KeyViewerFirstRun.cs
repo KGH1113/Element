@@ -5,16 +5,14 @@ using UnityEngine;
 namespace Element.Domain.KeyViewer;
 
 /// <summary>
-/// The key viewers a new player starts with: ElementNote's first-run viewers
-/// (apps/element-note/src-tauri/initial_key_viewers.json), so players moving
-/// from ElementNote find the same keys, places and colors. Hands: 16K, 12K,
+/// The default viewers for hands: 16K, 12K,
 /// 10K, 8K and 4K, each with a KPS box; feet: 0K to 8K on F1–F8. 2, E, P and
-/// = carry W, R, O and [ as ghost keys. Positions are ElementNote's (dx, dy);
+/// = carry W, R, O and [ as ghost keys. Positions are canvas coordinates.
 /// the viewer is drawn around its keys, wherever they sit.
 /// </summary>
 internal static class KeyViewerFirstRun
 {
-  /// <summary>The viewers ElementNote selects on its first run.</summary>
+  /// <summary>The viewers selected on first run.</summary>
   public const string HandTab = "hand-16k";
   public const string FootTab = "foot-4k";
 
@@ -105,7 +103,7 @@ internal static class KeyViewerFirstRun
   }
 
   // The eight keys along the top of a hand viewer, 71 pixels apart, in
-  // ElementNote's order; sizes are each key's label size.
+  // Sizes are each key's label size.
   private static void TopRow(KeyViewerTab tab, float x, float y, Color text, Color ghostText, params float[] sizes)
   {
     string[] keys = { "TAB", "1", "2", "E", "P", "EQUALS", "BACKSPACE", "BACKSLASH" };

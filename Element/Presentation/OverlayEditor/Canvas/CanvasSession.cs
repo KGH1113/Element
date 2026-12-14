@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Element.Application.KeyViewer;
 using Element.Application.Layout;
 using Element.Configuration;
 using Element.Configuration.Overlay;
-using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Fonts;
@@ -34,23 +32,15 @@ internal sealed class CanvasSession
   private int _viewportWidth,
     _viewportHeight;
 
-  public CanvasSession(
-    OverlayCanvasHost host,
-    IKeyViewerElements keyViewers,
-    TMP_FontAsset font,
-    ElementSettings preferences
-  )
+  public CanvasSession(OverlayCanvasHost host, TMP_FontAsset font, ElementSettings preferences)
   {
     Host = host;
-    KeyViewers = keyViewers;
     Font = font;
     Preferences = preferences;
     ReduceMotion = () => Preferences.ReduceUiMotion;
   }
 
   public OverlayCanvasHost Host { get; }
-
-  public IKeyViewerElements KeyViewers { get; }
 
   /// <summary>The UI font.</summary>
   public TMP_FontAsset Font { get; }
@@ -131,15 +121,11 @@ internal sealed class CanvasSession
   {
     foreach (CanvasFrame frame in Frames)
     {
-      (frame.Target as IExternalLayoutOutline)?.SetSelected(false);
       UiFactory.Destroy(frame.Outline.gameObject);
     }
     Frames.Clear();
     foreach (IOverlayLayoutTarget target in Host.LayoutTargets)
       AddFrame(target);
-    if (KeyViewers != null)
-      foreach (IOverlayLayoutTarget target in KeyViewers.Targets)
-        AddFrame(target);
   }
 
   /// <summary>
@@ -167,29 +153,22 @@ internal sealed class CanvasSession
     }
   }
 
-  // The screen point nearest the group as a whole; only corners and the
-  // middle when a key viewer is in it, since those are all a viewer can hold.
   private Anchor9 GroupAnchor(List<IOverlayLayoutTarget> members)
   {
-    bool viewer = false;
     float xMin = float.MaxValue,
       yMin = float.MaxValue,
       xMax = float.MinValue,
       yMax = float.MinValue;
     foreach (IOverlayLayoutTarget member in members)
     {
-      viewer |= member is IOverlayLayoutPointer;
       Rect bounds = member.Bounds;
-      bounds.position -= OffsetOf(member);
       xMin = Mathf.Min(xMin, bounds.xMin);
       yMin = Mathf.Min(yMin, bounds.yMin);
       xMax = Mathf.Max(xMax, bounds.xMax);
       yMax = Mathf.Max(yMax, bounds.yMax);
     }
     LayoutBounds union = new(xMin, yMin, xMax - xMin, yMax - yMin);
-    return viewer
-      ? NativeViewerGrowth.SelectAnchor(union, Screen.width, Screen.height)
-      : OverlayLayoutPosition.SelectAnchor(union, Screen.width, Screen.height);
+    return OverlayLayoutPosition.SelectAnchor(union, Screen.width, Screen.height);
   }
 
   /// <summary>The group <paramref name="target"/> is in, or null.</summary>
@@ -229,22 +208,6 @@ internal sealed class CanvasSession
     if (transform.anchoredPosition != position)
       transform.anchoredPosition = position;
   }
-
-  /// <summary>
-  /// How far <paramref name="target"/>'s own space is from the editor's: zero
-  /// except for native viewers, which measure from their window's origin.
-  /// </summary>
-  public static Vector2 OffsetOf(IOverlayLayoutTarget target)
-  {
-    if (target is not IOverlayLayoutPointer)
-      return Vector2.zero;
-    Vector2 mouse = Mouse;
-    return PointerFor(target, mouse) - mouse;
-  }
-
-  /// <summary>The pointer in <paramref name="target"/>'s space: native viewers measure from their own origin.</summary>
-  public static Vector2 PointerFor(IOverlayLayoutTarget target, Vector2 fallback) =>
-    target is IOverlayLayoutPointer native ? native.PointerInLayoutSpace(fallback) : fallback;
 
   public static LayoutBounds ToBounds(Rect rect) => new(rect.x, rect.y, rect.width, rect.height);
 

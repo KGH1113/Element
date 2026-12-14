@@ -3,7 +3,6 @@ using System.Linq;
 using System.Collections.Generic;
 using Element.Domain.Layout;
 using Element.Presentation.Ui.Theme;
-using Element.Presentation.OverlayEditor.KeyViewers;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.FloatView;
 using UnityEngine;
@@ -22,14 +21,6 @@ namespace Element.Editor
       foreach (var target in session.Host.LayoutTargets)
         target.SetEnabled(visible.Contains(target.Id));
       session.History.Reset(session.Host.LayoutSettings);
-      var viewer = session.KeyViewers.Targets.Last(item => item.Enabled);
-      Rect home = viewer.Bounds;
-      viewer.SetBounds(new Rect(45, session.ViewHeight * .49f, 148, 96));
-      Rect keys = viewer.SelectionBounds;
-      var sample = NativeViewerMock.Create("foot", session.Root.transform, session.Font, false);
-      sample.anchoredPosition = new Vector2(keys.x, -keys.y);
-      sample.localScale = new Vector3(keys.width / sample.rect.width, keys.height / sample.rect.height, 1);
-      sample.SetAsFirstSibling();
       // A small game-camera fixture distinguishes the tilted world from the editor's unmoved chrome.
       var course = new GameObject("Preview course");
       var tile = new Material(Shader.Find("Unlit/Color")) { color = new Color(.25f, .30f, .39f) };
@@ -52,7 +43,6 @@ namespace Element.Editor
       var button = ByName<Pressable>(layersPanel.Root, "Float view");
       Assert(Shown(button), "the order panel's head has Float view");
       SaveFrame(camera, texture, canvases, name + "-float-off");
-      sample.gameObject.SetActive(false);
       var gameCamera = new GameObject("Fixture game camera").AddComponent<Camera>();
       gameCamera.CopyFrom(camera);
       gameCamera.targetTexture = null;
@@ -125,8 +115,6 @@ namespace Element.Editor
         "closing releases the float scene, and the order panel comes back where it was");
       Press(ToolbarButton(editor, "Layers"));
       Settle();
-      Object.DestroyImmediate(sample.gameObject);
-      viewer.SetBounds(home);
       original.Restore(session.Host.LayoutSettings);
       Call(editor, "RefreshLayouts");
       session.History.Reset(session.Host.LayoutSettings);
@@ -204,7 +192,7 @@ namespace Element.Editor
       Assert(hover.Target == fps, "the nearest edge wins between distinct faces");
       scene.ClearHover();
       bpm.Footprint.Project(bpm.Face, planeToScreen);
-      var keys = layers.Single(layer => layer.Target == session.KeyViewers.Targets.Last(target => target.Enabled));
+      var keys = layers.Single(layer => layer.Target.Id == "combo");
       session.Preferences.ReduceUiMotion = false;
       Vector2 center = PointerOn(keys.Face);
       scene.Hover(center);

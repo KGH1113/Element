@@ -12,8 +12,7 @@ namespace Element.Presentation.OverlayEditor.Canvas.Layers;
 
 /// <summary>
 /// The pictures on layer cards: still copies of what the elements draw,
-/// together as they stand on the screen, made small to fit. A key viewer,
-/// drawn outside the game, shows as a pane with keys. Pictures are made when
+/// together as they stand on the screen, made small to fit. Pictures are made when
 /// a card shows and again after the layout changed, never every frame.
 /// </summary>
 internal sealed class LayerThumbnails
@@ -52,14 +51,6 @@ internal sealed class LayerThumbnails
     return null;
   }
 
-  // Where a key viewer shows, in screen pixels from the bottom left.
-  private static Rect ScreenOf(IOverlayLayoutTarget target)
-  {
-    Rect bounds = target.Bounds;
-    bounds.position -= CanvasSession.OffsetOf(target);
-    return new Rect(bounds.x, Screen.height - bounds.yMax, bounds.width, bounds.height);
-  }
-
   private sealed class Picture : IDisposable
   {
     private readonly LayerThumbnails _owner;
@@ -88,15 +79,9 @@ internal sealed class LayerThumbnails
         IOverlayLayoutTarget target = _owner.Target(id);
         if (target == null || !CanvasSelection.Selectable(target))
           continue;
-        RectTransform copy = null;
-        Rect screen;
-        if (target is OverlayElementTarget element)
-          copy = element.Snapshot(_frame, out screen);
-        else
-        {
-          screen = ScreenOf(target);
-          copy = Pane(screen);
-        }
+        if (target is not OverlayElementTarget element)
+          continue;
+        RectTransform copy = element.Snapshot(_frame, out Rect screen);
         if (copy == null)
           continue;
         _made.Add(copy.gameObject);
@@ -127,32 +112,6 @@ internal sealed class LayerThumbnails
         copy.localScale = Vector3.one * (pixelsPerUnit * fit / frameScale);
         copy.anchoredPosition = (screen.center - union.center) * (fit / frameScale);
       }
-    }
-
-    // A key viewer's stand-in: a glassy pane with the key viewer mark, as large as the viewer.
-    private RectTransform Pane(Rect screen)
-    {
-      if (screen.width <= 0 || screen.height <= 0)
-        return null;
-      GameObject pane = new("Key viewer pane", typeof(RectTransform));
-      RectTransform rect = (RectTransform)pane.transform;
-      rect.SetParent(_frame, false);
-      float unit = Mathf.Max(.0001f, _frame.lossyScale.x);
-      rect.sizeDelta = screen.size / unit;
-      RoundedRect fill = pane.AddComponent<RoundedRect>();
-      fill.Radius = Mathf.Min(screen.width, screen.height) * .12f / unit;
-      fill.color = new Color(1, 1, 1, .14f);
-      fill.raycastTarget = false;
-      GameObject mark = new("Key viewer mark", typeof(RectTransform));
-      RectTransform markRect = (RectTransform)mark.transform;
-      markRect.SetParent(rect, false);
-      float side = Mathf.Min(screen.width, screen.height) * .6f / unit;
-      markRect.sizeDelta = new Vector2(side, side);
-      UiIcon icon = mark.AddComponent<UiIcon>();
-      icon.Kind = UiIconKind.KeyViewer;
-      icon.color = new Color(1, 1, 1, .8f);
-      icon.raycastTarget = false;
-      return rect;
     }
 
     private void Clear()

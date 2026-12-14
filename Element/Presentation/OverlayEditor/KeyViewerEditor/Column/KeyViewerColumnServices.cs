@@ -19,7 +19,7 @@ internal sealed class KeyViewerColumnServices
 
   public OverlayImages Images { get; set; }
 
-  /// <summary>ElementNote's name for a key or mouse button, such as "LEFT CTRL".</summary>
+  /// <summary>The viewer's name for a key or mouse button, such as "LEFT CTRL".</summary>
   public Func<KeyCode, string> BindingOf { get; set; }
 
   /// <summary>Every viewer as edited now.</summary>

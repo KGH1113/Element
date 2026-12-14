@@ -6,8 +6,8 @@ namespace Element.Configuration.KeyViewer;
 
 /// <summary>
 /// How a key's box looks while it rests (Idle) and while it is held (Active):
-/// ElementNote's key style with its defaults, which are the colors a new
-/// ElementNote key shows when nothing is set.
+/// The key style with its defaults, which are the colors a new
+/// key shows when nothing is set.
 /// </summary>
 [Serializable]
 [CopiedInPlace]

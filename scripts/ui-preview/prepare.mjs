@@ -48,7 +48,6 @@ const files = [
   'Element/Domain/Tweaks/ChatterFilter.cs',
   'Element/Domain/Tweaks/PlanetColorRule.cs',
   'Element/Domain/Judgement/JudgementColors.cs',
-  'Element/Domain/Rendering/RenderViewerPlacement.cs',
   'Element/Application/Gameplay/IPlanetPreview.cs',
   // The values texts show; the value writers need the game.
   'Element/Presentation/Overlay/Values/NumberText.cs',
@@ -65,8 +64,6 @@ const files = [
   ...['IFilePicker', 'FilePickers', 'MacFilePicker', 'WindowsFilePicker']
     .map(name => `Element/Infrastructure/Platform/${name}.cs`),
   'Element/Infrastructure/Mods/ElementClasses.cs',
-  ...['INativeViewerLayoutHost', 'INativeViewerHost', 'NativeViewerLayoutTarget', 'NativeViewerSamplePreview']
-    .map(name => `Element/Infrastructure/ElementNote/Viewers/${name}.cs`),
   ...['PlanetPreviewRenderer', 'PlanetPreviewSource', 'PlanetPreviewSources', 'PlanetPreviewVisual', 'PlanetPreviewObjects']
     .map(name => `Element/Infrastructure/Game/Planets/${name}.cs`),
 ];

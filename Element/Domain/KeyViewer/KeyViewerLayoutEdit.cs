@@ -6,8 +6,7 @@ using Element.Domain.Layout;
 namespace Element.Domain.KeyViewer;
 
 /// <summary>
-/// The key viewer editor's changes to a tab's boxes, as ElementNote's canvas
-/// makes them: moving, resizing several at once, pasting copies 20 pixels
+/// The key viewer editor's changes to a tab's boxes: moving, resizing several at once, pasting copies 20 pixels
 /// down and right, deleting, and stepping them back or forward in the drawing
 /// order. A selection is a list of key indexes or of stat indexes.
 /// </summary>

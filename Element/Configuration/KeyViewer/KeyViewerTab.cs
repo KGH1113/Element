@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Element.Configuration.KeyViewer;
 
 /// <summary>
-/// One key viewer, like an ElementNote tab: its keys and stat boxes, drawn in
+/// One key viewer: its keys and stat boxes, drawn in
 /// list order (back to front), and the notes' settings when it keeps its own.
 /// </summary>
 [Serializable]

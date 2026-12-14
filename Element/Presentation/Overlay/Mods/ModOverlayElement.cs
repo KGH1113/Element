@@ -162,6 +162,15 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     if (_instance == null || _faulted || !Enabled)
       return;
     Show();
+    try
+    {
+      _instance.RunPolls();
+    }
+    catch (Exception exception)
+    {
+      Fault("reading its mod", exception);
+      return;
+    }
     Exception error = _body.Tick(PixelsPerUnit);
     if (error != null)
     {

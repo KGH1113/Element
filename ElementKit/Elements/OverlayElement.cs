@@ -23,6 +23,9 @@ public abstract class OverlayElement
   /// </summary>
   internal abstract View RunEditor(bool korean, out ViewModel model);
 
+  /// <summary>Once a frame while the element shows: what its body polls is read again.</summary>
+  internal abstract void RunPolls();
+
   /// <summary>Where the element shows now: in an Element editor or not, in which language.</summary>
   internal abstract void RunShow(bool preview, bool korean);
 
@@ -56,9 +59,10 @@ public abstract class OverlayElement
 /// settings and shows its <see cref="Body"/>. The body is built once and
 /// follows what its expressions read: the element's settings and state
 /// (<see cref="ElementContext{TSettings}"/>), your mod's values
-/// (<c>MyValues.Streak.Number</c>) and objects of your own that tell their
-/// readers (ElementUI's <c>Observable</c>). Element draws it in the overlay's
-/// font and sizes the element to it.
+/// (<c>MyValues.Streak.Number</c>), your mod's plain state read once a frame
+/// (<see cref="ElementContext{TSettings}.Poll"/>) and objects of your own that
+/// tell their readers (ElementUI's <c>Observable</c>). Element draws it in the
+/// overlay's font and sizes the element to it.
 /// </para>
 /// <para>
 /// Everything players see is ElementUI views and the parts Element gives
@@ -102,6 +106,7 @@ public abstract class OverlayElement<TSettings> : OverlayElement
 {
   private readonly ElementContext<TSettings> _context;
 
+  /// <summary>Element makes the element with your constructor that takes nothing; keep it light, the body does the drawing.</summary>
   protected OverlayElement() => _context = new ElementContext<TSettings>(this);
 
   // Read through the context in a body and through the view model on the
@@ -134,7 +139,13 @@ public abstract class OverlayElement<TSettings> : OverlayElement
   /// <param name="vm">The settings the screen edits; see <see cref="EditorViewModel{TSettings}"/>.</param>
   protected virtual View Editor(EditorViewModel<TSettings> vm) => null;
 
-  internal sealed override View RunBody() => Body(_context);
+  internal sealed override View RunBody()
+  {
+    _context.ClearPolls();
+    return Body(_context);
+  }
+
+  internal sealed override void RunPolls() => _context.RunPolls();
 
   internal sealed override View RunEditor(bool korean, out ViewModel model)
   {

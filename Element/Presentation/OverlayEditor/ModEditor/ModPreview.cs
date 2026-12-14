@@ -96,9 +96,11 @@ internal sealed class ModPreview
   /// <summary>Once a frame: the body follows what it reads and the screen's scale. One that fails stays as it last drew.</summary>
   public void Tick(float frameScale)
   {
-    if (_instance == null || _guard.HasFailed("drawing"))
+    if (_instance == null || _guard.HasFailed("drawing") || _guard.HasFailed("reading its mod"))
       return;
     KitFrame.Publish(UiTheme.Accent);
+    if (!_guard.Run("reading its mod", _instance.RunPolls))
+      return;
     Exception error = _body.Tick(_unitsToFrame * frameScale);
     if (error != null)
       _guard.Failed("drawing", error);

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using ElementKit.Hosting;
 using ElementUI;
 using UnityEngine;
@@ -19,6 +21,7 @@ public sealed class ElementContext<TSettings> : Observable
   where TSettings : class, new()
 {
   private readonly OverlayElement<TSettings> _element;
+  private readonly List<Action> _polls = new();
   private bool _preview;
   private bool _korean = true;
 
@@ -64,6 +67,34 @@ public sealed class ElementContext<TSettings> : Observable
   /// <summary><paramref name="korean"/> or <paramref name="english"/>, as players see Element.</summary>
   [Pure]
   public string L(string korean, string english) => Korean ? korean : english;
+
+  /// <summary>
+  /// Reads <paramref name="read"/> once a frame while the element shows, so the
+  /// body follows your mod's plain state the way it follows settings:
+  /// <c>Polled&lt;int&gt; combo = e.Poll(() =&gt; MyMod.Combo);</c> in
+  /// <see cref="OverlayElement{TSettings}.Body"/>, then
+  /// <c>Text(() =&gt; combo.Value.ToString())</c>. The body changes only when
+  /// the answer does. Make polls in the body; each new body starts without the
+  /// last one's.
+  /// </summary>
+  public Polled<T> Poll<T>(Func<T> read)
+  {
+    if (read == null)
+      throw new ArgumentNullException(nameof(read));
+    Polled<T> polled = new(read);
+    _polls.Add(polled.Poll);
+    return polled;
+  }
+
+  /// <summary>A new body is built: the old one's polls go with it.</summary>
+  internal void ClearPolls() => _polls.Clear();
+
+  /// <summary>Once a frame while the element shows, on the main thread.</summary>
+  internal void RunPolls()
+  {
+    for (int i = 0; i < _polls.Count; i++)
+      _polls[i]();
+  }
 
   internal void Show(bool preview, bool korean)
   {

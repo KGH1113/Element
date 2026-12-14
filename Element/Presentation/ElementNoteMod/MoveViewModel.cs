@@ -30,14 +30,30 @@ internal sealed class MoveViewModel : ViewModel
     Quit = Command(() => quit());
   }
 
-  public ElementNoteModStep Step => _step.Value;
+  public ElementNoteModStep Step
+  {
+    [Pure]
+    get => _step.Value;
+  }
 
-  public long Received => _received.Value;
+  public long Received
+  {
+    [Pure]
+    get => _received.Value;
+  }
 
-  public long Total => _total.Value;
+  public long Total
+  {
+    [Pure]
+    get => _total.Value;
+  }
 
   /// <summary>How much of the package arrived, 0 to 1.</summary>
-  public float Fraction => _total.Value <= 0 ? 0 : Math.Min(1f, (float)_received.Value / _total.Value);
+  public float Fraction
+  {
+    [Pure]
+    get => _total.Value <= 0 ? 0 : Math.Min(1f, (float)_received.Value / _total.Value);
+  }
 
   /// <summary>Later, or Close after a failure.</summary>
   public Command Close { get; }

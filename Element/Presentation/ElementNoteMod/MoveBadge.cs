@@ -1,3 +1,5 @@
+using Element.Presentation.Ui.Declarative;
+using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using ElementUI.Ugui;
@@ -20,6 +22,11 @@ internal static class MoveBadge
   /// <summary><paramref name="mark"/> in white on the highlight color's gradient.</summary>
   public static View Letter(string mark) =>
     ZStack(new GradientTile(), Mark(mark, Color.white)).Frame(width: Side, height: Side);
+
+  /// <summary>A white check on the highlight color's gradient: installed.</summary>
+  public static View Done() =>
+    ZStack(new GradientTile(), Image(ElementIcons.Of(UiIconKind.Check), 22).Foreground(Color.white))
+      .Frame(width: Side, height: Side);
 
   /// <summary><paramref name="mark"/> on one <paramref name="fill"/>.</summary>
   public static View Plain(string mark, Color fill, Color ink) =>

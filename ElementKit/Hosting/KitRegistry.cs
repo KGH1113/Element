@@ -90,6 +90,26 @@ internal static class KitRegistry
     }
   }
 
+  /// <summary>
+  /// Once a frame, on the main thread (<see cref="KitFrame"/>): mods' own
+  /// elements that read a value that changed since the last frame follow it.
+  /// A few integer comparisons when nothing changed.
+  /// </summary>
+  public static void PublishValues()
+  {
+    AttachedMod[] mods = Snapshot;
+    for (int i = 0; i < mods.Length; i++)
+    {
+      IReadOnlyList<ValueGroup> groups = mods[i].Groups;
+      for (int j = 0; j < groups.Count; j++)
+      {
+        IReadOnlyList<Value> values = groups[j].Values;
+        for (int k = 0; k < values.Count; k++)
+          values[k].Publish();
+      }
+    }
+  }
+
   /// <summary>Forgets every mod; for tests.</summary>
   internal static void Clear()
   {

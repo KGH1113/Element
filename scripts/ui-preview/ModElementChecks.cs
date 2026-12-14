@@ -19,6 +19,8 @@ using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Popovers;
 using ElementKit;
+using ElementKit.Hosting;
+using Element.Presentation.Overlay.Shape;
 using ElementUI;
 using ElementUI.Ugui;
 using TMPro;
@@ -49,45 +51,48 @@ namespace Element.Editor
     public bool Always;
   }
 
-  // A card drawn with Element's helpers, its editing screen in three tabs:
-  // what a mod developer would write, with nothing but ElementUI and
-  // Element's pickers. A line of words over the tabs, cards and sections,
-  // a checkbox with a hint, a line between groups, and a button that puts
-  // several settings back at once.
+  // A card written as a mod developer would, with nothing but ElementUI and
+  // Element's parts: its body a background, a title and a progress bar that
+  // follow the settings; its editing screen in three tabs. A line of words
+  // over the tabs, cards and sections, a checkbox with a hint, a line between
+  // groups, and a button that puts several settings back at once.
   [ElementKit.Element("card", "미리보기 카드", "Preview card")]
   public sealed class PreviewCard : OverlayElement<PreviewCardSettings>
   {
-    private RoundedBox _background, _track, _fill;
-    private TextMeshProUGUI _title;
+    private static readonly Paint White = Paint.Solid(Color.white);
 
-    protected override void OnCreate()
-    {
-      _background = Drawing.Box(Root);
-      _track = Drawing.Box(Root);
-      _fill = Drawing.Box(Root);
-      _title = Drawing.Text(Root, "", 28);
-    }
+    protected override ElementUI.View Body(ElementContext<PreviewCardSettings> e) =>
+      UI.ZStack(
+        Alignment.TopLeading,
+        UI.If(
+          () => e.Settings.Rounded,
+          () => UI.RoundedRectangle(14).Fill(() => e.Settings.Fill),
+          () => UI.Rectangle().Fill(() => e.Settings.Fill)
+        ),
+        UI.VStack(
+          0,
+          UI.If(
+            () => e.Settings.TitleAt == Anchor.Top,
+            () => Title(e).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Top),
+            () => Title(e).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading)
+          ),
+          UI.Spacer(),
+          UI.ZStack(
+              Alignment.Leading,
+              UI.Capsule().Fill(new Color(1, 1, 1, .15f)),
+              UI.Capsule().Fill(() => e.Settings.Accent).Frame(width: () => (e.Settings.Width - 40) * e.Settings.Progress)
+            )
+            .Frame(height: 12)
+        )
+        .Padding(new Insets(14, 20, 22, 20))
+      )
+      .Frame(width: () => e.Settings.Width, height: () => e.Settings.Height);
 
-    protected override void OnSettingsChanged()
-    {
-      PreviewCardSettings s = Settings;
-      Size = new Vector2(s.Width, s.Height);
-      ElementKit.Drawing.Place(_background.Rect, 0, 0, s.Width, s.Height);
-      _background.Color = s.Fill;
-      _background.Rounding = s.Rounded ? 14 : 0;
-      ElementKit.Drawing.Place(_title.rectTransform, 20, 14, s.Width - 40, 36);
-      _title.text = s.Title;
-      _title.color = s.Style == 1 ? Drawing.Solid(s.Accent) : Color.white;
-      _title.alignment = s.TitleAt == Anchor.Top ? TextAlignmentOptions.Top : TextAlignmentOptions.TopLeft;
-      Drawing.SetFont(_title, s.Font);
-      float barTop = s.Height - 34;
-      ElementKit.Drawing.Place(_track.Rect, 20, barTop, s.Width - 40, 12);
-      _track.Color = new Color(1, 1, 1, .15f);
-      _track.Rounding = 6;
-      ElementKit.Drawing.Place(_fill.Rect, 20, barTop, Mathf.Max(1, (s.Width - 40) * s.Progress), 12);
-      _fill.Paint = s.Accent;
-      _fill.Rounding = 6;
-    }
+    private static ElementUI.View Title(ElementContext<PreviewCardSettings> e) =>
+      UI.Text(() => e.Settings.Title)
+        .Font(() => ElementUI.Font.Custom(e.Settings.Font, 28))
+        .Foreground(() => e.Settings.Style == 1 ? e.Settings.Accent : White)
+        .LineLimit(1);
 
     protected override ElementUI.View Editor(EditorViewModel<PreviewCardSettings> vm) =>
       UI.VStack(
@@ -170,27 +175,25 @@ namespace Element.Editor
   [ElementKit.Element("meter", "미리보기 미터", "Preview meter")]
   public sealed class PreviewMeter : OverlayElement<PreviewMeterSettings>
   {
-    private RoundedBox _bar;
-    private TextMeshProUGUI _label;
+    protected override ElementUI.View Body(ElementContext<PreviewMeterSettings> e) =>
+      UI.VStack(
+          4,
+          UI.If(
+            () => e.Settings.LabelAt == Anchor.Top,
+            () => Label(e).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Top),
+            () => Label(e).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading)
+          ),
+          UI.If(
+              () => e.Settings.Rounded,
+              () => UI.Capsule().Fill(() => e.Settings.Fill),
+              () => UI.Rectangle().Fill(() => e.Settings.Fill)
+            )
+            .Frame(height: () => e.Settings.Height)
+        )
+        .Frame(width: () => e.Settings.Width);
 
-    protected override void OnCreate()
-    {
-      _bar = Drawing.Box(Root);
-      _label = Drawing.Text(Root, "", 20);
-    }
-
-    protected override void OnSettingsChanged()
-    {
-      PreviewMeterSettings s = Settings;
-      Size = new Vector2(s.Width, s.Height + 32);
-      ElementKit.Drawing.Place(_label.rectTransform, 0, 0, s.Width, 28);
-      _label.text = s.Label;
-      _label.alignment = s.LabelAt == Anchor.Top ? TextAlignmentOptions.Top : TextAlignmentOptions.TopLeft;
-      Drawing.SetFont(_label, s.Font);
-      ElementKit.Drawing.Place(_bar.Rect, 0, 32, s.Width, s.Height);
-      _bar.Color = s.Fill;
-      _bar.Rounding = s.Rounded ? s.Height / 2 : 0;
-    }
+    private static ElementUI.View Label(ElementContext<PreviewMeterSettings> e) =>
+      UI.Text(() => e.Settings.Label).Font(() => ElementUI.Font.Custom(e.Settings.Font, 20)).LineLimit(1);
 
     protected override ElementUI.View Editor(EditorViewModel<PreviewMeterSettings> vm) =>
       UI.VStack(
@@ -243,6 +246,7 @@ namespace Element.Editor
     private static void CheckModElements(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
       Canvas[] canvases, string name, int width, int height)
     {
+      CheckModBodyValues(host);
       PreviewModAssemblies mods = new PreviewModAssemblies();
       List<string> warnings = new List<string>();
       mods.Add(new ModAssembly("Preview", typeof(PreviewCard).Assembly, () => true));
@@ -271,8 +275,18 @@ namespace Element.Editor
         ModOverlayElement element = host.LayoutTargets.OfType<ModOverlayElement>().Last();
         ModEditorScreen mods2 = (ModEditorScreen)Kind<ModKind>(editor).Editor;
         Assert(element.Enabled && element.Drawn && mods2.IsOpen && mods2.View != null,
-          "a new element opens its editing screen at once");
+          "a new element opens its editing screen at once: enabled " + element.Enabled + ", drawn " + element.Drawn
+            + ", open " + mods2.IsOpen + ", view " + (mods2.View != null) + ", " + string.Join(" | ", warnings)
+            + string.Join(" | ", _modScreenErrors.Select(error => error.ToString())));
         Settle();
+        RectTransform cardBody = Body(element);
+        Assert(cardBody != null && Mathf.Abs(cardBody.sizeDelta.x - 360) < 1 && Mathf.Abs(cardBody.sizeDelta.y - 120) < 1,
+          "the element is as big as its body: " + (cardBody != null ? cardBody.sizeDelta.ToString() : "none"));
+        Assert(cardBody.GetComponentsInChildren<TextMeshProUGUI>(false).Any(text => text.text == "Card" && text.font != null),
+          "its words are drawn in the overlay's font");
+        Assert(cardBody.GetComponentsInChildren<ShapeGraphic>(false).Length == 1,
+          "a paint fills its shape the way Element's own shapes are drawn");
+        Assert(Words(PreviewBody(mods2)).Contains("Card"), "the editing screen previews the same body");
         string Working() => Field<string>(mods2, "_working");
         ModEditorColumn Column() => mods2.View.Column;
         // A row of the column, found by the name the column gives it, shown now.
@@ -370,6 +384,8 @@ namespace Element.Editor
         TMP_InputField title = ByName<TMP_InputField>(Column().Root, "Text " + L("제목", "Title"));
         title.text = "Hello";
         Assert(Working().Contains("\"Title\":\"Hello\""), "a text field changes the setting as it is typed");
+        Settle();
+        Assert(Words(PreviewBody(mods2)).Contains("Hello"), "the preview's body follows the setting as it is typed");
         Pressable unit = Find("Choice " + L("단위", "Unit"));
         Press(unit);
         AssertModTool(mods2, Column(), L("단위", "Unit"));
@@ -454,6 +470,12 @@ namespace Element.Editor
         mods2.Close(true, true);
         Assert(!mods2.IsOpen && element.Settings.Mod.Data.Contains("\"Style\":1") && element.Settings.Mod.Data.Contains("\"Unit\":2"),
           "Done saves the settings with the element");
+        Settle();
+        Assert(Words(Body(element)).Contains("Hello"), "and the element on the overlay shows them: " + string.Join(",", Words(Body(element))));
+        RectTransform placedRect = (RectTransform)typeof(Element.Presentation.Overlay.Elements.OverlayElementTarget)
+          .GetProperty("Rect", Private).GetValue(element);
+        Assert(placedRect.sizeDelta == Body(element).sizeDelta && Mathf.Abs(placedRect.sizeDelta.x - 960) < 1,
+          "the element takes its body's new size as soon as the body is laid out: " + placedRect.sizeDelta + " / " + Body(element).sizeDelta);
         Select(editor, IndexOf(editor, element));
         SaveFrame(camera, texture, canvases, name + "-mod-placed");
 
@@ -724,6 +746,41 @@ namespace Element.Editor
       for (Transform parent = transform.parent; parent != null; parent = parent.parent)
         path = parent.name + (parent.gameObject.activeSelf ? "" : "(off)") + "/" + path;
       return path;
+    }
+
+    private static RectTransform Body(ModOverlayElement element) => Field<ModBodyPanel>(element, "_body").Root;
+
+    private static RectTransform PreviewBody(ModEditorScreen editor) =>
+      Field<ModBodyPanel>(Field<ModPreview>(editor, "_preview"), "_body").Root;
+
+    private static string[] Words(RectTransform body) =>
+      body == null ? new string[0] : body.GetComponentsInChildren<TextMeshProUGUI>(false).Select(text => text.text).ToArray();
+
+    // A body reads its mod's value (the preview TUFOverlay's, attached as the value checks do) and follows it.
+    private static void CheckModBodyValues(OverlayCanvasHost host)
+    {
+      KitRegistry.Attach(PreviewMod, typeof(PreviewTufValues).Assembly, () => true, Debug.LogWarning, "TUFOverlay");
+      GameObject holder = new GameObject("Value body", typeof(RectTransform));
+      ModBodyPanel panel = new ModBodyPanel(holder.transform, "Value body", host.Fonts);
+      try
+      {
+        PreviewTufValues.Expected.Set(3);
+        KitFrame.Publish(Color.white);
+        Exception error = panel.Show(() => UI.Text(() => PreviewTufValues.Expected.Number.ToString()));
+        Settle();
+        Assert(error == null && Words(panel.Root).SequenceEqual(new[] { "3" }), "a body shows its mod's value: " + error);
+        PreviewTufValues.Expected.Set(4);
+        KitFrame.Publish(Color.white);
+        Settle();
+        Assert(Words(panel.Root).SequenceEqual(new[] { "4" }), "and follows it: " + string.Join(",", Words(panel.Root)));
+        Assert(panel.Tick(1) == null && Words(panel.Root).SequenceEqual(new[] { "4" }), "a frame with nothing new changes nothing");
+      }
+      finally
+      {
+        panel.Dispose();
+        UnityEngine.Object.DestroyImmediate(holder);
+        PreviewTufValues.Expected.Set(6);
+      }
     }
 
     private static Rect ModPreviewRect(ModEditorScreen editor) =>

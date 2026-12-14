@@ -448,6 +448,7 @@
         </Mod>
         <KeyViewer>
           <TabId>TabId</TabId>
+          <Limb>Foot</Limb>
         </KeyViewer>
       </OverlayLayoutSettings>
     </OverlayLayouts>

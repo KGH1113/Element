@@ -14,6 +14,7 @@ using Element.Presentation.OverlayEditor.Canvas.ElementBar;
 using Element.Presentation.OverlayEditor.Canvas.Layers;
 using Element.Presentation.OverlayEditor.Canvas.Toolbar;
 using Element.Presentation.OverlayEditor.FloatView;
+using Element.Presentation.OverlayEditor.KeyViewerEditor;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Confirm;
@@ -74,6 +75,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     ElementSettings preferences
   )
   {
+    host.ViewerSettings ??= () => preferences.KeyViewers;
     _session = new CanvasSession(host, keyViewers, font, preferences);
     _onClosed = onClosed;
     _selection = new CanvasSelection(_session);
@@ -81,6 +83,17 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _popovers = new CanvasPopovers(_session, _toolbar);
     _addMenu = new AddMenuPanel(_session, _toolbar, _popovers.Stack) { Kinds = _kinds };
     _kinds.Add(new TextKind(this, this));
+    _kinds.Add(
+      new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root)
+      {
+        ViewerEditor = new KeyViewerEditorScreen(
+          () => _session.Root.transform,
+          font,
+          preferences,
+          host.ViewerCounts.ClearTab
+        ),
+      }
+    );
     _kinds.Add(new KeyViewerKind(this, this));
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));
@@ -614,7 +627,8 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     Rect bounds = target.Bounds;
     if (bounds.width > 0 && bounds.height > 0)
     {
-      bounds.center = new Vector2(_session.ViewWidth * .5f, _session.ViewHeight * .5f);
+      if (target.TemplateId != OverlayElementKinds.KeyViewer)
+        bounds.center = new Vector2(_session.ViewWidth * .5f, _session.ViewHeight * .5f);
       target.SetBounds(bounds);
       target.CommitLayout(true, initialize: true);
     }

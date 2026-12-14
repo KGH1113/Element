@@ -26,6 +26,14 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
   private bool _focused = true;
   private bool _reset;
   private bool _resetReplay;
+  private bool _playingReplay;
+
+  public void SetReplayPlayback(bool active)
+  {
+    _playingReplay = active;
+    BeginReplay();
+  }
+
   private bool _wasRendering;
   private bool _wasPolling;
 
@@ -122,7 +130,7 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
 
   public void Drain(OverlayKeyPump pump, double now, bool missedFrames)
   {
-    bool render = _rendering();
+    bool render = _playingReplay || _rendering();
     bool polling = !render && !_async();
     bool reset;
     int count;

@@ -75,6 +75,7 @@ internal sealed class ModRuntime : IDisposable
   private HitTextHideSync _hitTextSync;
   private OverlayRuntime _overlay;
   private OverlayKeyFeed _overlayKeys;
+  private KeyViewerCountFile _viewerCounts;
   private KeyViewerCovers _covers;
   private Canvas.WillRenderCanvases _coverCanvases;
   private SettingsUiRuntime _settingsUi;
@@ -153,13 +154,16 @@ internal sealed class ModRuntime : IDisposable
       // During TUFReplay's replays and renders the overlay shows the run's recorded attempts.
       _replayedAttempts = new ReplayedAttempts(_attempts);
       _tufReplay = new TufReplayApi();
+      _viewerCounts = new KeyViewerCountFile(_main.Path, _main.LogException);
       _overlay = new OverlayRuntime(
         _main,
         framesPerSecond => _events?.OnTimeTick(framesPerSecond),
         _replayedAttempts,
-        _offlineRender
+        _offlineRender,
+        _viewerCounts.Counts
       );
       _overlay.Canvas.Keys.Source = _overlayKeys;
+      _overlay.Canvas.ViewersChanged = _keyLimiter.SetViewers;
       _nativeViewers = new ElementNoteNativeViewers(
         NativeViewerPlatform.IsSupported,
         () => NativeViewerPlatform.CreateHost(_main.RuntimePath),
@@ -402,6 +406,7 @@ internal sealed class ModRuntime : IDisposable
     }
 
     _overlay?.Dispose();
+    _viewerCounts?.Dispose();
     _overlay = null;
     _tufReplay?.Dispose();
     _tufReplay = null;
@@ -452,7 +457,10 @@ internal sealed class ModRuntime : IDisposable
         AttemptRunStateProvider.Id,
         new AttemptRunStateProvider(_attempts, _replayedAttempts, () => _overlay?.RefreshAll())
       ),
-      new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_counterIpc, _recordedKeyCounts)),
+      new(
+        KeyCountRunStateProvider.Id,
+        new KeyCountRunStateProvider(_counterIpc, _recordedKeyCounts, _viewerCounts.Counts, _overlayKeys)
+      ),
     };
     if (_render != null)
       providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys)));
@@ -521,7 +529,7 @@ internal sealed class ModRuntime : IDisposable
     try
     {
       return new GameKeyLimiter(
-        () => profiles.Current,
+        () => profiles.ForGame,
         () => KeyLimiterMenuText.Label,
         () => KeyLimiterMenuText.Description
       );

@@ -2,7 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Element.Application.Input;
+using Element.Application.KeyViewer;
 using Element.Application.Rendering;
+using Element.Configuration.KeyViewer;
+using Element.Infrastructure.ElementNote.Ipc;
+using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.TufReplay;
 using Element.Tests.Support;
 using UnityEngine;
@@ -23,6 +28,51 @@ internal static class ReplayRenderProviderTests
     LeavesReplaysInTheGameAlone();
     DeliversRenderedKeys();
     HandsOverVideosOnlyWhileRendering();
+  }
+
+  [Suite("viewer playback and video frames use the recorded inputs and keep live counts intact")]
+  public static void ViewerPlayback()
+  {
+    var tab = new KeyViewerTab
+    {
+      Id = "hands",
+      Keys =
+      {
+        new KeyViewerKey { Binding = "21", Id = "ralt" },
+      },
+    };
+    foreach (bool render in new[] { false, true })
+    {
+      var counts = new KeyViewerCounts();
+      counts.Create(tab, new()).Press("21", 1);
+      var keys = new OverlayKeyFeed(() => render, () => true, () => 0, null, null);
+      var provider = new KeyCountRunStateProvider(new KeyCounterIpc(), new RecordedKeyCounts(), counts, keys);
+      var video = new ReplayRenderProvider(new FakeOverlay(), keys);
+      var pump = new OverlayKeyPump { Source = keys };
+      using var input = new KeyViewerInput(pump);
+      var state = provider.CaptureRunState().Result;
+      provider.OnReplayBegin(render);
+      video.OnReplayBegin(render);
+      provider.OnReplayState(state, 0);
+      var play = counts.Create(tab, new());
+      input.Add(play);
+      keys.OnHook(SkyHook.KeyLabel.RAlt, 0, true, 0);
+      provider.OnReplayClock(1000000);
+      video.OnReplayClock(1000000);
+      provider.OnReplayKey(KeyCode.RightAlt, null, true, 750000);
+      video.OnReplayKey(KeyCode.RightAlt, null, true, 750000);
+      provider.OnReplayKey(KeyCode.RightAlt, null, false, 900000);
+      video.OnReplayKey(KeyCode.RightAlt, null, false, 900000);
+      pump.Tick(1, 4);
+      play.Advance(4);
+      Equal(2, play.Count(0));
+      Equal(3.975, play.CountedAt(0), 1e-8);
+      Equal(false, play.IsDown(0));
+      Equal(1, play.NoteCount);
+      video.OnReplayEnd();
+      provider.OnReplayEnd();
+      Equal(1, counts.Create(tab, new()).Count(0));
+    }
   }
 
   private static void FollowsTheContract()

@@ -27,6 +27,7 @@ const folders = [
   'Element/Presentation/Settings',
   'Element/Presentation/OverlayEditor',
   'Element/Presentation/Overlay/Canvas',
+  'Element/Presentation/Overlay/Covers',
   'Element/Presentation/Overlay/Elements',
   'Element/Presentation/Overlay/Text',
   'Element/Presentation/Overlay/Shape',
@@ -68,7 +69,8 @@ const files = [
 const sources = files.map(file => path.join(root, file));
 for (const folder of folders)
   for (const name of fs.readdirSync(path.join(root, folder), { recursive: true }))
-    if (name.endsWith('.cs'))
+    // The desktop profile importer needs Newtonsoft.Json and never runs in a UI preview.
+    if (name.endsWith('.cs') && path.basename(name) !== 'ElementNoteConverter.cs')
       sources.push(path.join(root, folder, name));
 // ElementKit, minus Kit.cs: the preview attaches values through KitRegistry and
 // lists its element's mod itself, without UMM.

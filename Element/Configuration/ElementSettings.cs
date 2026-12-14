@@ -20,6 +20,9 @@ public sealed class ElementSettings : UnityModManager.ModSettings
 
   public bool AutoOpenCloseDmNote = true;
 
+  /// <summary>Whether the notice that the in-game ElementNote viewer moved to ElementNoteMod still shows at start.</summary>
+  public ElementNoteModNotice ElementNoteModNotice = ElementNoteModNotice.Pending;
+
   /// <summary>The version SettingsMigrator brings settings to. Raise it with each new migration step.</summary>
   public const int CurrentSettingsVersion = 13;
 

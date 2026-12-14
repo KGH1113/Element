@@ -65,6 +65,7 @@ internal sealed class ModRuntime : IDisposable
   private KeyViewerCovers _covers;
   private Canvas.WillRenderCanvases _coverCanvases;
   private SettingsUiRuntime _settingsUi;
+  private ElementNoteModMoveRuntime _elementNoteModMove;
   private GameplaySession _session;
   private GameEvents _events;
   private FrameLoop _frameLoop;
@@ -150,6 +151,14 @@ internal sealed class ModRuntime : IDisposable
       );
       _overlay.Canvas.Keys.Source = _overlayKeys;
       _overlay.Canvas.ViewersChanged = _keyLimiter.SetViewers;
+      _elementNoteModMove = new ElementNoteModMoveRuntime(
+        _main,
+        _overlay.Font,
+        () => _playState.IsPlaying || _offlineRender.IsRendering || _settingsUi?.IsOpen == true,
+        () => _settingsUi?.Save() == true,
+        ReloadSettings,
+        () => 1f
+      );
       _settingsUi = new SettingsUiRuntime(
         _main,
         _overlay.Canvas,
@@ -189,7 +198,16 @@ internal sealed class ModRuntime : IDisposable
         _guard,
         // Route precise scroll before the viewport considers Unity's legacy wheel.
         new FrameTask("Move the editor with the trackpad", () => _trackpad?.Tick()),
-        new FrameTask("Update the settings window", _settingsUi.Tick),
+        // The ElementNoteMod window stands over everything; settings wait while it is open.
+        new FrameTask("Ask about ElementNoteMod", _elementNoteModMove.Tick),
+        new FrameTask(
+          "Update the settings window",
+          () =>
+          {
+            if (!_elementNoteModMove.IsOpen)
+              _settingsUi.Tick();
+          }
+        ),
         // The first frame comes after the game loaded its own settings.
         new FrameTask(
           "Sync judgment text with ADOFAI",
@@ -293,6 +311,8 @@ internal sealed class ModRuntime : IDisposable
     _render?.Dispose();
     _render = null;
 
+    _elementNoteModMove?.Dispose();
+    _elementNoteModMove = null;
     _settingsUi?.Dispose();
     _settingsUi = null;
 

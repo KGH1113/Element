@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Element.Updates;
@@ -108,20 +105,8 @@ internal sealed class UpdateManager : IDisposable
     return json == null ? null : ReleaseManifest.Parse(json);
   }
 
-  private async Task<string> DownloadTextAsync(Uri url, CancellationToken cancellation)
-  {
-    using HttpResponseMessage response = await _client
-      .GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation)
-      .ConfigureAwait(false);
-    RequireTrusted(response);
-    if (response.StatusCode == HttpStatusCode.NotFound)
-      return null;
-    response.EnsureSuccessStatusCode();
-    using Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-    using MemoryStream buffer = new();
-    await CopyAsync(stream, buffer, MaximumManifestBytes, cancellation).ConfigureAwait(false);
-    return Encoding.UTF8.GetString(buffer.ToArray());
-  }
+  private Task<string> DownloadTextAsync(Uri url, CancellationToken cancellation) =>
+    PackageDownload.TextAsync(_client, url, _source.Trusts, MaximumManifestBytes, cancellation);
 
   private async Task<string> DownloadAndInstallAsync(ReleasePackage package, string version, CancellationToken cancellation)
   {
@@ -131,7 +116,7 @@ internal sealed class UpdateManager : IDisposable
     {
       await DownloadFileAsync(_source.Package(version, package.Asset), archive, package.Bytes, cancellation)
         .ConfigureAwait(false);
-      VerifyChecksum(archive, package.Sha256);
+      PackageChecksum.Verify(archive, package.Sha256);
       cancellation.ThrowIfCancellationRequested();
       return Install(archive, version, package);
     }
@@ -141,21 +126,8 @@ internal sealed class UpdateManager : IDisposable
     }
   }
 
-  private async Task DownloadFileAsync(Uri url, string path, long bytes, CancellationToken cancellation)
-  {
-    using HttpResponseMessage response = await _client
-      .GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation)
-      .ConfigureAwait(false);
-    RequireTrusted(response);
-    response.EnsureSuccessStatusCode();
-    long? declared = response.Content.Headers.ContentLength;
-    if (declared.HasValue && declared.Value != bytes)
-      throw new InvalidDataException("The update package size does not match its manifest.");
-    using Stream source = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-    using FileStream destination = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
-    if (await CopyAsync(source, destination, bytes, cancellation).ConfigureAwait(false) != bytes)
-      throw new InvalidDataException("The update package download is incomplete.");
-  }
+  private Task DownloadFileAsync(Uri url, string path, long bytes, CancellationToken cancellation) =>
+    PackageDownload.FileAsync(_client, url, path, bytes, _source.Trusts, null, cancellation);
 
   private string Install(string archive, string version, ReleasePackage package)
   {
@@ -243,37 +215,6 @@ internal sealed class UpdateManager : IDisposable
       TryDeleteFile(file);
     foreach (string directory in Directory.GetDirectories(_runtimeRoot, "extract-*"))
       TryDeleteDirectory(directory);
-  }
-
-  private void RequireTrusted(HttpResponseMessage response)
-  {
-    Uri final = response.RequestMessage?.RequestUri;
-    if (!_source.Trusts(final))
-      throw new InvalidDataException("The update download was redirected to an untrusted address: " + final);
-  }
-
-  private static async Task<long> CopyAsync(Stream source, Stream destination, long limit, CancellationToken cancellation)
-  {
-    byte[] buffer = new byte[81920];
-    long total = 0;
-    int read;
-    while ((read = await source.ReadAsync(buffer, 0, buffer.Length, cancellation).ConfigureAwait(false)) > 0)
-    {
-      total += read;
-      if (total > limit)
-        throw new InvalidDataException("The update download is larger than its manifest allows.");
-      await destination.WriteAsync(buffer, 0, read, cancellation).ConfigureAwait(false);
-    }
-    return total;
-  }
-
-  private static void VerifyChecksum(string path, string expected)
-  {
-    using SHA256 sha256 = SHA256.Create();
-    using FileStream stream = File.OpenRead(path);
-    string actual = string.Concat(sha256.ComputeHash(stream).Select(value => value.ToString("x2")));
-    if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
-      throw new InvalidDataException("The update package checksum does not match its manifest.");
   }
 
   private static void TryDeleteFile(string path)

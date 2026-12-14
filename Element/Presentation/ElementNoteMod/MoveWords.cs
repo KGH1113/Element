@@ -40,6 +40,7 @@ internal static class MoveWords
   public static string Retry => L("다시 시도", "Try again");
 
   /// <summary>"24.1 / 38.6 MB": what has arrived of the package.</summary>
+  [ElementUI.Pure]
   public static string Bytes(long received, long total) =>
     total <= 0 ? "" : Megabytes(received) + " / " + Megabytes(total) + " MB";
 

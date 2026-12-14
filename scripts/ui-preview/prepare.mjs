@@ -11,6 +11,7 @@ const folders = [
   'Element/Domain/Overlay',
   'Element/Domain/Layout',
   'Element/Domain/KeyViewer',
+  'Element/Domain/ElementNoteMod',
   // Ports and use cases the settings UI, the layout editor and the overlay use.
   'Element/Application/Updates',
   'Element/Application/Files',
@@ -23,6 +24,9 @@ const folders = [
   'Element/Application/Layout',
   'Element/Application/KeyViewer',
   'Element/Application/Mods',
+  // The ElementNoteMod move window and the install it drives.
+  'Element/Application/ElementNoteMod',
+  'Element/Presentation/ElementNoteMod',
   'Element/Presentation/Ui',
   'Element/Presentation/Settings',
   'Element/Presentation/OverlayEditor',

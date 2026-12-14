@@ -20,9 +20,11 @@ Element를 필수로 두지 않아도 됩니다([오버레이 요소](#오버레
 | 예시 모드로 값 등록부터 화면 표시까지 확인 | 완료 |
 | 오버레이 요소: `[Element]` + `OverlayElement<TSettings>`, Element가 스스로 찾음(호출·필수 모드 없음) | 프로토타입 |
 | 편집 화면: ElementUI로 쓰고(`Editor`), Element 선택기(`EditorParts`)를 더함. 옛 부품 방식(`OnEdit(EditorPage)`)은 2026-11-17에 없앰 | 프로토타입 |
+| 요소 툴바(`Toolbar`): 선택한 요소의 설정을 바로 바꾸고 한 번에 실행 취소 | 완료 |
+| 배율(`Scales = true`): 모서리 손잡이·+/−로 크기 조절, 편집 화면 미리보기에도 반영 | 완료 |
 | 보이는 모습(`Body`): ElementUI로 쓰고, 설정·값·`Poll`로 읽은 모드 상태를 따라감. 오버레이 폰트(`Font.Custom`), 하이라이트 색, `Paint` 칠하기(`Painting`). 2026-12-14에 `Root`·`Drawing`·`OnUpdate` 방식을 없앰 | 완료 |
 | Element 안의 UI는 ElementUI만: 모드 코드의 `Configure`·네이티브 뷰를 Element가 거절(ElementUI UI031) | 완료 |
-| 요소 툴바(선택하면 뜨는 바), Element 설정 안의 모드 페이지 | 시안 먼저 |
+| Element 설정 안의 모드 페이지 | 시안 먼저 |
 | 요소 추가 → 기타 → 모드별 목록, 편집 화면(실시간 미리보기·실행 취소), 모드가 없을 때 상자 | 프로토타입 |
 | 예시 모드의 오버레이 요소, Element 없이도 실행(`LoadAfter`, ElementKit 호출을 한 클래스에) | 프로토타입 |
 | 색 선택기의 하이라이트 따르기·그라디언트(`Paint`) | 프로토타입 |

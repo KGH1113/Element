@@ -109,6 +109,23 @@ public sealed class StreakBar : OverlayElement<StreakSettings>
 
 실행 취소는 설정을 새 객체로 되돌리므로, 설정은 늘 `vm.Settings`로 읽습니다. 버튼처럼 여러 설정을 한 번에 바꾸는 것도 한 번의 실행 취소입니다.
 
+### 요소 툴바(`Toolbar`)
+
+요소를 하나만 선택했을 때 자주 쓰는 설정을 바로 바꿀 수 있습니다. `Editor`처럼 `vm.Settings`에 잇습니다. 고르거나 누르면 바로 반영되고, 버튼 하나가 여러 설정을 바꿔도 한 번에 실행 취소됩니다.
+
+```csharp
+protected override View Toolbar(EditorViewModel<ViewerSettings> vm) =>
+    HStack(8,
+        Picker("", new[] { vm.L("손", "Hand"), vm.L("발", "Foot") }, Bind(() => vm.Settings.Limb)),
+        Button(vm.L("초기화", "Reset"), () => vm.Settings.Limb = 0));
+```
+
+`Picker`는 선택지가 나란히 놓입니다. `EditorParts`는 편집 화면에서만 씁니다. `Toolbar`를 쓰지 않으면 요소 툴바가 뜨지 않습니다.
+
+### 배율(`Scales`)
+
+`[Element("hand", "손 키뷰어", "Hand viewer", Scales = true)]`로 두면 모서리 손잡이와 +/−로 요소 전체를 키우거나 줄입니다. 편집 화면의 미리보기에도 배율이 반영됩니다. 기본값은 `false`로, 크기는 편집 화면에서 정합니다.
+
 ## Element 없이도 켜지게
 
 - 요소 클래스는 Element만 만듭니다. 모드의 나머지 코드가 요소 클래스를 건드리지 않으면 Element가 없어도 그대로 켜집니다. 요소가 모드 상태를 읽어 가게 하세요(`e.Poll`).

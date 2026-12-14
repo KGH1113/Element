@@ -56,7 +56,7 @@ namespace Element.Editor
   // follow the settings; its editing screen in three tabs. A line of words
   // over the tabs, cards and sections, a checkbox with a hint, a line between
   // groups, and a button that puts several settings back at once.
-  [ElementKit.Element("card", "미리보기 카드", "Preview card")]
+  [ElementKit.Element("card", "미리보기 카드", "Preview card", Scales = true)]
   public sealed class PreviewCard : OverlayElement<PreviewCardSettings>
   {
     private static readonly Paint White = Paint.Solid(Color.white);
@@ -93,6 +93,17 @@ namespace Element.Editor
         .Font(() => ElementUI.Font.Custom(e.Settings.Font, 28))
         .Foreground(() => e.Settings.Style == 1 ? e.Settings.Accent : White)
         .LineLimit(1);
+
+    protected override ElementUI.View Toolbar(EditorViewModel<PreviewCardSettings> vm) =>
+      UI.HStack(
+        8,
+        UI.Picker("", new[] { vm.L("흰색", "White"), vm.L("강조", "Accent") }, UI.Bind(() => vm.Settings.Style)),
+        UI.Button(vm.L("처음 모양으로", "Start over"), () =>
+        {
+          vm.Settings.Title = "Card";
+          vm.Settings.Rounded = true;
+        }).Named("Reset preview card")
+      );
 
     protected override ElementUI.View Editor(EditorViewModel<PreviewCardSettings> vm) =>
       UI.VStack(
@@ -478,6 +489,43 @@ namespace Element.Editor
           "the element takes its body's new size as soon as the body is laid out: " + placedRect.sizeDelta + " / " + Body(element).sizeDelta);
         Select(editor, IndexOf(editor, element));
         SaveFrame(camera, texture, canvases, name + "-mod-placed");
+        Assert(ElementBar(editor).Visible && ElementBar(editor).Model.Target == element && SegmentShown(ElementBar(editor).Root) == 1,
+          "a selected card shows its own toolbar with Accent picked");
+        string initial = element.Settings.Mod.Data;
+        int version = Session(editor).History.Version;
+        ClickOption(ElementBar(editor).Root, L("흰색", "White"));
+        Settle();
+        string white = element.Settings.Mod.Data;
+        Assert(Session(editor).History.Version == version + 1 && white.Contains("\"Style\":0") && SegmentShown(ElementBar(editor).Root) == 0,
+          "the toolbar changes the placed card's title color");
+        SaveFrame(camera, texture, canvases, name + "-mod-toolbar");
+        Press(ByName<Pressable>(ElementBar(editor).Root, "Reset preview card"));
+        Settle();
+        Assert(Session(editor).History.Version == version + 2 && Words(Body(element)).Contains("Card") && element.Settings.Mod.Data.Contains("\"Rounded\":true"),
+          "a toolbar button changes both settings on the placed card");
+        Call(editor, "Undo");
+        Call(editor, "UpdateFrames");
+        Settle();
+        Assert(element.Settings.Mod.Data == white && Words(Body(element)).Contains("Hello"), "one undo restores both fields");
+        Call(editor, "Undo");
+        Call(editor, "UpdateFrames");
+        Settle();
+        Assert(element.Settings.Mod.Data == initial && SegmentShown(ElementBar(editor).Root) == 1, "one undo restores the picker");
+        Assert(Shown(ScaleField(editor)) && ToolbarButton(editor, "Increase size").IsInteractable()
+          && Field<bool>(Session(editor).Frames[IndexOf(editor, element)].Outline, "_handles"),
+          "the card has scale controls and handles");
+        Assert(ToolbarModel(editor).CommitScale("75"), "the card can be scaled");
+        Call(editor, "UpdateFrames");
+        Settle();
+        Assert(Mathf.Abs(placedRect.localScale.x - .75f) < .01f, "the body scales with the card");
+        SaveFrame(camera, texture, canvases, name + "-mod-scale");
+        Press(ByName<Pressable>(ElementBar(editor).Root, "Edit mod element"));
+        Assert(mods2.IsOpen && Mathf.Abs(Field<float>(Field<ModPreview>(mods2, "_preview"), "_elementScale") - .75f) < .01f,
+          "the editing screen previews the scaled card");
+        mods2.Close(false, true);
+        Call(editor, "Undo");
+        Call(editor, "UpdateFrames");
+        Settle();
 
         CheckModElementView(editor, host, camera, texture, canvases, name, mods2);
 
@@ -667,6 +715,10 @@ namespace Element.Editor
       Call(mods, "Redo");
       mods.Close(true, true);
       Assert(!mods.IsOpen && meter.Settings.Mod.Data.Contains("\"Width\":380"), "Done saves what the screen changed");
+      Select(editor, IndexOf(editor, meter));
+      Assert(!ElementBar(editor).Visible && Shown(ToolbarButton(editor, "Edit element"))
+        && !Field<bool>(Session(editor).Frames[IndexOf(editor, meter)].Outline, "_handles"),
+        "an ordinary mod element keeps Edit and has no toolbar or handles");
       // The layout goes on as the checks after these expect it.
       Select(editor, IndexOf(editor, meter));
       Call(editor, "DeleteSelected");

@@ -13,6 +13,7 @@ internal static class KeyViewerSessionTests
   [Suite("viewer edits and count resets wait for Done and share fifty steps")]
   public static void Run()
   {
+    TypedCounts();
     var settings = new ElementSettings { KeyViewers = KeyViewerFirstRun.Settings() };
     var original = settings.KeyViewers.Clone();
     string reset = null;
@@ -97,5 +98,40 @@ internal static class KeyViewerSessionTests
     for (int i = 0; i < 1000; i++)
       Check(edit.Tab != null && edit.Working.Notes != null && !edit.Dirty, "unchanged");
     Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+  }
+
+  // A count typed in the column (0 starts it over) is a step like any edit: undone, kept on Done, dropped on Cancel.
+  private static void TypedCounts()
+  {
+    var settings = new ElementSettings { KeyViewers = KeyViewerFirstRun.Settings() };
+    var saved = new System.Collections.Generic.Dictionary<string, int>();
+    string reset = null;
+    KeyViewerSession Open() =>
+      new(
+        settings,
+        KeyViewerFirstRun.HandTab,
+        id => reset = id,
+        (tab, key) => saved.TryGetValue(tab + "/" + key, out int count) ? count : 0,
+        (tab, key, count) => saved[tab + "/" + key] = count
+      );
+    KeyViewerSession edit = Open();
+    KeyViewerKey key = edit.Tab.Keys[0];
+    string id = edit.Tab.Id + "/" + key.Id;
+    saved[id] = 40;
+    Equal(40, edit.Count(edit.Tab, key));
+    edit.SetCount(edit.Tab, key, 0);
+    Check(edit.Count(edit.Tab, key) == 0 && saved[id] == 40 && edit.Dirty, "a typed count waits for Done");
+    Check(edit.Move(false) && edit.Count(edit.Tab, key) == 40 && !edit.Dirty, "and undoes");
+    Check(edit.Move(true) && edit.Count(edit.Tab, key) == 0, "and redoes");
+    edit.Finish(false);
+    Equal(40, saved[id]);
+    edit = Open();
+    edit.SetCount(edit.Tab, key, 7);
+    edit.ResetCounts(edit.Tab);
+    Check(edit.Count(edit.Tab, key) == 0, "a reset after a typed count starts it over");
+    edit.SetCount(edit.Tab, key, 3);
+    edit.Finish(true);
+    Check(reset == edit.Tab.Id && saved[id] == 3, "Done resets, then keeps what was typed after: " + saved[id]);
+    settings.KeyViewers = KeyViewerFirstRun.Settings();
   }
 }

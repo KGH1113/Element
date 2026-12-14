@@ -39,6 +39,9 @@ internal sealed class OverlayCanvasHost : IDisposable
   public OverlayKeyPump Keys { get; } = new();
   public Func<KeyViewerSettings> ViewerSettings { get; set; }
   public KeyViewerCounts ViewerCounts { get; set; } = new();
+
+  /// <summary>The name a key viewer's key is bound by for a key or mouse button pressed (ElementNote's, such as "LEFT CTRL").</summary>
+  public Func<KeyCode, string> KeyBinding { get; set; }
   public Action<KeyViewerSettings, List<OverlayLayoutSettings>> ViewersChanged { get; set; }
   public KeyViewerInput ViewerInput { get; }
 

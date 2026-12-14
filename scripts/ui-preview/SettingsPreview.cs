@@ -114,8 +114,8 @@ namespace Element.Editor
       // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
-      // UI_PREVIEW_ONLY=keyviewer checks only the key viewer editor's column, in both languages.
-      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer")
+      // UI_PREVIEW_ONLY=keyviewer-column checks only the key viewer editor's column, in both languages.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-column")
       {
         RenderKeyViewerColumns();
         ElementUI.Runtime.ErrorReported -= RecordUiError;

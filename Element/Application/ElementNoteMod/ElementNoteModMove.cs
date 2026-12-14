@@ -25,7 +25,6 @@ internal sealed class ElementNoteModMove : IElementNoteModInstall, IDisposable
   private readonly Func<bool> _save;
   private readonly Action _layoutsChanged;
   private readonly Action<string, Exception> _logError;
-  private readonly Func<float> _oldViewerScale;
   private CancellationTokenSource _cancellation;
   private Task _install;
   private long _received,
@@ -33,15 +32,13 @@ internal sealed class ElementNoteModMove : IElementNoteModInstall, IDisposable
 
   /// <param name="save">Writes the settings file.</param>
   /// <param name="layoutsChanged">The layouts in use gained ElementNoteMod's viewers: the overlay takes them.</param>
-  /// <param name="oldViewerScale">What one unit of an old viewer's Scale is in 1080p layout units on this screen.</param>
   public ElementNoteModMove(
     Func<ElementSettings> settings,
     IElementNoteModSource source,
     IElementNoteModFolder folder,
     Func<bool> save,
     Action layoutsChanged,
-    Action<string, Exception> logError,
-    Func<float> oldViewerScale = null
+    Action<string, Exception> logError
   )
   {
     _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -50,7 +47,6 @@ internal sealed class ElementNoteModMove : IElementNoteModInstall, IDisposable
     _save = save ?? (() => true);
     _layoutsChanged = layoutsChanged ?? (() => { });
     _logError = logError ?? ((_, _) => { });
-    _oldViewerScale = oldViewerScale ?? (() => 1);
   }
 
   public ElementNoteModStep Step { get; private set; } = ElementNoteModStep.Ask;
@@ -145,7 +141,7 @@ internal sealed class ElementNoteModMove : IElementNoteModInstall, IDisposable
   // The old viewers come back as ElementNoteMod's, and the question never comes again.
   private void MoveViewers(ElementSettings settings)
   {
-    ElementNoteViewerMove.Move(settings, _oldViewerScale());
+    ElementNoteViewerMove.Move(settings);
     settings.ElementNoteModNotice = ElementNoteModNotice.Moved;
     _layoutsChanged();
     _save();

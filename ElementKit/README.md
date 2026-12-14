@@ -159,6 +159,23 @@ protected override View Body(ElementContext<object> e)
 }
 ```
 
+### 코드에서 바꾼 설정과 배율 남기기(`Keep`)
+
+설정은 보통 편집 화면에서 플레이어가 바꿉니다. 모드가 코드에서 바꿔야 할 때(예: 예전 버전의 값을 새 방식으로 다시 계산)는 `e.Settings`의 필드를 바꾼 뒤 `e.Keep()`을 부릅니다. `e.Keep(scale: 1.4f)`처럼 배율을 주면 요소의 배율(1 = 원래 크기)도 바꿉니다. 플레이어가 바꾼 것처럼 레이아웃과 함께 저장되지만 실행 취소 단계는 아닙니다. Element는 그 프레임의 `Poll`이 끝난 뒤 반영하고, 편집기가 요소를 보여 주는 동안에는 편집기가 닫힐 때까지 기다립니다. 메인 스레드에서 부르고, 미리보기에서는 아무 일도 하지 않습니다. `Kit.ApiLevel` 4부터 있습니다.
+
+```csharp
+e.Poll(() =>
+{
+    if (e.Settings.LegacyScale > 0 && MyLayer.ContentKnown)
+    {
+        float scale = e.Settings.LegacyScale * MyLayer.DesktopUnit;
+        e.Settings.LegacyScale = 0;
+        e.Keep(scale);
+    }
+    return 0;
+});
+```
+
 ## Element 없이도 켜지게
 
 - 요소 클래스는 Element만 만듭니다. 모드의 나머지 코드가 요소 클래스를 건드리지 않으면 Element가 없어도 그대로 켜집니다. 요소가 모드 상태를 읽어 가게 하세요(`e.Poll`).

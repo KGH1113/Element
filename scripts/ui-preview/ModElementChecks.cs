@@ -623,10 +623,27 @@ namespace Element.Editor
       covers.Tick();
       Assert(context.Covers.Count == panels.Count, "moving text behind a mod layer removes its cutouts");
 
+      // A mod's own change in code (e.Keep) waits while an editor shows the element.
+      float scaleBefore = element.Settings.Scale;
+      string titleBefore = context.Settings.Title;
+      context.Settings.Title = "Kept";
+      context.Keep(1.5f);
+      element.UpdateSurface(new Rect(1, 1, 10, 10), true, new List<Rect>());
+      Assert(element.Settings.Scale == scaleBefore && !element.Settings.Mod.Data.Contains("Kept"),
+        "a mod's own settings and scale wait while the layout editor shows its element");
+
       host.SetVisible(true);
       host.SetLayoutPreview(false);
       covers.Tick();
       Assert(context.Shown && !context.IsPreview && context.Covers.Count == 0, "play has no editor panels");
+      element.UpdateSurface(new Rect(2, 2, 10, 10), true, new List<Rect>());
+      Assert(Mathf.Approximately(element.Settings.Scale, 1.5f) && element.Settings.Mod.Data.Contains("Kept")
+        && Mathf.Approximately(element.EffectiveScale, 1.5f),
+        "out of the editor, a mod's own settings and scale go into the layout and the element grows");
+      context.Settings.Title = titleBefore;
+      context.Keep(scaleBefore);
+      element.UpdateSurface(new Rect(3, 3, 10, 10), true, new List<Rect>());
+      Assert(element.Settings.Scale == scaleBefore && !element.Settings.Mod.Data.Contains("Kept"), "and back again");
       var settings = new Element.Configuration.ElementSettings { ReduceUiMotion = true };
       var features = new SettingsFeatures
       {

@@ -20,7 +20,7 @@ internal static class ElementNoteViewerMoveTests
     FindsTheViewersThatWereOn();
     MovesEachViewerInPlace();
     MovesLegacyViewersAndProfiles();
-    KeepsTheSizePlayersSaw();
+    HandsTheOldScaleToElementNoteMod();
     MovingTwiceChangesNothing();
   }
 
@@ -100,12 +100,12 @@ internal static class ElementNoteViewerMoveTests
         && moved.CenterY == .8f
         && moved.OffsetX == 16
         && moved.OffsetY == -24
-        && moved.Scale == 1.4f
+        && moved.Scale == 1
         && moved.LayoutVersion == 3,
-      "It keeps the place and size exactly."
+      "It keeps the place exactly, at scale 1 until ElementNoteMod works out the old size."
     );
     Check(moved.Group == "group-1" && moved.VisibleFormula == "playing", "It keeps its group and when it shows.");
-    Equal("{\"Limb\":0}", moved.Mod.Data);
+    Equal("{\"Limb\":0,\"LegacyScale\":1.4}", moved.Mod.Data);
     Check(moved.Mod.Width > 0 && moved.Mod.Height > 0, "It has a size to show while ElementNoteMod isn't loaded yet.");
     Check(!settings.ShowDmNoteInGame, "The old in-game switch is off, so no old viewer comes back.");
   }
@@ -122,15 +122,15 @@ internal static class ElementNoteViewerMoveTests
       old.TemplateId == OverlayElementKinds.FootKeyViewer && !old.Enabled,
       "A viewer saved before kinds is kept as a foot viewer, off."
     );
-    Equal("{\"Limb\":1}", settings.OverlayLayouts[1].Mod.Data);
+    Equal("{\"Limb\":1,\"LegacyScale\":1}", settings.OverlayLayouts[1].Mod.Data);
     Equal(2, other.Count);
     Equal("ElementNoteMod/viewer:h", other[1].Id);
   }
 
-  // The old viewers counted CSS pixels in desktop units; on a screen where one
-  // of them is 1.5 layout units the scale grows by as much, and a viewer never
-  // moved comes back where the old ones started.
-  private static void KeepsTheSizePlayersSaw()
+  // The old viewers counted CSS pixels in desktop units, which only ElementNoteMod
+  // can turn into layout units: the old scale goes to it as it was. A viewer
+  // never moved comes back where the old ones started.
+  private static void HandsTheOldScaleToElementNoteMod()
   {
     OverlayLayoutSettings placed = Viewer(OverlayElementKinds.HandKeyViewer, "placed", true);
     placed.Customized = true;
@@ -143,9 +143,10 @@ internal static class ElementNoteViewerMoveTests
     OverlayLayoutSettings untouched = Viewer(OverlayElementKinds.FootKeyViewer, "untouched", true);
     ElementSettings settings = With(placed, untouched);
 
-    Equal(2, ElementNoteViewerMove.Move(settings, 1.5f));
+    Equal(2, ElementNoteViewerMove.Move(settings));
     OverlayLayoutSettings moved = settings.OverlayLayouts[1];
-    Equal(1.2f, moved.Scale, .0001f, "The scale is in layout units now.");
+    Equal("{\"Limb\":0,\"LegacyScale\":0.8}", moved.Mod.Data);
+    Equal(1f, moved.Scale, 0, "The element starts at scale 1.");
     Check(
       moved.Anchor == Anchor9.Center
         && moved.OffsetX == 120
@@ -162,7 +163,10 @@ internal static class ElementNoteViewerMoveTests
         && foot.OffsetY == -4.375f,
       "A viewer never moved comes back where the old foot viewer started."
     );
-    Equal(1.5f, foot.Scale, .0001f, "…at the size it showed.");
+    Check(
+      foot.Scale == 1 && foot.Mod.Data == "{\"Limb\":1,\"LegacyScale\":1}",
+      "…with the old start's scale for ElementNoteMod."
+    );
   }
 
   private static void MovingTwiceChangesNothing()

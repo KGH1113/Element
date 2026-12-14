@@ -156,8 +156,7 @@ internal sealed class ModRuntime : IDisposable
         _overlay.Font,
         () => _playState.IsPlaying || _offlineRender.IsRendering || _settingsUi?.IsOpen == true,
         () => _settingsUi?.Save() == true,
-        ReloadSettings,
-        () => 1f
+        ReloadSettings
       );
       _settingsUi = new SettingsUiRuntime(
         _main,

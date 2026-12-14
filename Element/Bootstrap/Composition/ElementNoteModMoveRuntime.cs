@@ -33,14 +33,12 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
   /// <param name="busy">The game is in play, a render runs or settings are open: the window waits.</param>
   /// <param name="save">Writes the settings file.</param>
   /// <param name="layoutsChanged">The layouts in use gained ElementNoteMod's viewers.</param>
-  /// <param name="oldViewerScale">What one unit of an old ElementNote viewer's Scale is in layout units on this screen.</param>
   public ElementNoteModMoveRuntime(
     Main main,
     TMP_FontAsset font,
     Func<bool> busy,
     Func<bool> save,
-    Action layoutsChanged,
-    Func<float> oldViewerScale
+    Action layoutsChanged
   )
   {
     _busy = busy ?? (() => false);
@@ -50,8 +48,7 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
       ModsFolderElementNoteMod.Beside(main.Path),
       save,
       layoutsChanged,
-      main.LogException,
-      oldViewerScale
+      main.LogException
     );
     _screen = new MoveScreen(_move, font, () => main.Settings.ReduceUiMotion, () => Quit(save));
     _startedAt = Time.realtimeSinceStartup;

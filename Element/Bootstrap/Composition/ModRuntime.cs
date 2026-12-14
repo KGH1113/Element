@@ -170,8 +170,7 @@ internal sealed class ModRuntime : IDisposable
         _overlay.Font,
         () => _playState.IsPlaying || _offlineRender.IsRendering || _settingsUi?.IsOpen == true,
         () => _settingsUi?.Save() == true,
-        ReloadSettings,
-        () => _nativeViewers?.ScaleInLayoutUnits() ?? 1
+        ReloadSettings
       );
       _nativeViewers = new ElementNoteNativeViewers(
         NativeViewerPlatform.IsSupported,

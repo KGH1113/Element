@@ -102,18 +102,6 @@ internal sealed class ElementNoteNativeViewers : IKeyViewerElements, IInGameKeyV
 
   public IOverlayLayoutTarget Add(string templateId) => _targets.Add(templateId);
 
-  /// <summary>
-  /// What a saved viewer Scale is in 1080p layout units on this screen, for
-  /// moving the viewers to ElementNoteMod; 1 while the game view's desktop units are unknown.
-  /// </summary>
-  public float ScaleInLayoutUnits()
-  {
-    foreach (NativeViewerLayoutTarget target in _targets.All)
-      if (target.ScaleInLayoutUnits is float scale && scale > 0)
-        return scale;
-    return 1;
-  }
-
   public IOverlayLayoutTarget Switch(IOverlayLayoutTarget target, string templateId) =>
     _targets.Switch(target, templateId);
 

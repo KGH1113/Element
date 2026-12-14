@@ -110,6 +110,24 @@ public sealed class ElementContext<TSettings> : Observable
     return polled;
   }
 
+  /// <summary>
+  /// Keeps settings you changed in code rather than through the editor, such
+  /// as values from an older version of your mod worked out again, and, with
+  /// <paramref name="scale"/>, the element's own scale (1 is its natural
+  /// size). They are saved with the layout as if the player had made them,
+  /// though not as an undo step. Element takes them after this frame's polls;
+  /// while an editor shows the element it waits until the editor closes.
+  /// Main thread; nothing happens in a preview Element made.
+  /// </summary>
+  /// <example>
+  /// <code>
+  /// // In a poll, once the page's size is known:
+  /// e.Settings.LegacyScale = 0;
+  /// e.Keep(scale: worked);
+  /// </code>
+  /// </example>
+  public void Keep(float? scale = null) => _element.Kept?.Invoke(scale);
+
   /// <summary>A new body is built: the old one's polls go with it.</summary>
   internal void ClearPolls() => _polls.Clear();
 

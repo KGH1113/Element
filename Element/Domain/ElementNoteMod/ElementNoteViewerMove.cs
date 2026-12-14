@@ -33,25 +33,23 @@ internal static class ElementNoteViewerMove
   /// its place, size, group and conditions, and turns the old one off. Running
   /// it again changes nothing. Returns how many viewers moved.
   /// </summary>
-  /// <param name="scaleInLayoutUnits">
-  /// What one unit of an old viewer's Scale is in 1080p layout units on this
-  /// screen: the old viewers counted the page's CSS pixels in desktop units
-  /// (points or DIPs), ElementNoteMod's count them in layout units, so the
-  /// viewer comes back at the size the player saw.
-  /// </param>
-  public static int Move(ElementSettings settings, float scaleInLayoutUnits = 1)
+  /// <remarks>
+  /// The old Scale meant something else (CSS pixels in desktop units), so it
+  /// goes to ElementNoteMod as it was and the element starts at scale 1;
+  /// ElementNoteMod turns it into the size players saw.
+  /// </remarks>
+  public static int Move(ElementSettings settings)
   {
     bool legacy = settings.ShowDmNoteInGame;
-    float unit = scaleInLayoutUnits > 0 && !float.IsInfinity(scaleInLayoutUnits) ? scaleInLayoutUnits : 1;
     int moved = 0;
     foreach (List<OverlayLayoutSettings> layouts in Layouts(settings))
-      moved += Move(layouts, legacy, unit);
+      moved += Move(layouts, legacy);
     // The hand and foot viewers a layout lacks would come back on otherwise.
     settings.ShowDmNoteInGame = false;
     return moved;
   }
 
-  private static int Move(List<OverlayLayoutSettings> layouts, bool legacy, float unit)
+  private static int Move(List<OverlayLayoutSettings> layouts, bool legacy)
   {
     int moved = 0;
     for (int i = 0; i < layouts.Count; i++)
@@ -68,14 +66,14 @@ internal static class ElementNoteViewerMove
       viewer.TemplateId = ElementNoteModViewer.TemplateId;
       viewer.Enabled = true;
       viewer.DefaultPlacement = string.Empty;
-      viewer.Mod = ElementNoteModViewer.Settings(limb);
       // A viewer the player never moved sat where the old viewers start.
       if (!old.Customized)
       {
         viewer.CopyPlacementFrom(NativeViewerDefaultLayout.For(limb));
         viewer.Customized = true;
       }
-      viewer.Scale = PositiveScale(viewer.Scale) * unit;
+      viewer.Mod = ElementNoteModViewer.Settings(limb, PositiveScale(viewer.Scale));
+      viewer.Scale = 1;
       // An old viewer with no kind yet keeps the kind it had, turned off.
       if (string.IsNullOrEmpty(old.TemplateId))
         old.TemplateId =

@@ -74,6 +74,9 @@ public sealed class OverlayLayoutSettings
   // Set for an element another mod draws (OverlayElementKinds.IsMod).
   public OverlayModSettings Mod;
 
+  // Set for a key viewer Element draws (OverlayElementKinds.KeyViewer).
+  public OverlayKeyViewerSettings KeyViewer;
+
   public OverlayLayoutSettings Clone()
   {
     OverlayLayoutSettings copy = new();
@@ -95,6 +98,7 @@ public sealed class OverlayLayoutSettings
     Text = source.Text?.Clone();
     Shape = source.Shape?.Clone();
     Mod = source.Mod?.Clone();
+    KeyViewer = source.KeyViewer?.Clone();
     Storages = CopyStorages(source.Storages);
   }
 
@@ -172,5 +176,6 @@ public sealed class OverlayLayoutSettings
     && GroupName == other.GroupName
     && (Text?.SameAs(other.Text) ?? other.Text == null)
     && (Shape?.SameAs(other.Shape) ?? other.Shape == null)
-    && (Mod?.SameAs(other.Mod) ?? other.Mod == null);
+    && (Mod?.SameAs(other.Mod) ?? other.Mod == null)
+    && (KeyViewer?.SameAs(other.KeyViewer) ?? other.KeyViewer == null);
 }

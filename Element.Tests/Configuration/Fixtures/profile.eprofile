@@ -209,6 +209,63 @@
               <AnimateFormula>AnimateFormula</AnimateFormula>
             </OverlayTextRun>
           </Runs>
+          <Shadow>
+            <Color>
+              <Highlight>true</Highlight>
+              <Hex>Hex</Hex>
+              <Alpha>0.5</Alpha>
+              <AlphaFormula>AlphaFormula</AlphaFormula>
+              <Formula>Formula</Formula>
+              <Gradient>
+                <Kind>Diamond</Kind>
+                <Stops>
+                  <OverlayGradientStop>
+                    <Position>0.5</Position>
+                    <PositionFormula>PositionFormula</PositionFormula>
+                    <Hex>Hex</Hex>
+                    <Alpha>0.5</Alpha>
+                    <AlphaFormula>AlphaFormula</AlphaFormula>
+                  </OverlayGradientStop>
+                </Stops>
+                <StartX>0.5</StartX>
+                <StartY>0.5</StartY>
+                <EndX>0.5</EndX>
+                <EndY>0.5</EndY>
+                <WidthX>0.5</WidthX>
+                <WidthY>0.5</WidthY>
+                <AngleFormula>AngleFormula</AngleFormula>
+              </Gradient>
+              <Image>Image</Image>
+              <ImageFit>Stretch</ImageFit>
+              <ImageFlipX>true</ImageFlipX>
+              <ImageFlipXFormula>ImageFlipXFormula</ImageFlipXFormula>
+              <ImageFlipY>true</ImageFlipY>
+              <ImageFlipYFormula>ImageFlipYFormula</ImageFlipYFormula>
+              <TintHighlight>true</TintHighlight>
+              <TintHex>TintHex</TintHex>
+              <TintFormula>TintFormula</TintFormula>
+              <ValueColor>
+                <Value>Value</Value>
+                <Mode>Step</Mode>
+                <Stops>
+                  <OverlayValueColorStop>
+                    <At>0.5</At>
+                    <Highlight>true</Highlight>
+                    <Hex>Hex</Hex>
+                    <Alpha>0.5</Alpha>
+                  </OverlayValueColorStop>
+                </Stops>
+              </ValueColor>
+            </Color>
+            <X>0.5</X>
+            <XFormula>XFormula</XFormula>
+            <Y>0.5</Y>
+            <YFormula>YFormula</YFormula>
+            <Size>0.5</Size>
+            <SizeFormula>SizeFormula</SizeFormula>
+            <Blur>0.5</Blur>
+            <BlurFormula>BlurFormula</BlurFormula>
+          </Shadow>
         </Text>
         <Shape>
           <Kind>Circle</Kind>
@@ -324,6 +381,63 @@
           <RotationFormula>RotationFormula</RotationFormula>
           <KeepRatio>true</KeepRatio>
           <KeepRatioFormula>KeepRatioFormula</KeepRatioFormula>
+          <Shadow>
+            <Color>
+              <Highlight>true</Highlight>
+              <Hex>Hex</Hex>
+              <Alpha>0.5</Alpha>
+              <AlphaFormula>AlphaFormula</AlphaFormula>
+              <Formula>Formula</Formula>
+              <Gradient>
+                <Kind>Diamond</Kind>
+                <Stops>
+                  <OverlayGradientStop>
+                    <Position>0.5</Position>
+                    <PositionFormula>PositionFormula</PositionFormula>
+                    <Hex>Hex</Hex>
+                    <Alpha>0.5</Alpha>
+                    <AlphaFormula>AlphaFormula</AlphaFormula>
+                  </OverlayGradientStop>
+                </Stops>
+                <StartX>0.5</StartX>
+                <StartY>0.5</StartY>
+                <EndX>0.5</EndX>
+                <EndY>0.5</EndY>
+                <WidthX>0.5</WidthX>
+                <WidthY>0.5</WidthY>
+                <AngleFormula>AngleFormula</AngleFormula>
+              </Gradient>
+              <Image>Image</Image>
+              <ImageFit>Stretch</ImageFit>
+              <ImageFlipX>true</ImageFlipX>
+              <ImageFlipXFormula>ImageFlipXFormula</ImageFlipXFormula>
+              <ImageFlipY>true</ImageFlipY>
+              <ImageFlipYFormula>ImageFlipYFormula</ImageFlipYFormula>
+              <TintHighlight>true</TintHighlight>
+              <TintHex>TintHex</TintHex>
+              <TintFormula>TintFormula</TintFormula>
+              <ValueColor>
+                <Value>Value</Value>
+                <Mode>Step</Mode>
+                <Stops>
+                  <OverlayValueColorStop>
+                    <At>0.5</At>
+                    <Highlight>true</Highlight>
+                    <Hex>Hex</Hex>
+                    <Alpha>0.5</Alpha>
+                  </OverlayValueColorStop>
+                </Stops>
+              </ValueColor>
+            </Color>
+            <X>0.5</X>
+            <XFormula>XFormula</XFormula>
+            <Y>0.5</Y>
+            <YFormula>YFormula</YFormula>
+            <Size>0.5</Size>
+            <SizeFormula>SizeFormula</SizeFormula>
+            <Blur>0.5</Blur>
+            <BlurFormula>BlurFormula</BlurFormula>
+          </Shadow>
         </Shape>
         <Mod>
           <Data>Data</Data>

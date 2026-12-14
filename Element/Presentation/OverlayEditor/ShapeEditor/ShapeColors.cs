@@ -34,7 +34,9 @@ internal sealed class ShapeColors
   private PropertyButtonViewModel _fillOpacity,
     _strokeOpacity;
   private PropertyButtonViewModel _fillButton,
-    _strokeButton;
+    _strokeButton,
+    _shadowButton,
+    _shadowOpacity;
   private ShapeColorTarget _target;
 
   public ShapeColors(
@@ -66,7 +68,7 @@ internal sealed class ShapeColors
       WriteColor,
       _editor.Render,
       () => _target == ShapeColorTarget.Fill ? OverlayValueType.Paint : OverlayValueType.Color,
-      () => _target != ShapeColorTarget.Tint
+      () => _target is ShapeColorTarget.Fill or ShapeColorTarget.Stroke
     );
   }
 
@@ -100,6 +102,7 @@ internal sealed class ShapeColors
       {
         ShapeColorTarget.Stroke => _context.Shape.Stroke,
         ShapeColorTarget.Tint => _context.Shape.Fill?.Tint(),
+        ShapeColorTarget.Shadow => ShadowOf(_context.Shape).Color,
         _ => _context.Shape.Fill,
       };
     set
@@ -111,6 +114,9 @@ internal sealed class ShapeColors
           break;
         case ShapeColorTarget.Tint:
           _context.Shape.Fill.SetTint(value);
+          break;
+        case ShapeColorTarget.Shadow:
+          ShadowOf(_context.Shape).Color = value;
           break;
         default:
           _context.Shape.Fill = value;
@@ -125,6 +131,17 @@ internal sealed class ShapeColors
   /// <summary>Whether the picker shows an image's tint.</summary>
   public bool ForTint => _target == ShapeColorTarget.Tint;
 
+  /// <summary>Whether the picker shows the shadow's color.</summary>
+  public bool ForShadow => _target == ShapeColorTarget.Shadow;
+
+  /// <summary>The shape's shadow; a shape saved before shadows gets one with nothing to show.</summary>
+  public static OverlayShadowSettings ShadowOf(OverlayShapeSettings shape)
+  {
+    shape.Shadow ??= OverlayShadowSettings.ForShape();
+    shape.Shadow.Color ??= OverlayColorSettings.Custom("#000000", 0f);
+    return shape.Shadow;
+  }
+
   /// <summary>What the open picker colors, as the column's back row names it.</summary>
   public string Title => Cases.OnCase ? ColorCases.CaseTitle : OwnTitle;
 
@@ -134,14 +151,24 @@ internal sealed class ShapeColors
     {
       ShapeColorTarget.Stroke => L("테두리 색", "Border color"),
       ShapeColorTarget.Tint => L("틴트", "Tint"),
+      ShapeColorTarget.Shadow => L("그림자 색", "Shadow color"),
       _ => L("채우기", "Fill"),
     };
 
   /// <summary>The picker's opacity edits the color it shows; a tint's is the fill's own.</summary>
-  public string OpacityKey => _target == ShapeColorTarget.Stroke ? StrokeOpacity : FillOpacity;
+  public string OpacityKey =>
+    _target switch
+    {
+      ShapeColorTarget.Stroke => StrokeOpacity,
+      ShapeColorTarget.Shadow => ShadowOpacity,
+      _ => FillOpacity,
+    };
 
   private const string FillOpacity = "fill-opacity",
     StrokeOpacity = "stroke-opacity";
+
+  /// <summary>The shadow's opacity: the opacity of its color.</summary>
+  public const string ShadowOpacity = "shadow-opacity";
 
   /// <summary>The column's Fill row; made by <see cref="BuildFill"/>.</summary>
   public PropertyButtonViewModel FillButton => _fillButton;
@@ -190,6 +217,31 @@ internal sealed class ShapeColors
     _strokeButton.Section.Value = L("테두리", "Border");
     return _strokeButton;
   }
+
+  // The shadow's group: its color, then its opacity; its fall, thickness and blur are numbers' rows.
+  public PropertyButtonViewModel BuildShadow()
+  {
+    _shadowButton = new PropertyButtonViewModel(
+      "Shape shadow",
+      L("색", "Color"),
+      () => Open(ShapeColorTarget.Shadow),
+      opens: true,
+      field: OverlayValueType.Color
+    );
+    _shadowButton.Section.Value = L("그림자", "Shadow");
+    return _shadowButton;
+  }
+
+  public PropertyButtonViewModel BuildShadowOpacity() =>
+    _shadowOpacity = new PropertyButtonViewModel(
+      "Shadow opacity",
+      L("불투명도", "Opacity"),
+      () => _editor.Activate(ShadowOpacity),
+      field: OverlayValueType.Number
+    );
+
+  /// <summary>The shadow's color rows, which go while an image fill draws no shadow.</summary>
+  public PropertyButtonViewModel[] ShadowRows => new[] { _shadowButton, _shadowOpacity };
 
   public PropertyButtonViewModel BuildStrokeOpacity() =>
     _strokeOpacity = new PropertyButtonViewModel(
@@ -254,6 +306,7 @@ internal sealed class ShapeColors
     Cases.ShowingOwn();
     ShapeColorTarget target = _target;
     bool stroke = target == ShapeColorTarget.Stroke;
+    bool shadow = target == ShapeColorTarget.Shadow;
     Picker.ShowSource(
       Title,
       Picked,
@@ -264,6 +317,17 @@ internal sealed class ShapeColors
         {
           // A tint keeps only its color: the image's opacity is the fill's.
           shape.Fill.SetTint(_picker.Changed(shape.Fill.Tint(), picked, false, _numbers.Editing));
+          _editor.Render();
+          return;
+        }
+        if (shadow)
+        {
+          OverlayShadowSettings own = ShadowOf(shape);
+          bool hidden = own.Color.Alpha <= 0 && string.IsNullOrEmpty(own.Color.AlphaFormula);
+          own.Color = _picker.Changed(own.Color, picked, _numbers.Field == OpacityKey, _numbers.Editing);
+          // A shadow with no opacity shows nothing: a color picked for it starts half see-through.
+          if (hidden && own.Color.Alpha <= 0 && _numbers.Field != OpacityKey)
+            own.Color.Alpha = .5f;
           _editor.Render();
           return;
         }
@@ -285,7 +349,7 @@ internal sealed class ShapeColors
         _editor.Render();
       },
       keepStop,
-      target != ShapeColorTarget.Tint
+      target is ShapeColorTarget.Fill or ShapeColorTarget.Stroke
     );
   }
 
@@ -302,6 +366,11 @@ internal sealed class ShapeColors
   {
     ShowOpacity(_fillOpacity, FillOpacity, _context.Shape.Fill);
     ShowOpacity(_strokeOpacity, StrokeOpacity, _context.Shape.Stroke);
+    ShowOpacity(_shadowOpacity, ShadowOpacity, ShadowOf(_context.Shape).Color);
+    _shadowButton.ShowField(
+      FieldChips.Of(ShadowOf(_context.Shape).Color, preview.ShadowShown.Color, null),
+      Picker.Visible && _target == ShapeColorTarget.Shadow
+    );
     _fillButton.ShowField(
       FieldChips.Of(_context.Shape.Fill, preview.FillShown, preview.FillGradient),
       Picker.Visible && _target == ShapeColorTarget.Fill
@@ -338,7 +407,10 @@ internal sealed class ShapeColors
       return;
     string key = OpacityKey;
     OverlayVariable formula = _numbers.Shown(key);
-    OverlayColorSettings color = ForStroke ? _context.Shape.Stroke : _context.Shape.Fill;
+    OverlayColorSettings color =
+      ForStroke ? _context.Shape.Stroke
+      : ForShadow ? ShadowOf(_context.Shape).Color
+      : _context.Shape.Fill;
     Opacity.Show(
       formula,
       _numbers.Result(formula, (color?.Alpha ?? 1) * 100),

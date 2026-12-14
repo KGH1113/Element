@@ -88,6 +88,11 @@ internal sealed class TextFormulas
   /// <summary>The element's storages, whose fields open here too.</summary>
   public void UseStorages(ElementStorages storages) => _storages = storages;
 
+  /// <summary>The whole text's shadow, whose numbers open here too.</summary>
+  public void UseShadow(TextShadow shadow) => _shadow = shadow;
+
+  private TextShadow _shadow;
+
   private ElementStorages _storages;
 
   private ElementPlace _place;
@@ -114,6 +119,8 @@ internal sealed class TextFormulas
       return _fonts.Slot;
     if (_fieldSlot == OpacityKey)
       return _color.OpacitySlot;
+    if (_shadow?.Slot(_fieldSlot) is { } shadowed)
+      return shadowed;
     if (_fieldSlot == GrowFrom.Key)
       return _grow.Slot;
     if (_place?.Slot(_fieldSlot) is { } placed)
@@ -230,6 +237,7 @@ internal sealed class TextFormulas
         _fieldSlot == SizeKey ? L("크기", "Size")
         : _fieldSlot == FontKey ? L("폰트", "Font")
         : _fieldSlot == OpacityKey ? L("불투명도", "Opacity")
+        : TextShadow.Owns(_fieldSlot) ? TextShadow.Name(_fieldSlot)
         : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")
         : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
         : ElementStorages.Owns(_fieldSlot) ? _storages.Name(_fieldSlot)
@@ -238,9 +246,16 @@ internal sealed class TextFormulas
       );
     // A look is somebody's: the whole text's, the selected letters' or the picked value's. The grow point is the element's.
     bool look =
-      (_fieldSlot != null && _fieldSlot != GrowFrom.Key && !ElementPlace.Owns(_fieldSlot) && !ElementStorages.Owns(_fieldSlot))
+      (
+        _fieldSlot != null
+        && _fieldSlot != GrowFrom.Key
+        && !ElementPlace.Owns(_fieldSlot)
+        && !ElementStorages.Owns(_fieldSlot)
+      )
       || owner == ColorCases.Key;
-    dock.Show(owner, name, DockResult(), look ? LookOwner() + " ›" : null);
+    // The shadow is the whole text's, whatever is selected.
+    bool whole = TextShadow.Owns(_fieldSlot) || (owner == ColorCases.Key && _color.ForShadow);
+    dock.Show(owner, name, DockResult(), look ? (whole ? L("글 전체", "Whole text") : LookOwner()) + " ›" : null);
   }
 
   /// <summary>
@@ -283,6 +298,8 @@ internal sealed class TextFormulas
       return _grow.Result(_values.WithSamples, formula);
     if (ElementPlace.Owns(_fieldSlot))
       return _place.Result(_fieldSlot, formula, _values.WithSamples);
+    if (TextShadow.Owns(_fieldSlot))
+      return _shadow.Result(_fieldSlot, formula);
     if (ElementStorages.Owns(_fieldSlot))
       return _storages.Result(_fieldSlot, formula, _values);
     if (_fieldSlot == null)

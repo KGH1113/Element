@@ -15,10 +15,10 @@ using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
-using Element.Presentation.OverlayEditor.Parts.Place;
-using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
+using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
 using ElementUI.Ugui;
@@ -308,7 +308,8 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
 
   // A field per property in the column above the keypad, in groups: the
   // fill (a color, a gradient or an image, then opacity), the border
-  // (color, width, opacity) and the element (grow point). What shapes the
+  // (color, width, opacity), the shadow (color, opacity, offset, thickness,
+  // blur) and the element (grow point). What shapes the
   // box stays on the shape: width, height, rounding, rotation and flips.
   private void BuildInspector() =>
     _inspector = new InspectorPanel(
@@ -322,6 +323,11 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _colors.BuildStroke(),
       _numbers.BuildStrokeWidth(),
       _colors.BuildStrokeOpacity(),
+      _colors.BuildShadow(),
+      _colors.BuildShadowOpacity(),
+      _numbers.BuildShadowPlace(),
+      _numbers.BuildShadowSize(),
+      _numbers.BuildShadowBlur(),
       ElementRow(_grow.BuildButton(() => Activate(GrowFrom.Key))),
       _place.BuildMoveButton(() => Activate(ElementPlace.MoveXKey), () => Activate(ElementPlace.MoveYKey)),
       _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey))
@@ -500,14 +506,32 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   {
     _colors.ShowButtons(_preview);
     _numbers.ShowStrokeWidth();
+    _numbers.ShowShadow();
+    ShowShadowRows();
     bool growing = _numbers.Field == GrowFrom.Key;
     _grow.ShowButton(growing, growing && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
     string placed = ElementPlace.Owns(_numbers.Field) ? _numbers.Field : null;
-    _place.ShowButtons(placed, placed != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
+    _place.ShowButtons(
+      placed,
+      placed != null && _numbers.Editing.Active ? _numbers.Editing.Root : null,
+      _values.WithSamples
+    );
     string stored = ElementStorages.Owns(_numbers.Field) ? _numbers.Field : null;
     _storages.ShowFields(stored, stored != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values);
     _colors.PlacePicker(_dockPanel, _inspector.ToolTop);
     _inspector.Show(OpenTool(), _colors.Picker.Visible && !_colors.Picker.InCompactPlace ? _colors.Picker.Root : null);
+  }
+
+  // An image fill takes the texture its shadow would draw with: the shadow's rows go while it has one.
+  private void ShowShadowRows()
+  {
+    bool shadows = !ShapeOverlayElement.HoldsImages(_shape.Fill);
+    foreach (PropertyButtonViewModel row in _colors.ShadowRows)
+      if (row != null)
+        row.Shown.Value = shadows;
+    foreach (PropertyButtonViewModel row in _numbers.ShadowRows)
+      if (row != null)
+        row.Shown.Value = shadows;
   }
 
   // While the grow point's field is open, a dot marks the point that stays put.

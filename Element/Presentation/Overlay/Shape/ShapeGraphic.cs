@@ -51,6 +51,13 @@ internal sealed class ShapeGraphic : MaskableGraphic
   private Texture _rendered;
   private ShapeGraphic _border;
 
+  // The shadow under the fill and border: its color, its fall (rect units,
+  // y up), how far it grows past the outline and how wide its soft edge is.
+  private Color _shadowColor = Color.clear;
+  private Vector2 _shadowOffset;
+  private float _shadowSpread,
+    _shadowBlur;
+
   // The rotation: a vertex's place in the rect is _center + _turn applied to its offset.
   private Vector2 _center;
   private Vector2 _turnX = Vector2.right,
@@ -208,6 +215,10 @@ internal sealed class ShapeGraphic : MaskableGraphic
     FitsRect = other.FitsRect;
     FitRounding = other.FitRounding;
     _pixelsPerUnit = other._pixelsPerUnit;
+    _shadowColor = other._shadowColor;
+    _shadowOffset = other._shadowOffset;
+    _shadowSpread = other._shadowSpread;
+    _shadowBlur = other._shadowBlur;
     SetShape(
       other._shape,
       other._fill,
@@ -230,6 +241,26 @@ internal sealed class ShapeGraphic : MaskableGraphic
     UpdateTexture();
     if (_border != null && _border.gameObject.activeSelf)
       _border.SetPixelsPerUnit(pixelsPerUnit);
+    SetVerticesDirty();
+  }
+
+  /// <summary>
+  /// A shadow under the shape as <paramref name="look"/> has it, in the box's
+  /// units: fallen right and down, grown past the outline and softened over its
+  /// blur. An image fill draws none: its picture takes the texture.
+  /// </summary>
+  public void SetShadow(in OverlayShadowLook look)
+  {
+    Color color = look.Shows ? look.Color : Color.clear;
+    Vector2 offset = look.Shows ? new Vector2(look.X, -look.Y) : Vector2.zero;
+    float spread = look.Shows ? look.Size : 0,
+      blur = look.Shows ? look.Blur : 0;
+    if (color == _shadowColor && offset == _shadowOffset && spread == _shadowSpread && blur == _shadowBlur)
+      return;
+    _shadowColor = color;
+    _shadowOffset = offset;
+    _shadowSpread = spread;
+    _shadowBlur = blur;
     SetVerticesDirty();
   }
 
@@ -345,6 +376,7 @@ internal sealed class ShapeGraphic : MaskableGraphic
     }
     else
     {
+      AddShadow(mesh, feather, width, height);
       AddFill(mesh, feather);
       if (stroke > 0 && (_strokeLayer.Gradient || _stroke.a > 0))
         AddRing(mesh, 0, stroke, _strokeLayer.Gradient ? Color.white : _stroke, _strokeLayer, feather);
@@ -438,6 +470,36 @@ internal sealed class ShapeGraphic : MaskableGraphic
     else
       uv = layer.Uv(position.x - _box.xMin, _box.yMax - position.y, _shape.Width, _shape.Height);
     mesh.AddVert(Turned(position), color, uv);
+  }
+
+  // The outline moved by the fall and grown by the spread, solid up to its
+  // soft edge, which fades out across the blur (one pixel's fade at least).
+  private void AddShadow(VertexHelper mesh, float feather, float width, float height)
+  {
+    if (_shadowColor.a <= 0)
+      return;
+    OverlayGradientLayer layer = _textured ? _gradients.White : default;
+    Color clear = _shadowColor;
+    clear.a = 0;
+    float soft = Mathf.Max(feather, _shadowBlur);
+    // A soft edge wider than the shape can't pull its core inside out.
+    float inner = Mathf.Max(_shadowSpread - soft * .5f, -Mathf.Min(width, height) * .45f),
+      outer = _shadowSpread + soft * .5f;
+    int start = mesh.currentVertCount;
+    int count = _local.Count;
+    for (int i = 0; i < count; i++)
+      Vert(mesh, _local[i] + _shadowOffset + _normals[i] * inner, _shadowColor, layer);
+    for (int i = 0; i < _triangles.Count; i += 3)
+      mesh.AddTriangle(start + _triangles[i], start + _triangles[i + 1], start + _triangles[i + 2]);
+    int edge = mesh.currentVertCount;
+    for (int i = 0; i < count; i++)
+      Vert(mesh, _local[i] + _shadowOffset + _normals[i] * outer, clear, layer);
+    for (int i = 0; i < count; i++)
+    {
+      int next = (i + 1) % count;
+      mesh.AddTriangle(start + i, edge + i, edge + next);
+      mesh.AddTriangle(start + i, edge + next, start + next);
+    }
   }
 
   private void AddFill(VertexHelper mesh, float feather)

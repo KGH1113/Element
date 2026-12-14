@@ -13,10 +13,10 @@ using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.OverlayEditor.Parts.Storage;
-using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
 using ElementUI.Ugui;
@@ -67,6 +67,8 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
   private readonly TextGradient _gradient;
   private readonly TextColor _color;
   private readonly TextFonts _fonts;
+  private readonly TextShadow _shadow;
+  private PropertyButtonViewModel[] _shadowRows;
   private readonly GrowFrom _grow;
   private readonly ElementPlace _place = new();
   private readonly ElementStorages _storages = new();
@@ -119,6 +121,9 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _preview.Unfinished = _formulas.Unfinished;
     _formulas.UsePlace(_place);
     _formulas.UseStorages(_storages);
+    _shadow = new TextShadow(_text, _formulas, values);
+    _formulas.UseShadow(_shadow);
+    _preview.UseShadow(_shadow);
     _pointer = new TextPointerInput(this, this, _text, _formulas, _map, _color, _fonts, _gradient);
     _keyboard = new TextKeyboardInput(this, this, _text, _formulas, _map, _preview);
   }
@@ -281,9 +286,11 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
 
   // A field per property in the column above the keypad, in two groups: the
   // look (size, color, opacity, font, growing on change), which acts on the
-  // selected letters or the whole text, and the element (where it grows from).
+  // selected letters or the whole text, the whole text's shadow, and the
+  // element (where it grows from).
   private void BuildInspector()
   {
+    PropertyButtonViewModel[] shadow = _shadowRows = _shadow.BuildButtons(_color.OpenShadow);
     _inspector = new InspectorPanel(
       _frame,
       _dockPanel,
@@ -294,6 +301,11 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       _color.BuildButton(),
       _color.BuildOpacityButton(),
       _fonts.BuildButton(),
+      shadow[0],
+      shadow[1],
+      shadow[2],
+      shadow[3],
+      shadow[4],
       _grow.BuildButton(() => _formulas.Activate(GrowFrom.Key)),
       _place.BuildMoveButton(
         () => _formulas.Activate(ElementPlace.MoveXKey),
@@ -492,7 +504,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     ShowFields();
     _color.ShowSwatch();
     _color.Place(_dockPanel, _inspector);
-    _gradient.Show();
+    _gradient.Show(_color.ForShadow);
     _inspector.Show(OpenTool(), OpenToolRoot());
     _formulas.Refresh(_dock);
     // The font list stands in the input method's place while a font is what the dock has picked.
@@ -538,6 +550,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     if (stored != null)
       _formulas.Edits(stored, out storedTyped);
     _storages.ShowFields(stored, storedTyped, _values);
+    _shadow.ShowButtons(_color.Picker.Visible && _color.ForShadow);
     _color.ShowOpacity();
   }
 
@@ -639,6 +652,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     {
       element.Settings.Text ??= new OverlayTextSettings();
       element.Settings.Text.Runs = _text.Document.ToRuns();
+      element.Settings.Text.Shadow = _text.Shadow.Clone();
       element.Apply();
     }
     // Where it grows from is part of its placement, saved with the text.

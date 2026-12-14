@@ -16,13 +16,21 @@ internal sealed class EditorFrameView : View<EditorFrameViewModel>
 {
   private static readonly UiColor Slate = new UnityEngine.Color(.2f, .216f, .24f);
 
-  public EditorFrameView(EditorFrameViewModel vm)
-    : base(vm) { }
+  private readonly View _besideTitle;
+
+  public EditorFrameView(EditorFrameViewModel vm, View besideTitle = null)
+    : base(vm) => _besideTitle = besideTitle;
+
+  private View Title()
+  {
+    View title = UI.Text(VM.Title).Font(Font.Callout.Bolded()).LineLimit(1).Named("Editor title");
+    return _besideTitle == null ? title : HStack(spacing: 18, title, _besideTitle);
+  }
 
   public override View Body =>
     HStack(
         spacing: 8,
-        UI.Text(VM.Title).Font(Font.Callout.Bolded()).LineLimit(1).Named("Editor title"),
+        Title(),
         UI.Text(() => VM.HeaderNotice.Value)
           .Font(Font.Caption.Sized(13))
           .Foreground(() => VM.Ink.Value)

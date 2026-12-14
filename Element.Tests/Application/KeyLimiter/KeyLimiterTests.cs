@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Element.Application.KeyLimiter;
+using Element.Configuration.KeyViewer;
+using Element.Configuration.Overlay;
 using Element.Infrastructure.ElementNote.Keys;
 using Element.Tests.Support;
 using UnityEngine;
@@ -39,7 +42,9 @@ internal static class KeyLimiterTests
     Sequence(new[] { "A", "CONTEXT MENU" }, response.SupportedKeys);
     Check(service.Current.Allows(KeyCode.Menu), "Menu was dropped from the allowed keys");
     Check(!service.Current.Allows(KeyCode.LeftAlt), "Menu must not allow Alt");
-    if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+    if (
+      System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)
+    )
       Check(service.Current.AllowsAsync(0x5D), "Menu must be allowed by the Windows async filter");
     service.Apply(Request(2, true, "A"));
     Check(!service.Current.Allows(KeyCode.Menu), "An old profile must not keep Menu enabled");
@@ -130,6 +135,60 @@ internal static class KeyLimiterTests
     KeyLimiterService service = new(new ElementNoteKeyResolver());
     KeyLimiterApplyResult response = service.Apply(Request(1, true, "FN"));
     Check(response.Applied && !response.Enabled, "unsupported-only profile must fail open");
+  }
+
+  [Suite("enabled Element viewers own the limiter across profile changes and ignore ghosts and exclusions")]
+  public static void ViewerKeys()
+  {
+    KeyLimiterService service = new(new ElementNoteKeyResolver());
+    service.Apply(Request(1, true, "Z"));
+    var viewers = new KeyViewerSettings
+    {
+      Tabs =
+      {
+        new KeyViewerTab
+        {
+          Id = "hand",
+          Keys =
+          {
+            new KeyViewerKey
+            {
+              Binding = "A+B",
+              Ghost = new KeyViewerGhost { Enabled = true, Binding = "W" },
+            },
+            new KeyViewerKey { Binding = "R", LimiterExcluded = true },
+          },
+        },
+        new KeyViewerTab
+        {
+          Id = "foot",
+          Limb = KeyViewerLimb.Foot,
+          Keys = { new KeyViewerKey { Binding = "F1|F2" } },
+        },
+      },
+    };
+    List<OverlayLayoutSettings> layouts = new()
+    {
+      new()
+      {
+        TemplateId = OverlayElementKinds.KeyViewer,
+        KeyViewer = new() { TabId = "hand" },
+      },
+      new()
+      {
+        TemplateId = OverlayElementKinds.KeyViewer,
+        KeyViewer = new() { TabId = "foot" },
+      },
+    };
+    service.SetViewers(viewers, layouts);
+    service.Apply(Request(2, true, "Q"));
+    Sequence(new[] { "A", "B", "F1", "F2" }, service.ForGame.SupportedKeys);
+    layouts[1].Enabled = false;
+    service.SetViewers(viewers, layouts);
+    Sequence(new[] { "A", "B" }, service.ForGame.SupportedKeys);
+    layouts[0].Enabled = false;
+    service.SetViewers(viewers, layouts);
+    Sequence(new[] { "Q" }, service.ForGame.SupportedKeys);
   }
 
   private static KeyLimiterUpdate Request(long revision, bool enabled, params string[] keys) =>

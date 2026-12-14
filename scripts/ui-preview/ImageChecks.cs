@@ -68,7 +68,9 @@ namespace Element.Editor
       OverlayShapeSettings working = Field<OverlayShapeSettings>(images, "_shape");
       PressBar(images, ShapeColorsOf(images).FillButton);
       DockProbe dock = DockOf(images);
-      Assert(dock.Owner == "color" && DockListed(dock, "Value make-image"), "the fill lists Image among what it can be made of");
+      Assert(dock.Owner == "color" && DockListed(dock, "Value make-image")
+        && !ShapeColorsOf(images).Picker.Root.GetComponentsInChildren<Pressable>(false).Any(button => button.name == "Fill with image"),
+        "the fill lists Image among its values; the picker has no button for it");
       Press(DockChip(dock, "Value make-image"));
       Settle();
       Call(images, "Render");
@@ -172,8 +174,8 @@ namespace Element.Editor
       Call(images, "Render");
       Settle();
       Assert(working.Fill.TintHighlight, "the highlight color tints the image");
-      Assert(!DockChips(dock).Any(chip => chip.name == "Value make-gradient") && !DockChips(dock).Any(chip => chip.name == "Value make-image"),
-        "a tint is one color: no gradient and no image are listed for it");
+      Assert(!DockListed(dock, "Value make-gradient") && !DockListed(dock, "Value make-image"),
+        "a tint is one color: a gradient and an image are dimmed for it");
       SaveFrame(camera, texture, canvases, name + "-image-tint");
       images.Escape();
       Settle();

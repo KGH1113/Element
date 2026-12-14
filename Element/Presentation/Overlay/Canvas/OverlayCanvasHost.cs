@@ -27,12 +27,25 @@ internal sealed class OverlayCanvasHost : IDisposable
 {
   public GameObject Root { get; private set; }
   public OverlayValues Values { get; } = new();
+
+  /// <summary>The clock and the frame time, put into <see cref="Values"/> once a frame.</summary>
+  public ClockValues Clock { get; }
+
+  /// <summary>The keys held down, put into <see cref="Values"/> key event by key event.</summary>
+  public KeyValues Keys { get; }
+
+  /// <summary>The judgment just made.</summary>
+  public HitValues Hits { get; }
+
+  /// <summary>Every element's storages, run after each game event and once a frame.</summary>
+  public OverlayStorages Storages { get; }
   private readonly List<OverlayElementTarget> _elements = new();
   private readonly HashSet<string> _defaultIds = new();
   private readonly OverlayElementKind[] _kinds;
   private readonly ModElementKind _mods;
   private readonly ComboGroupFit _comboFit;
   private readonly Action<OverlayElementTarget> _contentChanged;
+  private readonly Action _stepStorages;
   private List<OverlayLayoutSettings> _layoutSettings = new();
   private OverlayFonts _fonts;
   private bool _visible;
@@ -60,6 +73,14 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   public OverlayCanvasHost()
   {
+    Clock = new ClockValues(Values);
+    Keys = new KeyValues(Values);
+    Hits = new HitValues(Values);
+    Storages = new OverlayStorages(Values);
+    _stepStorages = Storages.Step;
+    Values.Storages = Storages;
+    Values.ElementName = id => Find(id) is { } named ? (named is Text.TextOverlayElement text ? text.Words : named.Label) : null;
+    Values.ElementKind = id => Find(id)?.TemplateId;
     Root = new GameObject("Element Overlay");
     if (UnityEngine.Application.isPlaying)
       Object.DontDestroyOnLoad(Root);
@@ -110,6 +131,8 @@ internal sealed class OverlayCanvasHost : IDisposable
   public void ConfigureLayouts(List<OverlayLayoutSettings> layouts)
   {
     _layoutSettings = layouts ?? new List<OverlayLayoutSettings>();
+    // Storages are values elements read: they are there before the elements read their formulas.
+    Storages.Configure(_layoutSettings);
     for (int i = _elements.Count - 1; i >= 0; i--)
     {
       OverlayElementTarget element = _elements[i];
@@ -223,6 +246,7 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   public void ApplyLayouts()
   {
+    Storages.Configure(_layoutSettings);
     ApplyOrder();
     foreach (OverlayElementTarget element in _elements)
       element.Apply();
@@ -237,6 +261,10 @@ internal sealed class OverlayCanvasHost : IDisposable
   {
     _fonts?.Tick();
     Images.Tick();
+    Clock.Tick(UnityEngine.Time.frameCount);
+    // Each key event is a moment of its own for the storages, then the frame is one.
+    Keys.Pump(_stepStorages);
+    Storages.Step();
     Feed?.Pump(Values);
     OverlayValueMask changes = Values.TakeChanges();
     bool settle = _settles != Values.Settles;

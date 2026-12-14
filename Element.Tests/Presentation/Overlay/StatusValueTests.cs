@@ -11,7 +11,7 @@ namespace Element.Tests.Presentation.Overlay;
 // so FPS shows "-" instead of a number that looks real.
 internal static class StatusValueTests
 {
-  [Suite("an OrbitRender video shows FPS as -; progress and X-Accuracy are written the game's way")]
+  [Suite("an unknown frame rate shows FPS as -; progress and X-Accuracy are written the game's way")]
   public static void Run()
   {
     OverlayValues values = new();

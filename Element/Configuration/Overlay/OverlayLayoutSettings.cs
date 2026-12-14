@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Element.Configuration.Overlay;
 
@@ -32,6 +33,24 @@ public sealed class OverlayLayoutSettings
   // points); empty while it is the plain point above, which then also keeps
   // the point last worked out.
   public string GrowFromFormula = string.Empty;
+
+  // 이동: how far the element is moved from where it is placed, right and
+  // down, in 1080p pixels, on top of the dragged position (dragging, the
+  // arrows and lining up move only the place). Each is worked out when its
+  // formula is set (a range over progress slides it); empty keeps the plain
+  // number.
+  public float MoveX;
+  public float MoveY;
+  public string MoveXFormula = string.Empty;
+  public string MoveYFormula = string.Empty;
+
+  // 보이기: whether the element is drawn, or worked out from values when its
+  // formula is set. Never Enabled, which means the element was deleted.
+  public bool Visible = true;
+  public string VisibleFormula = string.Empty;
+
+  // The element's storages: values it keeps, changed by their own conditions.
+  public List<OverlayStorageSettings> Storages = new();
 
   // A text converted from a built-in overlay sits where that overlay did until
   // it is moved. Empty for elements added in the editor.
@@ -72,9 +91,32 @@ public sealed class OverlayLayoutSettings
     PendingGroup = source.PendingGroup;
     Group = source.Group;
     GroupName = source.GroupName;
+    CopyFieldsFrom(source);
     Text = source.Text?.Clone();
     Shape = source.Shape?.Clone();
     Mod = source.Mod?.Clone();
+    Storages = CopyStorages(source.Storages);
+  }
+
+  public static List<OverlayStorageSettings> CopyStorages(List<OverlayStorageSettings> storages)
+  {
+    List<OverlayStorageSettings> copy = new();
+    if (storages != null)
+      foreach (OverlayStorageSettings storage in storages)
+        if (storage != null)
+          copy.Add(storage.Clone());
+    return copy;
+  }
+
+  private static bool SameStorages(List<OverlayStorageSettings> a, List<OverlayStorageSettings> b)
+  {
+    int count = a?.Count ?? 0;
+    if (count != (b?.Count ?? 0))
+      return false;
+    for (int i = 0; i < count; i++)
+      if (!(a[i]?.SameAs(b[i]) ?? b[i] == null))
+        return false;
+    return true;
   }
 
   public void CopyPlacementFrom(OverlayLayoutSettings source)
@@ -89,6 +131,17 @@ public sealed class OverlayLayoutSettings
     OffsetY = source.OffsetY;
     GrowFrom = source.GrowFrom;
     GrowFromFormula = source.GrowFromFormula;
+  }
+
+  /// <summary>Takes <paramref name="source"/>'s 이동 and 보이기.</summary>
+  public void CopyFieldsFrom(OverlayLayoutSettings source)
+  {
+    MoveX = source.MoveX;
+    MoveY = source.MoveY;
+    MoveXFormula = source.MoveXFormula ?? string.Empty;
+    MoveYFormula = source.MoveYFormula ?? string.Empty;
+    Visible = source.Visible;
+    VisibleFormula = source.VisibleFormula ?? string.Empty;
   }
 
   public bool SameAs(OverlayLayoutSettings other) =>
@@ -106,6 +159,13 @@ public sealed class OverlayLayoutSettings
     && OffsetY == other.OffsetY
     && GrowFrom == other.GrowFrom
     && (GrowFromFormula ?? string.Empty) == (other.GrowFromFormula ?? string.Empty)
+    && MoveX == other.MoveX
+    && MoveY == other.MoveY
+    && (MoveXFormula ?? string.Empty) == (other.MoveXFormula ?? string.Empty)
+    && (MoveYFormula ?? string.Empty) == (other.MoveYFormula ?? string.Empty)
+    && Visible == other.Visible
+    && (VisibleFormula ?? string.Empty) == (other.VisibleFormula ?? string.Empty)
+    && SameStorages(Storages, other.Storages)
     && DefaultPlacement == other.DefaultPlacement
     && PendingGroup == other.PendingGroup
     && Group == other.Group

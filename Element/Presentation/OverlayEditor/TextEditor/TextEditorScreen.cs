@@ -13,6 +13,9 @@ using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
+using Element.Presentation.OverlayEditor.Parts.Place;
+using Element.Presentation.OverlayEditor.Parts.Property;
+using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
@@ -38,7 +41,7 @@ namespace Element.Presentation.OverlayEditor.TextEditor;
 /// <see cref="TextLayoutMap"/>, <see cref="TextMarks"/>), what the dock types
 /// (<see cref="TextFormulas"/>), the bar's <see cref="TextFonts"/>,
 /// <see cref="TextSize"/>, <see cref="TextColor"/> with <see cref="TextGradient"/>
-/// and <see cref="TextAnimate"/>, and the input (<see cref="TextPointerInput"/>,
+/// and the input (<see cref="TextPointerInput"/>,
 /// <see cref="TextKeyboardInput"/>), with the bar, the
 /// grow point and undo it shares with the shape editor. It tells the input
 /// dock what is edited on every render (<see cref="TextFormulas.Refresh"/>),
@@ -64,8 +67,10 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
   private readonly TextGradient _gradient;
   private readonly TextColor _color;
   private readonly TextFonts _fonts;
-  private readonly TextAnimate _animate;
   private readonly GrowFrom _grow;
+  private readonly ElementPlace _place = new();
+  private readonly ElementStorages _storages = new();
+  private StoragePanel _storagePanel;
 
   // The grow-from point and the font list; Esc and a press elsewhere close them.
   private readonly PopoverStack _popovers = new();
@@ -107,10 +112,13 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _size = new TextSize(this, _text, _formulas);
     _gradient = new TextGradient(this, this, _text, _formulas, _preview, values);
     _color = new TextColor(this, this, _text, _formulas, _gradient, values, uiFont, reduceMotion);
-    _animate = new TextAnimate(this, _text, _preview);
     _grow = new GrowFrom();
-    _formulas.Use(_size, _color, _gradient, _animate, _grow);
-    _fonts = new TextFonts(this, this, _text, _color);
+    _fonts = new TextFonts(this, this, _text, _color, _formulas);
+    _formulas.Use(_size, _fonts, _color, _gradient, _grow);
+    // A value open in the dock that isn't whole yet shows empty in the preview while it is filled.
+    _preview.Unfinished = _formulas.Unfinished;
+    _formulas.UsePlace(_place);
+    _formulas.UseStorages(_storages);
     _pointer = new TextPointerInput(this, this, _text, _formulas, _map, _color, _fonts, _gradient);
     _keyboard = new TextKeyboardInput(this, this, _text, _formulas, _map, _preview);
   }
@@ -166,13 +174,30 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
 
   void IInputDockActions.Point(OverlayGrowth point) => Edit(editing => editing.SetPoint(point));
 
-  void IInputDockActions.Digits(int digits) => Edit(editing => editing.SetDigits(digits));
+  void IInputDockActions.Key(string name) => Edit(editing => editing.SetKey(name));
+
+  void IInputDockActions.PickStorage(OverlayValueDefinition storage) =>
+    Edit(editing => editing.ReplacePicked(OverlayPiece.ValuePiece(storage.Id)));
+
+  void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _formulas.EnterSlot(slot);
 
   void IInputDockActions.Hop(int slot) => _formulas.HopSlot(slot);
 
-  void IInputDockActions.Leave() => _formulas.LeaveSlot();
+  void IInputDockActions.Leave() => _formulas.LeaveFolded();
+
+  void IInputDockActions.HopInside(int slot) => _formulas.HopInside(slot);
+
+  void IInputDockActions.LeaveInside() => _formulas.LeaveInside();
+
+  void IInputDockActions.EnterInner(int slot, int inner) => _formulas.EnterInnerSlot(slot, inner);
+
+  void IInputDockActions.SetFunction(string key) => Edit(editing => editing.SetFunction(key));
+
+  void IInputDockActions.Grow() => Edit(editing => editing.Grow());
+
+  void IInputDockActions.Shrink(int slot) => Edit(editing => editing.Shrink(slot));
 
   // A change the dock asked for, made to what it has open, then drawn.
   private void Edit(System.Action<FormulaEditing> change)
@@ -207,6 +232,9 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _text.Open(element.Settings?.Text);
     _formulas.Reset();
     _grow.Open(element);
+    _place.Open(element);
+    _storages.Open(element, _values.Storages);
+    _formulas.Editing.ElementId = element.Id;
     _toolStart = _toolEnd = -1;
     Build();
     Input.imeCompositionMode = IMECompositionMode.On;
@@ -228,7 +256,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
-      () => _text.Edited || _grow.Changed
+      () => _text.Edited || _grow.Changed || _place.Changed || _storages.Changed
     );
     _preview.Build(_frame, _element);
     _zoom.Build(_frame.Ui, _frame.Frame);
@@ -244,6 +272,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     _color.LayOutAbove(_dockPanel);
     BuildInspector();
+    _storagePanel = new StoragePanel(_frame, _dockPanel, _storages, StorageCards());
     _fonts.Build(_frame, _element.Fonts, _reduceMotion());
     _grow.Build(_frame);
     _popovers.Clear();
@@ -265,10 +294,27 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       _color.BuildButton(),
       _color.BuildOpacityButton(),
       _fonts.BuildButton(),
-      _animate.BuildButton(() => _formulas.Activate(TextFormulas.GrowKey)),
-      _grow.BuildButton(() => _formulas.Activate(GrowFrom.Key))
+      _grow.BuildButton(() => _formulas.Activate(GrowFrom.Key)),
+      _place.BuildMoveButton(
+        () => _formulas.Activate(ElementPlace.MoveXKey),
+        () => _formulas.Activate(ElementPlace.MoveYKey)
+      ),
+      _place.BuildVisibleButton(() => _formulas.Activate(ElementPlace.VisibleKey))
     );
     _grow.Button.Section.Value = L("요소", "Element");
+  }
+
+  // The storage panel's cards; made again as storages and conditions come, go and move.
+  private System.Collections.Generic.IReadOnlyList<StorageCardViewModel> StorageCards() =>
+    _storages.BuildCards(key => _formulas.Activate(key), StoragesReshaped);
+
+  // A storage's field open in the dock reads its condition by place: the places changed, so it closes.
+  private void StoragesReshaped()
+  {
+    if (ElementStorages.Owns(_formulas.Field))
+      CloseOpen();
+    _storagePanel?.Show(StorageCards());
+    Render();
   }
 
   // The column's back row: the rows come back, with whatever the tool had open.
@@ -308,6 +354,12 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     // While it asks whether to throw the edit away, the keys and clicks are the question's.
     if (_frame.Asking)
       return;
+    // What each storage holds now, as the preview runs.
+    _storages.FollowNow(_values);
+    _storagePanel?.Tick();
+    // A key open takes the next key pressed on the keyboard.
+    if (_formulas.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
+      ((IInputDockActions)this).Key(pressed);
     UiColorPicker picker = _color.Picker;
     if (picker.Visible && picker.IsTyping)
     {
@@ -410,7 +462,16 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _bottomTop = _dockPanel.Top;
     // The text keeps to the space left of the property column, or of an open
     // picker; it glides aside as the picker opens, and back as it closes.
-    _space.Measure(_frame, _color.Picker, _dockPanel, _inspector, _reduceMotion(), out float left, out float right);
+    _space.Measure(
+      _frame,
+      _color.Picker,
+      _dockPanel,
+      _inspector,
+      _reduceMotion(),
+      out float left,
+      out float right,
+      StoragePanel.RightEdge + 24
+    );
     _preview.Draw(
       left,
       right,
@@ -432,13 +493,11 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _color.ShowSwatch();
     _color.Place(_dockPanel, _inspector);
     _gradient.Show();
-    _fonts.Place(_dockPanel);
     _inspector.Show(OpenTool(), OpenToolRoot());
-    // A font is picked from its own list: while that is open, the dock shows the font field.
-    if (_fonts.Visible)
-      _fonts.ShowIn(_dock, _formulas.LookOwner() + " ›");
-    else
-      _formulas.Refresh(_dock);
+    _formulas.Refresh(_dock);
+    // The font list stands in the input method's place while a font is what the dock has picked.
+    _fonts.Follow(_dock.Method.Value == DockMethod.Fonts);
+    _fonts.Place(_dockPanel);
     PlaceGrowMark();
     _marks.PlaceEmptyHint(_preview.Center, _preview.Empty, _frame.Scale);
     _liveMask = LiveMask();
@@ -467,9 +526,18 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     _size.Show();
     _color.ShowButton();
     _color.ShowOpacityButton();
-    _animate.Show(_formulas.Field == TextFormulas.GrowKey);
     _fonts.ShowButton();
     _grow.ShowButton(_formulas.Edits(GrowFrom.Key, out OverlayVariable point), point, _values.WithSamples);
+    string placed = ElementPlace.Owns(_formulas.Field) ? _formulas.Field : null;
+    OverlayVariable placedTyped = null;
+    if (placed != null)
+      _formulas.Edits(placed, out placedTyped);
+    _place.ShowButtons(placed, placedTyped, _values.WithSamples);
+    string stored = ElementStorages.Owns(_formulas.Field) ? _formulas.Field : null;
+    OverlayVariable storedTyped = null;
+    if (stored != null)
+      _formulas.Edits(stored, out storedTyped);
+    _storages.ShowFields(stored, storedTyped, _values);
     _color.ShowOpacity();
   }
 
@@ -524,11 +592,15 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       _dockPanel.Contains(screen)
       || _popovers.Contains(screen)
       || _inspector.Contains(screen)
+      || (_storagePanel != null && _storagePanel.Contains(screen))
       || PopoverPlacement.Contains(_color.Picker.Root, screen)
     )
       return false;
     Vector2 at = _frame.ToFrame(screen);
-    return at.y >= EditorFramePanel.TopBar && at.y < _bottomTop - 18 && at.x < _inspector.Left - 8;
+    return at.y >= EditorFramePanel.TopBar
+      && at.y < _bottomTop - 18
+      && at.x < _inspector.Left - 8
+      && at.x > StoragePanel.RightEdge + 8;
   }
 
   // Undo or redo put an earlier text back; the keypad reads the restored formula afresh.
@@ -571,7 +643,13 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
     }
     // Where it grows from is part of its placement, saved with the text.
     if (commit && element?.Settings != null)
+    {
       _grow.Save(element, _values);
+      _place.Save(element);
+      _storages.Save(element);
+    }
+    else
+      _storages.Close();
     Input.imeCompositionMode = IMECompositionMode.Auto;
     _color.DisposePicker();
     _frame.Dispose();

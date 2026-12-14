@@ -31,7 +31,8 @@ internal sealed class ColorCases
   private readonly Action _render;
   private OverlayPiece _shown;
   private int _shownDepth = -1;
-  private bool _onCase;
+  private bool _onCase,
+    _resting;
 
   /// <param name="color">The color edited: the selection's, the fill or the border.</param>
   /// <param name="write">Stores a new color; the owner keeps the change for undo.</param>
@@ -66,6 +67,7 @@ internal sealed class ColorCases
   public void ShowingOwn()
   {
     _onCase = false;
+    _resting = false;
     _shown = null;
     _shownDepth = -1;
     if (_picker.Picker != null)
@@ -89,9 +91,22 @@ internal sealed class ColorCases
     OverlayPiece piece = editing.SelectedPiece;
     int depth = editing.Path.Count;
     bool whole = depth == 1 && (editing.Root.Count == 0 || (editing.Root.Count == 1 && IsColor(editing.Root[0])));
+    // The highlight color follows the overlay's setting: there is nothing to edit, so the picker keeps out of the way.
+    if (whole && editing.Root.Count == 1 && IsHighlight(editing.Root[0]))
+    {
+      if (!_resting)
+        Rest();
+      return;
+    }
+    if (!whole && piece != null && IsHighlight(piece))
+    {
+      if (_shown != null || !_onCase)
+        ShowWaiting();
+      return;
+    }
     if (whole)
     {
-      if (_onCase || _shown != null)
+      if (_onCase || _shown != null || _resting)
       {
         ShowingOwn();
         showOwn();
@@ -107,6 +122,18 @@ internal sealed class ColorCases
     if (_shown != null || !_onCase)
       ShowWaiting();
   }
+
+  // The whole color is the highlight color: the picker rests, its own color shown again once another is picked.
+  private void Rest()
+  {
+    _resting = true;
+    _shown = null;
+    _shownDepth = -1;
+    _picker.Picker.Resting = true;
+  }
+
+  private static bool IsHighlight(OverlayPiece piece) =>
+    piece.Kind == OverlayPieceKind.Value && piece.Value == OverlayValueId.HighlightColor;
 
   // The picker on one color piece: highlight or custom, solid, with the color's own opacity.
   private void ShowPiece(FormulaEditing editing, OverlayPiece piece, int depth)

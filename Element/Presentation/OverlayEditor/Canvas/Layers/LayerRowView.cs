@@ -60,6 +60,11 @@ internal sealed class LayerRowView : View<LayerRowViewModel>
             Arrow(),
             new LayerPictureView(rect => _thumbnail(VM.Ids, rect), ThumbWidth, ThumbHeight),
             NameOrField(),
+            // 보이기 hides it now: a struck-through eye, only a mark.
+            If(
+              () => VM.Hidden,
+              () => Image(ElementIcons.Of(UiIconKind.Hidden), 16).Foreground(Colors.Muted).Named("Card hidden")
+            ),
             Count()
           )
           .Padding(new Insets(0, 8, 0, 12))

@@ -346,7 +346,8 @@ internal sealed class UiFontPopover : IPopover, IDisposable
     _fontVersion = _fonts.Version;
     _entries.Clear();
     string query = _search.text.Trim();
-    if (Matches(query, _defaultName, _defaultDetail))
+    // Without a name for it, the list has no default row: the default is picked some other way.
+    if (_defaultName != null && Matches(query, _defaultName, _defaultDetail))
       _entries.Add(new Entry(EntryKind.Default, "", _defaultName, _defaultDetail));
     IReadOnlyList<OverlayFontFace> imported = _library?.Imported;
     IReadOnlyList<OverlayFontFace> installed = _library?.Installed;

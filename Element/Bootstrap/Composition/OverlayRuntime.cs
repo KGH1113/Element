@@ -42,6 +42,8 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
     try
     {
       Canvas = new OverlayCanvasHost();
+      // While a video renders, the clock moves a game frame of it at a time.
+      Canvas.Clock.Video = video;
       // Values other mods add through ElementKit; shapes use them even without the font.
       Canvas.Feed = new ModValues(main.LogWarning);
       // Element types other mods add; their elements draw without the font too, minus words.
@@ -127,12 +129,17 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 
   public void RegisterHit(scrMarginTracker tracker, HitMargin hit)
   {
-    if (_coordinator is { IsVisible: true })
-      _coordinator.RegisterHit(CountsOf(tracker), hit);
+    if (_coordinator is not { IsVisible: true })
+      return;
+    // The judgment first, then its counts; then the storages see the hit as a moment of its own.
+    Canvas.Hits.Register(hit);
+    _coordinator.RegisterHit(CountsOf(tracker), hit);
+    Canvas.Storages.Step();
   }
 
   public void RefreshAfterReset(scrMarginTracker tracker)
   {
+    Canvas?.Hits.Clear();
     if (_coordinator is { IsVisible: true })
       _coordinator.RefreshAfterReset(CountsOf(tracker));
     Canvas?.Values.Settle();
@@ -143,6 +150,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   public void RefreshAfterDeath(scrMarginTracker tracker)
   {
     _timeTicker?.StopTicking();
+    Canvas?.Hits.Clear();
     if (_coordinator is { IsVisible: true })
       _coordinator.RefreshAfterReset(CountsOf(tracker));
     Canvas?.Values.Settle();

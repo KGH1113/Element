@@ -32,7 +32,6 @@ internal sealed class TextPreview
   private readonly List<OverlayColorSettings> _composedGradients = new();
   private TextOverlayElement _element;
   private TextMeshProUGUI _preview;
-  private OverlayTextPulse _previewPulse;
   private OverlayTextGradients _previewGradients;
   private float _previewScale = 1;
   private int _fontVersion = -1;
@@ -44,9 +43,6 @@ internal sealed class TextPreview
   }
 
   public TextMeshProUGUI Text => _preview;
-
-  /// <summary>Plays a value's growth on the preview.</summary>
-  public OverlayTextPulse Pulse => _previewPulse;
 
   /// <summary>How much larger than in the game it is drawn.</summary>
   public float Shown { get; private set; } = 1;
@@ -78,6 +74,13 @@ internal sealed class TextPreview
   /// </summary>
   public bool ShowsNothing(int item) => _blank.Contains(item);
 
+  /// <summary>
+  /// Whether value <c>item</c> is open in the dock and isn't a whole value yet
+  /// (a slot it needs is empty): until it is, its place shows empty, though
+  /// the text keeps what it had.
+  /// </summary>
+  public System.Func<int, bool> Unfinished { get; set; }
+
   /// <summary>The text's middle in screen pixels from the top left.</summary>
   public Vector2 Center { get; private set; }
 
@@ -100,8 +103,6 @@ internal sealed class TextPreview
     _fontVersion = element.Fonts.Version;
     _preview.textWrappingMode = TextWrappingModes.NoWrap;
     _preview.overflowMode = TextOverflowModes.Overflow;
-    _previewPulse = preview.gameObject.AddComponent<OverlayTextPulse>();
-    _previewPulse.Initialize(_preview);
     _previewGradients = preview.gameObject.AddComponent<OverlayTextGradients>();
     _previewGradients.Initialize(_preview);
   }
@@ -237,7 +238,8 @@ internal sealed class TextPreview
         OverlayTextComposer.OpenStyle(_builder, PaintColor(item.Color, highlight, samples), size, font);
         _builder.Append("<link=\"").Append(OverlayTextComposer.ValueLink).Append("\">");
         int before = _builder.Length;
-        OverlayFormulaText.Append(_builder, OverlayVariable.Parse(item.Value), _values, true);
+        if (Unfinished?.Invoke(i) != true)
+          OverlayFormulaText.Append(_builder, OverlayVariable.Parse(item.Value), _values, true);
         if (_builder.Length == before)
         {
           // It shows nothing now: its place is kept open here, to be seen and picked.

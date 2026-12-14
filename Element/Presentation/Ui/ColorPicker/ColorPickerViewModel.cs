@@ -38,7 +38,6 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   public ColorPickerViewModel()
   {
     Reset = Command(ResetColor);
-    AddGradient = Command(() => Gradient?.MakeGradient());
     Close = Command(() => CloseRequested?.Invoke());
   }
 
@@ -134,9 +133,6 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
 
   /// <summary>Puts the default color back.</summary>
   public Command Reset { get; }
-
-  /// <summary>Makes a solid color a gradient, with a second color at its end.</summary>
-  public Command AddGradient { get; }
 
   /// <summary>Asks the owner to close the picker.</summary>
   public Command Close { get; }

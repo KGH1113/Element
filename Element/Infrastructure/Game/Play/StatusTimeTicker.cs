@@ -47,13 +47,14 @@ internal sealed class StatusTimeTicker : MonoBehaviour
     if (!_running)
       return;
 
-    // OrbitRender draws the video slower than real time and repeats frames for
-    // overlays, so the screen's frame rate says nothing about the video. FPS
-    // shows "-" and the time follows every frame.
+    // OrbitRender draws the video slower than real time, so the screen's
+    // frame rate says nothing about the video: FPS is the in-game frame rate
+    // the render was set to, and the time follows every frame.
     if (_video?.IsRendering == true)
     {
       _followingVideo = true;
-      _tick?.Invoke(StatusSnapshot.UnknownFps);
+      int fps = _video.FramesPerSecond;
+      _tick?.Invoke(fps > 0 ? fps : StatusSnapshot.UnknownFps);
       return;
     }
     if (_followingVideo)

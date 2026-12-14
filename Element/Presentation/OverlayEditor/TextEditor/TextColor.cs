@@ -147,6 +147,8 @@ internal sealed class TextColor
       _editor.Render();
       return;
     }
+    // Opened, its first change is a new undo step, as a shape's picker does.
+    _picker.NewSession();
     ShowRange();
     _editor.Render();
   }

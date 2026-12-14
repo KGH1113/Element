@@ -65,6 +65,9 @@ internal static class SettingsMigrator
     // A color that followed a value is a color with cases now, one per stop.
     if (version < 10)
       OverlayElementMigration.ConvertValueColors(settings.OverlayLayouts);
+    // Growing on change is a storage and a size now; the values that grew keep growing.
+    if (version < 12)
+      OverlayElementMigration.ConvertAnimations(settings.OverlayLayouts);
     settings.Profiles ??= new();
     settings.SettingsVersion = Math.Max(version, ElementSettings.CurrentSettingsVersion);
   }

@@ -159,8 +159,7 @@ internal sealed class OverlayTextGradients : MonoBehaviour
   }
 
   // Where TMP laid the corner out, in its mesh order: bottom left, top left,
-  // top right, bottom right. Not the mesh itself, which a growing value
-  // (OverlayTextPulse) moves; the gradient belongs to the text at rest.
+  // top right, bottom right: the gradient belongs to the text as laid out.
   private static Vector3 Corner(in TMP_CharacterInfo character, int corner) =>
     corner switch
     {

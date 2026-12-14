@@ -61,6 +61,8 @@ internal sealed class TextUnderlines
   private readonly List<Image> _tiles = new();
   private readonly List<TextMeshProUGUI> _glyphs = new();
   private readonly List<UiIcon> _icons = new();
+  // The cursive f before the type's glyph, on the mark of a value that is a function.
+  private readonly List<UiIcon> _functions = new();
   private UiFactory _ui;
   private int _hovered = -1;
   private float _unit = 1;
@@ -85,6 +87,7 @@ internal sealed class TextUnderlines
     _tiles.Clear();
     _glyphs.Clear();
     _icons.Clear();
+    _functions.Clear();
     _piecesUsed = 0;
     _hovered = -1;
   }
@@ -185,7 +188,14 @@ internal sealed class TextUnderlines
     {
       if (document[i].IsValue)
       {
-        Add(i, i + 1, OverlayVariableTypes.TypeOf(OverlayVariable.Parse(document[i].Value)), i == picked);
+        OverlayVariable value = OverlayVariable.Parse(document[i].Value);
+        Add(
+          i,
+          i + 1,
+          OverlayVariableTypes.TypeOf(value),
+          i == picked,
+          value.Count == 1 && value[0].Kind == OverlayPieceKind.Function
+        );
         i++;
         continue;
       }
@@ -205,7 +215,7 @@ internal sealed class TextUnderlines
     }
   }
 
-  private void Add(int start, int end, OverlayValueType type, bool lit)
+  private void Add(int start, int end, OverlayValueType type, bool lit, bool function = false)
   {
     if (_piecesUsed >= _pieces.Count)
       _pieces.Add(new Piece());
@@ -214,6 +224,7 @@ internal sealed class TextUnderlines
     piece.End = end;
     piece.Type = type;
     piece.Lit = lit;
+    piece.Function = function;
   }
 
   private void Draw(Piece piece, float unit, int lastLine)
@@ -234,7 +245,7 @@ internal sealed class TextUnderlines
     piece.MarkAlways = last.Line >= lastLine;
     piece.MarkLine = last.Line;
     piece.Span = last.Right - last.Left;
-    piece.MarkLeft = (last.Left + last.Right - MarkSize * unit) * .5f;
+    piece.MarkLeft = (last.Left + last.Right - MarkWidth(piece) * unit) * .5f;
     piece.Tile = Mark(piece, last, unit);
   }
 
@@ -355,9 +366,16 @@ internal sealed class TextUnderlines
       icon.rectTransform.anchorMin = new Vector2(.14f, .14f);
       icon.rectTransform.anchorMax = new Vector2(.86f, .86f);
       icon.rectTransform.offsetMin = icon.rectTransform.offsetMax = Vector2.zero;
+      UiIcon f = _ui.Rect("Function", made.rectTransform, 0, 0, 1, 1).gameObject.AddComponent<UiIcon>();
+      f.Kind = UiIconKind.Function;
+      f.raycastTarget = false;
+      f.rectTransform.anchorMin = new Vector2(.08f, .16f);
+      f.rectTransform.anchorMax = new Vector2(.44f, .84f);
+      f.rectTransform.offsetMin = f.rectTransform.offsetMax = Vector2.zero;
       _tiles.Add(made);
       _glyphs.Add(glyph);
       _icons.Add(icon);
+      _functions.Add(f);
     }
     int index = _tilesUsed++;
     Image tile = _tiles[index];
@@ -366,17 +384,37 @@ internal sealed class TextUnderlines
     tile.color = Tile;
     // The rounding stays a third of the tile at any text size.
     tile.pixelsPerUnitMultiplier = 3.2f / Mathf.Max(.0001f, unit);
-    tile.rectTransform.anchoredPosition = new Vector2((segment.Left + segment.Right - size) * .5f, top - size);
-    tile.rectTransform.sizeDelta = new Vector2(size, size);
+    float width = MarkWidth(piece) * unit;
+    tile.rectTransform.anchoredPosition = new Vector2((segment.Left + segment.Right - width) * .5f, top - size);
+    tile.rectTransform.sizeDelta = new Vector2(width, size);
     bool drawn = piece.Type == OverlayValueType.Any;
     TextMeshProUGUI text = _glyphs[index];
     text.enabled = !drawn;
     text.text = drawn ? "" : TypeMarks.Glyph(piece.Type);
     text.color = ink;
     text.fontSize = GlyphSize * unit;
+    // A function's mark: the cursive f on the left, the type's glyph on the right.
+    Place(text.rectTransform, piece.Function ? new Vector2(.42f, 0) : Vector2.zero, Vector2.one);
+    Place(
+      _icons[index].rectTransform,
+      piece.Function ? new Vector2(.48f, .14f) : new Vector2(.14f, .14f),
+      piece.Function ? new Vector2(.94f, .86f) : new Vector2(.86f, .86f)
+    );
     _icons[index].enabled = drawn;
     _icons[index].color = ink;
+    _functions[index].enabled = piece.Function;
+    _functions[index].color = UiPalette.Foreground;
     return index;
+  }
+
+  // How wide a piece's mark is, in the text's units: a function's holds f and the glyph.
+  private static float MarkWidth(Piece piece) => piece.Function ? Mathf.Round(MarkSize * 1.7f) : MarkSize;
+
+  private static void Place(RectTransform rect, Vector2 min, Vector2 max)
+  {
+    rect.anchorMin = min;
+    rect.anchorMax = max;
+    rect.offsetMin = rect.offsetMax = Vector2.zero;
   }
 
   private bool MarkShown(Piece piece) => (piece.MarkAlways && !piece.Crowded) || piece.Lit || Hovered(piece);
@@ -414,6 +452,9 @@ internal sealed class TextUnderlines
     public int End;
     public OverlayValueType Type;
     public bool Lit;
+
+    // A value that is a function: its mark is f before the type's glyph (f#, fT), as in the dock.
+    public bool Function;
     public int FirstBar;
     public int Bars;
     public int Tile = -1;

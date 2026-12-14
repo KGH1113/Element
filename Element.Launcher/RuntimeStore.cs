@@ -12,8 +12,13 @@ namespace Element.Launcher;
 internal sealed class RuntimeStore
 {
   // Files the mod kept at its root before versioned runtimes.
-  private static readonly string[] LegacyFiles = { ModLayout.PayloadAssembly, "Element.pdb", "libElementTrackpad.dylib" };
-  private static readonly string[] LegacyDirectories = { "native", "Assets", "ElementNote" };
+  private static readonly string[] LegacyFiles =
+  {
+    ModLayout.PayloadAssembly,
+    "Element.pdb",
+    "libElementTrackpad.dylib",
+  };
+  private static readonly string[] LegacyDirectories = { "native", "Assets" };
 
   private readonly string _install;
   private readonly string _statePath;
@@ -44,7 +49,11 @@ internal sealed class RuntimeStore
     {
       throw new InvalidDataException("Runtime/state.json is unreadable. Reinstall Element.", exception);
     }
-    if (state == null || state.SchemaVersion != RuntimeState.CurrentSchema || !SemanticVersion.TryParse(state.Current, out _))
+    if (
+      state == null
+      || state.SchemaVersion != RuntimeState.CurrentSchema
+      || !SemanticVersion.TryParse(state.Current, out _)
+    )
       throw new InvalidDataException("Runtime/state.json is invalid. Reinstall Element.");
     state.Failed ??= new List<string>();
 
@@ -68,7 +77,8 @@ internal sealed class RuntimeStore
     return state;
   }
 
-  public RuntimeCandidate Get(string version) => RuntimeCandidate.Open(ModLayout.VersionPath(_install, version), version);
+  public RuntimeCandidate Get(string version) =>
+    RuntimeCandidate.Open(ModLayout.VersionPath(_install, version), version);
 
   /// <summary>Opens a folder the updater installed, which must be that version's folder.</summary>
   public RuntimeCandidate Open(string version, string runtimePath)
@@ -201,7 +211,9 @@ internal sealed class RuntimeStore
   {
     try
     {
-      string assembly = JObject.Parse(File.ReadAllText(Path.Combine(_install, ModLayout.InfoFile))).Value<string>("AssemblyName");
+      string assembly = JObject
+        .Parse(File.ReadAllText(Path.Combine(_install, ModLayout.InfoFile)))
+        .Value<string>("AssemblyName");
       string[] parts = (assembly ?? "").Replace('\\', '/').Split('/');
       return parts.Length == 4 && parts[0] == "Runtime" && parts[1] == "launchers" ? parts[2] : null;
     }

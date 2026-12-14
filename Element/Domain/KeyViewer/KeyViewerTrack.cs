@@ -8,7 +8,7 @@ namespace Element.Domain.KeyViewer;
 /// viewer's offset): from <see cref="Start"/>, the middle of the start line,
 /// along <see cref="Along"/> for <see cref="Length"/>, <see cref="Width"/>
 /// across. Worked out from the key, its note style and the viewer's note
-/// settings, as ElementNote's track geometry does (auto start line, offsets,
+/// settings (auto start line, offsets,
 /// width and alignment, rotation, reverse).
 /// </summary>
 internal readonly struct KeyViewerTrack

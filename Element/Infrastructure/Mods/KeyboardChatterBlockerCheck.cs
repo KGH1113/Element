@@ -5,7 +5,7 @@ namespace Element.Infrastructure.Mods;
 
 /// <summary>
 /// KeyboardChatterBlocker filters the same keys Element does: ADOFAI's key limiter
-/// now carries ElementNote's keys, and Tweaks has a chatter blocker. When that mod
+/// now carries Element's keys, and Tweaks has a chatter blocker. When that mod
 /// is loaded, the log says which of its options to turn off.
 /// </summary>
 internal static class KeyboardChatterBlockerCheck
@@ -20,7 +20,7 @@ internal static class KeyboardChatterBlockerCheck
         continue;
 
       logWarning(
-        "[Input] KeyboardChatterBlocker is loaded. ADOFAI's key limiter now carries ElementNote's keys, and Tweaks > Chatter blocker replaces its chatter filter; turn its limiter and chatter filter off to avoid filtering input twice."
+        "[Input] KeyboardChatterBlocker is loaded. ADOFAI's key limiter now carries Element's keys, and Tweaks > Chatter blocker replaces its chatter filter; turn its limiter and chatter filter off to avoid filtering input twice."
       );
       return;
     }

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
 /// <summary>
-/// The canvas's dot grid, as ElementNote's: a dot at every grid step, every
+/// The canvas's dot grid: a dot at every grid step, every
 /// few steps when zoomed out so dots stay apart. Redrawn only when the view moves.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]

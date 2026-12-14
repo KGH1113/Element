@@ -67,7 +67,7 @@ internal static class KeyViewerDrawingTests
     Rect content = new(3, 3, 59, 59);
     Vector2 label = new(20, 24),
       count = new(10, 19);
-    // ElementNote's first-run keys: count on top, both in the middle, 6 apart.
+    // the default-run keys: count on top, both in the middle, 6 apart.
     KeyViewerCounterLayout.Inside(
       content,
       KeyViewerCounterSide.Top,

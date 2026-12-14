@@ -43,12 +43,6 @@ internal static class ReleaseFixtures
     yield return (ModLayout.PayloadAssembly, File.ReadAllBytes(typeof(Main).Assembly.Location));
     yield return (ModLayout.LauncherAssembly, File.ReadAllBytes(typeof(LauncherEntry).Assembly.Location));
     yield return (ModLayout.UpdaterAssembly, File.ReadAllBytes(typeof(UpdateManager).Assembly.Location));
-    string bundle =
-      Environment.GetEnvironmentVariable("ADOFAI_IPC_BUNDLE")
-      ?? throw new InvalidOperationException("Run the tests through ./scripts/run.sh so ADOFAI_IPC_BUNDLE is set.");
-    foreach (string file in ModLayout.IpcBundle)
-      yield return (file, File.ReadAllBytes(Path.Combine(bundle, file)));
-    yield return ("ElementNote/macos/ElementNote.app.zip", Encoding.UTF8.GetBytes("app"));
   }
 
   internal static byte[] Package(string version, bool unsafeEntry = false)

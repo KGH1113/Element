@@ -12,7 +12,7 @@ using UnityEngine;
 namespace Element.Presentation.Overlay.Covers;
 
 /// <summary>
-/// Cuts the overlay elements drawn in front of a native viewer or mod surface out of that layer,
+/// Cuts the overlay elements drawn in front of a mod surface out of that layer,
 /// so the elements show where the viewer, drawn above the whole game, would
 /// cover them. "In front" is a later place in the layout list
 /// (<see cref="OverlayDrawOrder"/>, <see cref="ViewerCoverRule"/>); each
@@ -31,10 +31,7 @@ namespace Element.Presentation.Overlay.Covers;
 internal sealed class KeyViewerCovers
 {
   private readonly OverlayCanvasHost _canvas;
-  private readonly IKeyViewerElements _viewers;
-  private readonly INativeViewerLayer _layer;
   private readonly OverlayDrawOrder _order = new();
-  private readonly List<IOverlayLayoutTarget> _targets = new();
   private readonly List<Rect> _rectangles = new();
   private int _panelVersion;
   private readonly List<ElementCoverState> _elements = new();
@@ -55,26 +52,17 @@ internal sealed class KeyViewerCovers
   public KeyViewerCovers(OverlayCanvasHost canvas) =>
     _canvas = canvas ?? throw new ArgumentNullException(nameof(canvas));
 
-  public KeyViewerCovers(OverlayCanvasHost canvas, IKeyViewerElements viewers, INativeViewerLayer layer)
-    : this(canvas)
-  {
-    _viewers = viewers ?? throw new ArgumentNullException(nameof(viewers));
-    _layer = layer ?? throw new ArgumentNullException(nameof(layer));
-  }
-
   /// <summary>Once a frame, after the canvases are laid out and before they draw.</summary>
   public void Tick()
   {
     ScreenSurfaces surfaces = _canvas.Surfaces;
-    bool native = _layer?.Showing == true;
-    if (!native && surfaces.Elements.Count == 0)
+    if (surfaces.Elements.Count == 0)
     {
       if (_hadSurfaces)
       {
         // Let go of removed surfaces even when the last layer went away.
         _hadSurfaces = false;
-        _targets.Clear();
-        MatchViewers(_targets);
+        MatchViewers(surfaces.Elements);
         _elements.Clear();
         _byCover.Clear();
       }
@@ -105,17 +93,7 @@ internal sealed class KeyViewerCovers
     }
     bool reordered = _order.Refresh(_canvas.LayoutSettings);
     reordered |= MatchElements();
-    _targets.Clear();
-    IReadOnlyList<IOverlayLayoutTarget> viewers = native ? _viewers.Targets : surfaces.Elements;
-    if (native && _hadSurfaces)
-    {
-      for (int i = 0; i < viewers.Count; i++)
-        _targets.Add(viewers[i]);
-      for (int i = 0; i < surfaces.Elements.Count; i++)
-        _targets.Add(surfaces.Elements[i]);
-      viewers = _targets;
-    }
-    reordered |= MatchViewers(viewers);
+    reordered |= MatchViewers(surfaces.Elements);
     all |= reordered;
     ReadViewers(all);
     ReadElements(all);
@@ -222,8 +200,8 @@ internal sealed class KeyViewerCovers
     foreach (ViewerCoverState viewer in _states)
     {
       IOverlayLayoutTarget target = viewer.Target;
-      bool shown = target is ModOverlayElement mod ? mod.SurfaceVisible : target.Enabled && target.Available;
-      Rect bounds = shown || target is ModOverlayElement ? target.Bounds : default;
+      bool shown = ((ModOverlayElement)target).SurfaceVisible;
+      Rect bounds = target.Bounds;
       viewer.ScreenRect = bounds;
       bool moved = viewer.Refresh(
         shown,
@@ -328,8 +306,6 @@ internal sealed class KeyViewerCovers
     viewer.Sent.Clear();
     for (int i = 0; i < _spans.Count; i++)
       viewer.Sent.Add(_spans[i]);
-    if (viewer.Target is not ModOverlayElement)
-      _layer.SetCovers(viewer.Target.Id, viewer.Sent);
   }
 
   private static bool Same(List<LayoutBounds> a, List<LayoutBounds> b)

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Element.Domain.KeyViewer;
 
 /// <summary>
-/// A viewer's own space, as ElementNote sizes its canvas: the shown keys and
+/// A viewer's own space: the shown keys and
 /// stats, the padding on every side, and room for the notes' track above.
-/// Keys keep ElementNote's raw canvas coordinates; subtract
+/// Keys keep their raw canvas coordinates; subtract
 /// <see cref="Origin"/> to place them, and <see cref="Size"/> is the whole
 /// viewer, tracks included. Everything the viewer draws (keys, stats, notes,
 /// counters) uses this one space.

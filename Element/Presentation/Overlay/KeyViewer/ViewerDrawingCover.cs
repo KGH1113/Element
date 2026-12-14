@@ -31,7 +31,7 @@ internal sealed class ViewerDrawingCover
     if (_noteStamp != notes || width != _notes.Right || height != _notes.Bottom)
     {
       _notes.Reset(0, 0, width, height);
-      // Notes past ElementNote's one-mesh size spread over several meshes.
+      // Notes past the viewer's one-mesh size spread over several meshes.
       var graphics = drawing.NotesGraphics;
       for (int i = 0; i < graphics.Count; i++)
         Trace(graphics[i].Notes, graphics[i].rectTransform.localToWorldMatrix, height);

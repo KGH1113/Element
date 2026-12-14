@@ -19,7 +19,7 @@ using static Element.Presentation.Ui.Theme.UiLocale;
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
 /// <summary>
-/// The key viewer editor's canvas, as ElementNote's: the viewer drawn as it
+/// The key viewer editor's canvas: the viewer drawn as it
 /// plays, on a dot grid that zooms and pans. Boxes are picked by clicking
 /// (Cmd/Ctrl or Shift adds), by dragging an area over empty space, moved by
 /// dragging and resized from their outline's handles, several at once; they
@@ -124,7 +124,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   /// <summary>The drawn viewer.</summary>
   public KeyViewerDrawing Drawing => _drawing;
 
-  /// <summary>Snapping to the grid; on as in ElementNote.</summary>
+  /// <summary>Snapping to the grid; on by default.</summary>
   public bool GridOn { get; private set; } = true;
 
   public float Zoom => _zoom;

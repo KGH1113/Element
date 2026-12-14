@@ -4,8 +4,7 @@ using System.Collections.Generic;
 namespace Element.Configuration.KeyViewer;
 
 /// <summary>
-/// Element's key viewers, one list for the whole of Element like ElementNote's
-/// tabs. An overlay element shows one of them by its id. They follow the profile.
+/// All the key viewer tabs in this profile. An overlay element shows one of them by its id. They follow the profile.
 /// </summary>
 [Serializable]
 [CopiedInPlace]

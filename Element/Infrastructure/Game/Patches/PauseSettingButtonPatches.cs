@@ -4,10 +4,10 @@ using HarmonyLib;
 
 namespace Element.Infrastructure.Game.Patches;
 
-/// <summary>PauseSettingButton: the Key Limiter row's description and focus while ElementNote's keys apply.</summary>
+/// <summary>PauseSettingButton: the Key Limiter row's description and focus while Element's keys apply.</summary>
 internal static class PauseSettingButtonPatches
 {
-  // The game's "Press Enter to add/remove keys" doesn't hold while ElementNote's keys apply.
+  // The game's "Press Enter to add/remove keys" doesn't hold while Element's keys apply.
   [HarmonyPatch(typeof(PauseSettingButton), nameof(PauseSettingButton.GetDescriptionText))]
   [PatchGroup(PatchGroupNames.KeyLimiter)]
   private static class GetDescriptionText

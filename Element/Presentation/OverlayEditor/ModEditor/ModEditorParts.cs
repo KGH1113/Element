@@ -4,6 +4,7 @@ using Element.Presentation.OverlayEditor.Parts.EditorBar;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.OverlayEditor.Parts.Property;
+using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementKit;
@@ -37,7 +38,7 @@ internal sealed class ModEditorParts : IEditorParts
   public View GrowFromButton() =>
     HStack(new PropertyButtonView(_surface.Grow))
       .Padding((EditorBarPanel.Height - PropertyButtonView.Height) * .5f)
-      .Background(UiPalette.Bar, EditorBarPanel.Height * .5f);
+      .Background(Capsule().Fill(UiPalette.Bar).Named("Element bar"));
 
   public View Grip() => throw ToolbarOnly(nameof(Grip));
 
@@ -71,8 +72,10 @@ internal sealed class ModEditorParts : IEditorParts
       .Frame(width: _surface.Width, height: _surface.Height, alignment: Alignment.TopLeading);
   }
 
+  // Named by a clear backdrop: a stack draws nothing of its own to name.
   public View Header() =>
     new EditorFrameView(_surface.Header)
+      .Background(Rectangle().Fill(Color.clear).Named("Header"))
       .OnAppear(() => _surface.HeaderShown(true))
       .OnDisappear(() => _surface.HeaderShown(false));
 
@@ -82,11 +85,18 @@ internal sealed class ModEditorParts : IEditorParts
 
   public View DoneButton() => EditorFrameView.DoneButton(_surface.Header);
 
-  public View UndoButton() =>
-    EditorControls.IconButton(UiIconKind.Undo, "Undo", L("실행 취소", "Undo"), () => _surface.Commands.Undo, 36);
+  // The view model read straight, so the buttons follow whether there is anything to take back.
+  public View UndoButton()
+  {
+    ModHistoryViewModel history = _surface.Commands;
+    return EditorControls.IconButton(UiIconKind.Undo, "Undo", L("실행 취소", "Undo"), () => history.Undo, 36);
+  }
 
-  public View RedoButton() =>
-    EditorControls.IconButton(UiIconKind.Redo, "Redo", L("다시 실행", "Redo"), () => _surface.Commands.Redo, 36);
+  public View RedoButton()
+  {
+    ModHistoryViewModel history = _surface.Commands;
+    return EditorControls.IconButton(UiIconKind.Redo, "Redo", L("다시 실행", "Redo"), () => history.Redo, 36);
+  }
 
   public View Preview() =>
     new ModPreviewView(_surface).Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity);

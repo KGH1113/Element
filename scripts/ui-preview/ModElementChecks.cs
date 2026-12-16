@@ -19,6 +19,7 @@ using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Settings;
 using Element.Presentation.Settings.Window;
+using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Popovers;
 using ElementKit;
@@ -108,18 +109,20 @@ namespace Element.Editor
         .LineLimit(1);
 
     protected override ElementUI.View Toolbar(EditorViewModel<PreviewCardSettings> vm) =>
-      UI.HStack(
-        8,
+      EditorParts.Bar(
+        EditorParts.Grip(),
         UI.Picker("", new[] { vm.L("흰색", "White"), vm.L("강조", "Accent") }, UI.Bind(() => vm.Settings.Style)),
         UI.Button(vm.L("처음 모양으로", "Start over"), () =>
         {
           vm.Settings.Title = "Card";
           vm.Settings.Rounded = true;
-        }).Named("Reset preview card")
+        }).Named("Reset preview card"),
+        EditorParts.Separator(),
+        EditorParts.EditButton()
       );
 
     protected override ElementUI.View Editor(EditorViewModel<PreviewCardSettings> vm) =>
-      UI.VStack(
+      EditorParts.StandardEditor(UI.VStack(
         12,
         UI.Text(vm.L("카드 한 장과 진행도 막대예요.", "A card with a progress bar.")).Font(ElementUI.Font.Caption).Foreground(ElementUI.Colors.Muted),
         UI.Tabs(
@@ -167,7 +170,7 @@ namespace Element.Editor
               })
             ))
         )
-      );
+      ));
   }
 
   [Serializable]
@@ -220,7 +223,7 @@ namespace Element.Editor
       UI.Text(() => e.Settings.Label).Font(() => ElementUI.Font.Custom(e.Settings.Font, 20)).LineLimit(1);
 
     protected override ElementUI.View Editor(EditorViewModel<PreviewMeterSettings> vm) =>
-      UI.VStack(
+      EditorParts.StandardEditor(UI.VStack(
         12,
         UI.Card(
           vm.L("막대", "Bar"),
@@ -258,6 +261,77 @@ namespace Element.Editor
             EditorParts.ShortcutField(vm.L("숨기기 키", "Hide key"), UI.Bind(() => vm.Settings.Hide))
           )
         )
+      ));
+  }
+
+  [Serializable]
+  public sealed class PreviewFreeSettings
+  {
+    public string Label = "Free";
+    public Color Tint = new Color(.45f, .8f, 1f);
+    public float Size = 32;
+  }
+
+  // A screen the mod lays out itself: its own top row with Element's title,
+  // undo and redo, Cancel and Done; the preview on the left; a color, a
+  // slider and Grow from on the right, outside any column. No toolbar of its
+  // own, so Element gives it the grip and Edit.
+  [ElementKit.Element("free", "미리보기 자유 화면", "Preview free screen")]
+  public sealed class PreviewFree : OverlayElement<PreviewFreeSettings>
+  {
+    protected override ElementUI.View Body(ElementContext<PreviewFreeSettings> e) =>
+      UI.Text(() => e.Settings.Label)
+        .Font(() => ElementUI.Font.Custom("", e.Settings.Size))
+        .Foreground(() => e.Settings.Tint);
+
+    protected override ElementUI.View Editor(EditorViewModel<PreviewFreeSettings> vm) =>
+      UI.VStack(
+          16,
+          UI.HStack(
+            12,
+            EditorParts.Title(),
+            UI.Spacer(),
+            EditorParts.UndoButton(),
+            EditorParts.RedoButton(),
+            EditorParts.CancelButton(),
+            EditorParts.DoneButton()
+          ),
+          UI.HStack(
+            24,
+            EditorParts.Preview(),
+            UI.VStack(
+                12,
+                EditorParts.ColorPicker(vm.L("색", "Color"), UI.Bind(() => vm.Settings.Tint)),
+                UI.Slider(vm.L("크기", "Size"), UI.Bind(() => vm.Settings.Size), 12, 96, step: 1),
+                EditorParts.GrowFromButton()
+              )
+              .Frame(width: 320)
+          )
+        )
+        .Padding(new Insets(24, 32, 32, 32));
+  }
+
+  [Serializable]
+  public sealed class PreviewChipSettings
+  {
+    public int Pick;
+  }
+
+  // An element with nothing but a toolbar: a choice, Grow from, and Edit,
+  // which draws nothing since there is no editing screen.
+  [ElementKit.Element("chip", "미리보기 칩", "Preview chip", Scales = true)]
+  public sealed class PreviewChip : OverlayElement<PreviewChipSettings>
+  {
+    protected override ElementUI.View Body(ElementContext<PreviewChipSettings> e) =>
+      UI.Capsule().Fill(() => e.Settings.Pick == 0 ? Color.white : new Color(1f, .62f, .26f)).Frame(width: 120, height: 40);
+
+    protected override ElementUI.View Toolbar(EditorViewModel<PreviewChipSettings> vm) =>
+      EditorParts.Bar(
+        EditorParts.Grip(),
+        UI.Picker("", new[] { "A", "B" }, UI.Bind(() => vm.Settings.Pick)),
+        EditorParts.Separator(),
+        EditorParts.GrowFromButton(),
+        EditorParts.EditButton()
       );
   }
 
@@ -289,8 +363,9 @@ namespace Element.Editor
         Assert(warnings.Count == 0, "the preview elements are found without problems: " + string.Join(" | ", warnings));
         Press(rows[3]);
         RectTransform list = Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root;
-        Assert(list != null && Rows(list).Select(button => button.name).SequenceEqual(new[] { "Add Preview/card", "Add Preview/meter" }),
-          "More lists each element other mods declare");
+        Assert(list != null && Rows(list).Select(button => button.name).OrderBy(row => row, StringComparer.Ordinal)
+            .SequenceEqual(new[] { "Add Preview/card", "Add Preview/chip", "Add Preview/free", "Add Preview/meter" }),
+          "More lists each element other mods declare: " + string.Join(",", Rows(list).Select(button => button.name)));
         Assert(list.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == "Preview"),
           "each element says which mod it comes from");
         SaveFrame(camera, texture, canvases, name + "-mod-types");
@@ -298,9 +373,9 @@ namespace Element.Editor
         Press(Rows(list).First(row => row.name == "Add Preview/card"));
         ModOverlayElement element = host.LayoutTargets.OfType<ModOverlayElement>().Last();
         ModEditorScreen mods2 = (ModEditorScreen)Kind<ModKind>(editor).Editor;
-        Assert(element.Enabled && element.Drawn && mods2.IsOpen && mods2.View != null,
+        Assert(element.Enabled && element.Drawn && mods2.IsOpen && mods2.Screen != null && mods2.Column != null,
           "a new element opens its editing screen at once: enabled " + element.Enabled + ", drawn " + element.Drawn
-            + ", open " + mods2.IsOpen + ", view " + (mods2.View != null) + ", " + string.Join(" | ", warnings)
+            + ", open " + mods2.IsOpen + ", column " + (mods2.Column != null) + ", " + string.Join(" | ", warnings)
             + string.Join(" | ", _modScreenErrors.Select(error => error.ToString())));
         Settle();
         RectTransform cardBody = Body(element);
@@ -312,7 +387,7 @@ namespace Element.Editor
           "a paint fills its shape the way Element's own shapes are drawn");
         Assert(Words(PreviewBody(mods2)).Contains("Card"), "the editing screen previews the same body");
         string Working() => Field<string>(mods2, "_working");
-        ModEditorColumn Column() => mods2.View.Column;
+        ModEditorColumn Column() => mods2.Column;
         // A row of the column, found by the name the column gives it, shown now.
         Pressable Find(string prefix) => Column().Root.GetComponentsInChildren<Pressable>(false).First(button => button.name.StartsWith(prefix));
         // A button the mod made, found by its words.
@@ -338,7 +413,7 @@ namespace Element.Editor
         PropertyButtonViewModel modGrow = Field<PropertyButtonViewModel>(mods2, "_growButton");
         OverlayGrowth growth = Field<OverlayGrowth>(mods2, "_growth");
         Assert(modGrow.Value == GrowPickerViewModel.ShortName(growth), "the bar's Grow from names the element's point: " + modGrow.Value);
-        Rect barRect = ScreenRectOf(Field<EditorBarPanel>(mods2, "_bar").Root), previewRect = ModPreviewRect(mods2);
+        Rect barRect = ScreenRectOf(EditorBarRoot(mods2)), previewRect = ModPreviewRect(mods2);
         Assert(barRect.xMax <= ScreenRectOf(Column().Root).xMin && Mathf.Abs(barRect.center.x - previewRect.center.x) < 2,
           "Grow from sits over the preview, left of the column: " + barRect + " / " + previewRect);
         PressBar(mods2, modGrow);
@@ -463,10 +538,10 @@ namespace Element.Editor
         Press(Find("Shortcut "));
         AssertModTool(mods2, Column(), L("숨기기 키", "Hide key"));
         Press(ByName<Pressable>(Column().ToolRoot, "Shortcut field " + L("숨기기 키", "Hide key")));
-        Assert(mods2.View.Typing, "a shortcut row records the next key");
+        Assert(mods2.Typing, "a shortcut row records the next key");
         ShortcutFieldViewModel shortcut = Field<List<ShortcutFieldViewModel>>(Field<ModPickerContext>(mods2, "_pickers"), "_shortcuts").Single();
         shortcut.TryAssign(KeyCode.H, KeyCode.None);
-        Assert(!mods2.View.Typing && Working().Contains("\"Hide\":{\"Key\":104"), "the key it records is the setting, and recording stops: " + Working());
+        Assert(!mods2.Typing && Working().Contains("\"Hide\":{\"Key\":104"), "the key it records is the setting, and recording stops: " + Working());
         SaveFrame(camera, texture, canvases, name + "-mod-editor-shortcut");
         SaveHovered(camera, texture, canvases, name + "-mod-editor-shortcut", "Shortcut field " + L("숨기기 키", "Hide key"));
         PressToolBack(mods2, Column());
@@ -542,6 +617,8 @@ namespace Element.Editor
 
         CheckScreenSurface(editor, host, element);
         CheckModElementView(editor, host, camera, texture, canvases, name, mods2);
+        CheckFreeModScreen(editor, host, camera, texture, canvases, name, mods2, warnings);
+        CheckToolbarOnlyElement(editor, host, camera, texture, canvases, name, mods2);
 
         // The mod goes away: the element keeps its place and settings.
         PreviewCard removedCard = (PreviewCard)element.ToolbarOwner;
@@ -692,11 +769,11 @@ namespace Element.Editor
       Press(Rows(AddMenu(editor)).Single(row => row.name == "Add Extension"));
       Press(Rows(Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root).First(row => row.name == "Add Preview/meter"));
       ModOverlayElement meter = host.LayoutTargets.OfType<ModOverlayElement>().Last();
-      Assert(mods.IsOpen && mods.View != null && meter.Class.Info.Key == "meter",
+      Assert(mods.IsOpen && mods.Column != null && meter.Class.Info.Key == "meter",
         "the meter opens its own screen");
       Settle();
       string Working() => Field<string>(mods, "_working");
-      ModEditorColumn column = mods.View.Column;
+      ModEditorColumn column = mods.Column;
       RectTransform view = column.Root;
       Pressable Row(string name) => ByName<Pressable>(view, name);
       void Next()
@@ -839,11 +916,149 @@ namespace Element.Editor
       mods.Close(true, true);
       Assert(!mods.IsOpen && meter.Settings.Mod.Data.Contains("\"Width\":380"), "Done saves what the screen changed");
       Select(editor, IndexOf(editor, meter));
-      Assert(!ElementBar(editor).Visible && Shown(ToolbarButton(editor, "Edit element"))
+      Settle();
+      Assert(ElementBar(editor).Visible && Shown(ByName<Pressable>(ElementBar(editor).Root, "Edit mod element"))
+        && Shown(ByName<RectTransform>(ElementBar(editor).Root, "Drag element toolbar"))
+        && !Shown(ToolbarButton(editor, "Edit element")) && !ToolbarButton(editor, "Increase size").IsInteractable()
         && !Field<bool>(Session(editor).Frames[IndexOf(editor, meter)].Outline, "_handles"),
-        "an ordinary mod element keeps Edit and has no toolbar or handles");
+        "a mod element with a screen and no toolbar of its own gets Element's grip and Edit; the main toolbar has no Edit, its scale waits, no handles");
       // The layout goes on as the checks after these expect it.
       Select(editor, IndexOf(editor, meter));
+      Call(editor, "DeleteSelected");
+      Select(editor, -1);
+    }
+
+    // A screen the mod laid out itself: Element's title, undo, Cancel and
+    // Done where it put them; the preview in its part's room; a picker outside
+    // a column opening its tool beside it; notices at the top with no header.
+    private static void CheckFreeModScreen(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
+      Canvas[] canvases, string name, ModEditorScreen mods, List<string> warnings)
+    {
+      Select(editor, -1);
+      Call(editor, "ToggleAddMenu");
+      Settle();
+      Press(Rows(AddMenu(editor)).Single(row => row.name == "Add Extension"));
+      Press(Rows(Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root).First(row => row.name == "Add Preview/free"));
+      ModOverlayElement free = host.LayoutTargets.OfType<ModOverlayElement>().Last();
+      string Working() => Field<string>(mods, "_working");
+      Assert(mods.IsOpen && mods.Screen != null && mods.Column == null && free.Class?.Info.Key == "free",
+        "a screen the mod laid out opens, with no column: open " + mods.IsOpen + ", screen " + (mods.Screen != null)
+          + ", column " + (mods.Column != null) + ", key " + free.Class?.Info.Key + ", drawn " + free.Drawn
+          + " | " + string.Join(" | ", _modScreenErrors.Select(error => error.Message)) + " | " + string.Join(" | ", warnings));
+      Call(mods, "ApplyPending");
+      Settle();
+      SettlePreview(mods);
+      AssertNoScreenErrors("the free screen shows");
+      RectTransform root = mods.Screen.Root;
+      float scale = Field<EditorFramePanel>(mods, "_frame").Scale;
+      TextMeshProUGUI title = ByName<TextMeshProUGUI>(root, "Editor title");
+      Pressable done = ByName<Pressable>(root, "Mod element editor done"), cancel = ByName<Pressable>(root, "Mod element editor cancel"),
+        undo = ByName<Pressable>(root, "Undo"), redo = ByName<Pressable>(root, "Redo");
+      Assert(title != null && title.text == L("미리보기 자유 화면 편집", "Edit Preview free screen") && Shown(done) && Shown(cancel) && Shown(undo) && Shown(redo),
+        "the mod's own row holds Element's title, undo and redo, Cancel and Done: " + title?.text);
+      Assert(!undo.IsInteractable() && !redo.IsInteractable(), "undo and redo wait for a change");
+      Rect titleRect = ScreenRectOf(title.rectTransform), doneRect = ScreenRectOf((RectTransform)done.transform);
+      Assert(Mathf.Abs(titleRect.xMin - 32 * scale) < 2 && Mathf.Abs(doneRect.xMax - (Screen.width - 32 * scale)) < 2
+        && Mathf.Abs(Screen.height - doneRect.yMax - 24 * scale) < 2, "the screen stands where the mod laid it out: " + titleRect + " / " + doneRect);
+      Pressable color = ByName<Pressable>(root, "Color " + L("색", "Color"));
+      RectTransform holder = Field<RectTransform>(Field<ModPreview>(mods, "_preview"), "_holder");
+      Assert(holder != null && color != null, "the preview and the color row are drawn: preview " + (holder != null) + ", controls "
+        + string.Join(",", root.GetComponentsInChildren<UnityEngine.UI.Selectable>(false).Select(control => control.name)));
+      Rect preview = ModPreviewRect(mods);
+      Assert(Shown(color) && preview.xMax <= ScreenRectOf((RectTransform)color.transform).xMin && InsideScreen(preview)
+        && Words(PreviewBody(mods)).Contains("Free"), "the preview is drawn in its part's room, left of the controls: " + preview);
+      SaveFrame(camera, texture, canvases, name + "-mod-free");
+
+      Press(color);
+      Settle();
+      Assert(mods.Screen.Host.Root.HasOverlay && Shown(ByName<RectTransform>(root, "Color picker")),
+        "a picker outside a column opens its tool in a popover beside it");
+      SaveFrame(camera, texture, canvases, name + "-mod-free-color");
+      mods.Escape();
+      Settle();
+      Assert(mods.IsOpen && !mods.Screen.Host.Root.HasOverlay, "Esc closes the popover before the editor");
+
+      // Outside a column a slider is ElementUI's own, drawn in Element's editor look.
+      SliderDrag drag = root.GetComponentsInChildren<SliderDrag>(false).FirstOrDefault();
+      UnityEngine.UI.Slider plain = root.GetComponentsInChildren<UnityEngine.UI.Slider>(false).FirstOrDefault();
+      Assert(drag != null || plain != null, "the screen's slider is drawn: "
+        + string.Join(",", root.GetComponentsInChildren<UnityEngine.UI.Selectable>(false).Select(control => control.name)));
+      if (drag != null)
+        drag.Moved(.5f, true);
+      else
+        plain.normalizedValue = .5f;
+      Settle();
+      Assert(Working().Contains("\"Size\":54") && undo.IsInteractable(), "a slider on the screen edits, and undo wakes: " + Working());
+      Press(undo);
+      Settle();
+      Assert(!Working().Contains("\"Size\":54") && redo.IsInteractable(), "Undo takes it back, and Redo wakes: " + Working());
+      Press(redo);
+      Settle();
+      Assert(Working().Contains("\"Size\":54"), "Redo puts it back");
+
+      EditorFramePanel frame = Field<EditorFramePanel>(mods, "_frame");
+      frame.ViewModel.Notice("Preview warning", true);
+      Settle();
+      TextMeshProUGUI notice = Field<ScreenPanel>(mods, "_notice").Root.GetComponentsInChildren<TextMeshProUGUI>(false)
+        .FirstOrDefault(label => label.text == "Preview warning");
+      Assert(notice != null && Shown(notice) && InsideScreen(ScreenRectOf(notice.rectTransform)), "with no header on the screen, a notice shows at its top");
+
+      Press(ByName<Pressable>(root, "Grow from"));
+      Call(mods, "FitPreview");
+      GrowPopoverPanel grow = Field<GrowPopoverPanel>(mods, "_grow");
+      Assert(grow.Visible && InsideScreen(ScreenRectOf(grow.Root)), "Grow from opens its points wherever the mod put it");
+      SaveFrame(camera, texture, canvases, name + "-mod-free-grow");
+      mods.Escape();
+      Call(mods, "FitPreview");
+      Assert(mods.IsOpen && !grow.Visible, "and Esc closes them first");
+      Press(done);
+      Assert(!mods.IsOpen && free.Settings.Mod.Data.Contains("\"Size\":54"), "Done saves what the screen changed");
+
+      Select(editor, IndexOf(editor, free));
+      Settle();
+      Assert(ElementBar(editor).Visible && Shown(ByName<Pressable>(ElementBar(editor).Root, "Edit mod element")),
+        "an element with a screen and no toolbar of its own gets Element's grip and Edit");
+      SaveFrame(camera, texture, canvases, name + "-mod-free-toolbar");
+      Call(editor, "DeleteSelected");
+      Select(editor, -1);
+    }
+
+    // An element with no editing screen: placed at once, its toolbar the
+    // mod's with Grow from and no Edit, and nothing opens on Edit.
+    private static void CheckToolbarOnlyElement(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
+      Canvas[] canvases, string name, ModEditorScreen mods)
+    {
+      Select(editor, -1);
+      Call(editor, "ToggleAddMenu");
+      Settle();
+      Press(Rows(AddMenu(editor)).Single(row => row.name == "Add Extension"));
+      int version = Session(editor).History.Version;
+      Press(Rows(Field<ListMenu>(Kind<ModKind>(editor), "_menu").Root).First(row => row.name == "Add Preview/chip"));
+      ModOverlayElement chip = host.LayoutTargets.OfType<ModOverlayElement>().Last();
+      Assert(!mods.IsOpen && chip.Class.Info.Key == "chip" && Session(editor).History.Version == version + 1,
+        "an element without an editing screen is placed at once, one undo step");
+      Select(editor, IndexOf(editor, chip));
+      Settle();
+      RectTransform bar = ElementBar(editor).Root;
+      Assert(ElementBar(editor).Visible && ByName<Pressable>(bar, "Edit mod element") == null && Shown(ByName<Pressable>(bar, "Grow from")),
+        "its toolbar holds Grow from, and Edit draws nothing without a screen");
+      Assert(!Kind<ModKind>(editor).Edit(chip) && !mods.IsOpen, "Edit, a double-click and Enter open nothing");
+      SaveFrame(camera, texture, canvases, name + "-mod-chip-toolbar");
+      int before = Session(editor).History.Version;
+      Press(ByName<Pressable>(bar, "Grow from"));
+      Settle();
+      ListMenu points = Field<ListMenu>(Kind<ModKind>(editor), "_grow");
+      Assert(points.Visible && InsideScreen(ScreenRectOf(points.Root)), "Grow from opens the nine points by the toolbar");
+      SaveFrame(camera, texture, canvases, name + "-mod-chip-grow");
+      Pressable corner = points.Root.GetComponentsInChildren<Pressable>(true).Single(point => point.name == "Grow from " + OverlayGrowth.BottomRight);
+      bool pressable = corner.IsInteractable();
+      Press(corner);
+      Settle();
+      Assert(chip.Settings.GrowFrom == OverlayGrowth.BottomRight && Session(editor).History.Version == before + 1,
+        "a point is where the element grows from, one undo step: " + chip.Settings.GrowFrom + ", version " + before + " → "
+          + Session(editor).History.Version + ", pressable " + pressable + ", shown " + points.Visible);
+      points.Hide();
+      Select(editor, IndexOf(editor, chip));
       Call(editor, "DeleteSelected");
       Select(editor, -1);
     }
@@ -895,7 +1110,7 @@ namespace Element.Editor
       Assert(column.OpenTool == tool && !Shown(column.Root) && back != null && Shown(back)
         && back.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == tool), "the column shows a back row naming " + tool);
       Rect backRect = ScreenRectOf((RectTransform)back.transform), toolRect = ScreenRectOf(column.ToolRoot);
-      Assert(Mathf.Abs(toolRect.xMax - (column.Area.xMax * Field<EditorFramePanel>(editor, "_frame").Scale)) < 1
+      Assert(Mathf.Abs(toolRect.xMax - ScreenRectOf((RectTransform)column.Root.parent).xMax) < 1
         && Mathf.Abs(backRect.yMax - toolRect.yMax) < 1 && InsideScreen(toolRect), tool + " opens in the column under its back row: " + toolRect);
     }
 
@@ -969,7 +1184,7 @@ namespace Element.Editor
       Call(editor, "ApplyPending");
       Settle();
       AssertNoScreenErrors("the " + tab + " tab shows");
-      RectTransform root = editor.View.Column.Root;
+      RectTransform root = editor.Column.Root;
       Rect column = ScreenRectOf(root), preview = ModPreviewRect(editor);
       bool Outermost(UnityEngine.UI.Selectable control)
       {

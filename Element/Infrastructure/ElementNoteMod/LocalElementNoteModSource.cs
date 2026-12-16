@@ -8,9 +8,9 @@ using Element.Updates;
 namespace Element.Infrastructure.ElementNoteMod;
 
 /// <summary>
-/// An ElementNoteMod package already on this PC: a copy Element's own update
-/// carried (<see cref="Bundled"/>), or a package built locally for checks.
-/// It is copied rather than used in place, so the original stays.
+/// An ElementNoteMod package already on this PC, built locally for checks or for
+/// trying the move window on a development PC. It is copied rather than used in
+/// place, so the original stays.
 /// </summary>
 internal sealed class LocalElementNoteModSource : IElementNoteModSource
 {
@@ -22,22 +22,6 @@ internal sealed class LocalElementNoteModSource : IElementNoteModSource
   {
     _package = package ?? throw new ArgumentNullException(nameof(package));
     _sha256 = sha256;
-  }
-
-  /// <summary>
-  /// The package for <paramref name="platform"/> (macos or windows) shipped once
-  /// inside Element's own version folder, beside its checksum:
-  /// <c>ElementNoteMod/ElementNoteMod-&lt;platform&gt;.zip</c> and <c>….zip.sha256</c>.
-  /// </summary>
-  /// <remarks>Not shipped yet: where the package comes from is still to be decided.</remarks>
-  public static IElementNoteModSource Bundled(string runtimePath, string platform)
-  {
-    string package = Path.Combine(runtimePath, "ElementNoteMod", "ElementNoteMod-" + platform + ".zip");
-    string checksum = package + ".sha256";
-    return new LocalElementNoteModSource(
-      package,
-      File.Exists(checksum) ? File.ReadAllText(checksum).Trim().Split(' ')[0] : ""
-    );
   }
 
   public async Task FetchAsync(string archive, Action<long, long> progress, CancellationToken cancellation)

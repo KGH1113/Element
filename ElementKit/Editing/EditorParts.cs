@@ -15,16 +15,17 @@ namespace ElementKit;
 /// <para>
 /// Where each works: <see cref="Grip"/> and <see cref="EditButton"/> in a
 /// <see cref="OverlayElement{TSettings}.Toolbar"/>; the preview, the property
-/// column, the screen's buttons and the pickers in an
+/// column and the screen's buttons in an
 /// <see cref="OverlayElement{TSettings}.Editor"/>; <see cref="Bar"/>,
-/// <see cref="Separator"/> and <see cref="GrowFromButton"/> in both. A part
-/// used elsewhere stops with a message that says where it belongs.
+/// <see cref="Separator"/>, <see cref="GrowFromButton"/> and the pickers in
+/// both. A part used elsewhere stops with a message that says where it belongs.
 /// </para>
 /// <para>
 /// The pickers take a label and a binding, like ElementUI's own controls:
 /// <c>ColorPicker(vm.L("색", "Color"), Bind(() =&gt; vm.Settings.Fill))</c>.
-/// In the property column they are its rows and open their tool in it; placed
-/// anywhere else they open it in a popover beside them.
+/// In the property column they are its rows and open their tool in it;
+/// anywhere else on the screen they open it in a popover beside them; in a
+/// toolbar they are a small button that opens it over the bar.
 /// </para>
 /// </remarks>
 public static class EditorParts
@@ -109,7 +110,7 @@ public static class EditorParts
   /// </summary>
   public static View Inspector(params View[] rows) => Parts.Inspector(rows ?? Array.Empty<View>());
 
-  // ---- Pickers: editing screen ----
+  // ---- Pickers: both ----
 
   /// <summary>A color swatch that opens Element's color picker.</summary>
   /// <param name="label">What it is, left of the swatch.</param>
@@ -139,6 +140,9 @@ public static class EditorParts
   /// most one modifier; Esc cancels and the × clears it.
   /// </summary>
   public static View ShortcutField(string label, Binding<Shortcut> shortcut) => Parts.ShortcutField(label, shortcut);
+
+  // A preview of other settings (EditorViewModel.Preview): the JSON of those settings, made again after each edit.
+  internal static View VariantPreview(Func<string> settings) => Parts.VariantPreview(settings);
 
   // Element draws the parts of the toolbar or editing screen being made; it
   // sets this while either is shown.
@@ -183,6 +187,8 @@ internal interface IEditorParts
   View RedoButton();
 
   View Preview();
+
+  View VariantPreview(Func<string> settings);
 
   View Inspector(View[] rows);
 

@@ -88,6 +88,16 @@ internal static class ElementClasses
         );
         continue;
       }
+      if (info.BuiltWith > Kit.ApiVersion)
+        report(
+          "[ElementKit] "
+            + name
+            + " was built with ElementKit "
+            + info.BuiltWith
+            + ", and this Element has "
+            + Kit.ApiVersion
+            + ". It shows once Element is updated."
+        );
       found.Add(new ElementClass(modId, type, info));
     }
     return found;

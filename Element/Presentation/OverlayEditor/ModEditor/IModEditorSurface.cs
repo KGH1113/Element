@@ -44,6 +44,13 @@ internal interface IModEditorSurface
 
   void PreviewGone(RectTransform place);
 
+  /// <summary>A preview of other settings (<c>vm.Preview</c>) was laid out in <paramref name="place"/>; <paramref name="settings"/> makes their JSON.</summary>
+  void VariantShown(RectTransform place, System.Func<string> settings);
+
+  void VariantResized(RectTransform place, float width, float height);
+
+  void VariantGone(RectTransform place);
+
   /// <summary>A property column part was laid out in <paramref name="place"/>, holding <paramref name="rows"/>.</summary>
   void InspectorShown(RectTransform place, View rows);
 

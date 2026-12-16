@@ -82,6 +82,21 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     }
   }
 
+  /// <summary>Once a frame while its toolbar shows: the polls its toolbar made (vm.Poll). One that fails pauses the element.</summary>
+  public void RunToolbarPolls(ViewModel controls)
+  {
+    if (controls is not IEditorPolls polls || _faulted)
+      return;
+    try
+    {
+      polls.RunPolls();
+    }
+    catch (Exception exception)
+    {
+      Fault("reading its mod for its toolbar", exception);
+    }
+  }
+
   // The controls already changed the placed instance. Keep its body and the saved layout together.
   // A press that changed nothing (Element's own Edit or Grow from, a choice picked again) is no step,
   // even for an element whose settings were never written: they still save as they loaded.
@@ -125,6 +140,11 @@ internal sealed class ModOverlayElement : OverlayElementTarget
         return L(
           mod + " 모드에서 오류가 나서 이 요소를 멈췄어요. 모드를 업데이트하거나 만든 분께 알려 주세요.",
           mod + " stopped with an error, so this element is paused. Update the mod or tell its author."
+        );
+      if (_types != null && _types.NeedsNewerElement(TemplateId))
+        return L(
+          mod + " 모드가 더 새 Element에 맞춰져 있어요. Element를 업데이트하면 보여요.",
+          mod + " is made for a newer Element. Update Element to see this element."
         );
       return _types != null && _types.IsTurnedOff(TemplateId)
         ? L(
@@ -364,6 +384,8 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     try
     {
       bool changed = _instance.Surface.Update(bounds, shown, covers);
+      if (changed)
+        _instance.RunScreenChanged();
       if (changed || (shown && _surfaceFrame != Time.frameCount))
       {
         _surfaceFrame = Time.frameCount;

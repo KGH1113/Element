@@ -33,24 +33,32 @@ using Object = UnityEngine.Object;
 
 namespace Element.Editor
 {
-  // A mod's values as ElementKit finds them in its static fields: three
+  // A mod's values as ElementKit finds them in its [Value] fields: three
   // groups, some set by the mod and some still waiting for a level.
+  [ElementKit.ValueGroup("레벨", "Level")]
   public static class PreviewTufValues
   {
-    public static readonly ValueGroup Level = new ValueGroup("레벨", "Level");
-    public static readonly NumberValue LevelId = Level.Number("level-id", "레벨 ID", "Level ID", 14898);
-    public static readonly TextValue Song = Level.Text("song", "곡", "Song", "Hello (BPM) 2024");
-    public static readonly TextValue Artist = Level.Text("artist", "아티스트", "Artist", "Camellia");
-    public static readonly NumberValue Difficulty = Level.Number("difficulty", "난이도", "Difficulty", 21.5);
-    public static readonly ValueGroup Live = new ValueGroup("실시간", "Live");
-    public static readonly NumberValue Score = Live.Number("score", "실시간 점수", "Live score", 7041.28);
-    public static readonly NumberValue Speed = Live.Number("speed", "배속", "Speed", 1);
-    public static readonly NumberValue Accuracy = Live.Number("accuracy", "실시간 정확도", "Live accuracy", 99.22);
-    public static readonly TimeValue Left = Live.Time("time-left", "남은 시간", "Time left", 63);
-    public static readonly ValueGroup Rank = new ValueGroup("순위", "Rank");
-    public static readonly NumberValue Expected = Rank.Number("expected-rank", "예상 순위", "Expected rank", 6);
-    public static readonly NumberValue FirstScore = Rank.Number("first-score", "1위 점수", "First place score", 8914.18);
-    public static readonly NumberValue NextGap = Rank.Number("next-gap", "다음 순위까지", "To the next rank", 31.07);
+    [ElementKit.Value("level-id", "레벨 ID", "Level ID", Sample = 14898)] public static double LevelId = double.NaN;
+    [ElementKit.Value("song", "곡", "Song", Sample = "Hello (BPM) 2024")] public static string Song;
+    [ElementKit.Value("artist", "아티스트", "Artist", Sample = "Camellia")] public static string Artist;
+    [ElementKit.Value("difficulty", "난이도", "Difficulty", Sample = 21.5)] public static double Difficulty = double.NaN;
+  }
+
+  [ElementKit.ValueGroup("실시간", "Live")]
+  public static class PreviewLiveValues
+  {
+    [ElementKit.Value("score", "실시간 점수", "Live score", Sample = 7041.28)] public static double Score = double.NaN;
+    [ElementKit.Value("speed", "배속", "Speed", Sample = 1)] public static double Speed = double.NaN;
+    [ElementKit.Value("accuracy", "실시간 정확도", "Live accuracy", Sample = 99.22)] public static double Accuracy = double.NaN;
+    [ElementKit.Value("time-left", "남은 시간", "Time left", Sample = 63)] public static TimeSpan? Left;
+  }
+
+  [ElementKit.ValueGroup("순위", "Rank")]
+  public static class PreviewRankValues
+  {
+    [ElementKit.Value("expected-rank", "예상 순위", "Expected rank", Sample = 6)] public static double Expected = double.NaN;
+    [ElementKit.Value("first-score", "1위 점수", "First place score", Sample = 8914.18)] public static double FirstScore = double.NaN;
+    [ElementKit.Value("next-gap", "다음 순위까지", "To the next rank", Sample = 31.07)] public static double NextGap = double.NaN;
   }
 
   // The input dock's values: only those that fit where values go, under
@@ -62,17 +70,17 @@ namespace Element.Editor
     private const string PreviewMod = "TUFOverlay";
     private static ModValues _previewMods;
 
-    /// <summary>Attaches the preview's mod through ElementKit, as its Load would, and brings its values in.</summary>
+    /// <summary>Attaches the preview's mod as Element finds a loaded one, and brings its values in.</summary>
     private static void AttachPreviewMods(OverlayValues values)
     {
       KitRegistry.Attach(PreviewMod, typeof(PreviewTufValues).Assembly, () => true, Debug.LogWarning, "TUFOverlay");
-      PreviewTufValues.LevelId.Set(14898);
-      PreviewTufValues.Song.Set("Hello (BPM) 2024");
-      PreviewTufValues.Artist.Set("Camellia");
-      PreviewTufValues.Score.Set(7041.28);
-      PreviewTufValues.Speed.Set(1);
-      PreviewTufValues.Expected.Set(6);
-      _previewMods ??= new ModValues(Debug.LogWarning);
+      PreviewTufValues.LevelId = 14898;
+      PreviewTufValues.Song = "Hello (BPM) 2024";
+      PreviewTufValues.Artist = "Camellia";
+      PreviewLiveValues.Score = 7041.28;
+      PreviewLiveValues.Speed = 1;
+      PreviewRankValues.Expected = 6;
+      _previewMods ??= new ModValues(null, Debug.LogWarning);
       _previewMods.Pump(values);
       Assert(OverlayValueCatalog.Folders().Count(folder => folder.Source == PreviewMod) == 1
         && OverlayValueCatalog.Sections().Count(section => section.Group != null && section.Group.Source == PreviewMod) == 3,

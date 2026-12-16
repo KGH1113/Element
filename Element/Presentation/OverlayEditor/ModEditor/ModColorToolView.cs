@@ -34,6 +34,8 @@ internal sealed class ModColorToolView : NativeView
     // The color square's width: it ends with the column, as the text editor's does.
     _picker.LayOutAsColumn(ColorPickerLayout.Column);
     _picker.Show(_title, _color.Value, _opacity, Changed);
+    // Its size is known only now: whatever holds it (a popover's panel) lays out again.
+    SizeChanged();
   }
 
   private void Changed(Color color)

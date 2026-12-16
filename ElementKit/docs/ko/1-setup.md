@@ -24,7 +24,7 @@ ElementKit.dll과 ElementUI.Core.dll은 Element가 가지고 있습니다(`Mods/
 "LoadAfter": ["Element"]
 ```
 
-ElementUI 분석기(`ElementUI.Analyzers.dll`)도 넣으면, 화면을 따라가지 않는 식을 빌드할 때 알려 줍니다(UI001…).
+ElementUI 분석기(`ElementUI.Analyzers.dll`)도 넣으면, 화면이 따라가지 못하는 코드를 빌드할 때 알려 줍니다(UI001…).
 
 ## Element 없이도 켜지게
 

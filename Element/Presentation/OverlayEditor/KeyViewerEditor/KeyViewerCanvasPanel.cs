@@ -216,7 +216,6 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       ToggleGrid
     );
     UpdateNav();
-    _pump?.Subscribe(this);
     Refresh(true);
   }
 
@@ -266,6 +265,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     if (_testing == active)
       return;
     CancelGesture();
+    _pump?.SetTest(this, active, Clock());
     _testing = active;
     WheelPlaysKnob =
       active
@@ -1078,7 +1078,9 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
 
   public void Dispose()
   {
-    _pump?.Unsubscribe(this);
+    if (_testing)
+      _pump?.SetTest(this, false, Clock());
+    _testing = false;
     _cursors?.Dispose();
     _drawing?.Dispose();
     if (_viewport != null)

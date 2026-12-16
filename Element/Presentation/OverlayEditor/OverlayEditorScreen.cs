@@ -250,8 +250,14 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     if (editor != null)
     {
       InputGate.SetTextEditing(true);
+      // A running test consumes this frame's key transitions before drawing.
+      // Other editors publish their changes before the host renders its preview.
+      bool testing = editor is KeyViewerEditorScreen { Testing: true };
+      if (testing)
+        host.TickLayoutPreview();
       editor.Tick();
-      host.TickLayoutPreview();
+      if (!testing)
+        host.TickLayoutPreview();
       UpdateFrames();
       _cursors.Set(LayoutHandle.None);
       return;

@@ -7,6 +7,7 @@ internal sealed class OverlayKeyPump
 {
   private readonly List<IOverlayKeySubscriber> _subscribers = new();
   private readonly List<OverlayKeyEvent> _held = new(512);
+  private IOverlayKeySubscriber _tester;
   private int _frame;
   private bool _started;
   private bool _resumed;
@@ -20,6 +21,18 @@ internal sealed class OverlayKeyPump
   }
 
   public void Unsubscribe(IOverlayKeySubscriber subscriber) => _subscribers.Remove(subscriber);
+
+  // The full-screen test owns input until it closes. Even a sub-frame tap
+  // belongs to one side of the switch, never to both the viewer and the game.
+  public void SetTest(IOverlayKeySubscriber viewer, bool active, double now)
+  {
+    if (viewer == null || (active ? _tester == viewer : _tester != viewer))
+      return;
+    ReleaseAll(now);
+    _tester = active ? viewer : null;
+    Source?.SetTest(active);
+    _resumed = true;
+  }
 
   public void Resume()
   {
@@ -70,6 +83,11 @@ internal sealed class OverlayKeyPump
 
   private void Publish(in OverlayKeyEvent key)
   {
+    if (_tester != null)
+    {
+      _tester.OnKey(key);
+      return;
+    }
     for (int i = 0; i < _subscribers.Count; i++)
       _subscribers[i].OnKey(key);
   }

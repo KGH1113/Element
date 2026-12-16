@@ -11,7 +11,6 @@
   <ItemGroup>
     <!-- Saved files written by an earlier build, read back by SavedFormatTests. -->
     <EmbeddedResource Include="Configuration/Fixtures/*" LogicalName="Fixtures/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Domain/KeyViewer/Fixtures/*" LogicalName="KeyViewerFixtures/%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

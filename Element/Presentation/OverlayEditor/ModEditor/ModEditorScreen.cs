@@ -547,10 +547,17 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     _grow.Root.SetAsLastSibling();
   }
 
+  // On the screen, or in a column where the mod put it.
   private RectTransform GrowButtonRect()
   {
     Selectable control = _screen?.Control<Selectable>(_growButton.Name);
-    return control != null ? (RectTransform)control.transform : null;
+    if (control != null)
+      return (RectTransform)control.transform;
+    foreach (ModEditorColumn column in _columns.Values)
+      foreach (Selectable inColumn in column.Root.GetComponentsInChildren<Selectable>(false))
+        if (inColumn.name == _growButton.Name)
+          return (RectTransform)inColumn.transform;
+    return null;
   }
 
   private void PickGrowth(OverlayGrowth growth)

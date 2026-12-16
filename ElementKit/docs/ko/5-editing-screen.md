@@ -16,7 +16,7 @@ protected override View Editor(EditorViewModel<StreakSettings> vm) =>
 
 ## 직접 배치하기
 
-부품을 원하는 자리에 놓으면 됩니다. 모드가 돌려준 뷰가 화면 전체 크기를 받습니다. 크기는 창에 맞춘 단위로 보통 가로 1120, 세로 760 이상입니다. 여백도 모드가 정합니다.
+부품을 원하는 자리에 놓으면 됩니다. 모드가 돌려준 뷰가 화면 전체 크기를 받고, 그보다 작으면 가운데에 놓입니다. 크기는 창에 맞춘 단위로 보통 가로 1120, 세로 760 이상입니다. 여백도 모드가 정합니다.
 
 ```csharp
 protected override View Editor(EditorViewModel<StreakSettings> vm) =>

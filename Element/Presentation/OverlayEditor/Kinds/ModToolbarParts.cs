@@ -1,6 +1,7 @@
 using System;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.Ui.Declarative;
+using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using ElementKit;
 using ElementUI;
@@ -36,19 +37,21 @@ internal sealed class ModToolbarParts : IEditorParts
         .Hint(L("요소 편집 · 더블클릭, Enter", "Edit element · Double-click, Enter"))
       : If(() => false, () => null);
 
+  // As wide as its words: "Grow from  Bottom right" doesn't fit a toolbar button's usual width.
   public View GrowFromButton() =>
-    WideButton(
+    Button(
         HStack(
-          spacing: 6,
-          Image(ElementIcons.Of(UiIconKind.GrowFrom), 18),
-          Text(L("기준점", "Grow from")).LineLimit(1),
-          Text(() => _bar.Growth.Value).Foreground(Colors.Muted).LineLimit(1)
-        ),
-        "Grow from",
-        () => _bar.GrowFrom,
-        172,
-        40
-      );
+            spacing: 6,
+            Image(ElementIcons.Of(UiIconKind.GrowFrom), 18),
+            Text(L("기준점", "Grow from")).LineLimit(1),
+            Text(() => _bar.Growth.Value).Foreground(Colors.Muted).LineLimit(1)
+          )
+          .Padding(new Insets(0, 14, 0, 14))
+          .Frame(minWidth: 132),
+        () => _bar.GrowFrom
+      )
+      .Named("Grow from")
+      .Frame(height: 40);
 
   public View StandardEditor(View[] rows) => throw EditorOnly(nameof(StandardEditor));
 

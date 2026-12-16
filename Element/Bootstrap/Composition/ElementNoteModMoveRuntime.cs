@@ -44,7 +44,7 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
     _busy = busy ?? (() => false);
     _move = new ElementNoteModMove(
       () => main.Settings,
-      Source(main.RuntimePath),
+      Source(),
       ModsFolderElementNoteMod.Beside(main.Path),
       save,
       layoutsChanged,
@@ -73,12 +73,8 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
     _screen.Open();
   }
 
-  /// <summary>
-  /// Where the package comes from. Not decided yet (a GitHub release of
-  /// ElementNote, or a copy shipped once in Element's own update); this is the
-  /// one place to choose. Until then the copy Element's version folder would carry.
-  /// </summary>
-  private static IElementNoteModSource Source(string runtimePath)
+  /// <summary>The latest GitHub release of ElementNote, or the override's package.</summary>
+  private static IElementNoteModSource Source()
   {
     string package = Environment.GetEnvironmentVariable(PackageOverride);
     if (!string.IsNullOrEmpty(package) && File.Exists(package))
@@ -86,9 +82,7 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
     string platform = UnityEngine.Application.platform is RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor
       ? "windows"
       : "macos";
-    return LocalElementNoteModSource.Bundled(runtimePath, platform);
-    // The other choice:
-    // return new GitHubElementNoteModSource(new Uri("https://github.com/KGH1113/ElementNote/releases/"), platform);
+    return new GitHubElementNoteModSource(new Uri("https://github.com/KGH1113/ElementNote/releases/"), platform);
   }
 
   // Settings are kept before the game closes, so the restart finds them as they are.

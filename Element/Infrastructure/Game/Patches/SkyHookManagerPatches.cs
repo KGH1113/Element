@@ -38,9 +38,9 @@ internal static class SkyHookManagerPatches
     {
       // Releases must reach the game's hook state even while a modal is open.
       bool passes = ev.Type != SkyHook.EventType.KeyPressed || !InputGate.BlocksAsyncKeyboard;
-      // What reaches the game is what the overlay's "눌린 키" sees.
-      if (passes)
-        GameHooks.OverlayKeys?.OnHook(ev);
+      // The editor blocks gameplay throughout a key test. The feed accepts
+      // blocked presses only for the test's private viewer.
+      GameHooks.OverlayKeys?.OnHook(ev, passes);
       return passes;
     }
   }

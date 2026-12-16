@@ -27,6 +27,7 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
   private bool _reset;
   private bool _resetReplay;
   private bool _playingReplay;
+  private bool _testing;
 
   public void SetReplayPlayback(bool active)
   {
@@ -73,6 +74,20 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
     }
   }
 
+  // Change ownership with the hook queue locked. In particular a last key
+  // pressed in the test cannot be drained into the overlay after the editor closes.
+  public void SetTest(bool active)
+  {
+    lock (_gate)
+    {
+      _testing = active;
+      _count = 0;
+      _reset = true;
+      if (active)
+        _wasRendering = false;
+    }
+  }
+
   public void SetFocus(bool focused)
   {
     lock (_gate)
@@ -86,17 +101,17 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
     }
   }
 
-  public void OnHook(SkyHookEvent ev)
+  public void OnHook(SkyHookEvent ev, bool passes)
   {
     if (ev.Type == SkyHook.EventType.KeyPressed || ev.Type == SkyHook.EventType.KeyReleased)
-      OnHook(ev.Label, ev.Key, ev.Type == SkyHook.EventType.KeyPressed, ev.GetTimeInTicks());
+      OnHook(ev.Label, ev.Key, ev.Type == SkyHook.EventType.KeyPressed, ev.GetTimeInTicks(), passes);
   }
 
-  internal void OnHook(KeyLabel label, ushort native, bool down, long ticks)
+  internal void OnHook(KeyLabel label, ushort native, bool down, long ticks, bool passes = true)
   {
     lock (_gate)
     {
-      if (!_focused)
+      if (!_focused || (!passes && !_testing))
         return;
       if (_count == Room)
       {
@@ -130,7 +145,7 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
 
   public void Drain(OverlayKeyPump pump, double now, bool missedFrames)
   {
-    bool render = _playingReplay || _rendering();
+    bool render = !_testing && (_playingReplay || _rendering());
     bool polling = !render && !_async();
     bool reset;
     int count;

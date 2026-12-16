@@ -85,8 +85,10 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
     if (type == null || element.ToolbarOwner == null || (!type.HasToolbar && !type.HasEditor))
       return null;
     ModBarViewModel bar = new(element, Context.Session, Actions, this);
-    _parts = new ModToolbarParts(bar);
-    EditorParts.Host = _parts;
+    // The parts stay this bar's while it shows: a branch the mod's toolbar shows later makes its parts then.
+    ModToolbarParts parts = new(bar);
+    _parts = parts;
+    EditorParts.Host = parts;
     ElementUI.View controls = null;
     if (type.HasToolbar)
     {
@@ -96,20 +98,21 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
     controls ??= type.HasEditor ? EditorParts.Bar(EditorParts.Grip(), EditorParts.EditButton()) : null;
     if (controls == null)
     {
-      ReleaseParts();
+      Release(parts);
       bar.Dispose();
       return null;
     }
     // Controls take Element's toolbar look; a mod's own ControlStyle inside wins.
-    return new ElementBarContent(bar, controls.ControlStyle(new ModBarStyle()), filled: false, ReleaseParts);
+    return new ElementBarContent(bar, controls.ControlStyle(new ModBarStyle()), filled: false, () => Release(parts));
   }
 
-  // The bar went: its parts go with it, unless another surface took their place.
-  private void ReleaseParts()
+  // A bar went: its parts go with it, unless a newer bar or the editing screen took their place.
+  private void Release(ModToolbarParts parts)
   {
-    if (_parts != null && EditorParts.Host == _parts)
+    if (EditorParts.Host == parts)
       EditorParts.Host = null;
-    _parts = null;
+    if (_parts == parts)
+      _parts = null;
   }
 
   /// <summary>The nine points above the bar for <paramref name="element"/>, or closes them.</summary>
@@ -276,7 +279,8 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
   public override void Dispose()
   {
     _grow.Hide();
-    ReleaseParts();
+    if (_parts != null)
+      Release(_parts);
     base.Dispose();
   }
 }

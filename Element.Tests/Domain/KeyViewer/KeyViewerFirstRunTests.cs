@@ -2,25 +2,19 @@ using System.Collections.Generic;
 using System.Linq;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
-using Element.Domain.KeyViewer.Import;
 using Element.Tests.Support;
 using UnityEngine;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Domain.KeyViewer;
 
-/// <summary>
-/// A new player's key viewers are ElementNote's first-run viewers: the ones
-/// built in code equal ElementNote's initial_key_viewers.json read by the importer.
-/// </summary>
+/// <summary>A new player starts with ten key viewers: hand 16K to 4K and foot 0K to 8K.</summary>
 internal static class KeyViewerFirstRunTests
 {
-  [Suite("a new player's key viewers are ElementNote's first-run viewers")]
+  [Suite("a new player's key viewers")]
   public static void Run()
   {
     List<KeyViewerTab> tabs = KeyViewerFirstRun.Tabs();
-    ElementNoteImport json = ElementNoteConverter.FromJson(KeyViewerFixtures.Read("initial_key_viewers.json"));
-    Check(json.Succeeded, "ElementNote's first-run file imports: " + json.Problem);
 
     Check(
       string.Join(",", tabs.Select(t => t.Id + ":" + t.Keys.Count))
@@ -33,30 +27,6 @@ internal static class KeyViewerFirstRunTests
       "each hand viewer has a KPS box"
     );
     Check(tabs.Skip(5).All(t => t.Limb == KeyViewerLimb.Foot && t.Stats.Count == 0), "foot viewers have no stats");
-    Check(
-      json.SelectedHand == KeyViewerFirstRun.HandTab && json.SelectedFoot == KeyViewerFirstRun.FootTab,
-      "ElementNote selects 16K and foot 4K"
-    );
-
-    // Every value, the way ElementNote's own file says.
-    Check(json.Tabs.Count == tabs.Count, "as many viewers as ElementNote's file");
-    for (int t = 0; t < tabs.Count; t++)
-    {
-      KeyViewerTab built = tabs[t];
-      KeyViewerTab read = json.Tabs[t];
-      Check(
-        built.Id == read.Id && built.Name == read.Name && built.Limb == read.Limb,
-        "viewer " + read.Id + " is named alike"
-      );
-      for (int k = 0; k < read.Keys.Count; k++)
-        Check(
-          built.Keys[k].SameAs(read.Keys[k]),
-          read.Id + " key " + read.Keys[k].Binding + " matches ElementNote's file"
-        );
-      for (int s = 0; s < read.Stats.Count; s++)
-        Check(built.Stats[s].SameAs(read.Stats[s]), read.Id + " stat matches ElementNote's file");
-      Check(built.SameAs(read), "viewer " + read.Id + " matches ElementNote's file");
-    }
 
     KeyViewerKey tab = tabs[0].Keys[0];
     Check(

@@ -82,6 +82,10 @@ internal static class ModElementTests
   // Not offered, and said so.
   internal sealed class Unmarked : Base { }
 
+  // Built with a newer ElementKit: found, said so, and not offered until Element is updated.
+  [global::ElementKit.Element("future", "미래", "Future", 99)]
+  internal sealed class ZFuture : Base { }
+
   private static bool _active = true;
 
   [Suite("ElementKit elements: found without a call, checked, offered while on, settings kept")]
@@ -108,7 +112,7 @@ internal static class ModElementTests
     Check(
       found
         .Select(type => type.FullKey)
-        .SequenceEqual(new[] { "Bars/bars", "Bars/combo", "Bars/throws", "Bars/screen" }),
+        .SequenceEqual(new[] { "Bars/bars", "Bars/combo", "Bars/throws", "Bars/screen", "Bars/future" }),
       "only well-made elements are offered: " + string.Join(",", found.Select(type => type.FullKey)) + " / " + all
     );
     Check(found[0].Type == typeof(Bars) && found[0].Info.KoreanName == "막대", "an element keeps its class and names");
@@ -127,6 +131,10 @@ internal static class ModElementTests
       "an unmarked element says how to offer it"
     );
     Check(reports.All(r => !r.Contains("+Base")), "an abstract base of the mod's own is left alone");
+    Check(
+      reports.Any(r => r.Contains("ZFuture") && r.Contains("ElementKit 99")) && found.Last().NeedsNewerElement,
+      "an element built for a newer Element says so"
+    );
     Check(
       reports.All(r => !r.Contains("+Bars ") && !r.Contains("+WithScreen") && !r.Contains("+Throws ")),
       "elements Element can offer are offered without a word"
@@ -381,6 +389,10 @@ internal static class ModElementTests
     mods.Add(new ModAssembly(ModId, typeof(ModElementTests).Assembly, () => _active));
     types.Refresh();
     Check(types.Find("Bars/bars")?.Type == typeof(Bars) && types.Offered.Count == 4, "a mod that loads later is found");
+    Check(
+      types.Find("Bars/future") == null && types.NeedsNewerElement("Bars/future"),
+      "an element built for a newer Element isn't offered, and its place says why"
+    );
     int version = types.Version;
     types.Refresh();
     Check(types.Version == version, "nothing new changes nothing");

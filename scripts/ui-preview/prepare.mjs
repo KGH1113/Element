@@ -73,10 +73,9 @@ for (const folder of folders)
   for (const name of fs.readdirSync(path.join(root, folder), { recursive: true }))
     if (name.endsWith('.cs'))
       sources.push(path.join(root, folder, name));
-// ElementKit, minus Kit.cs: the preview attaches values through KitRegistry and
-// lists its element's mod itself, without UMM.
+// ElementKit, whole: Kit.cs is only the version now, with nothing of UMM's.
 for (const name of fs.readdirSync(path.join(root, 'ElementKit'), { recursive: true }))
-  if (name.endsWith('.cs') && name !== 'Kit.cs' && !/^(bin|obj)[\\/]/.test(name))
+  if (name.endsWith('.cs') && !/^(bin|obj)[\\/]/.test(name))
     sources.push(path.join(root, 'ElementKit', name));
 
 const seen = new Map();

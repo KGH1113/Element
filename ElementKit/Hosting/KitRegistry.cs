@@ -91,9 +91,9 @@ internal static class KitRegistry
   }
 
   /// <summary>
-  /// Once a frame, on the main thread (<see cref="KitFrame"/>): mods' own
-  /// elements that read a value that changed since the last frame follow it.
-  /// A few integer comparisons when nothing changed.
+  /// Once a frame, on the main thread: each value reads its mod's field
+  /// again, and what changed is published. A field read and a comparison per
+  /// value when nothing changed.
   /// </summary>
   public static void PublishValues()
   {
@@ -105,7 +105,11 @@ internal static class KitRegistry
       {
         IReadOnlyList<Value> values = groups[j].Values;
         for (int k = 0; k < values.Count; k++)
-          values[k].Publish();
+        {
+          Value value = values[k];
+          value.Pull?.Invoke();
+          value.Publish();
+        }
       }
     }
   }
@@ -136,7 +140,7 @@ internal static class KitRegistry
       bool named = !string.IsNullOrWhiteSpace(group.KoreanName) && !string.IsNullOrWhiteSpace(group.EnglishName);
       if (!named)
         report(
-          "[ElementKit] A value group needs a Korean and an English heading, such as new ValueGroup(\"내 모드\", \"My mod\"). Its values were skipped."
+          "[ElementKit] A value group needs a Korean and an English heading, such as [ValueGroup(\"내 모드\", \"My mod\")]. Its values were skipped."
         );
       foreach (Value value in group.Values.ToArray())
       {
@@ -187,7 +191,7 @@ internal static class KitRegistry
       report(
         "[ElementKit] The value "
           + name
-          + " needs an example so the editor can show it before your mod sets it. The value was skipped."
+          + " needs an example so the editor can show it before your mod has one: [Value(…, Sample = 12)]. The value was skipped."
       );
       return false;
     }

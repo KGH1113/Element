@@ -40,6 +40,19 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
 {
   private const string Name = "Mod element editor";
 
+  /// <summary>How many previews of other settings one screen draws (vm.Preview).</summary>
+  private const int MostVariants = 8;
+
+  /// <summary>A preview of other settings: its place, what makes its settings, and its own instance.</summary>
+  private sealed class Variant
+  {
+    public RectTransform Place;
+    public System.Func<string> Settings;
+    public ModPreview Preview;
+    public Rect Room;
+    public string Data;
+  }
+
   private readonly Transform _parent;
   private readonly TMP_FontAsset _font;
   private readonly Func<bool> _reduceMotion;
@@ -52,6 +65,8 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
   private readonly EditorGlide _space = new();
   private readonly Dictionary<RectTransform, ModEditorColumn> _columns = new();
   private readonly List<KeyValuePair<RectTransform, View>> _waitingColumns = new();
+  private readonly List<Variant> _variants = new();
+  private IEditorPolls _screenPolls;
   private EditorFramePanel _frame;
   private ScreenPanel _screen;
   private ScreenPanel _notice;
@@ -181,6 +196,36 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     _previewWaiting = false;
   }
 
+  void IModEditorSurface.VariantShown(RectTransform place, System.Func<string> settings)
+  {
+    if (_variants.Count >= MostVariants)
+    {
+      _guard.Failed(
+        "laying out its editing screen",
+        new InvalidOperationException("A screen shows at most " + MostVariants + " vm.Preview(...) previews.")
+      );
+      return;
+    }
+    _variants.Add(new Variant { Place = place, Settings = settings });
+  }
+
+  void IModEditorSurface.VariantResized(RectTransform place, float width, float height)
+  {
+    foreach (Variant variant in _variants)
+      if (variant.Place == place)
+        variant.Room = new Rect(0, 0, width, height);
+  }
+
+  void IModEditorSurface.VariantGone(RectTransform place)
+  {
+    for (int i = _variants.Count - 1; i >= 0; i--)
+      if (_variants[i].Place == place)
+      {
+        _variants[i].Preview?.TearDown();
+        _variants.RemoveAt(i);
+      }
+  }
+
   void IModEditorSurface.InspectorShown(RectTransform place, View rows) =>
     _waitingColumns.Add(new KeyValuePair<RectTransform, View>(place, rows));
 
@@ -237,6 +282,9 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     _popovers.Add(_grow);
     _notice = MakeNotice();
     bool made = _preview.Create(_type, _working);
+    // What the mod says from its screen shows in the header, or at the top without one.
+    if (_preview.Instance != null)
+      _preview.Instance.Noticed = (message, warning) => _frame?.ViewModel.Notice(message, warning);
     MountScreen(made);
     FitPreview();
   }
@@ -278,15 +326,20 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       ForgetPlaces();
       return false;
     }
+    _screenPolls = model as IEditorPolls;
     _screen.Host.Root.Edited += ViewEdited;
     _screen.Host.Root.Editing += dragging => _drag = dragging ? new object() : null;
     TakePlaces();
     return true;
   }
 
-  // Columns and the preview laid out by a screen that is being replaced.
+  // Columns and the previews laid out by a screen that is being replaced.
   private void ForgetPlaces()
   {
+    _screenPolls = null;
+    foreach (Variant variant in _variants)
+      variant.Preview?.TearDown();
+    _variants.Clear();
     foreach (ModEditorColumn column in _columns.Values)
       column.Dispose();
     _columns.Clear();
@@ -304,6 +357,16 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       _previewWaiting = false;
       _preview.Attach(_previewPlace, _frame.Ui, _fonts?.Invoke());
     }
+    foreach (Variant variant in _variants)
+    {
+      if (variant.Preview != null || variant.Place == null)
+        continue;
+      variant.Preview = new ModPreview(_guard) { ElementScale = Mathf.Max(.01f, _element.EffectiveScale) };
+      variant.Data = VariantData(variant);
+      if (variant.Preview.Create(_type, variant.Data))
+        variant.Preview.Attach(variant.Place, _frame.Ui, _fonts?.Invoke());
+    }
+    FitVariants();
     for (int i = 0; i < _waitingColumns.Count; i++)
     {
       RectTransform place = _waitingColumns[i].Key;
@@ -423,6 +486,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     }
     _guard.Run("showing a setting", _preview.Instance.RunSettingsChanged);
     SyncCommands();
+    FollowVariants();
     FitPreview();
   }
 
@@ -479,11 +543,16 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       return;
     ApplyPending();
     _pickers.Tick();
+    if (_screenPolls != null && !_guard.HasFailed("reading its mod for its screen"))
+      _guard.Run("reading its mod for its screen", _screenPolls.RunPolls);
     if (_preview.Instance != null)
     {
       _preview.Tick(_frame.Scale);
       FitPreview();
     }
+    foreach (Variant variant in _variants)
+      variant.Preview?.Tick(_frame.Scale);
+    FitVariants();
     // Typing goes to the field; Esc there only ends the typing.
     if (typing || Typing)
       return;
@@ -498,7 +567,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     _screen?.Sync();
     foreach (ModEditorColumn column in _columns.Values)
       column.Tick();
-    if (_previewWaiting || _waitingColumns.Count > 0)
+    if (_previewWaiting || _waitingColumns.Count > 0 || WaitingVariant)
       TakePlaces();
   }
 
@@ -528,6 +597,59 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       return;
     bool grow = _grow != null && _grow.Visible;
     _preview.PlaceGrowMark(box, grow, grow ? GrowPointNow() : default);
+  }
+
+  // Each preview of other settings at its in-game size, made smaller to fit its place.
+  private void FitVariants()
+  {
+    foreach (Variant variant in _variants)
+    {
+      if (variant.Preview?.Instance == null)
+        continue;
+      variant.Preview.Area = variant.Room;
+      variant.Preview.Fit(_frame.Scale, out _);
+    }
+  }
+
+  private bool WaitingVariant
+  {
+    get
+    {
+      foreach (Variant variant in _variants)
+        if (variant.Preview == null)
+          return true;
+      return false;
+    }
+  }
+
+  // The settings a preview of other settings draws, made from the ones edited now.
+  private string VariantData(Variant variant)
+  {
+    string data = variant.Data ?? _working;
+    _guard.Run("laying out its editing screen", () => data = variant.Settings() ?? string.Empty);
+    return data;
+  }
+
+  // An edit or undo: each preview of other settings draws what its settings are now.
+  private void FollowVariants()
+  {
+    foreach (Variant variant in _variants)
+    {
+      if (variant.Preview?.Instance == null)
+        continue;
+      string data = VariantData(variant);
+      if (data == variant.Data)
+        continue;
+      variant.Data = data;
+      _guard.Run(
+        "showing a setting",
+        () =>
+        {
+          variant.Preview.Instance.RunLoad(data);
+          variant.Preview.Instance.RunSettingsChanged();
+        }
+      );
+    }
   }
 
   private void ToggleGrow()
@@ -661,6 +783,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       }
     );
     SyncCommands();
+    FollowVariants();
     FitPreview();
     // The mod's screen reads the settings again.
     Runtime.Probe();
@@ -701,6 +824,10 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       column.Dispose();
     _columns.Clear();
     _waitingColumns.Clear();
+    foreach (Variant variant in _variants)
+      variant.Preview?.TearDown();
+    _variants.Clear();
+    _screenPolls = null;
     _previewPlace = null;
     _previewWaiting = false;
     _preview.TearDown();

@@ -101,6 +101,9 @@ internal sealed class ModEditorParts : IEditorParts
   public View Preview() =>
     new ModPreviewView(_surface).Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity);
 
+  public View VariantPreview(System.Func<string> settings) =>
+    new ModPreviewView(_surface, settings).Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity);
+
   // One view is the column's content as the mod wrote it; several stand one under another.
   public View Inspector(View[] rows) =>
     new ModInspectorView(_surface, rows.Length == 1 ? rows[0] : VStack(rows)).Frame(

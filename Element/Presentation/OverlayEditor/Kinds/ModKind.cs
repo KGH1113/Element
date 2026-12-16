@@ -32,11 +32,13 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
   private const int MenuRows = 6;
   private readonly ListMenu _menu;
   private readonly ListMenu _grow = new("Grow from points", GrowWidth, UiPalette.Popover);
+  private readonly ModToolPopover _tool = new();
   private readonly PopoverStack _stack;
   private readonly Func<RectTransform> _bar;
   private readonly List<AddMenuRow> _rows = new();
   private ModToolbarParts _parts;
   private ModOverlayElement _growing;
+  private ModBarViewModel _toolBar;
   private GrowPickerViewModel _points;
 
   public ModKind(ICanvasContext context, ICanvasActions canvas, PopoverStack stack, Func<RectTransform> bar)
@@ -47,6 +49,7 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
     _stack = stack;
     _bar = bar;
     stack.Add(_grow);
+    stack.Add(_tool);
     _grow.Hidden = () =>
     {
       _growing = null;
@@ -84,11 +87,34 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
     ElementClass type = element.Class;
     if (type == null || element.ToolbarOwner == null || (!type.HasToolbar && !type.HasEditor))
       return null;
-    ModBarViewModel bar = new(element, Context.Session, Actions, this);
+    CanvasSession session = Context.Session;
+    // Pickers on the bar: their edits are the bar's, a frame's work for a recording shortcut or an open font list.
+    ModPickerContext pickers = new(() => session.Host.Fonts, session.ReduceMotion());
+    ModBarViewModel bar = new(element, session, Actions, this, pickers);
+    pickers.Edits = bar.Edited;
     // The parts stay this bar's while it shows: a branch the mod's toolbar shows later makes its parts then.
-    ModToolbarParts parts = new(bar);
+    ModToolbarParts parts = new(bar, pickers);
     _parts = parts;
     EditorParts.Host = parts;
+    // What the mod says from its toolbar shows on the status line.
+    OverlayElement owner = element.ToolbarOwner;
+    Action<string, bool> notice = (message, warning) =>
+    {
+      if (warning)
+        Context.Status.ShowError(message);
+      else
+        Context.Status.ShowNote(message);
+    };
+    owner.Noticed = notice;
+    void Release()
+    {
+      if (EditorParts.Host == parts)
+        EditorParts.Host = null;
+      if (_parts == parts)
+        _parts = null;
+      if (owner.Noticed == notice)
+        owner.Noticed = null;
+    }
     ElementUI.View controls = null;
     if (type.HasToolbar)
     {
@@ -98,21 +124,54 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
     controls ??= type.HasEditor ? EditorParts.Bar(EditorParts.Grip(), EditorParts.EditButton()) : null;
     if (controls == null)
     {
-      Release(parts);
+      Release();
       bar.Dispose();
       return null;
     }
-    // Controls take Element's toolbar look; a mod's own ControlStyle inside wins.
-    return new ElementBarContent(bar, controls.ControlStyle(new ModBarStyle()), filled: false, () => Release(parts));
+    // Controls take Element's toolbar look (a mod's own ControlStyle inside wins); pickers open over the bar.
+    ElementUI.View shown = controls
+      .ControlStyle(new ModBarStyle())
+      .Environment(ModToolOpener.Key, new BarTools(this, bar));
+    return new ElementBarContent(bar, shown, filled: false, Release);
   }
 
-  // A bar went: its parts go with it, unless a newer bar or the editing screen took their place.
-  private void Release(ModToolbarParts parts)
+  /// <summary>Where the pickers of one bar open their tools.</summary>
+  private sealed class BarTools : IModToolOpener
   {
-    if (EditorParts.Host == parts)
-      EditorParts.Host = null;
-    if (_parts == parts)
-      _parts = null;
+    private readonly ModKind _kind;
+    private readonly ModBarViewModel _bar;
+
+    public BarTools(ModKind kind, ModBarViewModel bar)
+    {
+      _kind = kind;
+      _bar = bar;
+    }
+
+    public void Open(string title, Func<ModCommandsViewModel, ElementUI.View> tool, float width, ToolHeight height) =>
+      _kind.OpenTool(_bar, title, tool, width, height);
+  }
+
+  // A picker's tool over the bar; pressing the same picker again closes it.
+  private void OpenTool(
+    ModBarViewModel bar,
+    string title,
+    Func<ModCommandsViewModel, ElementUI.View> tool,
+    float width,
+    ToolHeight height
+  )
+  {
+    if (_tool.Visible && _toolBar == bar && _tool.Title == title)
+    {
+      _tool.Hide();
+      return;
+    }
+    _stack.CloseAll();
+    CanvasSession session = Context.Session;
+    _tool.Resized = () => PlaceAbove(_tool.Root, _tool.Size.x, _tool.Size.y);
+    _tool.Open(session.Root.transform, session.NewBackend(), title, tool, width, height, bar.Edited, bar.Editing);
+    _toolBar = bar;
+    _stack.Opened(_tool);
+    PlaceAbove(_tool.Root, _tool.Size.x, _tool.Size.y);
   }
 
   /// <summary>The nine points above the bar for <paramref name="element"/>, or closes them.</summary>
@@ -146,29 +205,48 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
   /// <summary>Above the element toolbar, as the key viewer's list opens.</summary>
   internal void PlaceGrow()
   {
-    if (!_grow.Visible || _bar() == null)
+    if (_grow.Visible)
+      PlaceAbove(_grow.Root, GrowWidth, _grow.Height);
+  }
+
+  private void PlaceAbove(RectTransform root, float width, float height)
+  {
+    if (root == null || _bar() == null || width <= 0 || height <= 0)
       return;
     CanvasSession session = Context.Session;
     Rect bar = PopoverPlacement.ScreenRect(_bar());
-    float scale = Mathf.Min(session.ToolbarScale, (session.ViewHeight - 16) / _grow.Height);
+    float scale = Mathf.Min(session.ToolbarScale, (session.ViewHeight - 16) / height);
     Rect bounds = PopoverPlacement.Above(
       bar,
-      bar.center.x - GrowWidth * scale / 2,
-      GrowWidth * scale,
-      _grow.Height * scale,
+      bar.center.x - width * scale / 2,
+      width * scale,
+      height * scale,
       8,
       session.ViewWidth,
       session.ViewHeight
     );
-    PopoverPlacement.PlaceScaled(_grow.Root, bounds, GrowWidth, _grow.Height);
+    PopoverPlacement.PlaceScaled(root, bounds, width, height);
   }
 
-  /// <summary>The points close with the toolbar they opened from.</summary>
-  internal void CloseGrow() => _grow.Hide();
+  /// <summary>The points and a picker's tool close with the toolbar they opened from.</summary>
+  internal void CloseGrow(ModBarViewModel bar)
+  {
+    _grow.Hide();
+    if (_toolBar == bar)
+    {
+      _tool.Hide();
+      _toolBar = null;
+    }
+  }
 
   /// <summary>Once a frame while the toolbar shows: the points stay above the bar, and close when another element is selected.</summary>
-  internal void SyncGrow(ModOverlayElement element)
+  internal void SyncGrow(ModOverlayElement element, ModBarViewModel bar)
   {
+    if (_tool.Visible && _toolBar == bar)
+    {
+      _tool.Sync();
+      PlaceAbove(_tool.Root, _tool.Size.x, _tool.Size.y);
+    }
     if (!_grow.Visible)
       return;
     if (_growing != element)
@@ -279,8 +357,9 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
   public override void Dispose()
   {
     _grow.Hide();
-    if (_parts != null)
-      Release(_parts);
+    _tool.Hide();
+    if (_parts != null && EditorParts.Host == _parts)
+      EditorParts.Host = null;
     base.Dispose();
   }
 }

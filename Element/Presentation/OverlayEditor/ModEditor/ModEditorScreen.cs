@@ -366,6 +366,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       if (variant.Preview.Create(_type, variant.Data))
         variant.Preview.Attach(variant.Place, _frame.Ui, _fonts?.Invoke());
     }
+    FitVariants();
     for (int i = 0; i < _waitingColumns.Count; i++)
     {
       RectTransform place = _waitingColumns[i].Key;
@@ -550,13 +551,8 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       FitPreview();
     }
     foreach (Variant variant in _variants)
-    {
-      if (variant.Preview?.Instance == null)
-        continue;
-      variant.Preview.Tick(_frame.Scale);
-      variant.Preview.Area = variant.Room;
-      variant.Preview.Fit(_frame.Scale, out _);
-    }
+      variant.Preview?.Tick(_frame.Scale);
+    FitVariants();
     // Typing goes to the field; Esc there only ends the typing.
     if (typing || Typing)
       return;
@@ -601,6 +597,18 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       return;
     bool grow = _grow != null && _grow.Visible;
     _preview.PlaceGrowMark(box, grow, grow ? GrowPointNow() : default);
+  }
+
+  // Each preview of other settings at its in-game size, made smaller to fit its place.
+  private void FitVariants()
+  {
+    foreach (Variant variant in _variants)
+    {
+      if (variant.Preview?.Instance == null)
+        continue;
+      variant.Preview.Area = variant.Room;
+      variant.Preview.Fit(_frame.Scale, out _);
+    }
   }
 
   private bool WaitingVariant

@@ -26,61 +26,16 @@ ElementKit.dll과 ElementUI.Core.dll은 Element가 가지고 있습니다(`Mods/
 
 ElementUI 분석기(`ElementUI.Analyzers.dll`)도 넣으면, 화면이 따라가지 못하는 코드를 빌드할 때 알려 줍니다(UI001…).
 
-## Element 없이도 켜지게
+## 부를 것이 없습니다
 
-ElementKit 타입을 쓰는 메서드는 Element가 없으면 실행되기 전에 실패합니다. 그래서 규칙은 두 가지입니다.
+값(`[ValueGroup]`, `[Value]`)과 요소(`[Element]`)는 Element가 모드를 불러올 때 스스로 찾습니다. `Load`에서 부를 것이 없고, UMM에서 모드를 다시 불러오면 Element가 다시 찾습니다.
 
-- **요소 클래스는 Element만 만듭니다.** 모드의 나머지 코드가 요소 클래스를 건드리지 않으면 Element가 없어도 그대로 켜집니다. 요소가 모드의 상태를 읽어 가게 하세요([3단계](3-elements.md)의 `e.Poll`).
-- **값은 모드가 직접 부릅니다.** `Kit.Attach`와 `Set`은 ElementKit을 부르므로, 그런 호출은 따로 메서드에 두고 Element가 있을 때만 부릅니다.
-
-```csharp
-// ElementKit을 부르는 곳은 여기뿐입니다.
-internal static class ElementLink
-{
-    private static bool _present;
-
-    public static void Attach(UnityModManager.ModEntry mod)
-    {
-        try
-        {
-            AttachValues(mod);
-            _present = true;
-        }
-        catch (Exception e) when (e is FileNotFoundException or FileLoadException or TypeLoadException)
-        {
-            mod.Logger.Log("Element가 없어서 값을 보여 줄 곳이 없습니다.");
-        }
-    }
-
-    public static void ShowStreak(int streak)
-    {
-        if (_present)
-            SetStreak(streak);
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void AttachValues(UnityModManager.ModEntry mod) => Kit.Attach(mod);
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void SetStreak(int streak) => MyValues.Streak.Set(streak);
-}
-```
+Element가 없어도 모드는 그대로 켜집니다. 규칙은 하나입니다: **모드의 나머지 코드가 요소 클래스를 건드리지 않게 합니다.** 요소 클래스는 Element만 만들고, 요소가 모드의 상태를 읽어 갑니다([3단계](3-elements.md)의 `e.Poll`). 값은 평범한 static 필드라서 Element가 없어도 대입하는 데 아무 문제가 없습니다.
 
 ## 버전
 
 `Kit.ApiVersion`은 1입니다. 기능이 더해질 때만 올라가고 내려가지 않습니다.
 
-상수는 모드에 컴파일되어 들어가므로, 실행 중인 Element의 버전은 리플렉션으로 읽습니다. 지원하는 가장 오래된 Element보다 새 기능을 쓸 때만 필요합니다.
-
-```csharp
-// Element가 불러온 ElementKit에서 읽습니다. 0이면 Element가 없거나 ApiVersion 이전의 Element입니다.
-static int RunningApiVersion()
-{
-    foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-        if (assembly.GetName().Name == "ElementKit")
-            return assembly.GetType("ElementKit.Kit")?.GetField("ApiVersion")?.GetRawConstantValue() as int? ?? 0;
-    return 0;
-}
-```
+`[Element]`와 `[ValueGroup]`은 모드를 빌드할 때의 `ApiVersion`을 스스로 기록합니다. 모드가 Element보다 새 ElementKit으로 빌드됐으면, Element는 그 요소와 값을 내놓지 않습니다. 대신 로그에 남기고, 배치된 요소 자리에 "Element를 업데이트하면 보여요"를 보여 줍니다. 모드가 따로 확인할 것은 없습니다.
 
 다음: [2. 값 더하기](2-values.md)

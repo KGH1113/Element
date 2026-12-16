@@ -20,11 +20,14 @@ public sealed class StreakSettings
 [Element("streak-bar", "연속 막대", "Streak bar")]
 public sealed class StreakBar : OverlayElement<StreakSettings>
 {
-    protected override View Body(ElementContext<StreakSettings> e) =>
-        VStack(spacing: 6,
-            Text(() => e.IsPreview && !MyValues.Streak.HasValue ? "12" : MyValues.Streak.Number.ToString())
+    protected override View Body(ElementContext<StreakSettings> e)
+    {
+        Polled<double> streak = e.Poll(() => MyValues.Streak);
+        return VStack(spacing: 6,
+            Text(() => double.IsNaN(streak.Value) ? (e.IsPreview ? "12" : "") : streak.Value.ToString())
                 .Font(() => Font.Custom(e.Settings.Font, 25)),
             Capsule().Fill(() => e.Settings.Fill).Frame(width: () => e.Settings.Width, height: () => 12));
+    }
 
     protected override View Editor(EditorViewModel<StreakSettings> vm) =>
         StandardEditor(
@@ -52,6 +55,7 @@ public sealed class StreakBar : OverlayElement<StreakSettings>
 - **이름**은 한국어와 영어 둘 다 씁니다. 요소 추가 메뉴와 순서 패널에 보입니다.
 - **`Scales`**를 켜면 모서리 손잡이와 +/−로 요소 전체를 키우거나 줄입니다. 끄면(기본) 크기는 설정으로 정하고, 메인 툴바의 배율은 쓸 수 없게 보입니다.
 - **`ScreenSurface`**는 자기 창이나 네이티브 레이어에 그리는 요소만 켭니다([6단계](6-screen-surface.md)).
+- `[Element]`는 모드를 빌드할 때의 ElementKit 버전을 스스로 기록합니다. Element보다 새 버전이면 그 요소는 내놓지 않습니다([1단계](1-setup.md#버전)).
 - Element는 매개변수 없는 생성자로 요소를 만듭니다. 배치된 요소마다 하나, 편집 화면의 미리보기에 하나 더 만듭니다. 생성자는 가볍게 두세요.
 
 ## 설정 클래스
@@ -73,8 +77,7 @@ public sealed class StreakBar : OverlayElement<StreakSettings>
 | 편집기 안인지 | `e.IsPreview`. 배치 편집기나 편집 화면의 미리보기에서 true입니다. 보여 줄 것이 없을 때는 예시를 그려서 플레이어가 레벨 밖에서도 배치하고 꾸밀 수 있게 합니다 |
 | 언어 | `e.Korean`, `e.L("이름", "Name")` |
 | 하이라이트 색 | `e.Highlight` |
-| 모드의 값 | `MyValues.Streak.Number`, `TextValue.Text`, `TimeValue.Seconds`, `HasValue` |
-| 모드의 평범한 상태 | `Polled<int> combo = e.Poll(() => MyMod.Combo);`를 `Body` 안에서 만들고 `combo.Value`를 읽습니다. 요소가 보이는 동안 한 프레임에 한 번 읽고, 답이 달라질 때만 다시 그립니다 |
+| 모드의 상태와 값 | `Polled<int> combo = e.Poll(() => MyMod.Combo);`를 `Body` 안에서 만들고 `combo.Value`를 읽습니다. 요소가 보이는 동안 한 프레임에 한 번 읽고, 답이 달라질 때만 다시 그립니다. `[Value]` 필드도 이렇게 읽습니다 |
 | 직접 만든 객체 | ElementUI의 `Observable`을 상속하고, 바꾼 뒤 메인 스레드에서 `Changed()`를 부릅니다 |
 
 `Poll`의 답은 싸게 비교되는 것으로 하세요. 숫자, 문자열, 버전 번호 같은 것입니다. 매 프레임 새 리스트를 돌려주면 매 프레임 바뀐 것으로 칩니다.
@@ -94,6 +97,6 @@ Element 안에서 그려지는 것은 ElementUI 뷰와 Element가 주는 부품(
 
 ## 실패
 
-모드 코드가 예외를 던지면 그 요소만 멈추고 나머지 오버레이는 그대로 돕니다. 로그에는 요소와 하던 일이 한 번씩 남습니다([레퍼런스](reference.md#로그-메시지)). 모드가 없거나 꺼지면 요소는 자리, 크기, 설정을 그대로 가진 채 게임에서는 숨고, 편집기에서는 필요한 모드를 적은 상자로 보입니다. 모드를 다시 켜면 그대로 돌아옵니다.
+모드 코드가 예외를 던지면 그 요소만 멈추고 나머지 오버레이는 그대로 돕니다. 더 새 Element에 맞춰 빌드된 요소는 자리를 그대로 가진 채 "Element를 업데이트하면 보여요"를 보여 줍니다. 로그에는 요소와 하던 일이 한 번씩 남습니다([레퍼런스](reference.md#로그-메시지)). 모드가 없거나 꺼지면 요소는 자리, 크기, 설정을 그대로 가진 채 게임에서는 숨고, 편집기에서는 필요한 모드를 적은 상자로 보입니다. 모드를 다시 켜면 그대로 돌아옵니다.
 
 다음: [4. 툴바](4-toolbar.md)

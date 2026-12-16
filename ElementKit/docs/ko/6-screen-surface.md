@@ -8,36 +8,25 @@
 [Element("layer", "레이어", "Layer", ScreenSurface = true, Scales = true)]
 ```
 
-`Body`에는 자리를 잡을 투명한 뷰를 놓고, 메인 스레드에서 다음 세 값을 읽습니다. 바뀐 값만 식에 알립니다.
-
-| 값 | 뜻 |
-| --- | --- |
-| `e.ScreenRect` | 화면 왼쪽 위에서 잰 요소의 위치와 크기(픽셀, 배율 포함). 편집기에서 끌거나 배율을 바꾸는 동안에도 따라갑니다 |
-| `e.Shown` | 레이어를 보여 줄지. 오버레이나 요소가 꺼지거나 설정 창이 열리면 false, 배치 편집기에서는 true입니다. 편집 화면의 미리보기에서는 늘 false입니다 |
-| `e.Covers` | 앞에 놓인 요소와 편집기 패널을 위해 비워 둘 사각형 목록. 같은 화면 좌표이고, 내용이 같으면 같은 목록입니다 |
-
-`Poll`에서 바뀔 때만 내 레이어에 알립니다. 마지막으로 가려질 때도 한 번 읽습니다.
+`Body`에는 자리를 잡을 투명한 뷰를 놓고, `e.OnScreenChanged`로 자리가 바뀔 때마다 내 레이어를 옮깁니다.
 
 ```csharp
 protected override View Body(ElementContext<object> e)
 {
-    Rect last = default;
-    bool shown = false;
-    IReadOnlyList<Rect> covers = e.Covers;
-    e.Poll(() =>
-    {
-        if (shown != e.Shown || !last.Equals(e.ScreenRect) || covers != e.Covers)
-        {
-            shown = e.Shown;
-            last = e.ScreenRect;
-            covers = e.Covers;
-            MyLayer.Place(last, shown, covers);
-        }
-        return shown;
-    });
+    e.OnScreenChanged(screen => MyLayer.Place(screen.Rect, screen.Shown, screen.Covers));
     return Rectangle().Fill(Color.clear).Frame(width: 320, height: 120);
 }
 ```
+
+| `ScreenPlace` | 뜻 |
+| --- | --- |
+| `Rect` | 화면 왼쪽 위에서 잰 요소의 위치와 크기(픽셀, 배율 포함). 편집기에서 끌거나 배율을 바꾸는 동안에도 따라갑니다 |
+| `Shown` | 레이어를 보여 줄지. 오버레이나 요소가 꺼지거나 설정 창이 열리면 false, 배치 편집기에서는 true입니다. 편집 화면의 미리보기에서는 늘 false입니다 |
+| `Covers` | 앞에 놓인 요소와 편집기 패널을 위해 비워 둘 사각형 목록. 같은 화면 좌표이고, 숨어 있을 때는 비어 있습니다 |
+
+- 셋 중 무엇이든 바뀔 때만, 메인 스레드에서 불립니다. 처음 놓일 때 한 번, 마지막으로 숨을 때도 한 번 불립니다.
+- `Poll`처럼 `Body` 안에서 겁니다. 새 `Body`가 만들어지면 예전 것은 사라집니다.
+- 같은 값은 `e.ScreenRect`, `e.Shown`, `e.Covers`로도 읽을 수 있습니다.
 
 ## 코드에서 바꾼 설정 남기기(`Keep`)
 

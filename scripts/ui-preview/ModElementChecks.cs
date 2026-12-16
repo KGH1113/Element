@@ -67,11 +67,18 @@ namespace Element.Editor
 
     public ElementContext<PreviewCardSettings> Context { get; private set; }
     public bool LayerShown { get; private set; }
+    public int ScreenChanges { get; private set; }
+    public ScreenPlace LastPlace { get; private set; }
 
     protected override ElementUI.View Body(ElementContext<PreviewCardSettings> e)
     {
       Context = e;
       e.Poll(() => LayerShown = e.Shown);
+      e.OnScreenChanged(place =>
+      {
+        ScreenChanges++;
+        LastPlace = place;
+      });
       return Card(e);
     }
 
@@ -303,7 +310,13 @@ namespace Element.Editor
                 12,
                 EditorParts.ColorPicker(vm.L("색", "Color"), UI.Bind(() => vm.Settings.Tint)),
                 UI.Slider(vm.L("크기", "Size"), UI.Bind(() => vm.Settings.Size), 12, 96, step: 1),
-                EditorParts.GrowFromButton()
+                EditorParts.GrowFromButton(),
+                UI.HStack(
+                  8,
+                  UI.Button(vm.Preview(s => s.Label = "Alpha").Frame(width: 150, height: 60), () => vm.Settings.Label = "Alpha").Named("Pick Alpha"),
+                  UI.Button(vm.Preview(s => s.Label = "Beta").Frame(width: 150, height: 60), () => vm.Settings.Label = "Beta").Named("Pick Beta")
+                ),
+                UI.Button("Say", () => vm.Notice("Free notice")).Named("Free say")
               )
               .Frame(width: 320)
           )
@@ -315,6 +328,7 @@ namespace Element.Editor
   public sealed class PreviewChipSettings
   {
     public int Pick;
+    public Color Tint = Color.white;
   }
 
   // An element with nothing but a toolbar: a choice, Grow from, and Edit,
@@ -325,14 +339,23 @@ namespace Element.Editor
     protected override ElementUI.View Body(ElementContext<PreviewChipSettings> e) =>
       UI.Capsule().Fill(() => e.Settings.Pick == 0 ? Color.white : new Color(1f, .62f, .26f)).Frame(width: 120, height: 40);
 
-    protected override ElementUI.View Toolbar(EditorViewModel<PreviewChipSettings> vm) =>
-      EditorParts.Bar(
+    /// <summary>The mod's own state the toolbar follows (vm.Poll).</summary>
+    public static string Status = "One";
+
+    protected override ElementUI.View Toolbar(EditorViewModel<PreviewChipSettings> vm)
+    {
+      Polled<string> status = vm.Poll(() => Status);
+      return EditorParts.Bar(
         EditorParts.Grip(),
         UI.Picker("", new[] { "A", "B" }, UI.Bind(() => vm.Settings.Pick)),
+        EditorParts.ColorPicker("", UI.Bind(() => vm.Settings.Tint)),
+        UI.Text(() => status.Value).Named("Chip status"),
+        UI.Button("Say", () => vm.Notice("Preview notice")).Named("Chip say"),
         EditorParts.Separator(),
         EditorParts.GrowFromButton(),
         EditorParts.EditButton()
       );
+    }
   }
 
   // Elements other mods draw: Add Element → More, the editing screen they
@@ -344,7 +367,6 @@ namespace Element.Editor
     private static void CheckModElements(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
       Canvas[] canvases, string name, int width, int height)
     {
-      CheckModBodyValues(host);
       PreviewModAssemblies mods = new PreviewModAssemblies();
       List<string> warnings = new List<string>();
       mods.Add(new ModAssembly("Preview", typeof(PreviewCard).Assembly, () => true));
@@ -656,11 +678,16 @@ namespace Element.Editor
       covers.Tick();
       Assert(context.IsPreview && context.Shown && card.LayerShown && context.ScreenRect.Equals(element.Bounds),
         "the layout editor shows a mod layer at the placed element's screen rectangle");
+      int changes = card.ScreenChanges;
+      Assert(changes > 0 && card.LastPlace.Shown && card.LastPlace.Rect.Equals(element.Bounds),
+        "OnScreenChanged hears where the layer is: " + changes + " " + card.LastPlace.Rect);
       Assert(context.Covers.Count == panels.Count && context.Covers.Any(rect => rect.Contains(editor.ToolbarBounds.center)),
         "the frontmost element leaves the editor's toolbars uncovered");
       IReadOnlyList<Rect> snapshot = context.Covers;
+      changes = card.ScreenChanges;
       covers.Tick();
-      Assert(ReferenceEquals(snapshot, context.Covers), "a quiet canvas keeps its cover snapshot");
+      Assert(ReferenceEquals(snapshot, context.Covers) && card.ScreenChanges == changes,
+        "a quiet canvas keeps its cover snapshot, and OnScreenChanged stays quiet");
 
       Call(editor, "ToggleAddMenu");
       Settle();
@@ -676,9 +703,11 @@ namespace Element.Editor
       var fps = host.LayoutTargets.Single(target => target.Id == "fps");
       Rect moved = new Rect(0, fps.Bounds.center.y - original.height * .5f, original.width, original.height);
       element.SetBounds(moved);
+      changes = card.ScreenChanges;
       covers.Tick();
-      Assert(context.ScreenRect.Equals(element.Bounds) && !context.ScreenRect.Equals(original),
-        "dragging a mod layer changes its screen position before release");
+      Assert(context.ScreenRect.Equals(element.Bounds) && !context.ScreenRect.Equals(original)
+        && card.ScreenChanges == changes + 1 && card.LastPlace.Rect.Equals(element.Bounds),
+        "dragging a mod layer changes its screen position before release, and OnScreenChanged hears it once");
       element.SetBounds(new Rect(0, moved.y, moved.width * .75f, moved.height * .75f));
       covers.Tick();
       Assert(context.ScreenRect.Equals(element.Bounds) && Mathf.Abs(context.ScreenRect.width - original.width * .75f) < 1,
@@ -996,12 +1025,27 @@ namespace Element.Editor
       Settle();
       Assert(Working().Contains("\"Size\":54"), "Redo puts it back");
 
-      EditorFramePanel frame = Field<EditorFramePanel>(mods, "_frame");
-      frame.ViewModel.Notice("Preview warning", true);
+      Press(ByName<Pressable>(root, "Free say"));
       Settle();
       TextMeshProUGUI notice = Field<ScreenPanel>(mods, "_notice").Root.GetComponentsInChildren<TextMeshProUGUI>(false)
-        .FirstOrDefault(label => label.text == "Preview warning");
-      Assert(notice != null && Shown(notice) && InsideScreen(ScreenRectOf(notice.rectTransform)), "with no header on the screen, a notice shows at its top");
+        .FirstOrDefault(label => label.text == "Free notice");
+      Assert(notice != null && Shown(notice) && InsideScreen(ScreenRectOf(notice.rectTransform)),
+        "vm.Notice from the screen shows at its top when it has no header");
+
+      // Previews of other settings: each draws the element as its settings say, and picking one is an edit.
+      Call(mods, "ApplyPending");
+      Settle();
+      string[] drawn = root.GetComponentsInChildren<TextMeshProUGUI>(false).Select(label => label.text).ToArray();
+      Assert(Field<System.Collections.IList>(mods, "_variants").Count == 2 && drawn.Contains("Alpha") && drawn.Contains("Beta"),
+        "vm.Preview draws the element with other settings: " + string.Join(",", drawn));
+      SaveFrame(camera, texture, canvases, name + "-mod-free-variants");
+      Press(ByName<Pressable>(root, "Pick Beta"));
+      Settle();
+      Assert(Working().Contains("\"Label\":\"Beta\"") && Words(PreviewBody(mods)).Contains("Beta"),
+        "picking one sets the settings, and the preview follows: " + Working());
+      Call(mods, "Undo");
+      Settle();
+      Assert(!Working().Contains("Beta"), "and it is one undo step");
 
       Press(ByName<Pressable>(root, "Grow from"));
       Call(mods, "FitPreview");
@@ -1044,6 +1088,45 @@ namespace Element.Editor
         "its toolbar holds Grow from, and Edit draws nothing without a screen");
       Assert(!Kind<ModKind>(editor).Edit(chip) && !mods.IsOpen, "Edit, a double-click and Enter open nothing");
       SaveFrame(camera, texture, canvases, name + "-mod-chip-toolbar");
+
+      // vm.Poll follows the mod's own state; vm.Notice says something on the status line.
+      TextMeshProUGUI status = ByName<TextMeshProUGUI>(bar, "Chip status");
+      Assert(status != null && status.text == "One", "the toolbar shows what it polled");
+      PreviewChip.Status = "Two";
+      Call(editor, "UpdateFrames");
+      Settle();
+      Assert(ByName<TextMeshProUGUI>(ElementBar(editor).Root, "Chip status").text == "Two", "and follows it");
+      PreviewChip.Status = "One";
+      Press(ByName<Pressable>(ElementBar(editor).Root, "Chip say"));
+      Call(editor, "UpdateFrames");
+      Settle();
+      Assert(Toolbar(editor).Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == "Preview notice"),
+        "vm.Notice from a toolbar shows on the status line");
+
+      // A picker in a toolbar is a small button; its tool opens over the bar, and an edit there is a layout step.
+      int beforePick = Session(editor).History.Version;
+      Pressable swatch = ByName<Pressable>(ElementBar(editor).Root, "Color ");
+      Assert(swatch != null && Shown(swatch) && Mathf.Abs(ScreenRectOf((RectTransform)swatch.transform).height - ScreenRectOf((RectTransform)ByName<Pressable>(ElementBar(editor).Root, "Grow from").transform).height) < 1,
+        "a color picker in a toolbar is a button as tall as the bar's");
+      Press(swatch);
+      Settle();
+      ModToolPopover tool = Field<ModToolPopover>(Kind<ModKind>(editor), "_tool");
+      Assert(tool.Visible && ByName<RectTransform>(tool.Root, "Color picker") != null && InsideScreen(ScreenRectOf(tool.Root))
+        && ScreenRectOf(tool.Root).yMin >= ScreenRectOf(ElementBar(editor).Root).yMax - 1,
+        "its tool opens over the bar");
+      SaveFrame(camera, texture, canvases, name + "-mod-chip-color");
+      TMP_InputField hex = tool.Root.GetComponentsInChildren<TMP_InputField>(false).FirstOrDefault();
+      Assert(hex != null, "the color tool has its HEX field");
+      hex.text = "FF0000";
+      hex.onEndEdit.Invoke(hex.text);
+      Settle();
+      Assert(chip.Settings.Mod.Data.Contains("\"Tint\"") && chip.Settings.Mod.Data.Contains("\"g\":0.0")
+        && Session(editor).History.Version == beforePick + 1,
+        "a color picked over the bar changes the element, one undo step: " + chip.Settings.Mod.Data);
+      tool.Hide();
+      Select(editor, IndexOf(editor, chip));
+      Settle();
+      bar = ElementBar(editor).Root;
       int before = Session(editor).History.Version;
       Press(ByName<Pressable>(bar, "Grow from"));
       Settle();
@@ -1145,33 +1228,6 @@ namespace Element.Editor
 
     private static string[] Words(RectTransform body) =>
       body == null ? new string[0] : body.GetComponentsInChildren<TextMeshProUGUI>(false).Select(text => text.text).ToArray();
-
-    // A body reads its mod's value (the preview TUFOverlay's, attached as the value checks do) and follows it.
-    private static void CheckModBodyValues(OverlayCanvasHost host)
-    {
-      KitRegistry.Attach(PreviewMod, typeof(PreviewTufValues).Assembly, () => true, Debug.LogWarning, "TUFOverlay");
-      GameObject holder = new GameObject("Value body", typeof(RectTransform));
-      ModBodyPanel panel = new ModBodyPanel(holder.transform, "Value body", host.Fonts);
-      try
-      {
-        PreviewTufValues.Expected.Set(3);
-        KitFrame.Publish(Color.white);
-        Exception error = panel.Show(() => UI.Text(() => PreviewTufValues.Expected.Number.ToString()));
-        Settle();
-        Assert(error == null && Words(panel.Root).SequenceEqual(new[] { "3" }), "a body shows its mod's value: " + error);
-        PreviewTufValues.Expected.Set(4);
-        KitFrame.Publish(Color.white);
-        Settle();
-        Assert(Words(panel.Root).SequenceEqual(new[] { "4" }), "and follows it: " + string.Join(",", Words(panel.Root)));
-        Assert(panel.Tick(1) == null && Words(panel.Root).SequenceEqual(new[] { "4" }), "a frame with nothing new changes nothing");
-      }
-      finally
-      {
-        panel.Dispose();
-        UnityEngine.Object.DestroyImmediate(holder);
-        PreviewTufValues.Expected.Set(6);
-      }
-    }
 
     private static Rect ModPreviewRect(ModEditorScreen editor) =>
       ScreenRectOf(Field<RectTransform>(Field<ModPreview>(editor, "_preview"), "_holder"));

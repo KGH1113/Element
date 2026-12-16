@@ -47,6 +47,7 @@ protected override View Editor(EditorViewModel<StreakSettings> vm) =>
 | `GrowFromButton()` | 기준점. 누르면 아래에 아홉 점이 열리고, 고른 점은 완료할 때 저장됩니다 |
 | `Bar(...)`, `Separator()` | Element 바의 모양, 세로줄 |
 | `ColorPicker`, `FontPicker`, `AnchorPicker`, `ShortcutField` | Element의 선택기 |
+| `vm.Preview(s => …)` | 설정을 바꾼 복사본으로 그린 미리보기. 여러 개 둘 수 있습니다(여덟 개까지) |
 
 `Grip()`과 `EditButton()`은 툴바의 부품이라 편집 화면에서는 쓸 수 없습니다.
 
@@ -57,6 +58,27 @@ protected override View Editor(EditorViewModel<StreakSettings> vm) =>
 - 받은 자리를 모두 씁니다. `.Frame(...)`으로 크기를 주거나 스택의 남는 자리에 두세요.
 - 속성 열보다 넓은 도구(그라디언트, 폰트 목록)가 미리보기 위로 펼쳐지면, 그 도구를 비켜 옆으로 미끄러집니다.
 - 기준점의 아홉 점이 열려 있는 동안 미리보기에 그 점이 표시됩니다.
+
+## 다른 설정으로 그린 미리보기
+
+`vm.Preview(adjust)`는 지금 설정의 복사본을 `adjust`로 바꿔서 그립니다. 프리셋을 모습으로 고르게 하는 데 씁니다.
+
+```csharp
+HStack(spacing: 8,
+    Button(vm.Preview(s => { s.Style = 0; s.Rounded = true; }).Frame(width: 160, height: 80),
+           () => { vm.Settings.Style = 0; vm.Settings.Rounded = true; }),
+    Button(vm.Preview(s => { s.Style = 1; s.Rounded = false; }).Frame(width: 160, height: 80),
+           () => { vm.Settings.Style = 1; vm.Settings.Rounded = false; }))
+```
+
+- 바꾸는 대로 따라갑니다. 크기나 색을 바꾸면 모든 미리보기가 같이 바뀌고, `adjust`가 정한 것만 다릅니다.
+- 받은 자리에 맞게 줄여서 가운데에 그립니다. `.Frame(...)`으로 크기를 주세요.
+- 요소의 인스턴스가 하나씩 더 생깁니다. 한 화면에 여덟 개까지입니다.
+
+## 모드 상태와 알림
+
+- `vm.Poll(...)`로 편집 화면에서도 모드 상태를 따라갑니다. 화면이 보이는 동안 한 프레임에 한 번 읽습니다.
+- `vm.Notice(message)`는 머리말에 몇 초 보이고, 화면에 `Header()`가 없으면 화면 위 가운데에 보입니다.
 
 ## 속성 열
 
@@ -69,7 +91,7 @@ protected override View Editor(EditorViewModel<StreakSettings> vm) =>
 
 ## 열 밖의 선택기
 
-`ColorPicker`, `FontPicker`, `AnchorPicker`, `ShortcutField`는 어디에 둬도 됩니다. 열 안에서는 열의 행이 되고, 열 밖에서는 같은 행 모양으로 그려지고 누르면 바로 옆 팝오버에 도구가 열립니다. 바깥을 누르거나 Esc를 누르면 닫힙니다.
+`ColorPicker`, `FontPicker`, `AnchorPicker`, `ShortcutField`는 어디에 둬도 됩니다. 열 안에서는 열의 행이 되고, 열 밖에서는 같은 행 모양으로 그려지고 누르면 바로 옆 팝오버에 도구가 열립니다. 바깥을 누르거나 Esc를 누르면 닫힙니다. 툴바에서도 씁니다([4단계](4-toolbar.md)).
 
 열 밖의 ElementUI 컨트롤은 Element 편집기의 기본 모양으로 그려집니다.
 

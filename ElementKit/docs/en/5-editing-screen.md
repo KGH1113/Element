@@ -47,6 +47,7 @@ protected override View Editor(EditorViewModel<StreakSettings> vm) =>
 | `GrowFromButton()` | Grow from. Pressing it opens the nine points below it, and the picked point is saved on Done |
 | `Bar(...)`, `Separator()` | The look of Element's bar, the vertical line |
 | `ColorPicker`, `FontPicker`, `AnchorPicker`, `ShortcutField` | Element's pickers |
+| `vm.Preview(s => …)` | A preview drawn with a changed copy of the settings. You can have several (up to eight) |
 
 `Grip()` and `EditButton()` are toolbar parts, so they can't be used on the editing screen.
 
@@ -57,6 +58,27 @@ protected override View Editor(EditorViewModel<StreakSettings> vm) =>
 - It takes all the room it gets. Give it a size with `.Frame(...)`, or put it in the room a stack has left.
 - When a tool wider than the property column (gradients, the font list) spreads over the preview, the preview slides aside, out of the tool's way.
 - While Grow from's nine points are open, the preview marks the point.
+
+## Previews with other settings
+
+`vm.Preview(adjust)` draws a copy of the current settings changed by `adjust`. Use it to let players pick a preset by how it looks.
+
+```csharp
+HStack(spacing: 8,
+    Button(vm.Preview(s => { s.Style = 0; s.Rounded = true; }).Frame(width: 160, height: 80),
+           () => { vm.Settings.Style = 0; vm.Settings.Rounded = true; }),
+    Button(vm.Preview(s => { s.Style = 1; s.Rounded = false; }).Frame(width: 160, height: 80),
+           () => { vm.Settings.Style = 1; vm.Settings.Rounded = false; }))
+```
+
+- They follow each change. Change the size or color and every preview changes with it; only what `adjust` sets differs.
+- Each shrinks to fit the room it gets and is drawn in the middle. Give it a size with `.Frame(...)`.
+- Each makes one more instance of the element. Up to eight per screen.
+
+## Your mod's state and notices
+
+- `vm.Poll(...)` follows your mod's state on the editing screen too. Element reads it once a frame while the screen shows.
+- `vm.Notice(message)` shows in the header for a few seconds, and at the top center of the screen when the screen has no `Header()`.
 
 ## Property column
 
@@ -69,7 +91,7 @@ Controls you put in `Inspector(...)` are drawn as rows, like the property column
 
 ## Pickers outside the column
 
-`ColorPicker`, `FontPicker`, `AnchorPicker` and `ShortcutField` can go anywhere. In a column they become its rows; outside one they are drawn as the same rows, and pressing one opens its tool in a popover right beside it. A click outside or Esc closes it.
+`ColorPicker`, `FontPicker`, `AnchorPicker` and `ShortcutField` can go anywhere. In a column they become its rows; outside one they are drawn as the same rows, and pressing one opens its tool in a popover right beside it. A click outside or Esc closes it. They work in toolbars too ([step 4](4-toolbar.md)).
 
 ElementUI controls outside the column are drawn in the default look of Element's editors.
 

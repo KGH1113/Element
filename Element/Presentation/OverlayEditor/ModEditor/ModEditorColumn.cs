@@ -22,12 +22,16 @@ internal sealed class ModEditorColumn : IDisposable
   /// <summary>As wide as the text editor's column, which stands above its keypad.</summary>
   public const float Width = KeypadView.Width;
 
+  /// <summary>The column a view stands in, for Element's pickers: their tool opens in it. Null outside a column.</summary>
+  public static readonly EnvironmentKey<ModEditorColumn> Key = new(null);
+
   private readonly RectTransform _frame;
   private readonly Func<IBackend> _backend;
   private readonly Action _edited;
   private readonly Action<bool> _editing;
   private readonly ScreenPanel _rows;
   private readonly ModColumnModel _model;
+  private readonly State<float> _height;
   private ScreenPanel _tool;
   private float _toolWidth;
   private bool _closing;
@@ -46,12 +50,22 @@ internal sealed class ModEditorColumn : IDisposable
     _editing = editing;
     // The back row's click ends; the tool goes the frame after.
     _model = new ModColumnModel(() => _closing = true);
+    _height = new State<float>(area.height);
     _rows = new ScreenPanel("Mod editor column", frame, Color.clear, keyboard: false);
     Place(_rows.Root, area.x, area.y);
   }
 
-  /// <summary>Where the column stands, in frame units.</summary>
-  public Rect Area { get; }
+  /// <summary>Where the column stands, in the units of the rect it was made in.</summary>
+  public Rect Area { get; private set; }
+
+  /// <summary>The column is laid out at another height: its rows scroll within it.</summary>
+  public void Resize(float height)
+  {
+    if (Mathf.Abs(height - Area.height) < .01f)
+      return;
+    Area = new Rect(Area.x, Area.y, Area.width, height);
+    _height.Value = height;
+  }
 
   /// <summary>The rows' panel.</summary>
   public RectTransform Root => _rows.Root;
@@ -76,16 +90,18 @@ internal sealed class ModEditorColumn : IDisposable
   public void Mount(View rows, ControlStyle style, IDisposable model)
   {
     CloseTool();
+    float width = Area.width;
     _rows.Mount(
       _backend(),
       ScrollView(
-          rows.Frame(width: Area.width, alignment: Alignment.TopLeading)
+          rows.Frame(width: width, alignment: Alignment.TopLeading)
             .Padding(new Insets(0, 0, InspectorRowStyle.Gap * 2, 0))
             .ControlStyle(style)
         )
-        .Frame(width: Area.width, height: Area.height),
+        .Frame(width: () => width, height: () => _height.Value)
+        .Environment(Key, this),
       model,
-      Area.width
+      width
     );
     Listen(_rows);
   }
@@ -125,7 +141,8 @@ internal sealed class ModEditorColumn : IDisposable
             _ => content,
           }
         )
-        .Frame(width: _toolWidth, alignment: Alignment.TopLeading),
+        .Frame(width: _toolWidth, alignment: Alignment.TopLeading)
+        .Environment(Key, this),
       commands,
       _toolWidth
     );

@@ -26,6 +26,12 @@ internal interface IElementKind : IDisposable
   /// <summary>The Edit button's caption when it is sized in its editor.</summary>
   string EditCaption { get; }
 
+  /// <summary>
+  /// Its Edit button stands in the main toolbar where the scale is. False
+  /// for a kind whose element toolbar holds it: the key viewer, mods' elements.
+  /// </summary>
+  bool EditsFromToolbar(IOverlayLayoutTarget target);
+
   /// <summary>Whether it has a row in the add menu now.</summary>
   bool HasRow { get; }
 

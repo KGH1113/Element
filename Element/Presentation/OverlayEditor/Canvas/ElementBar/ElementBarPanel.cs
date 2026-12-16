@@ -1,3 +1,4 @@
+using System;
 using Element.Application.Layout;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.OverlayEditor.Canvas;
@@ -27,6 +28,7 @@ internal sealed class ElementBarPanel : IPopover
   private readonly ICanvasActions _canvas;
   private ScreenPanel _panel;
   private ElementBarViewModel _model;
+  private Action _closed;
   private bool _stale;
   private bool _placed,
     _dragging;
@@ -164,7 +166,9 @@ internal sealed class ElementBarPanel : IPopover
   {
     Close();
     _model = bar.Model;
-    _panel = new ScreenPanel("Element toolbar", _session.Root.transform, UiPalette.Toolbar, keyboard: false);
+    _closed = bar.Closed;
+    Color fill = bar.Filled ? UiPalette.Toolbar : Color.clear;
+    _panel = new ScreenPanel("Element toolbar", _session.Root.transform, fill, keyboard: false);
     ElementBackend backend = _session.NewBackend(_status.Hint);
     backend.NativeAccess = ModBodyPanel.IsTrusted;
     _panel.Mount(backend, bar.View, bar.Model);
@@ -190,5 +194,8 @@ internal sealed class ElementBarPanel : IPopover
     _panel.Dispose();
     _panel = null;
     _model = null;
+    Action closed = _closed;
+    _closed = null;
+    closed?.Invoke();
   }
 }

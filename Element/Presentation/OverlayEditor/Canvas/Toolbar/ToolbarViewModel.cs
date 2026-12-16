@@ -42,7 +42,7 @@ internal sealed class ToolbarViewModel : ViewModel
     _kinds = kinds;
     Status = status;
     HasFonts = session.Fonts != null;
-    Computed<bool> scalable = Computed(() => HasSelection.Value && !Several.Value);
+    Computed<bool> scalable = Computed(() => HasSelection.Value && !Several.Value && !Unscaled.Value);
     Computed<bool> selected = Computed(() => HasSelection.Value);
     Scalable = scalable;
     Undo = Command(() => canvas.Undo(), canExecute: Computed(() => CanUndo.Value));
@@ -94,6 +94,12 @@ internal sealed class ToolbarViewModel : ViewModel
 
   /// <summary>That Edit button's words, such as "Edit text".</summary>
   public readonly State<string> EditCaption = new("");
+
+  /// <summary>
+  /// One element is selected that has no scale and keeps its Edit button in
+  /// its own toolbar (a mod's element sized on its editing screen): the scale shows, unavailable.
+  /// </summary>
+  public readonly State<bool> Unscaled = new(false);
 
   /// <summary>The scale field's words: the selected element's percent, a dash for several, or what is being typed.</summary>
   public readonly State<string> Scale = new("100");
@@ -160,8 +166,10 @@ internal sealed class ToolbarViewModel : ViewModel
     HasSelection.Value = any;
     Several.Value = several;
     // Several selected show the scale, unavailable, rather than one element's Edit.
-    bool edit = !several && _kinds.SizedInEditor(primary);
+    bool sized = !several && _kinds.SizedInEditor(primary);
+    bool edit = sized && _kinds.EditsFromToolbar(primary);
     SizedInEditor.Value = edit;
+    Unscaled.Value = sized && !edit;
     if (edit)
       EditCaption.Value = _kinds.EditCaption(primary);
     Selection.Value = SelectionLabel(any, several, primary);

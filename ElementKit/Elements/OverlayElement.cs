@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using ElementUI;
 using UnityEngine;
 
@@ -43,13 +44,35 @@ public abstract class OverlayElement
   internal abstract string RunSave();
 
   internal abstract void RunLoad(string data);
+
+  /// <summary>Whether <paramref name="type"/> writes an editing screen: it overrides <c>Editor</c>.</summary>
+  internal static bool HasEditor(Type type) => Overrides(type, "Editor");
+
+  /// <summary>Whether <paramref name="type"/> writes a toolbar: it overrides <c>Toolbar</c>.</summary>
+  internal static bool HasToolbar(Type type) => Overrides(type, "Toolbar");
+
+  // A method of the mod's own class (or a base of its own) that overrides OverlayElement<T>'s.
+  private static bool Overrides(Type type, string name)
+  {
+    const BindingFlags Declared =
+      BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+    for (Type current = type; current != null && !IsKitBase(current); current = current.BaseType)
+      foreach (MethodInfo method in current.GetMethods(Declared))
+        if (method.Name == name && IsKitBase(method.GetBaseDefinition().DeclaringType) && method.IsVirtual)
+          return true;
+    return false;
+  }
+
+  private static bool IsKitBase(Type type) =>
+    type != null && type.IsGenericType && type.GetGenericTypeDefinition() == typeof(OverlayElement<>);
 }
 
 /// <summary>
 /// An overlay element your mod draws and Element places. Players add it from
-/// Add Element → More, move and align it like Element's own elements, and
-/// change it on an editing screen. You write both with ElementUI: what players
-/// see in <see cref="Body"/>, the editing screen in <see cref="Editor"/>.
+/// Add Element → More and move, scale and align it like Element's own
+/// elements. You write what players see in <see cref="Body"/>, and, when the
+/// element has settings, a toolbar (<see cref="Toolbar"/>) and an editing
+/// screen (<see cref="Editor"/>), all with ElementUI.
 /// </summary>
 /// <typeparam name="TSettings">
 /// What players change, as a <c>[Serializable]</c> class with public fields,
@@ -103,7 +126,7 @@ public abstract class OverlayElement
 ///             Capsule().Fill(() =&gt; e.Settings.Fill).Frame(width: () =&gt; e.Settings.Width, height: () =&gt; 12));
 ///
 ///     protected override View Editor(EditorViewModel&lt;StreakSettings&gt; vm) =&gt;
-///         VStack(spacing: 12,
+///         StandardEditor(
 ///             ColorPicker(vm.L("색", "Color"), Bind(() =&gt; vm.Settings.Fill)),
 ///             Slider(vm.L("너비", "Width"), Bind(() =&gt; vm.Settings.Width), 80, 960, step: 1));
 /// }
@@ -133,27 +156,32 @@ public abstract class OverlayElement<TSettings> : OverlayElement
   protected abstract View Body(ElementContext<TSettings> element);
 
   /// <summary>
-  /// The editing screen written with ElementUI: controls bound to
-  /// <c>vm.Settings</c> (<c>Slider(vm.L("너비", "Width"), Bind(() =&gt; vm.Settings.Width), 80, 960)</c>)
-  /// and Element's own pickers from <see cref="EditorParts"/>. Element shows it
-  /// in the property column right of the preview, where its text editor keeps
-  /// its own, and draws its controls as that column's rows: a card is a heading
-  /// over its rows, a slider a row with a short track, a choice that doesn't
-  /// fit side by side a row that opens the list. It scrolls when it is taller
-  /// than the screen; Element records each change for undo, shows it on the
-  /// preview and saves it when the player is done. Without it, as by default,
-  /// the element has no editing screen: players still place it and pick where
-  /// it grows from.
+  /// The editing screen, written with ElementUI. It is the whole screen:
+  /// what you return fills it, laid out as you like, and Element's parts from
+  /// <see cref="EditorParts"/> go wherever you put them — the live
+  /// <see cref="EditorParts.Preview"/>, the property column
+  /// (<see cref="EditorParts.Inspector"/>), Done and Cancel, Grow from and
+  /// the pickers. <see cref="EditorParts.StandardEditor"/> lays them out
+  /// as Element's own editors are. Bind controls to <c>vm.Settings</c>;
+  /// Element records each change for undo, shows it on the preview and saves
+  /// it when the player is done, and keeps Esc, ⌘/Ctrl+Enter and ⌘/Ctrl+Z.
+  /// Leave it out, as by default, and the element has no editing screen:
+  /// no Edit button, and a double-click or Enter does nothing.
   /// </summary>
   /// <param name="vm">The settings the screen edits; see <see cref="EditorViewModel{TSettings}"/>.</param>
   protected virtual View Editor(EditorViewModel<TSettings> vm) => null;
 
   /// <summary>
-  /// Quick controls shown when this element alone is selected. Return an
-  /// ElementUI view such as an HStack of a Picker and a Button. Bind to
-  /// <c>vm.Settings</c> as in <see cref="Editor"/>. Each action takes effect
-  /// immediately and is one layout undo step. <see cref="EditorParts"/> are
-  /// for the editing screen only. By default there is no toolbar.
+  /// The bar over the layout editor's toolbar while this element alone is
+  /// selected, written with ElementUI and laid out as you like. Element draws
+  /// only what you return: its look comes from <see cref="EditorParts"/> —
+  /// <see cref="EditorParts.Bar"/> for the bar itself,
+  /// <see cref="EditorParts.Grip"/>, <see cref="EditorParts.EditButton"/>
+  /// (which opens <see cref="Editor"/>), <see cref="EditorParts.GrowFromButton"/>.
+  /// Bind to <c>vm.Settings</c>; each change takes effect at once and is one
+  /// layout undo step. Element keeps where the bar stands and lets players
+  /// drag it. Without it, an element with an editing screen gets
+  /// <c>Bar(Grip(), EditButton())</c>, and one without gets no bar.
   /// </summary>
   /// <param name="vm">The placed element's settings and language.</param>
   protected virtual View Toolbar(EditorViewModel<TSettings> vm) => null;

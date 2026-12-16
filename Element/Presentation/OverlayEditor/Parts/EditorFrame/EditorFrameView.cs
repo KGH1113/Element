@@ -23,9 +23,21 @@ internal sealed class EditorFrameView : View<EditorFrameViewModel>
 
   private View Title()
   {
-    View title = UI.Text(VM.Title).Font(Font.Callout.Bolded()).LineLimit(1).Named("Editor title");
+    View title = TitleText(VM);
     return _besideTitle == null ? title : HStack(spacing: 18, title, _besideTitle);
   }
+
+  /// <summary>What is edited, as the header says it.</summary>
+  public static View TitleText(EditorFrameViewModel vm) =>
+    UI.Text(vm.Title).Font(Font.Callout.Bolded()).LineLimit(1).Named("Editor title");
+
+  /// <summary>The header's Cancel.</summary>
+  public static View CancelButton(EditorFrameViewModel vm) =>
+    WideButton(L("취소", "Cancel"), vm.Name + " cancel", () => vm.Cancel, 92, 36);
+
+  /// <summary>The header's Done, with the keys that also finish.</summary>
+  public static View DoneButton(EditorFrameViewModel vm) =>
+    Done(vm).Hint(L("⌘/Ctrl+Enter나 Esc로도 완료돼요", "⌘/Ctrl+Enter or Esc also finishes"));
 
   public override View Body =>
     HStack(
@@ -38,24 +50,24 @@ internal sealed class EditorFrameView : View<EditorFrameViewModel>
           .Named("Header notice")
           .Padding(new Insets(0, 12, 0, 0))
           .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
-        WideButton(L("취소", "Cancel"), VM.Name + " cancel", () => VM.Cancel, 92, 36),
-        Done().Hint(L("⌘/Ctrl+Enter나 Esc로도 완료돼요", "⌘/Ctrl+Enter or Esc also finishes"))
+        CancelButton(VM),
+        DoneButton(VM)
       )
       .Frame(height: EditorFramePanel.TopBar);
 
   // An editor with an input dock keeps the highlight color for what is picked
   // in it: its Done is a slate lighter than Cancel. Elsewhere Done is the tinted main action.
-  private View Done() =>
-    VM.InDock
+  private static View Done(EditorFrameViewModel vm) =>
+    vm.InDock
       ? Button(
           UI.Text(L("완료", "Done"))
             .LineLimit(1)
             .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity),
-          () => VM.Done,
+          () => vm.Done,
           ButtonStyle.Plain
         )
         .ButtonStyle(new ButtonSurfaceStyle(Slate, 8))
-        .Named(VM.Name + " done")
+        .Named(vm.Name + " done")
         .Frame(width: 96, height: 36)
-      : WideButton(L("완료", "Done"), VM.Name + " done", () => VM.Done, 96, 36, ButtonStyle.Prominent);
+      : WideButton(L("완료", "Done"), vm.Name + " done", () => vm.Done, 96, 36, ButtonStyle.Prominent);
 }

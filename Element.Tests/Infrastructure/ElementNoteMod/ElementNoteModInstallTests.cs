@@ -13,7 +13,8 @@ namespace Element.Tests.Infrastructure.ElementNoteMod;
 /// <summary>
 /// Installing ElementNoteMod into a Mods folder (a temporary one, never the
 /// game's): a local package copied with its bytes counted, checked, unpacked
-/// whole, and refused when it isn't ElementNoteMod.
+/// whole, and refused when it isn't ElementNoteMod; the GitHub release's
+/// manifest read the way ElementNote publishes it.
 /// </summary>
 internal static class ElementNoteModInstallTests
 {
@@ -32,6 +33,7 @@ internal static class ElementNoteModInstallTests
   {
     CopiesALocalPackageCountingBytes();
     RefusesAPackageWithAnotherChecksum();
+    ReadsTheReleaseManifest();
     InstallsIntoTheModsFolder();
     RefusesWhatIsNotElementNoteMod();
     InstallsTheBuiltPackage();
@@ -73,14 +75,31 @@ internal static class ElementNoteModInstallTests
           .GetResult(),
       "A package that isn't the one published is refused."
     );
-    Throws<FileNotFoundException>(
-      () =>
-        LocalElementNoteModSource
-          .Bundled(folder.Path, "macos")
-          .FetchAsync(Path.Combine(folder.Path, "b.zip"), null, CancellationToken.None)
-          .GetAwaiter()
-          .GetResult(),
-      "An Element without a carried package says so."
+  }
+
+  private static void ReadsTheReleaseManifest()
+  {
+    string sha = new('a', 64);
+    string manifest =
+      "{\"schemaVersion\":1,\"version\":\"1.6.0\",\"packages\":{"
+      + "\"macos\":{\"asset\":\"ElementNoteMod-macos.zip\",\"bytes\":1234,\"sha256\":\"" + sha + "\"},"
+      + "\"windows\":{\"asset\":\"ElementNoteMod-windows.zip\",\"bytes\":5678,\"sha256\":\"" + sha + "\"}}}";
+    (string version, string asset, long bytes, string sum) = GitHubElementNoteModSource.Package(manifest, "windows");
+    Check(
+      version == "1.6.0" && asset == "ElementNoteMod-windows.zip" && bytes == 5678 && sum == sha,
+      "The release names this OS's package, its size and checksum."
+    );
+    Throws<InvalidDataException>(
+      () => GitHubElementNoteModSource.Package(manifest.Replace("\"windows\"", "\"linux\""), "windows"),
+      "A release without this OS's package says so."
+    );
+    Throws<InvalidDataException>(
+      () => GitHubElementNoteModSource.Package(manifest.Replace("ElementNoteMod-macos.zip", "Other.zip"), "macos"),
+      "A package under another name is refused."
+    );
+    Throws<InvalidDataException>(
+      () => GitHubElementNoteModSource.Package(manifest.Replace("\"schemaVersion\":1", "\"schemaVersion\":2"), "macos"),
+      "A manifest of a newer kind is refused."
     );
   }
 

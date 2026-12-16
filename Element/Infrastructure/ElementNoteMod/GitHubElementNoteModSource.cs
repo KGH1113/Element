@@ -20,7 +20,6 @@ namespace Element.Infrastructure.ElementNoteMod;
 ///   "packages": { "macos": { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…" }, "windows": { … } } }
 /// </code>
 /// </summary>
-/// <remarks>Not published yet: where the package comes from is still to be decided.</remarks>
 internal sealed class GitHubElementNoteModSource : IElementNoteModSource
 {
   public const string ManifestAsset = "ElementNoteMod.update.json";
@@ -59,7 +58,7 @@ internal sealed class GitHubElementNoteModSource : IElementNoteModSource
     }
     if (json == null)
       throw new FileNotFoundException("ElementNote has no release with ElementNoteMod yet.");
-    (string version, string asset, long bytes, string sha256) = Package(json);
+    (string version, string asset, long bytes, string sha256) = Package(json, _platform);
     progress?.Invoke(0, bytes);
     await PackageDownload
       .FileAsync(
@@ -75,7 +74,9 @@ internal sealed class GitHubElementNoteModSource : IElementNoteModSource
     PackageChecksum.Verify(archive, sha256);
   }
 
-  private (string, string, long, string) Package(string json)
+  /// <summary>The release's version and <paramref name="platform"/>'s package, as the manifest names them.</summary>
+  /// <exception cref="InvalidDataException">The manifest is unreadable, unsupported or names no fitting package.</exception>
+  internal static (string Version, string Asset, long Bytes, string Sha256) Package(string json, string platform)
   {
     JObject root;
     try
@@ -89,12 +90,12 @@ internal sealed class GitHubElementNoteModSource : IElementNoteModSource
     string version = root.Value<string>("version");
     if (root.Value<int?>("schemaVersion") != 1 || !SemanticVersion.TryParse(version, out _))
       throw new InvalidDataException("The ElementNoteMod manifest is not supported.");
-    if (root["packages"]?[_platform] is not JObject entry)
-      throw new InvalidDataException("The ElementNoteMod release has no " + _platform + " package.");
+    if (root["packages"]?[platform] is not JObject entry)
+      throw new InvalidDataException("The ElementNoteMod release has no " + platform + " package.");
     string asset = entry.Value<string>("asset");
     long bytes = entry.Value<long?>("bytes") ?? 0;
     string sha256 = entry.Value<string>("sha256");
-    if (asset != "ElementNoteMod-" + _platform + ".zip")
+    if (asset != "ElementNoteMod-" + platform + ".zip")
       throw new InvalidDataException("The ElementNoteMod manifest names an unexpected package: " + asset);
     if (bytes <= 0 || bytes > MaximumPackageBytes || !PackageChecksum.IsSha256(sha256))
       throw new InvalidDataException("The ElementNoteMod manifest's size or checksum is invalid.");

@@ -5,9 +5,9 @@ using System.Threading.Tasks;
 namespace Element.Application.ElementNoteMod;
 
 /// <summary>
-/// Where the ElementNoteMod package comes from: a GitHub release of ElementNote,
-/// or a copy Element's own update carries. Either hands over the package zip
-/// it checked, as a file.
+/// Where the ElementNoteMod package comes from: the latest GitHub release of
+/// ElementNote, or a package on this PC. Either hands over the package zip it
+/// checked, as a file.
 /// </summary>
 internal interface IElementNoteModSource
 {

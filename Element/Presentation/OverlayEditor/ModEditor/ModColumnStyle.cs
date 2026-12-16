@@ -5,6 +5,7 @@ using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
+using Element.Presentation.Ui.Widgets;
 using ElementUI;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -133,6 +134,7 @@ internal sealed class ModColumnStyle : ControlStyle
   {
     View input = field
       .Field()
+      .Configure<TMPro.TMP_InputField>(UiCaret.Show)
       .Named((field.IsNumber ? "Number " : "Text ") + field.Label)
       .Font(Font.Caption.Sized(13))
       .Frame(height: ControlHeight);

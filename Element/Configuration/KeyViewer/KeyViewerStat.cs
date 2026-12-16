@@ -27,6 +27,19 @@ public sealed class KeyViewerStat
   public KeyViewerKeyStyle Style = new();
   public KeyViewerCounterStyle Counter = new();
 
+  /// <summary>The graph behind the number; off for a stat saved before graphs existed.</summary>
+  public KeyViewerGraph Graph = new();
+  public KeyViewerVisual Visual = new();
+
+  public bool ShouldSerializeVisual() => Visual != null && !Visual.SameAs(new KeyViewerVisual());
+
+  /// <summary>
+  /// XmlSerializer asks before it saves the graph: a stat whose graph is all
+  /// defaults saves exactly what it did before graphs existed, so an older
+  /// Element reads it unchanged. Anything set, even a graph that is off, is saved.
+  /// </summary>
+  public bool ShouldSerializeGraph() => Graph != null && !Graph.SameAs(new KeyViewerGraph());
+
   public KeyViewerStat Clone() =>
     new()
     {
@@ -42,6 +55,8 @@ public sealed class KeyViewerStat
       Hidden = Hidden,
       Style = (Style ?? new()).Clone(),
       Counter = (Counter ?? new()).Clone(),
+      Graph = (Graph ?? new()).Clone(),
+      Visual = (Visual ?? new()).Clone(),
     };
 
   public bool SameAs(KeyViewerStat other) =>
@@ -57,5 +72,7 @@ public sealed class KeyViewerStat
     && Rotation == other.Rotation
     && Hidden == other.Hidden
     && (Style?.SameAs(other.Style) ?? other.Style == null)
-    && (Counter?.SameAs(other.Counter) ?? other.Counter == null);
+    && (Counter?.SameAs(other.Counter) ?? other.Counter == null)
+    && (Graph?.SameAs(other.Graph) ?? other.Graph == null)
+    && (Visual?.SameAs(other.Visual) ?? other.Visual == null);
 }

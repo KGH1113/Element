@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
+using Element.Domain.KeyViewer;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
+using Element.Presentation.Ui.Widgets;
 using ElementUI;
 using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
@@ -42,6 +45,7 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
               Image(ElementIcons.Of(UiIconKind.Forward), 16).Frame(width: 36, height: 30),
               () => VM.Turn(VM.Page + 1)
             )
+            .Named("Next layouts")
             .Disabled(() => VM.Page + 1 == pages)
             .Frame(width: 36, height: 30)
         );
@@ -72,12 +76,14 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
     return VStack(
         spacing: 4,
         Button(Preview(tab).Frame(width: 176, height: 44), () => VM.Choose(tab), ButtonStyle.Plain)
+          .ButtonStyle(new ButtonSurfaceStyle(fill, 6))
           .Named("View " + tab.Id)
           .Frame(width: 176, height: 44),
         If(
           () => VM.Editing.Value == id,
           () =>
             TextField(Bind(() => VM.Name))
+              .Configure<TMPro.TMP_InputField>(UiCaret.Show)
               .CharacterLimit(KeyViewerTab.MaxNameLength)
               .OnEditEnded((_, cancelled) => VM.End(cancelled))
               .FocusOn(() => VM.Editing.Value == id ? 1 : 0)
@@ -116,33 +122,41 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
     return HStack(spacing: 3, Dot(), Dot(), Dot());
   }
 
-  // A small map of the keys makes similarly named viewers easy to tell apart.
   private static View Preview(KeyViewerTab tab)
   {
-    if (tab.Keys.Count == 0)
+    var bounds = KeyViewerBounds.Of(tab, null, 0);
+    if (bounds.Size.x <= 0 || bounds.Size.y <= 0)
       return Image(ElementIcons.Of(UiIconKind.KeyViewer), 24).Foreground(UiPalette.Muted);
-    float left = float.MaxValue,
-      top = float.MaxValue,
-      right = float.MinValue,
-      bottom = float.MinValue;
+
+    float scale = Math.Min(146 / bounds.Size.x, 36 / bounds.Size.y);
+    var boxes = new List<View>(tab.Keys.Count + tab.Stats.Count);
+    void Box(float x, float y, float width, float height, UnityEngine.Color tint, bool round = false)
+    {
+      var at = bounds.Place(x, y) * scale;
+      float w = Math.Max(1, width * scale - 1);
+      float h = Math.Max(1, height * scale - 1);
+      boxes.Add(
+        RoundedRectangle(round ? Math.Min(w, h) * .5f : 2)
+          .Fill(UnityEngine.Color.Lerp(tint, UiPalette.Foreground, .24f))
+          .Frame(width: w, height: h)
+          .Offset(at.x, at.y)
+      );
+    }
+
     foreach (var key in tab.Keys)
-    {
-      left = Math.Min(left, key.X);
-      top = Math.Min(top, key.Y);
-      right = Math.Max(right, key.X + key.Width);
-      bottom = Math.Max(bottom, key.Y + key.Height);
-    }
-    float scale = Math.Min(146 / Math.Max(1, right - left), 36 / Math.Max(1, bottom - top));
-    View[] keys = new View[tab.Keys.Count];
-    for (int i = 0; i < keys.Length; i++)
-    {
-      var key = tab.Keys[i];
-      keys[i] = RoundedRectangle(2)
-        .Fill(UnityEngine.Color.Lerp(key.Style.IdleBackground, UiPalette.Foreground, .24f))
-        .Frame(width: Math.Max(1, key.Width * scale - 1), height: Math.Max(1, key.Height * scale - 1))
-        .Offset((key.X - left) * scale, (key.Y - top) * scale);
-    }
-    return ZStack(Alignment.TopLeading, keys)
-      .Frame(width: (right - left) * scale, height: (bottom - top) * scale, alignment: Alignment.TopLeading);
+      if (key != null && !key.Hidden)
+        Box(key.X, key.Y, key.Width, key.Height, key.Style.IdleBackground);
+    foreach (var item in tab.Stats)
+      if (item != null && !item.Hidden)
+        Box(
+          item.X,
+          item.Y,
+          item.Width,
+          item.Height,
+          item.Graph?.Enabled == true ? item.Graph.Color : item.Style.IdleBackground,
+          item.Visual?.Kind == KeyViewerVisualKind.Knob
+        );
+    return ZStack(Alignment.TopLeading, boxes.ToArray())
+      .Frame(width: bounds.Size.x * scale, height: bounds.Size.y * scale, alignment: Alignment.TopLeading);
   }
 }

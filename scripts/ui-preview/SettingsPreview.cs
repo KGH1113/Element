@@ -1266,7 +1266,9 @@ namespace Element.Editor
       Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
       CheckPlacedViewerEditor(editor, foot, copy, camera, texture, canvases, name);
       Call(editor, "Undo");
-      Assert(copy.TabId == "hand-16k" && foot.Label.EndsWith("Practice"), "layout undo changes the placement and keeps the shared name");
+      Assert(copy.TabId == "foot-4k" && foot.Label == "4K", "undoing the shared edit keeps its placement");
+      Call(editor, "Undo");
+      Assert(copy.TabId == "hand-16k" && foot.Label == "4K", "one more undo changes the placement");
       Call(editor, "Undo");
       Call(editor, "Undo");
       Call(editor, "Undo");
@@ -2254,7 +2256,7 @@ namespace Element.Editor
         Canvas.ForceUpdateCanvases(); input.textComponent.ForceMeshUpdate();
         TMP_Text text = input.textComponent;
         Assert(text.textInfo.characterCount >= sample.Length + 1 && !text.isTextTruncated,
-          "editable characters and the terminal caret position survive rendering: " + context);
+          "editable characters and the terminal caret position survive rendering: " + context + " / “" + sample + "” / " + text.textInfo.characterCount + " characters, truncated=" + text.isTextTruncated + ", viewport=" + input.textViewport.rect);
         int end = text.textInfo.characterCount - 1;
         foreach (int position in new[] { 0, end / 2, end }.Distinct())
         {

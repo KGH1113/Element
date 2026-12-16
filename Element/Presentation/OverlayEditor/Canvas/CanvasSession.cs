@@ -7,6 +7,7 @@ using Element.Domain.Layout;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Text;
+using Element.Presentation.OverlayEditor.KeyViewerEditor;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
@@ -37,6 +38,7 @@ internal sealed class CanvasSession
     Host = host;
     Font = font;
     Preferences = preferences;
+    ViewerDraft = new(preferences, host?.ViewerCounts);
     ReduceMotion = () => Preferences.ReduceUiMotion;
   }
 
@@ -48,6 +50,8 @@ internal sealed class CanvasSession
   public ElementSettings Preferences { get; }
 
   public Func<bool> ReduceMotion { get; }
+
+  public KeyViewerLayoutDraft ViewerDraft { get; }
 
   public LayoutHistory History { get; } = new();
 
@@ -98,6 +102,8 @@ internal sealed class CanvasSession
 
   /// <summary>One undo step for what changed since the last.</summary>
   public void Commit() => History.Commit(Host.LayoutSettings);
+
+  public void CommitViewer() => History.Commit(Host.LayoutSettings, ViewerDraft.Capture());
 
   public CanvasFrame AddFrame(IOverlayLayoutTarget target)
   {

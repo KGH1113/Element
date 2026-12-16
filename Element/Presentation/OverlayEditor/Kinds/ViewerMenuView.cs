@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Element.Configuration.KeyViewer;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
@@ -14,35 +13,54 @@ internal sealed class ViewerMenuView : View<ViewerMenuViewModel>
   public ViewerMenuView(ViewerMenuViewModel vm)
     : base(vm) { }
 
-  public override View Body =>
-    HStack(12, VAlignment.Top, Column(KeyViewerLimb.Hand, L("손", "Hand")), Column(KeyViewerLimb.Foot, L("발", "Foot")))
-      .Padding(12);
-
-  private View Column(KeyViewerLimb limb, string heading)
+  public override View Body
   {
-    List<View> cards = new();
-    foreach (var tab in VM.Viewers.Tabs)
+    get
     {
-      if (tab == null || tab.Limb != limb)
-        continue;
-      bool selected = VM.Selected == tab.Id;
-      View label = Text(tab.Name).LineLimit(1);
-      cards.Add(
-        Button(
-            (selected ? HStack(6, Image(ElementIcons.Of(UiIconKind.Check), 16), label) : label).Frame(
-              maxWidth: float.PositiveInfinity
-            ),
-            () => VM.Pick(tab),
-            selected ? ButtonStyle.Prominent : ButtonStyle.Standard
-          )
-          .Named("Choose " + tab.Id)
-          .Frame(width: 164, height: 40)
-      );
+      List<View> rows = new();
+      foreach (var tab in VM.Viewers.Tabs)
+      {
+        if (tab == null)
+          continue;
+        bool selected = VM.Selected == tab.Id;
+        int count = tab.Stats.Count;
+        string hint =
+          tab.Keys.Count == 0
+            ? count == 0
+              ? L("빈 배치", "Empty")
+              : L($"요소 {count}개", count == 1 ? "1 element" : $"{count} elements")
+            : string.Join(
+              " · ",
+              tab.Keys.GetRange(0, System.Math.Min(3, tab.Keys.Count))
+                .ConvertAll(k => Element.Domain.KeyViewer.KeyViewerKeyNames.Display(k.Binding))
+            );
+        rows.Add(
+          Button(
+              HStack(
+                  8,
+                  Image(ElementIcons.Of(selected ? UiIconKind.Check : UiIconKind.KeyViewer), 16),
+                  Text(tab.Name).LineLimit(1).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
+                  Text(hint).Font(Font.Caption).Foreground(Colors.Muted).LineLimit(1)
+                )
+                .Padding(0, 10)
+                .Frame(width: 268, height: 38),
+              () => VM.Pick(tab),
+              selected ? ButtonStyle.Standard : ButtonStyle.Row
+            )
+            .Named("Choose " + tab.Id)
+            .Frame(width: 268, height: 38)
+        );
+      }
+      View list = VStack(3, rows.ToArray());
+      if (rows.Count > 7)
+        list = ScrollView(list).Frame(width: 268, height: 284);
+      return VStack(
+          8,
+          HAlignment.Leading,
+          Text(L("배치 바꾸기", "Switch layout")).Font(Font.Caption).Foreground(Colors.Muted).Padding(0, 10),
+          list
+        )
+        .Padding(10);
     }
-    View list = VStack(6, cards.ToArray());
-    if (cards.Count > 6)
-      list = ScrollView(list).Frame(width: 164, height: 270);
-    return VStack(8, HAlignment.Leading, Text(heading).Font(Font.Callout).Foreground(Colors.Muted), list)
-      .Frame(width: 164);
   }
 }

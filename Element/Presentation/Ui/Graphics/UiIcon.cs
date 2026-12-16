@@ -131,6 +131,30 @@ internal sealed class UiIcon : UiVectorGraphic
         Box(mesh, 3.5f, 13.5f, 10.5f, 20);
         Box(mesh, 13.5f, 13.5f, 20.5f, 20);
         break;
+      case UiIconKind.PreviewPlay:
+        Line(mesh, 7, 4, 20, 12);
+        Line(mesh, 20, 12, 7, 20);
+        Line(mesh, 7, 20, 7, 4);
+        break;
+      case UiIconKind.Stat:
+        Line(mesh, 3, 20, 21, 20);
+        Line(mesh, 6, 15, 6, 11);
+        Line(mesh, 12, 15, 12, 4);
+        Line(mesh, 18, 15, 18, 8);
+        break;
+      case UiIconKind.Graph:
+        Line(mesh, 3, 18, 9, 10);
+        Line(mesh, 9, 10, 14, 15);
+        Line(mesh, 14, 15, 21, 5);
+        break;
+      case UiIconKind.Knob:
+        Arc(mesh, 12, 12, 9, 0, 360);
+        Line(mesh, 12, 12, 17.8f, 6.2f);
+        break;
+      case UiIconKind.KeyCap:
+        Box(mesh, 3, 5, 21, 19);
+        Line(mesh, 9, 14, 15, 14);
+        break;
       case UiIconKind.KeyViewer:
         Box(mesh, 3, 5, 10, 12);
         Box(mesh, 14, 5, 21, 12);
@@ -440,8 +464,8 @@ internal sealed class UiIcon : UiVectorGraphic
         Stroke(mesh, 2.1f);
         Line(mesh, 8.6f, 10.2f, 15.6f, 10.2f, 2f);
         break;
+      case UiIconKind.Eye:
       case UiIconKind.Hidden:
-        // An eye, its lids two curves meeting at the corners, the pupil, and a stroke across it.
         BeginPath();
         Bezier(3, 12, 6.5f, 6.5f, 17.5f, 6.5f, 21, 12, true);
         Stroke(mesh);
@@ -449,7 +473,8 @@ internal sealed class UiIcon : UiVectorGraphic
         Bezier(3, 12, 6.5f, 17.5f, 17.5f, 17.5f, 21, 12, true);
         Stroke(mesh);
         Arc(mesh, 12, 12, 2.6f, 0, 360);
-        Line(mesh, 5, 19, 19, 5, 2.2f);
+        if (Kind == UiIconKind.Hidden)
+          Line(mesh, 5, 19, 19, 5, 2.2f);
         break;
       case UiIconKind.Clock:
         // A round face, its hands at ten past twelve.

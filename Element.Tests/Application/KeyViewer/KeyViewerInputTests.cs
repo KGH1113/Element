@@ -35,6 +35,8 @@ internal sealed class KeyViewerInputTests : IOverlayKeyEvents
 
   public void Resume() { }
 
+  public void SetTest(bool active) { }
+
   public void Drain(OverlayKeyPump pump, double now, bool missedFrames)
   {
     pump.Accept(new OverlayKeyEvent("RightAlt", "21", true, now - .1));

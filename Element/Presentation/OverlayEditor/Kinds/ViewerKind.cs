@@ -43,6 +43,9 @@ internal sealed class ViewerKind : IElementKind
   public bool SizedInEditor(IOverlayLayoutTarget target) => false;
 
   public string EditCaption => null;
+
+  public bool EditsFromToolbar(IOverlayLayoutTarget target) => false;
+
   public bool HasRow => true;
   public IViewerEditor ViewerEditor { get; set; }
   public IContentEditor Editor => ViewerEditor;

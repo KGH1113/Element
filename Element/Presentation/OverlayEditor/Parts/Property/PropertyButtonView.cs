@@ -18,6 +18,10 @@ internal sealed class PropertyButtonView : View<PropertyButtonViewModel>
   public PropertyButtonView(ItemSlot<PropertyButtonViewModel> slot)
     : base(slot) { }
 
+  /// <summary>A button of its own, outside a bar's list: Grow from on a mod's editing screen.</summary>
+  public PropertyButtonView(PropertyButtonViewModel vm)
+    : base(vm) { }
+
   public override View Body =>
     Button(Content(), () => VM.Click, ButtonStyle.Plain)
       .ButtonStyle(new ButtonSurfaceStyle(() => VM.Fill.Value, Height / 2))

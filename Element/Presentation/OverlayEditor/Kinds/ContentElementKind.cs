@@ -36,17 +36,22 @@ internal abstract class ContentElementKind<T> : IElementKind
 
   public abstract string EditCaption { get; }
 
+  public virtual bool EditsFromToolbar(IOverlayLayoutTarget target) => SizedInEditor(target);
+
   public virtual bool HasRow => true;
 
   public abstract AddMenuRow Row();
 
   public bool Edit(IOverlayLayoutTarget target)
   {
-    if (target is not T typed)
+    if (target is not T typed || !Editable(typed))
       return false;
     Open(typed, false);
     return true;
   }
+
+  /// <summary>Whether <paramref name="target"/> has an editor to open: Edit, a double-click and Enter do nothing otherwise.</summary>
+  protected virtual bool Editable(T target) => true;
 
   public virtual ElementBarContent Bar(IOverlayLayoutTarget target) => null;
 
@@ -91,5 +96,5 @@ internal abstract class ContentElementKind<T> : IElementKind
     Actions.UpdateFrames();
   }
 
-  public void Dispose() => _editor?.Dispose();
+  public virtual void Dispose() => _editor?.Dispose();
 }

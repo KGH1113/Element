@@ -83,6 +83,14 @@ internal static class EditorControls
   public static View Separator() => HairLine.Upright(24).Padding(0, 3.5f);
 
   /// <summary>
+  /// A toolbar's panel around <paramref name="items"/>, as the element toolbar
+  /// draws its own: its color and corners, the items in a row 8 apart, the
+  /// grip's end a little closer to the edge.
+  /// </summary>
+  public static View BarPanel(params View[] items) =>
+    HStack(8, items).Padding(new Insets(8, 10, 8, 8)).Background(UiPalette.Toolbar, 8);
+
+  /// <summary>
   /// The color of a button's label while its command can run, greyed while it
   /// can't: <c>VM.Undo</c> becomes <c>VM.Undo.CanExecute ? Foreground : Off</c>.
   /// </summary>

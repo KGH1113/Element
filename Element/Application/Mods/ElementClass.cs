@@ -12,11 +12,19 @@ internal sealed class ElementClass
     ModId = modId;
     Type = type;
     Info = info;
+    HasEditor = OverlayElement.HasEditor(type);
+    HasToolbar = OverlayElement.HasToolbar(type);
   }
 
   public string ModId { get; }
   public Type Type { get; }
   public ElementAttribute Info { get; }
+
+  /// <summary>Whether it has an editing screen: its class writes <c>Editor</c>. Without one it has no Edit button.</summary>
+  public bool HasEditor { get; }
+
+  /// <summary>Whether its class writes its own toolbar.</summary>
+  public bool HasToolbar { get; }
 
   /// <summary>What layouts save: <c>ModId/key</c>.</summary>
   public string FullKey => ModId + "/" + Info.Key;

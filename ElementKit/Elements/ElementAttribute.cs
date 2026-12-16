@@ -19,12 +19,17 @@ public sealed class ElementAttribute : Attribute
   /// <param name="key">What layouts save: lowercase letters, digits and dashes, such as "bars". Never change it once released.</param>
   /// <param name="koreanName">The name players see in Korean, such as "진행 막대".</param>
   /// <param name="englishName">The name players see in English, such as "Progress bars".</param>
-  public ElementAttribute(string key, string koreanName, string englishName)
+  /// <param name="builtWith">Leave it out: the ElementKit version your mod was built with, so an older Element can say it needs updating.</param>
+  public ElementAttribute(string key, string koreanName, string englishName, int builtWith = Kit.ApiVersion)
   {
     Key = key;
     KoreanName = koreanName;
     EnglishName = englishName;
+    BuiltWith = builtWith;
   }
+
+  /// <summary>The ElementKit version the mod was built with.</summary>
+  public int BuiltWith { get; }
 
   /// <summary>What layouts save, without your mod's id.</summary>
   public string Key { get; }

@@ -3,6 +3,7 @@ using Element.Configuration.Overlay;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.ElementBar;
+using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using ElementKit;
 using ElementUI;
@@ -19,14 +20,22 @@ internal sealed class ModBarViewModel : ElementBarViewModel
   private readonly OverlayElement _owner;
   private readonly CanvasSession _session;
   private readonly ModKind _kind;
+  private readonly ModPickerContext _pickers;
   private ViewModel _controls;
   private OverlayGrowth _growth;
   private bool _dragging;
   private bool _pending;
 
-  public ModBarViewModel(ModOverlayElement element, CanvasSession session, ICanvasActions actions, ModKind kind)
+  public ModBarViewModel(
+    ModOverlayElement element,
+    CanvasSession session,
+    ICanvasActions actions,
+    ModKind kind,
+    ModPickerContext pickers
+  )
   {
     _element = element;
+    _pickers = pickers;
     _owner = element.ToolbarOwner;
     _session = session;
     _kind = kind;
@@ -57,7 +66,11 @@ internal sealed class ModBarViewModel : ElementBarViewModel
   // Named again only when it changed: undo, or a pick in the points, which stay above the bar.
   public override void Sync()
   {
-    _kind.SyncGrow(_element);
+    _kind.SyncGrow(_element, this);
+    // The mod's polls (vm.Poll), a recording shortcut, an open font list.
+    if (Target != null)
+      _element.RunToolbarPolls(_controls);
+    _pickers.Tick();
     OverlayGrowth growth = _element.Settings?.GrowFrom ?? OverlayGrowth.Auto;
     if (growth == _growth)
       return;
@@ -87,7 +100,8 @@ internal sealed class ModBarViewModel : ElementBarViewModel
   protected override void OnDisposed()
   {
     Editing(false);
-    _kind.CloseGrow();
+    _kind.CloseGrow(this);
+    _pickers.Clear();
     _controls?.Dispose();
   }
 }

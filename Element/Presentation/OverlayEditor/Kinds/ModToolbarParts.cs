@@ -1,4 +1,5 @@
 using System;
+using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
@@ -14,15 +15,20 @@ namespace Element.Presentation.OverlayEditor.Kinds;
 
 /// <summary>
 /// Element's parts in a mod element's toolbar (<see cref="EditorParts"/>):
-/// the bar's look, its grip and separator, the Edit button and Grow from,
-/// each bound to the selected element. The editing screen's parts and the
-/// pickers belong on the editing screen and say so.
+/// the bar's look, its grip and separator, the Edit button, Grow from and the
+/// pickers, each bound to the selected element. The editing screen's parts
+/// belong on the editing screen and say so.
 /// </summary>
 internal sealed class ModToolbarParts : IEditorParts
 {
   private readonly ModBarViewModel _bar;
+  private readonly ModPickerContext _pickers;
 
-  public ModToolbarParts(ModBarViewModel bar) => _bar = bar;
+  public ModToolbarParts(ModBarViewModel bar, ModPickerContext pickers)
+  {
+    _bar = bar;
+    _pickers = pickers;
+  }
 
   public View Bar(View[] content) => BarPanel(content);
 
@@ -71,21 +77,21 @@ internal sealed class ModToolbarParts : IEditorParts
 
   public View Inspector(View[] rows) => throw EditorOnly(nameof(Inspector));
 
-  public View ColorPicker(string label, Binding<Color> color, bool opacity) => throw EditorOnly(nameof(ColorPicker));
+  public View VariantPreview(Func<string> settings) => throw EditorOnly("vm.Preview", "");
 
-  public View PaintPicker(string label, Binding<ElementKit.Paint> paint) => throw EditorOnly(nameof(ColorPicker));
+  // In a toolbar the pickers are small buttons; their tools open over the bar (ModToolOpener).
+  public View ColorPicker(string label, Binding<Color> color, bool opacity) =>
+    ModParts.ColorPicker(label, color, opacity, _pickers);
 
-  public View FontPicker(string label, Binding<string> font) => throw EditorOnly(nameof(FontPicker));
+  public View PaintPicker(string label, Binding<ElementKit.Paint> paint) => ModParts.PaintPicker(label, paint, _pickers);
 
-  public View AnchorPicker(string label, Binding<Anchor> anchor) => throw EditorOnly(nameof(AnchorPicker));
+  public View FontPicker(string label, Binding<string> font) => ModParts.FontPicker(label, font, _pickers);
+
+  public View AnchorPicker(string label, Binding<Anchor> anchor) => ModParts.AnchorPicker(label, anchor, _pickers);
 
   public View ShortcutField(string label, Binding<ElementKit.Shortcut> shortcut) =>
-    throw EditorOnly(nameof(ShortcutField));
+    ModParts.ShortcutField(label, shortcut, _pickers);
 
-  private static InvalidOperationException EditorOnly(string part) =>
-    new(
-      "EditorParts."
-        + part
-        + "() belongs on the editing screen: use it inside OverlayElement<T>.Editor, not in a toolbar."
-    );
+  private static InvalidOperationException EditorOnly(string part, string owner = "EditorParts.") =>
+    new(owner + part + "() belongs on the editing screen: use it inside OverlayElement<T>.Editor, not in a toolbar.");
 }

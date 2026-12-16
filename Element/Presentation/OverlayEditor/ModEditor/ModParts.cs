@@ -222,6 +222,9 @@ internal static class ModParts
         value(environment),
         Row.Chevron()
       );
+      IModToolOpener toolbar = environment.Get(ModToolOpener.Key);
+      if (toolbar != null)
+        return Compact(name, title, lead?.Invoke(environment), value(environment), () => toolbar.Open(title, tool, width, height));
       ModEditorColumn column = environment.Get(ModEditorColumn.Key) ?? context.Column;
       if (column != null)
         return Button(row, () => column.Open(title, tool, width, height), ButtonStyle.Plain)
@@ -235,11 +238,21 @@ internal static class ModParts
     });
   }
 
+  // In a toolbar: what leads the row and its value on a button as tall as the bar's, its name on the status line.
+  private static View Compact(string name, string title, View lead, View value, Action open) =>
+    Button(
+        HStack(spacing: 8, lead, value).Padding(new Insets(0, 12, 0, 12)).Frame(minWidth: 44),
+        open
+      )
+      .Named(name)
+      .Hint(title)
+      .Frame(height: 40);
+
   /// <summary>Most a tool in a popover is tall: the font list scrolls within it.</summary>
   private const float PopoverHeight = 420;
 
-  // A tool as its popover holds it: the column's width (a wide tool its own), the font list a set height.
-  private static View PopoverTool(Func<ModCommandsViewModel, View> tool, float width, ToolHeight height)
+  /// <summary>A tool as a popover holds it: the column's width (a wide tool its own), the font list a set height.</summary>
+  internal static View PopoverTool(Func<ModCommandsViewModel, View> tool, float width, ToolHeight height)
   {
     ModCommandsViewModel commands = new();
     View content = tool(commands)

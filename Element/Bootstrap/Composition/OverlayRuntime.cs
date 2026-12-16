@@ -57,10 +57,12 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       };
       // While a video renders, the clock moves a game frame of it at a time.
       Canvas.Clock.Video = video;
+      // The mods built with ElementKit: their values and element types, found by Element.
+      Infrastructure.Mods.UmmModAssemblies mods = new();
       // Values other mods add through ElementKit; shapes use them even without the font.
-      Canvas.Feed = new ModValues(main.LogWarning);
+      Canvas.Feed = new ModValues(mods, main.LogWarning);
       // Element types other mods add; their elements draw without the font too, minus words.
-      Canvas.ModElements = new ModElements(new Infrastructure.Mods.UmmModAssemblies(), main.LogWarning);
+      Canvas.ModElements = new ModElements(mods, main.LogWarning);
       // Images live in the mod root like fonts, so updates keep them; shapes draw them without the font too.
       Canvas.Images.Use(
         new OverlayImageFolder(

@@ -19,6 +19,7 @@ internal sealed class ModElements
   private readonly Dictionary<string, ElementClass> _classes = new(StringComparer.Ordinal);
   private readonly List<ElementClass> _offered = new();
   private readonly HashSet<string> _warned = new(StringComparer.Ordinal);
+  private readonly HashSet<string> _tooNew = new(StringComparer.Ordinal);
   private IReadOnlyList<ModAssembly> _mods = Array.Empty<ModAssembly>();
   private bool[] _active = Array.Empty<bool>();
   private int _sourceVersion = -1;
@@ -70,6 +71,9 @@ internal sealed class ModElements
   public ElementClass Find(string templateId) =>
     templateId != null && _classes.TryGetValue(templateId, out ElementClass type) ? type : null;
 
+  /// <summary>Whether <paramref name="templateId"/>'s mod was built for a newer Element than this one.</summary>
+  public bool NeedsNewerElement(string templateId) => templateId != null && _tooNew.Contains(templateId);
+
   /// <summary>Whether the mod that draws <paramref name="templateId"/> is installed but turned off.</summary>
   public bool IsTurnedOff(string templateId)
   {
@@ -105,12 +109,15 @@ internal sealed class ModElements
   {
     _classes.Clear();
     _offered.Clear();
+    _tooNew.Clear();
     for (int i = 0; i < _mods.Count; i++)
     {
       if (!_active[i])
         continue;
       foreach (ElementClass type in Scan(_mods[i]))
-        if (_classes.ContainsKey(type.FullKey) == false)
+        if (type.NeedsNewerElement)
+          _tooNew.Add(type.FullKey);
+        else if (_classes.ContainsKey(type.FullKey) == false)
         {
           _classes[type.FullKey] = type;
           _offered.Add(type);

@@ -108,7 +108,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _kinds.Add(new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root) { ViewerEditor = viewers });
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));
-    _kinds.Add(new ModKind(this, this));
+    _kinds.Add(new ModKind(this, this, _popovers.Stack, () => _elementBar.Root));
     _elementBar = new ElementBarPanel(_session, _selection, _toolbar, _kinds, _status, this);
     _popovers.Stack.Add(_elementBar, false);
     _marquee = new CanvasMarqueeInput(_session, _selection, _cursors);

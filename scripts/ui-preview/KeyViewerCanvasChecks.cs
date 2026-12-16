@@ -40,6 +40,11 @@ namespace Element.Editor
     // The handles' geometry alone: where they sit, who hits what, how small frames and the grid's fade behave.
     private static void CheckKeyViewerHandleGeometry()
     {
+      Assert(KeyViewerHandles.Cursor(LayoutHandle.Right, 90) == LayoutHandle.Bottom
+        && KeyViewerHandles.Cursor(LayoutHandle.Top, -45) == LayoutHandle.TopLeft
+        && KeyViewerHandles.Cursor(LayoutHandle.BottomRight, 31) == LayoutHandle.Bottom
+        && KeyViewerHandles.Cursor(LayoutHandle.TopLeft, -360) == LayoutHandle.TopLeft,
+        "turned handles show the resize direction on screen");
       Rect frame = KeyViewerHandles.Frame(new Rect(100.2f, 50.7f, 200, 120));
       Assert(frame.xMin == Mathf.Round(frame.xMin) && frame.yMax == Mathf.Round(frame.yMax), "the frame sits on whole pixels");
       Assert(frame.xMin < 100.2f && frame.xMax > 300.2f, "the frame is just outside the box");
@@ -69,6 +74,21 @@ namespace Element.Editor
         && KeyViewerHandles.HitTest(smallest, smallest.min) == LayoutHandle.TopLeft,
         "a minimum size key at minimum zoom keeps its center and handle");
       Assert(KeyViewerHandles.Size(small) <= 8 && KeyViewerHandles.Size(small) >= 4, "a small frame's handles stay small");
+
+      // Corner marks of a picked box: outside it, short, and never joined into an outline, even on a tiny box.
+      foreach (Rect member in new[] { new Rect(100, 50, 65, 65), new Rect(10, 10, 20, 14), new Rect(10, 10, 8, 8), new Rect(10, 10, 3, 3) })
+      {
+        Rect[] across = new Rect[4], down = new Rect[4];
+        for (int corner = 0; corner < 4; corner++)
+        {
+          KeyViewerHandles.Mark(member, corner, out across[corner], out down[corner]);
+          Assert(!across[corner].Overlaps(member) && !down[corner].Overlaps(member), "a corner mark stays outside its box: " + member.width + " corner " + corner);
+          Assert(across[corner].width <= KeyViewerHandles.MaxMarkArm + KeyViewerHandles.MarkGap + KeyViewerHandles.MarkStroke + .01f
+            && down[corner].height <= KeyViewerHandles.MaxMarkArm + KeyViewerHandles.MarkGap + KeyViewerHandles.MarkStroke + .01f, "and is short: " + member.width);
+        }
+        Assert(across[0].xMax < across[1].xMin && across[3].xMax < across[2].xMin, "the marks of two corners along a side never join: " + member.width);
+        Assert(down[0].yMax < down[3].yMin && down[1].yMax < down[2].yMin, "nor along an edge: " + member.width);
+      }
 
       // The grid: fine lines fade out as the zoom falls.
       Assert(KeyViewerGridGraphic.FineStrength(2) == 0 && KeyViewerGridGraphic.FineStrength(12) == 1, "fine grid lines fade out when zoomed away");
@@ -138,6 +158,11 @@ namespace Element.Editor
         }
         Vector2 Middle(int key) => new Vector2(tab.Keys[key].X + tab.Keys[key].Width / 2, tab.Keys[key].Y + tab.Keys[key].Height / 2);
         Vector2 StatMiddle(int stat) => new Vector2(tab.Stats[stat].X + tab.Stats[stat].Width / 2, tab.Stats[stat].Y + tab.Stats[stat].Height / 2);
+        // The first-run viewer stacks a graph box behind its KPS box: by kind, the KPS is the topmost, what a click reaches.
+        int kpsAt = tab.Stats.FindIndex(s => s.Visual?.Kind == KeyViewerVisualKind.Statistic),
+          graphAt = tab.Stats.FindIndex(s => s.Visual?.Kind == KeyViewerVisualKind.Graph);
+        Assert(graphAt >= 0 && kpsAt > graphAt && Rect.MinMaxRect(tab.Stats[graphAt].X, tab.Stats[graphAt].Y, tab.Stats[graphAt].X + tab.Stats[graphAt].Width, tab.Stats[graphAt].Y + tab.Stats[graphAt].Height)
+          .Overlaps(new Rect(tab.Stats[kpsAt].X, tab.Stats[kpsAt].Y, tab.Stats[kpsAt].Width, tab.Stats[kpsAt].Height)), "a graph box lies behind the KPS box: " + graphAt + "/" + kpsAt);
         void Frame(string state)
         {
           panel.Tick();
@@ -183,6 +208,146 @@ namespace Element.Editor
           image.Apply();
           RenderTexture.active = null;
           return image;
+        }
+
+        // A rotated box is picked by its visible footprint and resized along its own axes.
+        {
+          var original = tab.Keys[0];
+          var sample = original.Clone();
+          tab.Keys[0] = sample;
+          sample.X -= 10;
+          sample.Y -= 102;
+          sample.Width = 100;
+          sample.Height = 46;
+          sample.Rotation = 90;
+          screen.Select();
+          PointerArea(new Vector2(-50, -50), false, false);
+          Vector2 middle = Middle(0);
+          Click(middle + new Vector2(38, 0));
+          Assert(screen.Keys.Count == 0, "the rotated-away end is now empty space");
+          Click(middle + new Vector2(0, 37));
+          Assert(screen.Keys.SequenceEqual(new[] { 0 }), "the visible extension of a rotated key is clickable");
+          Assert(panel.SelectionFrame(out Rect localFrame), "the rotated key has a frame");
+          var turned = KeyViewerBox.Of(sample).Project(panel.ToArea(Vector2.zero), panel.Zoom);
+          Assert(KeyViewerHandles.Shown(localFrame, LayoutHandle.Right), "the turned edge has a resize handle");
+          Vector2 rotatedHandle = turned.Rotate(KeyViewerHandles.Center(localFrame, LayoutHandle.Right));
+          PointerArea(rotatedHandle, true, true);
+          PointerArea(rotatedHandle + new Vector2(0, 24 * panel.Zoom), true, false);
+          Assert(Mathf.Abs(sample.Width - 124) < .5f && sample.Height == 46 && Mathf.Abs(sample.Y - (original.Y - 90)) < .5f,
+            "dragging the turned right edge down grows width, keeping the opposite edge fixed: " + KeyViewerBox.Of(sample).Rect);
+          Assert(panel.Escape() && sample.Width == 100 && sample.Y == original.Y - 102, "cancel restores a rotated resize");
+          ReleaseArea(rotatedHandle);
+          screen.Select();
+          SelectArea(middle + new Vector2(-40, 28), middle + new Vector2(0, 44));
+          Assert(screen.Keys.SequenceEqual(new[] { 0 }), "drag selection reaches the rotated edge");
+          sample.Rotation = 31;
+          screen.Select(new[] { 0 });
+          Frame("rotated");
+          Transform caption = panel.Drawing.Root.Find("Boxes/Key 0/Content");
+          var nameGraphic = caption.Find("Label").GetComponent<TextMeshProUGUI>();
+          var countGraphic = caption.Find("Count").GetComponent<TextMeshProUGUI>();
+          Rect viewport = ViewerPixels(area, camera);
+          var shown = SettingsPreview.Capture(camera, texture, null);
+          foreach (var text in new[] { nameGraphic, countGraphic })
+          {
+            text.enabled = false;
+            Settle();
+            var without = SettingsPreview.Capture(camera, texture, null);
+            int changed = Changed(shown, without, width, viewport, out _);
+            Assert(changed > 18, "rotated " + text.name + " remains visible: " + changed + " pixels");
+            text.enabled = true;
+            Settle();
+          }
+          Click(Middle(2), true);
+          Assert(panel.SelectionFrame(out Rect mixedTurn) && mixedTurn.yMin <= panel.ToArea(new Vector2(0, KeyViewerBox.Of(sample).Bounds.Y)).y,
+            "a group frame includes the high corner of a rotated key");
+          Frame("rotated-group");
+          tab.Keys[0] = original;
+          screen.Select();
+          panel.Tick();
+        }
+
+        // ---- A pick of several: nothing tinted, marks outside each picked box only ----
+        {
+          PointerArea(new Vector2(-50, -50), false, false);
+          // Fit opens it a little under 100%; the pixel checks below count on the whole-pixel gaps of 100%, so set it.
+          panel.ZoomAt(new Vector2(area.rect.width * .5f, area.rect.height * .5f), 1);
+          panel.Tick();
+          Assert(Mathf.Abs(panel.Zoom - 1) < .001f, "the pixel checks are made at 100%: " + panel.Zoom);
+          Rect SelKey(int index) =>
+            new Rect(panel.ToArea(new Vector2(tab.Keys[index].X, tab.Keys[index].Y)), new Vector2(tab.Keys[index].Width, tab.Keys[index].Height) * panel.Zoom);
+          Vector2 SelScreen(Vector2 selAt)
+          {
+            var selCorners = new Vector3[4];
+            area.GetWorldCorners(selCorners);
+            Vector3 selTop = camera.WorldToScreenPoint(selCorners[1]), selBottom = camera.WorldToScreenPoint(selCorners[3]);
+            float selPixels = (selBottom.x - selTop.x) / area.rect.width;
+            return new Vector2(selTop.x + selAt.x * selPixels, selTop.y - selAt.y * selPixels);
+          }
+          // How many whole pixels inside a rect of the area changed between two captures, and how many it holds.
+          int SelDiff(Color32[] selBefore, Color32[] selAfter, Rect inArea, out int selHeld)
+          {
+            Vector2 selOne = SelScreen(inArea.min), selOther = SelScreen(inArea.max);
+            int selLeft = Mathf.CeilToInt(Mathf.Min(selOne.x, selOther.x)), selRight = Mathf.FloorToInt(Mathf.Max(selOne.x, selOther.x));
+            int selLow = Mathf.CeilToInt(Mathf.Min(selOne.y, selOther.y)), selHigh = Mathf.FloorToInt(Mathf.Max(selOne.y, selOther.y));
+            int selChanged = 0;
+            selHeld = 0;
+            for (int selY = selLow; selY < selHigh; selY++)
+            for (int selX = selLeft; selX < selRight; selX++)
+            {
+              selHeld++;
+              Color32 selWas = selBefore[selY * width + selX], selNow = selAfter[selY * width + selX];
+              if (Mathf.Max(Mathf.Abs(selWas.r - selNow.r), Mathf.Max(Mathf.Abs(selWas.g - selNow.g), Mathf.Abs(selWas.b - selNow.b))) > 8)
+                selChanged++;
+            }
+            return selChanged;
+          }
+          Rect SelShrink(Rect selRect, float selBy) => Rect.MinMaxRect(selRect.xMin + selBy, selRect.yMin + selBy, selRect.xMax - selBy, selRect.yMax - selBy);
+          Color32[] SelShot()
+          {
+            Texture2D selImage = Capture();
+            Color32[] selPixels = selImage.GetPixels32();
+            UnityEngine.Object.DestroyImmediate(selImage);
+            return selPixels;
+          }
+          KeyViewerSelectionGraphic selMarks = Field<KeyViewerSelectionGraphic>(panel, "_selection");
+
+          screen.Select();
+          Color32[] pickedNone = SelShot();
+          // The first and the third of the row, with the second inside the group but not picked.
+          screen.Select(new[] { 0, 2 });
+          Color32[] pickedTwo = SelShot();
+          Rect firstBox = SelKey(0), middleBox = SelKey(1), thirdBox = SelKey(2);
+          Assert(panel.SelectionFrame(out Rect pickGroup) && pickGroup.xMin < firstBox.xMin && pickGroup.xMax > thirdBox.xMax && pickGroup.Contains(middleBox.center), "one frame holds the picked boxes and the one between");
+          Assert(selMarks.Visible && selMarks.Marked == 2, "only the two picked boxes carry marks: " + selMarks.Marked);
+          foreach (Rect selBox in new[] { firstBox, middleBox, thirdBox })
+          {
+            int selChanged = SelDiff(pickedNone, pickedTwo, SelShrink(selBox, 7), out int selHeld);
+            Assert(selHeld > 400 && selChanged == 0, "no fill or tint inside a box, picked or not: " + selChanged + " of " + selHeld + " pixels changed");
+          }
+          // Compare the two vertical arms in the same gutter, clear of the shared top frame.
+          KeyViewerHandles.Mark(firstBox, 1, out _, out Rect firstMark);
+          KeyViewerHandles.Mark(middleBox, 0, out _, out Rect middleMark);
+          Assert(firstMark.xMax < middleMark.xMin, "neighboring marks are separated at normal zoom");
+          Rect Arm(Rect band, Rect item) => Rect.MinMaxRect(band.xMin - KeyViewerHandles.MarkHalo, item.yMin + 3,
+            band.xMax + KeyViewerHandles.MarkHalo, band.yMax);
+          Rect firstInk = Arm(firstMark, firstBox);
+          Rect middleInk = Arm(middleMark, middleBox);
+          Assert(!firstInk.Overlaps(middleInk), "the samples in the common gutter must be independent");
+          int firstChanged = SelDiff(pickedNone, pickedTwo, firstInk, out int firstHeld);
+          int middleChanged = SelDiff(pickedNone, pickedTwo, middleInk, out int middleHeld);
+          Assert(firstHeld >= 3 && firstChanged >= 3, "a picked box has its corner mark: " + firstChanged + " of " + firstHeld);
+          Assert(middleHeld >= 3 && middleChanged == 0, "the box between has none: " + middleChanged + " of " + middleHeld);
+          Frame("picked-with-gap");
+
+          // One box alone: no marks and no tint either, just the frame and its handles.
+          screen.Select(new[] { 0 });
+          Color32[] pickedOne = SelShot();
+          Assert(selMarks.Visible && selMarks.Marked == 0, "a single pick has no corner marks: " + selMarks.Marked);
+          int selLone = SelDiff(pickedNone, pickedOne, SelShrink(firstBox, 7), out int selLoneHeld);
+          Assert(selLoneHeld > 400 && selLone == 0, "and no fill inside it: " + selLone + " of " + selLoneHeld);
+          screen.Select();
+          panel.Tick();
         }
 
         // A click picks a key; the one frame with its handles shows around it.
@@ -350,25 +515,32 @@ namespace Element.Editor
 
         // ---- Keys and stat boxes picked together ----
         Assert(panel.Escape() || screen.Keys.Count == 0, "let go before the mixed pick");
+        // The key moved onto the readout by the earlier alignment test is in front.
+        Click(StatMiddle(kpsAt));
+        Assert(screen.Keys.SequenceEqual(new[] { 9 }) && screen.Stats.Count == 0, "a foreground key wins over both the stat and graph under it");
+        dragged.X = start.x - dragged.Width / 2;
+        dragged.Y = start.y - dragged.Height / 2;
+        panel.Refresh(false);
+        panel.Tick();
         Click(Middle(0));
-        Click(StatMiddle(0), true);
-        Assert(screen.Keys.SequenceEqual(new[] { 0 }) && screen.Stats.SequenceEqual(new[] { 0 }), "a key and a stat box are picked together: " + string.Join(",", screen.Keys) + " / " + string.Join(",", screen.Stats));
+        Click(StatMiddle(kpsAt), true);
+        Assert(screen.Keys.SequenceEqual(new[] { 0 }) && screen.Stats.SequenceEqual(new[] { kpsAt }), "a key and the topmost stat box, not the graph behind it, are picked together: " + string.Join(",", screen.Keys) + " / " + string.Join(",", screen.Stats));
         Assert(panel.SelectionFrame(out Rect mixed) && mixed.height > tab.Keys[0].Height * panel.Zoom, "one frame holds both");
         Frame("mixed");
         Click(Middle(0), true);
         Assert(screen.Keys.Count == 0 && screen.Stats.Count == 1, "a click with Cmd/Ctrl or Shift takes a key out, across types");
         Click(Middle(0), true);
-        float keyX = tab.Keys[0].X, statX = tab.Stats[0].X;
-        Vector2 grabbed = StatMiddle(0) + new Vector2(-150, 0);
+        float keyX = tab.Keys[0].X, statX = tab.Stats[kpsAt].X, graphX = tab.Stats[graphAt].X;
+        Vector2 grabbed = StatMiddle(kpsAt) + new Vector2(-150, 0);
         Pointer(grabbed, true, true);
         Pointer(grabbed + new Vector2(20, 0), true, false);
         Pointer(grabbed + new Vector2(40, 0), true, false);
         Release(grabbed + new Vector2(40, 0));
-        Assert(tab.Keys[0].X > keyX && Mathf.Abs((tab.Keys[0].X - keyX) - (tab.Stats[0].X - statX)) <= 1, "dragging moves the key and the stat box together: " + (tab.Keys[0].X - keyX) + " and " + (tab.Stats[0].X - statX));
+        Assert(tab.Keys[0].X > keyX && Mathf.Abs((tab.Keys[0].X - keyX) - (tab.Stats[kpsAt].X - statX)) <= 1 && tab.Stats[graphAt].X == graphX, "dragging moves the key and the KPS box together and leaves the graph behind: " + (tab.Keys[0].X - keyX) + " and " + (tab.Stats[kpsAt].X - statX));
         Assert(screen.Keys.Count == 1 && screen.Stats.Count == 1, "and they stay picked together");
-        float keyDragged = tab.Keys[0].X, statDragged = tab.Stats[0].X;
+        float keyDragged = tab.Keys[0].X, statDragged = tab.Stats[kpsAt].X;
         panel.Key(KeyEvent(KeyCode.RightArrow));
-        Assert(tab.Keys[0].X == keyDragged + 1 && tab.Stats[0].X == statDragged + 1, "the arrows move both");
+        Assert(tab.Keys[0].X == keyDragged + 1 && tab.Stats[kpsAt].X == statDragged + 1 && tab.Stats[graphAt].X == graphX, "the arrows move the picked two only");
 
         // Select all takes every visible key and stat box.
         Assert(panel.Escape(), "let go");
@@ -378,17 +550,18 @@ namespace Element.Editor
         Assert(panel.Escape(), "let go of all");
 
         // An area over both picks both.
-        SelectArea(new Vector2(tab.Keys[0].X - 20, tab.Keys[0].Y - 20), new Vector2(tab.Keys[3].X + 30, tab.Stats[0].Y + 10));
-        Assert(screen.Keys.Count >= 4 && screen.Stats.Count == 1, "an area picks keys and the stat box it reaches: " + screen.Keys.Count + "/" + screen.Stats.Count);
+        SelectArea(new Vector2(tab.Keys[0].X - 20, tab.Keys[0].Y - 20), new Vector2(tab.Keys[3].X + 30, tab.Stats[kpsAt].Y + 10));
+        Assert(screen.Keys.Count >= 4 && screen.Stats.SequenceEqual(new[] { graphAt, kpsAt }), "an area picks the keys and both stacked boxes it reaches: " + screen.Keys.Count + "/" + string.Join(",", screen.Stats));
 
         // Copy and paste keep both, the order panel's keys too, and Delete takes both.
         int keysBefore = tab.Keys.Count, statsBefore = tab.Stats.Count, pickedKeys = screen.Keys.Count;
         panel.Key(KeyEvent(KeyCode.C, true));
         panel.Key(KeyEvent(KeyCode.V, true));
-        Assert(tab.Keys.Count == keysBefore + pickedKeys && tab.Stats.Count == statsBefore + 1, "paste adds both kinds: " + tab.Keys.Count + "/" + tab.Stats.Count);
-        Assert(screen.Keys.Count == pickedKeys && screen.Stats.Count == 1 && screen.Stats[0] == statsBefore, "and picks both copies");
+        Assert(tab.Keys.Count == keysBefore + pickedKeys && tab.Stats.Count == statsBefore + 2, "paste adds both kinds, both stacked boxes: " + tab.Keys.Count + "/" + tab.Stats.Count);
+        Assert(screen.Keys.Count == pickedKeys && screen.Stats.SequenceEqual(new[] { statsBefore, statsBefore + 1 }), "and picks all the copies");
+        var frontId = tab.Keys[keysBefore - 1].Id;
         panel.Key(KeyEvent(KeyCode.LeftBracket));
-        Assert(screen.Keys.Count == pickedKeys && screen.Stats.Count == 1 && screen.Stats[0] == statsBefore - 1, "stepping back in the drawing order keeps both: " + string.Join(",", screen.Keys) + " / " + string.Join(",", screen.Stats));
+        Assert(tab.Keys.Last().Id == frontId && screen.Keys.Count == pickedKeys && screen.Stats.SequenceEqual(new[] { statsBefore, statsBefore + 1 }), "stepping back in the drawing order keeps both: " + string.Join(",", screen.Keys) + " / " + string.Join(",", screen.Stats));
         panel.Key(KeyEvent(KeyCode.Delete));
         Assert(tab.Keys.Count == keysBefore && tab.Stats.Count == statsBefore && screen.Keys.Count == 0 && screen.Stats.Count == 0, "Delete removes both: " + tab.Keys.Count + "/" + tab.Stats.Count);
 
@@ -565,6 +738,7 @@ namespace Element.Editor
         images.Dispose();
         UnityEngine.Object.DestroyImmediate(root);
         UnityEngine.Object.DestroyImmediate(cameraRoot);
+        Call(events.GetComponent<EventSystem>(), "OnDisable");
         UnityEngine.Object.DestroyImmediate(events);
         UnityEngine.Object.DestroyImmediate(texture);
       }

@@ -191,7 +191,8 @@ internal sealed class KeyViewerColumnParts
     string name
   )
   {
-    KeyViewerColumnEdit edit = _vm.Edit;
+    if (!ghost && _vm.Edit.StatCount > 0)
+      return ColorRow(title, idle, false, name);
     return HStack(
         0,
         Row.Name(title, () => Colors.Foreground).Padding(new Insets(0, 12 + Row.LeadWidth + 8, 0, 0)),

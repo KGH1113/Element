@@ -28,6 +28,8 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
   private bool _resetReplay;
   private bool _playingReplay;
   private bool _testing;
+  private bool _blocked;
+  private readonly ViewerKeyRecovery _recovery;
 
   public void SetReplayPlayback(bool active)
   {
@@ -44,15 +46,19 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
       () => AsyncInputManager.isActive,
       () => DateTime.Now.Ticks,
       UnityEngine.Input.GetKeyDown,
-      UnityEngine.Input.GetKeyUp
+      UnityEngine.Input.GetKeyUp,
+      MacViewerKeyState.Supported ? ReadMacKey : null
     ) { }
+
+  private static bool? ReadMacKey(KeyCode key) => MacViewerKeyState.TryRead(key, out bool held) ? held : null;
 
   internal OverlayKeyFeed(
     Func<bool> rendering,
     Func<bool> asyncActive,
     Func<long> ticks,
     Func<KeyCode, bool> down,
-    Func<KeyCode, bool> up
+    Func<KeyCode, bool> up,
+    Func<KeyCode, bool?> physical = null
   )
   {
     // Prepare the name tables before the player hits the first key.
@@ -62,6 +68,8 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
     _ticks = ticks;
     _down = down;
     _up = up;
+    if (physical != null)
+      _recovery = new ViewerKeyRecovery(physical);
   }
 
   // Discard hidden input before the first visible frame starts collecting keys.
@@ -176,6 +184,18 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
       return;
     }
 
+    bool blocked = !_focused || (!_testing && InputGate.BlocksAsyncKeyboard);
+    reset |= blocked != _blocked;
+    _blocked = blocked;
+    if (reset)
+      _recovery?.Reset();
+    if (blocked)
+    {
+      if (reset)
+        pump.ReleaseAll(now);
+      return;
+    }
+
     if (count > 0)
     {
       long ticks = _ticks();
@@ -185,20 +205,34 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
       for (int i = 0; i < count; i++)
       {
         var (key, down, occurred) = _snapshot[i];
-        Send(pump, KeyNames.FromHook(key.Label, key.Native), down, HookTime(now, ticks, occurred));
+        var code = KeyNames.FromHook(key.Label, key.Native);
+        _recovery?.Edge(code, down, now);
+        Send(pump, code, down, HookTime(now, ticks, occurred));
       }
-      return;
     }
-    if (reset)
+    else if (reset)
       pump.ReleaseAll(now);
-    if (polling && _focused)
-      foreach (KeyCode key in Keyboard)
+    _recovery?.FollowBindings(pump, Keyboard, now);
+    if (polling)
+      foreach (KeyCode code in Keyboard)
       {
-        if (_down(key))
+        bool down = _down(code),
+          up = _up(code);
+        if (!down && !up)
+          continue;
+        KeyCode key = _recovery?.PollKey(code, down, up) ?? code;
+        if (down)
+        {
+          _recovery?.Edge(key, true, now);
           Send(pump, key, true, now);
-        if (_up(key))
+        }
+        if (up)
+        {
+          _recovery?.Edge(key, false, now);
           Send(pump, key, false, now);
+        }
       }
+    _recovery?.Reconcile(pump, now);
   }
 
   private static double HookTime(double now, long ticks, long occurred) =>

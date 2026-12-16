@@ -15,6 +15,7 @@ internal interface IKeyViewerColumnContext
 {
   /// <summary>The viewer being edited: the screen's working copy, which the column changes in place.</summary>
   KeyViewerTab Tab { get; }
+  Vector2 PlaceNew(float width, float height);
 
   /// <summary>
   /// Every viewer's settings, the screen's working copy: the notes every

@@ -15,7 +15,10 @@ internal sealed class KeyViewerColumnView : View<KeyViewerColumnViewModel>
   public KeyViewerColumnView(KeyViewerColumnViewModel vm, KeyViewerColumnParts parts)
     : base(vm) => _parts = parts;
 
-  public override View Body => Switch(() => VM.Page.Value, Page);
+  // A key has two appearance states. A stat or graph has one. If the
+  // selection changes while a page is open, rebuild its state-specific rows.
+  public override View Body =>
+    Switch(() => VM.Page.Value, code => Switch(() => VM.Edit.StatCount == 0, _ => Page(code)));
 
   private View Page(int code)
   {

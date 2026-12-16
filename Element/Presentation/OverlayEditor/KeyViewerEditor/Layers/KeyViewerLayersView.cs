@@ -13,8 +13,9 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 
 /// <summary>
 /// The Elements list's screen: a heading with how many boxes the viewer has,
-/// the rows (scrolling, with "N more below" in the heading when some are
-/// out of sight), and at the bottom duplicate and delete for what is picked.
+/// the rows (scrolling, with a quiet "N more below" button below the
+/// list when some are out of sight), and at the bottom duplicate and delete for
+/// what is picked.
 /// </summary>
 internal sealed class KeyViewerLayersView : View<KeyViewerLayersViewModel>
 {
@@ -22,6 +23,8 @@ internal sealed class KeyViewerLayersView : View<KeyViewerLayersViewModel>
   public const float HeadHeight = 56,
     FootHeight = 56,
     Inset = 16;
+
+  private const float PillHeight = 26;
 
   private static readonly UiColor Muted = Colors.Muted;
   private static readonly UiColor Ink = Colors.Foreground;
@@ -53,6 +56,7 @@ internal sealed class KeyViewerLayersView : View<KeyViewerLayersViewModel>
   }
 
   /// <summary>How tall the rows may stand in a panel of <paramref name="height"/>.</summary>
+  [ElementUI.Pure]
   public static float ListHeight(float height) => Mathf.Max(0, height - HeadHeight - FootHeight - 1);
 
   public override View Body =>
@@ -72,44 +76,53 @@ internal sealed class KeyViewerLayersView : View<KeyViewerLayersViewModel>
         spacing: 6,
         VAlignment.Center,
         Text(L("요소", "Elements")).Font(Font.Heading.Sized(16)).Foreground(Ink).LineLimit(1).Named("Layers heading"),
-        Text(() => VM.CountText).Font(Font.Body.Sized(13)).Foreground(Muted).LineLimit(1).Named("Layers count"),
-        Spacer(),
-        MoreBelow()
+        Text(() => VM.CountText).Font(Font.Body.Sized(13)).Foreground(Muted).LineLimit(1).Named("Layers count")
       )
       .Padding(new Insets(0, Inset, 0, Inset))
       .Frame(width: _width, height: HeadHeight, alignment: Alignment.Leading);
 
+  // The jump button must not resize the viewport as it appears or disappears.
+  // Reserve its space only for lists that overflow, independent of the offset.
   private View List() =>
-    ScrollView(
-        VStack(
-            spacing: KeyViewerLayersViewModel.RowGap,
-            ForEach(() => VM.Rows, row => row.Key, slot => new KeyViewerLayerRowView(slot, VM, _track))
+    VStack(
+        spacing: 0,
+        ScrollView(
+            VStack(
+                spacing: KeyViewerLayersViewModel.RowGap,
+                ForEach(() => VM.Rows, row => row.Key, slot => new KeyViewerLayerRowView(slot, VM, _track))
+              )
+              .Padding(new Insets(0, Inset - 4, 4, Inset - 4))
+              .Frame(width: _width, alignment: Alignment.TopLeading)
           )
-          .Padding(new Insets(0, Inset - 4, 6, Inset - 4))
-          .Frame(width: _width, alignment: Alignment.TopLeading)
+          .Frame(width: _width, minHeight: 0, maxHeight: float.PositiveInfinity, alignment: Alignment.TopLeading)
+          .DropDestination(_drop)
+          .Named("Layers list"),
+        If(
+          () =>
+            VM.Rows.Length * (KeyViewerLayersViewModel.RowHeight + KeyViewerLayersViewModel.RowGap)
+              - KeyViewerLayersViewModel.RowGap
+            > ListHeight(_height),
+          () => If(() => VM.Below > 0, MoreBelow).Frame(width: _width, height: 40)
+        )
       )
-      .Frame(width: _width, height: ListHeight(_height), alignment: Alignment.TopLeading)
-      .DropDestination(_drop)
-      .Named("Layers list");
+      .Frame(width: _width, height: ListHeight(_height), alignment: Alignment.TopLeading);
 
-  // "8 more below": the rows past the foot's edge; pressed, the list goes there.
   private View MoreBelow() =>
     Button(
         HStack(
-            spacing: 3,
-            Text(() => VM.BelowCount).Font(Font.Body.Sized(12)).Foreground(Ink).LineLimit(1),
-            Image(ElementIcons.Of(UiIconKind.Down), 12).Foreground(Ink)
+            spacing: 6,
+            VAlignment.Center,
+            Text(() => VM.BelowText).Font(Font.Body.Sized(12)).Foreground(Muted).LineLimit(1),
+            Image(ElementIcons.Of(UiIconKind.Down), 12).Foreground(Muted)
           )
-          .Padding(new Insets(0, 8, 0, 6))
-          .Frame(height: 26)
-          .Background(PillFill, 13, PillLine),
+          .Padding(new Insets(0, 12, 0, 10))
+          .Frame(height: PillHeight)
+          .Background(PillFill, PillHeight * .5f, PillLine),
         () => VM.ScrollEnd?.Invoke(),
         ButtonStyle.Plain
       )
-      .ButtonStyle(SurfaceHover.Of(15))
-      .Hint(() => VM.BelowText)
-      .Named("Layers more below")
-      .Hidden(() => VM.Below == 0);
+      .ButtonStyle(SurfaceHover.Of(PillHeight * .5f + 2))
+      .Named("Layers more below");
 
   // How many are picked, and duplicate and delete for them.
   private View Foot() =>

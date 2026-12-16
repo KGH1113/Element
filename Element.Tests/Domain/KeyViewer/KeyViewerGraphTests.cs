@@ -18,18 +18,24 @@ namespace Element.Tests.Domain.KeyViewer;
 /// </summary>
 internal static class KeyViewerGraphTests
 {
-  [Suite("a stat's graph has ElementNote's defaults and copies and compares every field")]
+  [Suite("a graph has ElementNote's defaults and copies and compares every field")]
   public static void Settings()
   {
     KeyViewerGraph graph = new();
-    Check(!graph.Enabled && !graph.Bars && graph.ShowAverage, "off, a line, with the average");
+    Check(
+      !graph.Bars && graph.ShowAverage && graph.Animated && !graph.LegacyCombined,
+      "a line, with the average, moving"
+    );
     Equal(1000f, graph.Speed);
     Check(KeyViewerCopy.Same(graph.Color, new Color(134 / 255f, 239 / 255f, 172 / 255f, 1)), "ElementNote's green");
-    Check(new KeyViewerStat().Graph != null && !new KeyViewerStat().Graph.Enabled, "a new stat has a graph, off");
+    Check(
+      new KeyViewerStat().Graph != null && new KeyViewerStat().Visual.Kind == KeyViewerVisualKind.Statistic,
+      "a new stat is a stat with a default graph"
+    );
 
     Action<KeyViewerGraph>[] changes =
     {
-      g => g.Enabled = true,
+      g => g.Animated = false,
       g => g.Bars = true,
       g => g.ShowAverage = false,
       g => g.Speed = 2000,
@@ -47,15 +53,21 @@ internal static class KeyViewerGraphTests
     Check(!graph.SameAs(null), "nothing is not a graph");
 
     KeyViewerStat stat = new() { Kind = KeyViewerStatKind.KpsMax };
-    stat.Graph.Enabled = true;
+    stat.Visual.Kind = KeyViewerVisualKind.Graph;
     stat.Graph.Speed = 3000;
     KeyViewerStat copy = stat.Clone();
-    Check(copy.SameAs(stat) && copy.Graph.Enabled && copy.Graph.Speed == 3000, "a stat copies its graph");
+    Check(
+      copy.SameAs(stat) && copy.Visual.Kind == KeyViewerVisualKind.Graph && copy.Graph.Speed == 3000,
+      "a graph box copies its graph and its metric"
+    );
     copy.Graph.Bars = true;
-    Check(!stat.Graph.Bars && !copy.SameAs(stat), "a stat's graph is its own, and a change in it is noticed");
+    Check(!stat.Graph.Bars && !copy.SameAs(stat), "a box's graph is its own, and a change in it is noticed");
 
     KeyViewerStat broken = new() { Graph = null };
-    Check(broken.Clone().Graph != null && !broken.Clone().Graph.Enabled, "a missing graph copies as the default one");
+    Check(
+      broken.Clone().Graph != null && broken.Clone().Graph.SameAs(new KeyViewerGraph()),
+      "a missing graph copies as the default one"
+    );
     Check(new KeyViewerStat { Graph = null }.SameAs(broken), "two missing graphs are the same");
     Check(
       !new KeyViewerStat().SameAs(broken) && !broken.SameAs(new KeyViewerStat()),
@@ -85,32 +97,50 @@ internal static class KeyViewerGraphTests
     Equal(26, new KeyViewerGraphHistory(2550).Count);
   }
 
-  [Suite("a stat saved before graphs reads unchanged, and a graph with anything set is saved and comes back")]
+  [Suite("a stat saves no graph, a graph box saves what is set, and an old combined stat reads its switch")]
   public static void Saving()
   {
     KeyViewerStat plain = new() { Id = "kps", Label = "KPS" };
-    Check(!plain.ShouldSerializeGraph(), "a default graph is left out");
+    Check(!plain.ShouldSerializeGraph(), "a stat's default graph is left out");
     string xml = Xml(plain);
-    Check(!xml.Contains("Graph"), "a default graph adds nothing to the file");
+    Check(!xml.Contains("<Graph>"), "a stat adds no graph to the file");
     KeyViewerStat old = (KeyViewerStat)new XmlSerializer(typeof(KeyViewerStat)).Deserialize(new StringReader(xml));
     Check(
       old.Graph != null && old.Graph.SameAs(new KeyViewerGraph()),
       "a stat saved without a graph reads a default one"
     );
 
+    // A stat with graph settings that is not a graph box does not save them.
+    KeyViewerStat leftover = new() { Id = "kps" };
+    leftover.Graph.Bars = true;
+    Check(!leftover.ShouldSerializeGraph() && !Xml(leftover).Contains("<Graph"), "a stat never saves a graph");
+
     KeyViewerStat partial = (KeyViewerStat)
       new XmlSerializer(typeof(KeyViewerStat)).Deserialize(
         new StringReader("<KeyViewerStat><Id>x</Id><Graph><Enabled>true</Enabled></Graph></KeyViewerStat>")
       );
     Check(
-      partial.Graph.Enabled && partial.Graph.ShowAverage && partial.Graph.Speed == 1000,
-      "a half-written graph keeps defaults"
+      partial.Graph.LegacyCombined
+        && partial.Graph.ShowAverage
+        && partial.Graph.Animated
+        && partial.Graph.Speed == 1000,
+      "an old combined stat reads its switch, and a half-written graph keeps defaults"
     );
     Check(KeyViewerCopy.Same(partial.Graph.Color, KeyViewerGraph.DefaultColor), "and the default color");
+    partial.Visual.Kind = KeyViewerVisualKind.Graph;
+    partial.Graph.Bars = true;
+    var document = new System.Xml.XmlDocument();
+    document.LoadXml(Xml(partial));
+    Check(
+      document.SelectSingleNode("/KeyViewerStat/Graph") != null
+        && document.SelectSingleNode("/KeyViewerStat/Graph/Enabled") == null,
+      "the old graph switch is never written"
+    );
+    Check(!new KeyViewerGraph { LegacyCombined = true }.ShouldSerializeLegacyCombined(), "not even when set");
 
     Action<KeyViewerGraph>[] sets =
     {
-      g => g.Enabled = true,
+      g => g.Animated = false,
       g => g.Bars = true,
       g => g.ShowAverage = false,
       g => g.Speed = 1500,
@@ -119,24 +149,28 @@ internal static class KeyViewerGraphTests
     for (int i = 0; i < sets.Length; i++)
     {
       KeyViewerStat stat = new() { Id = "kps" };
+      stat.Visual.Kind = KeyViewerVisualKind.Graph;
       sets[i](stat.Graph);
-      Check(stat.ShouldSerializeGraph(), "set " + i + " is saved, even with the graph off");
+      Check(stat.ShouldSerializeGraph(), "set " + i + " is saved by a graph box");
       ElementSettings settings = new();
       settings.KeyViewers.Tabs.Add(new KeyViewerTab { Id = "hand", Stats = { stat, plain.Clone() } });
       ElementSettings read = SettingsXml.Clone(settings);
       Check(read.KeyViewers.SameAs(settings.KeyViewers), "set " + i + " comes back whole from a settings file");
       Check(read.KeyViewers.Tabs[0].Stats[0].Graph.SameAs(stat.Graph), "set " + i + " keeps its graph");
+      Check(read.KeyViewers.Tabs[0].Stats[0].Visual.Kind == KeyViewerVisualKind.Graph, "and stays a graph box");
       Check(read.KeyViewers.Tabs[0].Stats[1].Graph.SameAs(new KeyViewerGraph()), "the next stat keeps none");
     }
 
     KeyViewerStat none = new() { Graph = null };
+    none.Visual.Kind = KeyViewerVisualKind.Graph;
     Check(!none.ShouldSerializeGraph(), "a missing graph is left out");
     Check(SettingsXml.Clone(none).Graph.SameAs(new KeyViewerGraph()), "and reads as a default one");
 
     KeyViewerStat full = new() { Kind = KeyViewerStatKind.Total };
+    full.Visual.Kind = KeyViewerVisualKind.Graph;
     full.Graph = new KeyViewerGraph
     {
-      Enabled = true,
+      Animated = false,
       Bars = true,
       ShowAverage = false,
       Speed = 4300,
@@ -144,7 +178,10 @@ internal static class KeyViewerGraphTests
     };
     KeyViewerStat roundTrip = SettingsXml.Clone(full);
     Check(
-      roundTrip.SameAs(full) && roundTrip.Graph.Speed == 4300 && roundTrip.Graph.Color == Color.red,
+      roundTrip.SameAs(full)
+        && roundTrip.Graph.Speed == 4300
+        && roundTrip.Graph.Color == Color.red
+        && roundTrip.Kind == KeyViewerStatKind.Total,
       "every field comes back"
     );
   }

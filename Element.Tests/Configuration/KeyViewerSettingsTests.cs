@@ -173,6 +173,7 @@ internal static class KeyViewerSettingsTests
     key.Ghost.Enabled = true;
     key.Ghost.Binding = "W";
     key.Ghost.DisplayText = "W!";
+    tab.Stats.Insert(0, new KeyViewerStat { Id = "custom-knob" });
     tab.Stats[0].Kind = KeyViewerStatKind.Total;
     tab.Stats[0].Label = "ALL";
     tab.Stats[0].Visual = new KeyViewerVisual

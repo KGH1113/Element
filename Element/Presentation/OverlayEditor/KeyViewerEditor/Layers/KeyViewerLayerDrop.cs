@@ -6,8 +6,8 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 
 /// <summary>
 /// Where a carried row lands: above the first row whose middle is below the
-/// pointer, or at the end of its kind. Read from where the rows are drawn, so
-/// a scrolled list still lands right. The list keeps it inside the row's own kind.
+/// pointer, or at the end of the list. Read from where the rows are drawn, so
+/// a scrolled list still lands right. Keys and stats land among each other.
 /// </summary>
 internal sealed class KeyViewerLayerDrop : IDropDestination<KeyViewerLayerDrag>
 {
@@ -22,11 +22,8 @@ internal sealed class KeyViewerLayerDrop : IDropDestination<KeyViewerLayerDrag>
     _rows = rows;
   }
 
-  public DropState Over(KeyViewerLayerDrag value, Vector2 position)
-  {
-    _list.Over(value, Before(position));
-    return DropState.Accepts;
-  }
+  public DropState Over(KeyViewerLayerDrag value, Vector2 position) =>
+    _list.Over(value, Before(position)) ? DropState.Accepts : DropState.Refuses;
 
   public void Drop(KeyViewerLayerDrag value, Vector2 position) => _list.Drop(value, Before(position));
 

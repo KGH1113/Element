@@ -31,7 +31,13 @@ internal static class KeyNames
 
   private static Dictionary<KeyLabel, KeyCode> CreateLabels()
   {
-    Dictionary<KeyLabel, KeyCode> labels = new() { [KeyLabel.Apostrophe] = KeyCode.Quote };
+    // The game maps both ':' and ';' to Semicolon. Prefer the physical
+    // key even though Colon appears first in Unity's numeric enum.
+    Dictionary<KeyLabel, KeyCode> labels = new()
+    {
+      [KeyLabel.Apostrophe] = KeyCode.Quote,
+      [KeyLabel.Semicolon] = KeyCode.Semicolon,
+    };
     foreach (KeyCode key in Enum.GetValues(typeof(KeyCode)))
     {
       if (key <= KeyCode.None || key >= KeyCode.Mouse0)
@@ -42,6 +48,16 @@ internal static class KeyNames
     }
     return labels;
   }
+
+  // Mac polling and the hardware-state check must use one held-key identity.
+  public static KeyCode MacPhysicalKey(KeyCode key) =>
+    key switch
+    {
+      KeyCode.Colon => KeyCode.Semicolon,
+      KeyCode.LeftWindows => KeyCode.LeftMeta,
+      KeyCode.RightWindows => KeyCode.RightMeta,
+      _ => key,
+    };
 
   public static KeyCode FromHook(KeyLabel label, ushort native) => FromHook(label, native, Windows, Mac);
 
@@ -59,6 +75,10 @@ internal static class KeyNames
     if (mac)
     {
       if (native == 0x31 || native == 0x64)
+        return KeyCode.Backslash;
+      // Some ISO and Korean keyboards send the physical backslash as
+      // Non-US # or International3. Keep a real label when one is supplied.
+      if ((native is 0x32 or 0x89) && (label is KeyLabel.Unknown or KeyLabel.IgnoredInternal))
         return KeyCode.Backslash;
       if (native == 0x28)
         return KeyCode.Return;

@@ -1,12 +1,14 @@
 using System;
+using System.Xml.Serialization;
 using UnityEngine;
 
 namespace Element.Configuration.KeyViewer;
 
 /// <summary>
-/// A graph a stat box can draw behind its text: what the stat counted over the
-/// last moments as a line or as bars. It follows the stat's own kind. Off by
-/// default, so a stat saved without one looks as it always did.
+/// What a graph box draws: what its own metric (the box's <see cref="KeyViewerStat.Kind"/>)
+/// counted over the last moments, as a line or as bars. A graph is a box of its
+/// own (<see cref="KeyViewerVisualKind.Graph"/>), not a switch on a stat; a
+/// stat box saved before that carried one, and the migration splits it off.
 /// </summary>
 [Serializable]
 [CopiedInPlace]
@@ -18,7 +20,18 @@ public sealed class KeyViewerGraph
 
   public static readonly Color DefaultColor = new(134 / 255f, 239 / 255f, 172 / 255f, 1f);
 
-  public bool Enabled;
+  /// <summary>Whether the line or bars move between samples.</summary>
+  public bool Animated = true;
+
+  /// <summary>
+  /// Read only: a stat saved before graphs were boxes of their own wrote its switch
+  /// here as <c>Enabled</c>. The migration splits such a stat into a stat and a graph box
+  /// and clears it; it is never written.
+  /// </summary>
+  [XmlElement("Enabled")]
+  public bool LegacyCombined;
+
+  public bool ShouldSerializeLegacyCombined() => false;
 
   /// <summary>Bars instead of a line.</summary>
   public bool Bars;
@@ -44,7 +57,7 @@ public sealed class KeyViewerGraph
 
   public bool SameAs(KeyViewerGraph other) =>
     other != null
-    && Enabled == other.Enabled
+    && Animated == other.Animated
     && Bars == other.Bars
     && ShowAverage == other.ShowAverage
     && Speed == other.Speed

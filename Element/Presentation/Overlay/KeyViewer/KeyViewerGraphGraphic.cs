@@ -12,8 +12,8 @@ namespace Element.Presentation.Overlay.KeyViewer;
 /// owner calls <see cref="Configure"/> when the stat changes and
 /// <see cref="Tick"/> with the play time and the stat's number as often as
 /// it likes; the mesh is only rebuilt when a new sample came in or something
-/// the graph looks like changed. While the stat has no graph switched on
-/// the graphic draws nothing and ignores <see cref="Tick"/>.
+/// the graph looks like changed. Unless the stat is a graph box
+/// (<see cref="KeyViewerVisualKind.Graph"/>) the graphic draws nothing and ignores <see cref="Tick"/>.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
 internal sealed class KeyViewerGraphGraphic : MaskableGraphic
@@ -26,6 +26,8 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
   private KeyViewerStatKind _kind;
   private bool _configured;
   private bool _on;
+  private bool _animated = true;
+  private bool _preview;
   private bool _bars;
   private bool _average;
   private Color _color = KeyViewerGraph.DefaultColor;
@@ -51,6 +53,20 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
   internal KeyViewerGraphMotion Motion => _motion;
 
   /// <summary>
+  /// Draws <see cref="KeyViewerGraphPreview"/>'s fixed numbers in place of the keys' own, for styling in the private canvas:
+  /// samples are ignored meanwhile, and what it remembered before or while is cleared when this changes, so none shows after.
+  /// </summary>
+  internal void SetPreview(bool preview)
+  {
+    if (_preview == preview)
+      return;
+    _preview = preview;
+    _history.Reset();
+    _motion.Snap();
+    SetVerticesDirty();
+  }
+
+  /// <summary>
   /// Follows the stat's graph, kind and box. A different kind of number
   /// starts the graph over; a different speed keeps the newest samples.
   /// Cheap to call every layout pass: nothing is rebuilt unless something changed.
@@ -60,7 +76,7 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
     if (raycastTarget)
       raycastTarget = false;
     KeyViewerGraph graph = stat?.Graph;
-    bool on = graph != null && graph.Enabled;
+    bool on = graph != null && stat.Visual?.Kind == KeyViewerVisualKind.Graph;
     _on = on;
     if (enabled != on)
       enabled = on;
@@ -72,10 +88,18 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
     _kind = stat.Kind;
     _configured = true;
 
+    // Raw samples when it does not glide; what it remembers is kept either way.
+    bool changed = false;
+    if (graph.Animated != _animated)
+    {
+      _animated = graph.Animated;
+      changed = !_animated && _motion.Snap();
+    }
     int version = _history.Version;
     _history.Resize(graph.Speed);
     // A new length keeps the look and glides to the new samples.
-    bool changed = version != _history.Version && _motion.Retarget(_now);
+    if (version != _history.Version)
+      changed |= _animated ? _motion.Retarget(_now) : _motion.Snap();
 
     // The picture inside the border: a corner is as round as the box's, less the border.
     KeyViewerKeyStyle style = stat.Style ?? FallbackStyle;
@@ -108,7 +132,7 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
   /// </summary>
   public void Tick(double now, double value)
   {
-    if (!_on || double.IsNaN(now) || double.IsInfinity(now))
+    if (!_on || _preview || double.IsNaN(now) || double.IsInfinity(now))
       return;
     int resets = _history.Resets;
     // Finish this frame of the previous glide first. At 20 fps every frame can
@@ -117,7 +141,7 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
     if (_history.Tick(now, value))
     {
       _now = now;
-      changed |= _history.Resets != resets ? _motion.Snap() : _motion.Retarget(now);
+      changed |= _history.Resets != resets || !_animated ? _motion.Snap() : _motion.Retarget(now);
     }
     if (changed)
       SetVerticesDirty();
@@ -148,7 +172,14 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
 
   protected override void UpdateGeometry()
   {
-    _mesh.Build(_motion, rectTransform.rect, _radius, _bars, _average, _color);
+    _mesh.Build(
+      _preview ? KeyViewerGraphPreview.Samples : _motion,
+      rectTransform.rect,
+      _radius,
+      _bars,
+      _average,
+      _color
+    );
     Mesh mesh = workerMesh;
     mesh.Clear();
     mesh.SetVertices(_mesh.Positions);

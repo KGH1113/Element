@@ -198,7 +198,8 @@ internal sealed class KeyViewerLayersPanel : IDisposable
         offset = target;
       }
     }
-    _list.SetBelow(room - offset > 4 ? Mathf.CeilToInt((room - offset - 4) / stride) : 0);
+    float hidden = content - 4 - view - offset;
+    _list.SetBelow(hidden > .5f ? Mathf.CeilToInt((hidden - .5f) / stride) : 0);
   }
 
   private void ScrollToEnd()

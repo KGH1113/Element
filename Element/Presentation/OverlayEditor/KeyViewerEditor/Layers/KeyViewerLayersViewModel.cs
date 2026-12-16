@@ -10,10 +10,10 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 
 /// <summary>
 /// The Elements list: a row for each box of the open viewer, the one drawn
-/// last (in front) at the top. The viewer draws its keys first and its stats
-/// (with graphs, images and knobs) over them, so the rows are the stats
-/// from the last to the first, then the keys from the last to the first; a
-/// row carried up or down only lands among its own kind. A click picks a
+/// last (in front) at the top, in the viewer's one drawing order
+/// (<see cref="KeyViewerOrder"/>): keys, stats, graphs, images and knobs
+/// stand among each other, and a row carried up or down lands anywhere, the
+/// whole pick with it. A click picks a
 /// box, Shift or Cmd/Ctrl adds it to or takes it off the pick. Every change
 /// goes through the editor's actions, so it is one step to undo.
 /// <see cref="Refresh"/> only changes what differs, and tells the screen once.
@@ -31,6 +31,8 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
   private readonly Dictionary<string, KeyViewerLayerRowViewModel> _keyRows = new(),
     _statRows = new();
   private readonly List<KeyViewerLayerRowViewModel> _next = new();
+  private readonly List<KeyViewerLayer> _layers = new(),
+    _order = new();
   private readonly List<string> _goneKeys = new();
   private readonly List<int> _pickKeys = new(),
     _pickStats = new(),
@@ -39,6 +41,7 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
   private bool[] _keyPicked = Array.Empty<bool>(),
     _statPicked = Array.Empty<bool>();
   private int _pass;
+  private int _orderVersion;
   private int _selectionHash;
   private int _pickedShown = -1;
   private int _lineBefore = -1;
@@ -55,7 +58,7 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
   /// <summary>The rows, front-most first; replaced only when the order or the boxes changed, so the list keeps its scroll.</summary>
   public KeyViewerLayerRowViewModel[] Rows = Array.Empty<KeyViewerLayerRowViewModel>();
 
-  /// <summary>How many of the rows are stats (the first ones); the rest are keys.</summary>
+  /// <summary>How many of the rows are stats (stats, graphs, images, knobs); the rest are keys. They stand among each other.</summary>
   public int StatRows;
 
   /// <summary>How many boxes the viewer has, as the heading shows it.</summary>
@@ -71,7 +74,6 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
   public int Below;
 
   public string BelowText = "";
-  public string BelowCount = "";
 
   /// <summary>While the editor tests the viewer the list does nothing.</summary>
   public bool Testing;
@@ -102,16 +104,17 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     _pass++;
     _next.Clear();
     int first = -1;
-    for (int i = stats - 1; i >= 0; i--)
+    // The viewer's order, back to front, read into a list kept for it; the rows stand front first.
+    if (tab != null)
+      KeyViewerOrder.Read(tab, _layers);
+    else
+      _layers.Clear();
+    for (int i = _layers.Count - 1; i >= 0; i--)
     {
-      KeyViewerLayerRowViewModel row = Bind(tab.Stats[i], i);
-      if (first < 0 && row.Selected)
-        first = _next.Count;
-      _next.Add(row);
-    }
-    for (int i = keys - 1; i >= 0; i--)
-    {
-      KeyViewerLayerRowViewModel row = Bind(tab.Keys[i], i);
+      KeyViewerLayer layer = _layers[i];
+      KeyViewerLayerRowViewModel row = layer.Stat
+        ? Bind(tab.Stats[layer.Index], layer.Index)
+        : Bind(tab.Keys[layer.Index], layer.Index);
       if (first < 0 && row.Selected)
         first = _next.Count;
       _next.Add(row);
@@ -119,6 +122,8 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     bool same = Rows.Length == _next.Count;
     for (int i = 0; same && i < Rows.Length; i++)
       same = ReferenceEquals(Rows[i], _next[i]);
+    if (restored || !same)
+      _orderVersion++;
     if (!same)
     {
       Forget();
@@ -223,43 +228,51 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     _actions.Edited(null);
   }
 
-  /// <summary>What a row carries when it is dragged: itself, or the picked boxes of its kind when it is one of them.</summary>
+  /// <summary>
+  /// What a row carries when it is dragged: itself, or every picked box, keys and
+  /// stats together, when it is one of them; in the viewer's drawing order.
+  /// </summary>
   public KeyViewerLayerDrag DragOf(KeyViewerLayerRowViewModel row)
   {
     if (Testing || row == null || _context.Tab == null)
       return null;
-    List<int> carried = new();
+    List<KeyViewerLayer> carried = new();
     if (row.Selected)
     {
-      bool[] picked = row.Stat ? _statPicked : _keyPicked;
-      for (int i = 0; i < picked.Length; i++)
-        if (picked[i])
-          carried.Add(i);
+      for (int i = 0; i < _layers.Count; i++)
+      {
+        KeyViewerLayer layer = _layers[i];
+        bool[] picked = layer.Stat ? _statPicked : _keyPicked;
+        if (layer.Index < picked.Length && picked[layer.Index])
+          carried.Add(layer);
+      }
     }
     else
-      carried.Add(row.Index);
-    return new KeyViewerLayerDrag(row.Key, row.Stat, carried, row.Name);
+      carried.Add(new KeyViewerLayer(row.Stat, row.Index));
+    return new KeyViewerLayerDrag(_orderVersion, carried, row.Name);
   }
 
   /// <summary>
   /// The carried row is over the list, to land just above row
-  /// <paramref name="before"/> (the end of its kind: under its last row).
+  /// <paramref name="before"/> (the end of the list: under its last row).
   /// The line shows where; nothing moves until it is let go.
   /// </summary>
-  public void Over(KeyViewerLayerDrag drag, int before)
+  public bool Over(KeyViewerLayerDrag drag, int before)
   {
+    if (Testing || drag?.OrderVersion != _orderVersion)
+      return false;
     _carrying = true;
-    before = Landing(drag, before);
+    before = Landing(before);
     if (before == _lineBefore)
-      return;
+      return true;
     ClearLine();
     _lineBefore = before;
-    int end = SegmentEnd(drag);
-    if (before < end && before < Rows.Length)
+    if (before < Rows.Length)
       Rows[before].InsertAbove = true;
-    else if (end > 0)
-      Rows[end - 1].InsertBelow = true;
+    else if (Rows.Length > 0)
+      Rows[Rows.Length - 1].InsertBelow = true;
     Runtime.Probe();
+    return true;
   }
 
   /// <summary>The carried row left the list, or the drag ended elsewhere: nothing moves.</summary>
@@ -271,27 +284,25 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     Refresh(false);
   }
 
-  /// <summary>The carried row was let go above row <paramref name="before"/>: it moves there, one undo step.</summary>
+  /// <summary>
+  /// The carried row was let go above row <paramref name="before"/> (front-first; the row count: at the back):
+  /// the boxes it carries move there together, one undo step.
+  /// </summary>
   public void Drop(KeyViewerLayerDrag drag, int before)
   {
     KeyViewerTab tab = _context.Tab;
-    before = Landing(drag, before);
+    before = Landing(before);
     ClearLine();
     _carrying = false;
     Runtime.Probe();
-    if (Testing || tab == null)
+    // Rows were frozen while carrying. A shortcut may have deleted or
+    // reordered boxes in the meantime, invalidating the original indices.
+    Refresh(false);
+    if (Testing || tab == null || drag?.OrderVersion != _orderVersion)
       return;
-    int end = SegmentEnd(drag);
-    int anchor = before < end && before < Rows.Length ? Rows[before].Index : -1;
     CopyPick();
-    bool moved = drag.Stat
-      ? Reorder(tab.Stats, drag.Indices, anchor, _pickStats)
-      : Reorder(tab.Keys, drag.Indices, anchor, _pickKeys);
-    if (!moved)
-    {
-      Refresh(false);
+    if (!Reorder(tab, drag.Layers, before))
       return;
-    }
     _ownPick = true;
     _actions.Select(_pickKeys, _pickStats);
     _actions.Edited(null);
@@ -304,7 +315,6 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     if (rows == Below)
       return;
     Below = rows;
-    BelowCount = rows == 0 ? "" : rows.ToString();
     BelowText = rows == 0 ? "" : L("아래에 " + rows + "개 더", rows + " more below");
     Runtime.Probe();
   }
@@ -360,8 +370,11 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     Set(
       ref row.Name,
       !string.IsNullOrWhiteSpace(stat.LayerName) ? stat.LayerName.Trim()
+        : row.Kind == KeyViewerLayerKind.Graph ? GraphName(stat.Kind)
+        : row.Kind == KeyViewerLayerKind.Knob ? L("노브", "Knob")
+        : row.Kind == KeyViewerLayerKind.Image ? L("이미지", "Image")
         : !string.IsNullOrEmpty(label) ? label
-        : StatName(stat.Kind)
+        : KeyViewerKeyNames.Stat(stat.Kind)
     );
     return row;
   }
@@ -422,13 +435,13 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     Runtime.Probe();
   }
 
-  private static string StatName(KeyViewerStatKind kind) =>
+  private static string GraphName(KeyViewerStatKind kind) =>
     kind switch
     {
-      KeyViewerStatKind.KpsAverage => "AVG",
-      KeyViewerStatKind.KpsMax => "MAX",
-      KeyViewerStatKind.Total => "Total",
-      _ => "KPS",
+      KeyViewerStatKind.KpsAverage => L("평균 KPS 그래프", "Average KPS Graph"),
+      KeyViewerStatKind.KpsMax => L("최대 KPS 그래프", "Max KPS Graph"),
+      KeyViewerStatKind.Total => L("합계 그래프", "Total Graph"),
+      _ => L("KPS 그래프", "KPS Graph"),
     };
 
   // ---- The pick ----
@@ -482,11 +495,8 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
 
   // ---- Carrying ----
 
-  // Where a row let go above row `before` lands: kept inside its own kind's rows (stats come first).
-  private int Landing(KeyViewerLayerDrag drag, int before) =>
-    drag.Stat ? Mathf.Clamp(before, 0, StatRows) : Mathf.Clamp(before, StatRows, Rows.Length);
-
-  private int SegmentEnd(KeyViewerLayerDrag drag) => drag.Stat ? StatRows : Rows.Length;
+  // Where a row let go above row `before` lands: anywhere from the front to under the last row.
+  private int Landing(int before) => Mathf.Clamp(before, 0, Rows.Length);
 
   private void ClearLine()
   {
@@ -496,48 +506,34 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
   }
 
   /// <summary>
-  /// Moves the boxes at <paramref name="moving"/> in front of the one at
-  /// <paramref name="anchor"/> (-1: to the very back), keeping their order;
-  /// <paramref name="picked"/> follows the boxes to their new places. False
-  /// when that is where they were.
+  /// Moves the <paramref name="moving"/> boxes together, keeping their order, to stand in front of the
+  /// row that is <paramref name="before"/> from the front (the layer count: behind all); the pick in
+  /// the pick lists follows them to their new places. False when that is where they were.
+  /// Expects the layer list to be the viewer's order now.
   /// </summary>
-  private static bool Reorder<T>(List<T> items, IReadOnlyList<int> moving, int anchor, List<int> picked)
+  private bool Reorder(KeyViewerTab tab, IReadOnlyList<KeyViewerLayer> moving, int before)
   {
-    int count = items.Count;
+    int count = _layers.Count;
     bool[] carried = new bool[count];
-    for (int i = 0; i < moving.Count; i++)
-      if (moving[i] >= 0 && moving[i] < count)
-        carried[moving[i]] = true;
-    // A row dropped on itself lands in front of the nearest one behind it that stays.
+    for (int m = 0; m < moving.Count; m++)
+    for (int i = 0; i < count; i++)
+      if (_layers[i].Stat == moving[m].Stat && _layers[i].Index == moving[m].Index)
+        carried[i] = true;
+    // The row `before` counts from the front; back to front it is count - 1 - before, and the boxes land
+    // after it. One dropped on itself lands in front of the nearest one behind it that stays.
+    int anchor = count - 1 - before;
     while (anchor >= 0 && carried[anchor])
       anchor--;
-    int[] order = new int[count];
-    int at = 0;
+    _order.Clear();
     for (int i = 0; i <= anchor; i++)
       if (!carried[i])
-        order[at++] = i;
+        _order.Add(_layers[i]);
     for (int i = 0; i < count; i++)
       if (carried[i])
-        order[at++] = i;
-    for (int i = Mathf.Max(anchor + 1, 0); i < count; i++)
+        _order.Add(_layers[i]);
+    for (int i = anchor + 1; i < count; i++)
       if (!carried[i])
-        order[at++] = i;
-    bool changed = false;
-    for (int i = 0; i < count && !changed; i++)
-      changed = order[i] != i;
-    if (!changed)
-      return false;
-    T[] before = items.ToArray();
-    items.Clear();
-    int[] now = new int[count];
-    for (int i = 0; i < count; i++)
-    {
-      items.Add(before[order[i]]);
-      now[order[i]] = i;
-    }
-    for (int i = 0; i < picked.Count; i++)
-      if (picked[i] >= 0 && picked[i] < count)
-        picked[i] = now[picked[i]];
-    return true;
+        _order.Add(_layers[i]);
+    return KeyViewerOrder.Apply(tab, _order, _pickKeys, _pickStats);
   }
 }

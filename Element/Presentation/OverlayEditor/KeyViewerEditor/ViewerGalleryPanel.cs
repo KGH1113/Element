@@ -13,7 +13,6 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
 internal sealed class ViewerGalleryPanel : IPopover, IDisposable
 {
-  private const float Width = 404;
   private readonly EditorFramePanel _frame;
   private readonly KeyViewerSession _session;
   private readonly Action _changed;
@@ -23,6 +22,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   private ScreenPanel _panel;
   private ViewerGalleryViewModel _model;
   private RectTransform _more;
+  private ScrollRect _scroll;
+  private float _menuOffset;
+  private string _reveal;
 
   public ViewerGalleryPanel(EditorFramePanel frame, KeyViewerSession session, Action changed, Action renamed)
   {
@@ -43,22 +45,70 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   public bool Typing => _model != null && _model.Editing.Value != "";
   public bool Asking => _delete.Holds;
 
-  public void Show() => OpenPage(-1);
+  public void Show() => Open();
 
-  private void OpenPage(int page)
+  // The list under the chooser, its left edge on the chooser's. Its rows scroll; the one being edited is brought into view.
+  private void Open()
   {
     Hide();
     List<KeyViewerTab> tabs = _session.Working.Tabs.FindAll(t => t != null);
-    if (page < 0)
-      page = Math.Max(0, tabs.IndexOf(_session.Tab)) / ViewerGalleryViewModel.PageSize;
-    _model = new(tabs, _session.Tab, page, Choose, More, Add, OpenPage, Rename);
-    _panel = new ScreenPanel("Viewer gallery", _frame.Frame, UiPalette.Popover, keyboard: false, radius: 12);
-    Vector2 size = _panel.Mount(_frame.NewBackend(), new ViewerGalleryView(_model), _model, Width);
     Rect anchor = Bounds(Anchor);
+    const float gap = 6;
+    // The room the list may take beside the footer: under the chooser, or above it when that is more.
+    float below = _frame.Height - anchor.yMax - gap - PopoverPlacement.Margin;
+    float above = anchor.y - gap - PopoverPlacement.Margin;
+    float room = Mathf.Max(below, above) - ViewerGalleryViewModel.FootHeight;
+    float list = ViewerGalleryViewModel.ListHeightFor(tabs.Count, room);
+    _model = new(tabs, _session.Tab, list, Choose, More, Add, Rename);
+    _panel = new ScreenPanel("Viewer gallery", _frame.Frame, UiPalette.Popover, keyboard: false, radius: 12);
+    Vector2 size = _panel.Mount(
+      _frame.NewBackend(),
+      new ViewerGalleryView(_model),
+      _model,
+      ViewerGalleryViewModel.Width
+    );
+    _scroll = _panel.Root.GetComponentInChildren<ScrollRect>(true);
+    _scroll.onValueChanged.AddListener(Scrolled);
     PopoverPlacement.Place(
       Root,
-      PopoverPlacement.Under(anchor, anchor.x, size.x, size.y, 6, _frame.Width, _frame.Height)
+      PopoverPlacement.Under(anchor, anchor.x, size.x, size.y, gap, _frame.Width, _frame.Height)
     );
+    Reveal(_session.Tab);
+  }
+
+  // Brings a layout's row into view: now if the list is laid out, else on the next frame.
+  private void Reveal(KeyViewerTab tab)
+  {
+    _reveal = tab?.Id;
+    Follow();
+  }
+
+  private void Follow()
+  {
+    if (_reveal == null || _model == null || _scroll == null || _scroll.content == null || _scroll.viewport == null)
+      return;
+    float view = _scroll.viewport.rect.height,
+      content = _scroll.content.sizeDelta.y;
+    if (view <= 0 || content <= 0)
+      return;
+    int index = _model.Tabs.FindIndex(t => t.Id == _reveal);
+    _reveal = null;
+    if (index < 0)
+      return;
+    float room = Mathf.Max(0, content - view);
+    float offset = Mathf.Clamp(_scroll.content.anchoredPosition.y, 0, room);
+    float top = ViewerGalleryViewModel.RowTop(index),
+      bottom = top + ViewerGalleryViewModel.RowHeight;
+    float target = offset;
+    if (top - ViewerGalleryViewModel.ListPadding < offset)
+      target = top - ViewerGalleryViewModel.ListPadding;
+    else if (bottom + ViewerGalleryViewModel.ListPadding > offset + view)
+      target = bottom + ViewerGalleryViewModel.ListPadding - view;
+    target = Mathf.Clamp(target, 0, room);
+    if (Mathf.Approximately(target, offset))
+      return;
+    _scroll.velocity = Vector2.zero;
+    _scroll.content.anchoredPosition = new Vector2(0, target);
   }
 
   private Rect Bounds(RectTransform anchor)
@@ -81,11 +131,11 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   public void Create(KeyViewerTab source)
   {
     if (source == null)
-      _session.Add(KeyViewerLimb.Hand, L("새 키뷰어", "New viewer"));
+      _session.Add(_session.Tab?.Limb ?? KeyViewerLimb.Hand, L("새 배치", "New layout"));
     else
       _session.Duplicate(source);
     _changed();
-    OpenPage(-1);
+    Open();
     _model.Begin(_session.Tab);
   }
 
@@ -103,6 +153,8 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
       _menu.Hide();
       return;
     }
+    _scroll.StopMovement();
+    _menuOffset = _scroll.content.anchoredPosition.y;
     _more = anchor;
     bool used = _session.InUse(tab);
     _menu.Open(
@@ -113,6 +165,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
         {
           _menu.Hide();
           _model.Begin(tab);
+          Reveal(tab);
         },
         () => Create(tab),
         () =>
@@ -156,12 +209,20 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     );
   }
 
+  // Never leave a menu beside a different layout after a wheel or trackpad gesture.
+  private void Scrolled(Vector2 _)
+  {
+    if (_menu.Visible && Mathf.Abs(_scroll.content.anchoredPosition.y - _menuOffset) > .5f)
+      _menu.Hide();
+  }
+
   public void Tick()
   {
     _delete.Tick();
     if (Asking || !Visible)
       return;
     _panel.Sync();
+    Follow();
     if (!Input.GetMouseButtonDown(0))
       return;
     Vector2 point = Input.mousePosition;
@@ -175,9 +236,14 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   {
     _menu.Hide();
     _model?.End(false);
+    if (_scroll != null)
+      _scroll.onValueChanged.RemoveListener(Scrolled);
     _panel?.Dispose();
+    _more = null;
     _panel = null;
     _model = null;
+    _scroll = null;
+    _reveal = null;
   }
 
   public bool Escape()

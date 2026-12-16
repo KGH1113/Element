@@ -1,5 +1,6 @@
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
@@ -29,7 +30,8 @@ internal static class KeyViewerKeyPages
     OneStat = 3,
     SeveralOthers = 4,
     ImagePanel = 5,
-    KnobPanel = 6;
+    KnobPanel = 6,
+    GraphPanel = 7;
 
   public static View Rows(KeyViewerColumnParts parts)
   {
@@ -42,6 +44,7 @@ internal static class KeyViewerKeyPages
           OneKey => OneKeyRows(parts),
           SeveralKeys => SeveralRows(parts, true),
           OneStat => StatRows(parts),
+          GraphPanel => GraphRows(parts),
           ImagePanel => VisualRows(parts, false),
           KnobPanel => VisualRows(parts, true),
           SeveralOthers => SeveralRows(parts, false),
@@ -56,8 +59,7 @@ internal static class KeyViewerKeyPages
     return Stack(
       Row.Heading(() => KeyHeading(edit.Get(F.DisplayText, false), edit.Binding(false))),
       parts.InputRow(false),
-      TextField(L("표시 글자", "Label"), parts.Bind(F.DisplayText, false)),
-      parts.ColorPair(L("배경", "Background"), F.IdleBackground, F.ActiveBackground, false, "Quick background"),
+      KeyLabel(parts, false),
       PlaceRow(parts, true),
       LookRow(parts, false),
       WordsRow(parts, false),
@@ -73,6 +75,20 @@ internal static class KeyViewerKeyPages
         KeyViewerColumnParts.Value(() => edit.Binding(true)),
         "Ghost"
       )
+    );
+  }
+
+  private static View KeyLabel(KeyViewerColumnParts parts, bool ghost)
+  {
+    KeyViewerColumnEdit edit = parts.VM.Edit;
+    return Switch(
+      () => edit.Binding(ghost),
+      binding =>
+        TextField(
+          L("표시 글자", "Label"),
+          parts.Bind(F.DisplayText, ghost),
+          string.IsNullOrEmpty(binding) ? L("자동", "Automatic") : KeyViewerKeyNames.Display(binding)
+        )
     );
   }
 
@@ -96,7 +112,7 @@ internal static class KeyViewerKeyPages
         KeyViewerArrangeView.Tools(edit),
         PlaceRow(parts, false),
         LookRow(parts, false),
-        WordsRow(parts, false)
+        If(() => edit.HasText, () => Stack(WordsRow(parts, false), CounterRow(parts, false)))
       );
   }
 
@@ -104,19 +120,21 @@ internal static class KeyViewerKeyPages
   {
     KeyViewerColumnEdit edit = parts.VM.Edit;
     return Stack(
-      Row.Heading(() => edit.Get(F.GraphOn, false) ? L("그래프", "Graph") : StatName(edit.Get(F.StatKind, false))),
+      Row.Heading(() => StatName(edit.Get(F.StatKind, false))),
       Picker(L("종류", "Kind"), StatKinds(), parts.Choice(F.StatKind, false)),
-      TextField(L("이름", "Name"), parts.Bind(F.DisplayText, false)),
-      Toggle(L("그래프", "Graph"), parts.Bind(F.GraphOn, false)),
-      If(() => edit.Get(F.GraphOn, false), () => GraphRows(parts)),
+      Switch(
+        () => (int)edit.Get(F.StatKind, false),
+        kind =>
+          TextField(
+            L("표시 글자", "Label"),
+            parts.Bind(F.DisplayText, false),
+            KeyViewerKeyNames.Stat((KeyViewerStatKind)kind)
+          )
+      ),
       PlaceRow(parts, true),
       LookRow(parts, false),
       WordsRow(parts, false),
-      Toggle(L("값 표시", "Show value"), parts.Bind(F.CounterOn, false)),
-      If(
-        () => edit.Get(F.CounterOn, false),
-        () => parts.ColorRow(L("값 색상", "Value color"), F.CounterIdleFill, false, "value")
-      )
+      CounterRow(parts, false)
     );
   }
 
@@ -124,6 +142,8 @@ internal static class KeyViewerKeyPages
   {
     var edit = parts.VM.Edit;
     return Stack(
+      Row.Heading(L("그래프", "Graph")),
+      Picker(L("측정값", "Metric"), StatKinds(), parts.Choice(F.StatKind, false)),
       Picker(
         L("모양", "Plot"),
         new[] { L("선", "Line"), L("막대", "Bar") },
@@ -137,7 +157,10 @@ internal static class KeyViewerKeyPages
         KeyViewerGraph.MaxSpeed,
         100
       ),
-      If(() => !edit.Get(F.Bars, false), () => Toggle(L("평균선", "Average line"), parts.Bind(F.GraphAverage, false)))
+      If(() => !edit.Get(F.Bars, false), () => Toggle(L("평균선", "Average line"), parts.Bind(F.GraphAverage, false))),
+      Toggle(L("애니메이션", "Animation"), parts.Bind(F.GraphAnimated, false)),
+      PlaceRow(parts, true),
+      LookRow(parts, false)
     );
   }
 
@@ -207,7 +230,9 @@ internal static class KeyViewerKeyPages
       ghost,
       UiIconKind.Square,
       KeyViewerPageNames.Name(Page.Look),
-      HStack(0, parts.Dot(F.IdleBackground, ghost), parts.Dot(F.ActiveBackground, ghost)),
+      parts.VM.Edit.StatCount == 0
+        ? HStack(0, parts.Dot(F.IdleBackground, ghost), parts.Dot(F.ActiveBackground, ghost))
+        : parts.Dot(F.IdleBackground, ghost),
       ghost ? "Ghost look" : "Look"
     );
 
@@ -273,7 +298,7 @@ internal static class KeyViewerKeyPages
       NumberField(L("회전", "Rotation"), parts.Bind(F.Rotation, false), -360, 360),
       If(
         () => edit.KeyCount + edit.StatCount == 1,
-        () => TextField(L("레이어 이름", "Layer name"), parts.Bind(F.Layer, false))
+        () => TextField(L("레이어 이름", "Layer name"), parts.Bind(F.Layer, false), L("자동", "Automatic"))
       )
     );
   }
@@ -290,6 +315,8 @@ internal static class KeyViewerKeyPages
     );
     if (!parts.HasImages)
       return rows;
+    if (edit.StatCount > 0)
+      return Stack(rows, parts.ImageRow(L("이미지", "Image"), F.IdleImage, F.IdleImageFit, false, false, "idle"));
     return Stack(
       rows,
       parts.PageRow(
@@ -337,13 +364,8 @@ internal static class KeyViewerKeyPages
 
   public static View Words(KeyViewerColumnParts parts, bool ghost)
   {
-    KeyViewerColumnEdit edit = parts.VM.Edit;
     string name = ghost ? "Ghost words" : "Words";
     return Stack(
-      If(
-        () => edit.KeyCount == 1 && edit.StatCount == 0,
-        () => TextField(L("표시 글자", "Label"), parts.Bind(F.DisplayText, ghost))
-      ),
       parts.FontRow(L("폰트", "Font"), F.Font, ghost),
       Slider(L("크기", "Size"), parts.Bind(F.FontSize, ghost), 6, 72, 1),
       parts.ColorPair(L("색", "Color"), F.IdleText, F.ActiveText, ghost, name + " color"),
@@ -355,6 +377,7 @@ internal static class KeyViewerKeyPages
   public static View Ghost(KeyViewerColumnParts parts) =>
     Stack(
       parts.InputRow(true),
+      KeyLabel(parts, true),
       LookRow(parts, true),
       WordsRow(parts, true),
       NotesRow(parts, true),
@@ -375,6 +398,7 @@ internal static class KeyViewerKeyPages
     : keys == 0 && stats == 1
       ? panel?.Visual?.Kind switch
       {
+        KeyViewerVisualKind.Graph => GraphPanel,
         KeyViewerVisualKind.Image => ImagePanel,
         KeyViewerVisualKind.Knob => KnobPanel,
         _ => OneStat,

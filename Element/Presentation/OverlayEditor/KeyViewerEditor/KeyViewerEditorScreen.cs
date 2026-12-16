@@ -82,6 +82,9 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   public EditorFramePanel Frame { get; private set; }
   public bool IsOpen => Frame != null;
   public KeyViewerTab Tab => _session?.Tab;
+
+  public Vector2 PlaceNew(float width, float height) => _canvas?.PlaceNew(width, height) ?? Vector2.zero;
+
   public KeyViewerNoteSettings Notes => _session.Working.Notes;
   public IReadOnlyList<int> Keys => _keys;
   public IReadOnlyList<int> Stats => _stats;
@@ -122,7 +125,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     _closed = closed;
     _session = new(_settings, tabId, _resetCounts, _countOf, _setCount);
     if (Tab == null)
-      _session.Add(KeyViewerLimb.Hand, L("새 키뷰어", "New viewer"));
+      _session.Add(KeyViewerLimb.Hand, L("새 배치", "New layout"));
     Build();
     return true;
   }
@@ -130,7 +133,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   private void Build()
   {
     TearDown();
-    _bar = new(ToggleGallery, () => _gallery.Add(), () => _gallery.Create(Tab), History, () => SetTesting(!_testing));
+    _bar = new(ToggleGallery, History, () => SetTesting(!_testing));
     UpdateBar();
     Frame = new EditorFramePanel(
       "Key viewer editor",

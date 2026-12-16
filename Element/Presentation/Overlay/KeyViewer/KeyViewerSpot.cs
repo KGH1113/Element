@@ -35,6 +35,9 @@ internal sealed class KeyViewerSpot
   private readonly ShapeGraphic _picture;
   private readonly RectTransform _pictureRect;
   private readonly RectTransform _content;
+  private readonly RectMask2D _textClip;
+  private Mask _turnedClip;
+  private Image _turnedShape;
   private readonly TextMeshProUGUI _label;
   private readonly TextMeshProUGUI _count;
   private readonly TextMeshProUGUI _outside;
@@ -42,6 +45,8 @@ internal sealed class KeyViewerSpot
   private readonly OverlayShapeSettings _pictureShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
 
   private readonly KeyViewerFontMaterials _materials;
+  private Material _idleCounter,
+    _heldCounter;
   private OverlayFonts _fonts;
   private OverlayImages _images;
   private KeyViewerKeyStyle _style;
@@ -81,7 +86,7 @@ internal sealed class KeyViewerSpot
     _picture.FitsRect = true;
     // The box hides what spills past its border.
     _content = Stretched("Content", _root);
-    _content.gameObject.AddComponent<RectMask2D>();
+    _textClip = _content.gameObject.AddComponent<RectMask2D>();
     _label = Text("Label", _content);
     _count = Text("Count", _content);
     _count.rectTransform.pivot = new Vector2(.5f, 0);
@@ -93,6 +98,9 @@ internal sealed class KeyViewerSpot
   }
 
   public GameObject Object => _object;
+
+  /// <summary>Its count outside the box, in the viewer's layer for those.</summary>
+  public GameObject CountObject => _outside.gameObject;
 
   public void Destroy()
   {
@@ -129,6 +137,7 @@ internal sealed class KeyViewerSpot
     _root.sizeDelta = rect.size;
     _root.localEulerAngles = new Vector3(0, 0, -rotation);
     _rotation = rotation;
+    ClipText(countShown, rotation);
 
     float border = Mathf.Clamp(_style.BorderWidth, 0, Mathf.Min(rect.width, rect.height) * .5f);
     _boxShape.StrokeWidth = border;
@@ -155,36 +164,70 @@ internal sealed class KeyViewerSpot
     Material countMaterial = labelMaterial;
     if (!string.IsNullOrEmpty(_counter.Font))
       countFont = Font(_counter.Font, out countMaterial);
-    foreach (TextMeshProUGUI text in new[] { _count, _outside })
+    _idleCounter = _heldCounter = countMaterial;
+    if (_materials != null && _countShown)
     {
+      _idleCounter = _materials.Counter(countMaterial, _counter.IdleStroke, _counter.FontSize);
+      _heldCounter = _materials.Counter(countMaterial, _counter.ActiveStroke, _counter.FontSize);
+    }
+    DressCount(_count);
+    DressCount(_outside);
+    _countLine = LineHeight(countFont, _counter.FontSize);
+    _countValue = int.MinValue;
+    _drawn = false;
+    Apply(_active, true);
+
+    void DressCount(TextMeshProUGUI text) =>
       Dress(
         text,
         countFont,
-        countMaterial,
+        _active ? _heldCounter : _idleCounter,
         _counter.FontSize,
         _counter.Bold,
         _counter.Italic,
         _counter.Underline,
         _counter.Strikethrough
       );
-      // Stroke a count one pixel wide when its outline color shows at all.
-      bool stroked = _counter.IdleStroke.a > 0 || _counter.ActiveStroke.a > 0;
-      if (stroked)
-        text.outlineWidth = Mathf.Clamp01(1.6f / Mathf.Max(1, _counter.FontSize));
-    }
-    _countLine = LineHeight(countFont, _counter.FontSize);
-    _countValue = int.MinValue;
-    _drawn = false;
-    Apply(_active, true);
   }
 
-  public void ConfigureVisual(KeyViewerStat stat)
+  internal void MoveTo(Vector2 position)
+  {
+    if (_rect.position.Equals(position))
+      return;
+    _rect.position = position;
+    _root.anchoredPosition = new Vector2(_rect.center.x, -_rect.center.y);
+    if (_outside.gameObject.activeSelf)
+      PlaceOutside(_outside.rectTransform.sizeDelta);
+  }
+
+  // RectMask2D assumes its corners stay axis-aligned. A wide rotated key can
+  // otherwise lose its label and count altogether. Only turned text needs a
+  // stencil. Graphs and pictures already clip their own meshes.
+  private void ClipText(bool text, float angle)
+  {
+    bool rotated = text && angle % 360 != 0;
+    _textClip.enabled = text && !rotated;
+    if (rotated && _turnedClip == null)
+    {
+      _turnedShape = _content.gameObject.AddComponent<Image>();
+      _turnedShape.raycastTarget = false;
+      _turnedClip = _content.gameObject.AddComponent<Mask>();
+      _turnedClip.showMaskGraphic = false;
+    }
+    if (_turnedClip == null)
+      return;
+    _turnedShape.enabled = rotated;
+    _turnedClip.enabled = rotated;
+  }
+
+  public void ConfigureVisual(KeyViewerStat stat, bool previewGraph = false)
   {
     KeyViewerVisualKind kind = stat.Visual?.Kind ?? KeyViewerVisualKind.Statistic;
     if (_visualId != stat.Id)
       ResetHistory();
     _visualId = stat.Id;
-    if (kind == KeyViewerVisualKind.Statistic && stat.Graph?.Enabled == true)
+    // A graph box draws its graph and no words; a statistic is only ever its number.
+    if (kind == KeyViewerVisualKind.Graph && stat.Graph != null)
     {
       if (_graph == null)
       {
@@ -192,6 +235,7 @@ internal sealed class KeyViewerSpot
         _graph.transform.SetAsFirstSibling();
       }
       _graph.Configure(stat);
+      _graph.SetPreview(previewGraph);
     }
     else if (_graph != null)
     {
@@ -199,7 +243,7 @@ internal sealed class KeyViewerSpot
       _graph.ResetHistory();
     }
 
-    bool icon = kind != KeyViewerVisualKind.Statistic && !_picture.gameObject.activeSelf;
+    bool icon = (kind is KeyViewerVisualKind.Image or KeyViewerVisualKind.Knob) && !_picture.gameObject.activeSelf;
     if (icon)
     {
       if (_placeholder == null)
@@ -217,6 +261,9 @@ internal sealed class KeyViewerSpot
   }
 
   public void ResetHistory() => _graph?.ResetHistory();
+
+  /// <summary>Shows or ends the fixed styling graph of the private canvas; nothing for a box without a graph.</summary>
+  public void SetGraphPreview(bool preview) => _graph?.SetPreview(preview);
 
   /// <summary>Its graph while that is drawn: on, and the spot shown. Null otherwise.</summary>
   internal KeyViewerGraphGraphic DrawnGraph => _graph != null && _graph.isActiveAndEnabled ? _graph : null;
@@ -255,13 +302,12 @@ internal sealed class KeyViewerSpot
   public void SetState(bool active, int count, double countedAt, double now)
   {
     _countedAt = countedAt;
-    if (count != _countValue)
+    if (_countShown && count != _countValue)
     {
       _countValue = count;
       _count.SetText(CountFormat, count);
       _outside.SetText(CountFormat, count);
-      if (_countShown)
-        Layout();
+      Layout();
     }
     Apply(active, false);
     Bouncing = !_hidden && _countShown && KeyViewerBounce.Bouncing(_counter, now, _countedAt);
@@ -345,10 +391,10 @@ internal sealed class KeyViewerSpot
       _count.gameObject.SetActive(insideCount);
     _label.color = active ? _style.ActiveText : _style.IdleText;
     Color fill = active ? _counter.ActiveFill : _counter.IdleFill;
-    Color stroke = active ? _counter.ActiveStroke : _counter.IdleStroke;
     _count.color = _outside.color = fill;
-    if (stroke.a > 0 || _counter.IdleStroke.a > 0 || _counter.ActiveStroke.a > 0)
-      _count.outlineColor = _outside.outlineColor = stroke;
+    Material counter = active ? _heldCounter : _idleCounter;
+    if (counter != null && _count.fontSharedMaterial != counter)
+      _count.fontSharedMaterial = _outside.fontSharedMaterial = counter;
     Layout();
   }
 
@@ -378,12 +424,15 @@ internal sealed class KeyViewerSpot
     else
       Place(_label.rectTransform, content);
     if (_outside.gameObject.activeSelf)
-    {
-      Rect outside = KeyViewerCounterLayout.Outside(_rect, _counter.Side, Mathf.Max(0, _counter.Gap), count);
-      RectTransform rect = _outside.rectTransform;
-      rect.anchoredPosition = new Vector2(outside.center.x, -outside.yMax);
-      rect.sizeDelta = outside.size;
-    }
+      PlaceOutside(count);
+  }
+
+  private void PlaceOutside(Vector2 count)
+  {
+    Rect outside = KeyViewerCounterLayout.Outside(_rect, _counter.Side, Mathf.Max(0, _counter.Gap), count);
+    RectTransform rect = _outside.rectTransform;
+    rect.anchoredPosition = new Vector2(outside.center.x, -outside.yMax);
+    rect.sizeDelta = outside.size;
   }
 
   // A rect in the box (top left, y down) on a child anchored to the box's top left.

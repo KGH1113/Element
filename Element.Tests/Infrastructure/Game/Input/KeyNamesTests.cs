@@ -92,8 +92,13 @@ internal static class KeyNamesTests
     Equal("91", KeyNames.Binding(KeyNames.FromHook(KeyLabel.Super, 0x5B, true, false)));
     Equal("92", KeyNames.Binding(KeyNames.FromHook(KeyLabel.Super, 0x5C, true, false)));
     Equal(KeyCode.Menu, KeyNames.FromHook(KeyLabel.Unknown, 0x5D, true, false));
-    foreach (ushort usage in new ushort[] { 0x31, 0x64 })
+    foreach (ushort usage in new ushort[] { 0x31, 0x64, 0x32, 0x89 })
+    {
       Equal(KeyCode.Backslash, KeyNames.FromHook(KeyLabel.Unknown, usage, false, true));
+      Equal(KeyCode.Backslash, KeyNames.FromHook(KeyLabel.IgnoredInternal, usage, false, true));
+    }
+    Equal(KeyCode.Semicolon, KeyNames.FromHook(KeyLabel.Semicolon, 0x32, false, true));
+    Equal(KeyCode.None, KeyNames.FromHook(KeyLabel.Unknown, 0x89, true, false));
     foreach (KeyCode key in new[] { KeyCode.LeftShift, KeyCode.RightMeta, KeyCode.Return, KeyCode.KeypadEnter })
     {
       Check(KeyNames.TryGetMacAsyncKey(key, out ushort usage), "missing HID usage");

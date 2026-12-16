@@ -20,42 +20,37 @@ internal sealed class ViewerChooserView : View<ViewerChooserViewModel>
   public override View Body =>
     HStack(
       spacing: 12,
-      HStack(
-          spacing: 4,
-          Button(
-              HStack(
-                  spacing: 8,
-                  If(
-                    () => VM.Placements.Value > 1,
-                    () =>
-                      HStack(
-                          3,
-                          Image(ElementIcons.Of(UiIconKind.Link), 15),
-                          Text(() => VM.Placements.Value.ToString()).Font(Font.Caption)
-                        )
-                        .Foreground(UiPalette.SoftAccent),
-                    () => Image(ElementIcons.Of(UiIconKind.KeyViewer), 17).Foreground(UiPalette.SoftAccent)
-                  ),
-                  Text(() => VM.Name.Value).Font(Font.Body.Sized(14).Bolded()).LineLimit(1),
-                  Image(ElementIcons.Of(UiIconKind.Down), 13).Foreground(UiPalette.Muted)
-                )
-                .Padding(0, 12)
-                .Frame(height: 34),
-              () => VM.Choose,
-              ButtonStyle.Plain
+      Button(
+          HStack(
+              spacing: 8,
+              If(
+                () => VM.Placements.Value > 1,
+                () =>
+                  HStack(
+                      3,
+                      Image(ElementIcons.Of(UiIconKind.Link), 15),
+                      Text(() => VM.Placements.Value.ToString()).Font(Font.Caption)
+                    )
+                    .Foreground(UiPalette.SoftAccent),
+                () => Image(ElementIcons.Of(UiIconKind.KeyViewer), 17).Foreground(UiPalette.SoftAccent)
+              ),
+              Text(() => VM.Name.Value).Font(Font.Body.Sized(14).Bolded()).LineLimit(1),
+              Image(ElementIcons.Of(UiIconKind.Down), 13).Foreground(UiPalette.Muted)
             )
-            .ButtonStyle(new ButtonSurfaceStyle(UiPalette.Bar, 8))
-            .Named("Viewer chooser")
-            .Hint(() =>
-              VM.Placements.Value > 1
-                ? L(
-                  "같은 배치를 쓰는 요소가 함께 바뀌어요. 이곳만 바꾸려면 복제해서 편집하세요.",
-                  "Edits apply to all uses of this layout. Edit a copy to change just this one."
-                )
-                : L("저장한 배치로 바꾸기", "Switch layout")
-            ),
-          Tool(UiIconKind.Plus, "Create layout", L("빈 배치 만들기", "Create a blank layout"), () => VM.New),
-          Tool(UiIconKind.Duplicate, "Copy layout", L("복제해서 편집", "Edit a copy"), () => VM.Duplicate)
+            .Padding(0, 12)
+            .Frame(height: 34),
+          () => VM.Choose,
+          ButtonStyle.Plain
+        )
+        .ButtonStyle(new ButtonSurfaceStyle(UiPalette.Bar, 8))
+        .Named("Viewer chooser")
+        .Hint(() =>
+          VM.Placements.Value > 1
+            ? L(
+              "같은 배치를 쓰는 요소가 함께 바뀌어요. 이곳만 바꾸려면 복제해서 편집하세요.",
+              "Edits apply to all uses of this layout. Edit a copy to change just this one."
+            )
+            : L("저장한 배치로 바꾸기", "Switch layout")
         )
         .Disabled(() => VM.Testing.Value),
       HStack(

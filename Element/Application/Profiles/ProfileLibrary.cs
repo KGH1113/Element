@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Element.Application.Settings;
 using Element.Configuration;
 using Element.Configuration.Profiles;
+using Element.Domain.KeyViewer;
 
 namespace Element.Application.Profiles;
 
@@ -174,6 +175,10 @@ internal sealed class ProfileLibrary
   // anything live changes.
   private static ElementSettings Prepare(ProfileContent content)
   {
+    // ToSettings clones through XML. Split the old combined graph on the
+    // profile first, before that clone drops its read-only Enabled flag.
+    if (content.KeyViewers != null)
+      KeyViewerGraphUpgrade.Run(content.KeyViewers, content.SettingsVersion);
     ElementSettings settings = content.ToSettings();
     SettingsMigrator.Migrate(settings);
     return settings;

@@ -139,7 +139,7 @@ flowchart TB
 | Windows 10 이상 | 지원 |
 | Linux | 미지원 |
 
-데스크톱 앱의 키뷰어를 게임 안에서도 쓰려면 별도 모드 **ElementNoteMod**를 설치하세요.
+데스크톱 앱의 키뷰어를 게임 안에서도 쓰려면 별도 모드 [ElementNoteMod](https://github.com/KGH1113/ElementNote/releases/latest)를 설치하세요.
 
 ## 라이선스
 

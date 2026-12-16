@@ -35,7 +35,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   public string TabId => _tab?.Id;
 
   public static string NameOf(KeyViewerTab tab) =>
-    (tab.Limb == KeyViewerLimb.Hand ? L("손 ", "Hand ") : L("발 ", "Foot ")) + tab.Name;
+    string.IsNullOrWhiteSpace(tab.Name) ? L("키뷰어", "Key viewer") : tab.Name;
 
   protected override IOverlayNumberSource FieldValues => _preview ? _host.Values.WithSamples : _host.Values;
 
@@ -88,7 +88,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     _padding = viewers.Padding;
     _label = NameOf(tab);
     _play = _preview ? Example(_tab, _notes) : _host.ViewerCounts.Create(_tab, _notes);
-    _drawing = new KeyViewerDrawing(Rect, _host.Fonts, _host.Images);
+    _drawing = new KeyViewerDrawing(Rect, _host.Fonts, _host.Images) { Axes = _host.ViewerAxes };
     _drawing.Show(_tab, _notes, _padding);
     _size = _drawing.Size;
     _drawing.Tick(_play);

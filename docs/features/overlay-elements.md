@@ -3,7 +3,7 @@
 The overlay editor (Settings → Overlay) places three kinds of elements: **Text**, **Key viewer** and **Shape**. A shape whose fill is a picture is called an **Image** (see [Image](#image)).
 
 - **Texts and shapes** only move on the canvas; their size is set in their editor. While one is selected, the toolbar shows **Edit text** or **Edit shape** where the scale was. Double-clicking or pressing Enter opens the same editor. Scales from earlier versions stay as they were.
-- **Key viewers** have scale handles and a toolbar for choosing a tab. Choose **Edit key viewer**, double-click the viewer or press Enter to edit its keys.
+- **Key viewers** have scale handles and a layout picker. Choose **Edit key viewer**, double-click the viewer or press Enter to edit its contents.
 
 ## Selecting several
 
@@ -301,7 +301,9 @@ When a text or shape changes size (a value grows longer, a width follows progres
 
 ## Key viewer
 
-Choose **Add Element → Key viewer** to place the first hand tab. Pick another tab on its toolbar. You can place several viewers and show the same tab more than once.
+Choose **Add Element → Key viewer** and open the viewer to edit it. Pick a saved layout by name, start a blank one with **+** or choose **Edit a copy**. The link icon shows how many placements use the same layout. Editing a shared layout updates them all. A copy starts with its own press counts.
+
+Add keys, stats, graphs, knobs and images. To draw a graph behind the value on an existing KPS strip, select the strip and turn on **Graph**. Choose **Test keys** to try the layout without changing your counts. Esc returns to editing. Choose **Done**, then save the overlay to keep your changes.
 
 The viewer follows the [drawing order](#order-and-groups) and can be grouped with other elements. Use the resize handles or the scale field to change its size.
 

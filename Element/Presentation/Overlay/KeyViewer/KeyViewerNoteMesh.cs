@@ -189,11 +189,15 @@ internal sealed class KeyViewerNoteMesh
     float alpha = bodyAlpha + borderAlpha + glowAlpha;
     if (alpha <= 0)
       return new Color32((byte)(body.r * 255), (byte)(body.g * 255), (byte)(body.b * 255), 0);
-    // The shader adds premultiplied colors; the canvas blends straight ones.
+    // The shader adds premultiplied colors and keeps only the alpha within 0 to 1, so where body and glow
+    // add up past 1 (the glow reaches inside its own note) the colors stay and the note comes out brighter
+    // than its color: the glow's 70% over a note at 80% is 1.36 times its color. The canvas blends straight
+    // colors, so they divide by the alpha that is kept, not by the sum.
+    float kept = Mathf.Min(alpha, 1f);
     float r = body.r * bodyAlpha + paint.BorderColor.r * borderAlpha + glowColor.r * glowAlpha;
     float g = body.g * bodyAlpha + paint.BorderColor.g * borderAlpha + glowColor.g * glowAlpha;
     float b = body.b * bodyAlpha + paint.BorderColor.b * borderAlpha + glowColor.b * glowAlpha;
-    return new Color32(Byte(r / alpha), Byte(g / alpha), Byte(b / alpha), Byte(alpha));
+    return new Color32(Byte(r / kept), Byte(g / kept), Byte(b / kept), Byte(kept));
   }
 
   // Lines at these depths into a span of half-width `half` from both its sides,

@@ -35,11 +35,12 @@ internal sealed class KeyViewerColumnPanel : IDisposable
     Func<IBackend> backend,
     Func<string, float> measure,
     IKeyViewerColumnContext context,
-    IKeyViewerColumnActions actions
+    IKeyViewerColumnActions actions,
+    Element.Application.KeyViewer.IKeyViewerAxes axes = null
   )
   {
     _context = context;
-    ViewModel = new KeyViewerColumnViewModel(context, actions);
+    ViewModel = new KeyViewerColumnViewModel(context, actions, axes);
     _pickers = new ModPickerContext(() => context.Fonts, context.ReduceMotion);
     // Each row's binding hands its edit to the screen itself, the field being the step.
     _column = new ModEditorColumn(frame, area, backend, null, null);
@@ -108,7 +109,14 @@ internal sealed class KeyViewerColumnPanel : IDisposable
     if (_column.OpenTool == null)
       ViewModel.Pressing(false);
     ViewModel.Edit.Poll();
-    if (Recording)
+    if (ViewModel.Recording.Value == KeyViewerColumnViewModel.AxisRecording)
+    {
+      if (Input.GetKeyDown(KeyCode.Escape))
+        ViewModel.StopRecording();
+      else if (ViewModel.Axes != null && ViewModel.Axes.TryCapture(out string axis))
+        ViewModel.RecordAxis(axis);
+    }
+    else if (Recording)
       TakeRecordedKey();
   }
 

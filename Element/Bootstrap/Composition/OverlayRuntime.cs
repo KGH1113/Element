@@ -53,6 +53,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       {
         ViewerSettings = () => main.Settings.KeyViewers,
         ViewerCounts = viewerCounts,
+        ViewerAxes = new KeyViewerAxes(),
         KeyBinding = KeyNames.Binding,
       };
       // While a video renders, the clock moves a game frame of it at a time.

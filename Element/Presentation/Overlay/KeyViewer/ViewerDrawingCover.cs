@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Presentation.Overlay.Shape;
@@ -7,14 +8,19 @@ using Point = System.Numerics.Vector2;
 
 namespace Element.Presentation.Overlay.KeyViewer;
 
-/// <summary>Moving notes leave the keys, pictures and counts underneath them cached.</summary>
+/// <summary>
+/// Moving notes and graphs leave the keys, pictures and counts underneath them cached: each of the
+/// three is traced again only when it changed itself.
+/// </summary>
 internal sealed class ViewerDrawingCover
 {
   private readonly ShapeCover _shapes = new();
   private readonly ViewerCoverRuns _spots = new();
   private readonly ViewerCoverRuns _notes = new();
+  private readonly ViewerCoverRuns _graphs = new();
   private int _spotStamp = int.MinValue;
   private int _noteStamp = int.MinValue;
+  private int _graphStamp = int.MinValue;
 
   public bool Bounds(KeyViewerDrawing drawing, int placement, out LayoutBounds bounds)
   {
@@ -34,26 +40,45 @@ internal sealed class ViewerDrawingCover
       // Notes past the viewer's one-mesh size spread over several meshes.
       var graphics = drawing.NotesGraphics;
       for (int i = 0; i < graphics.Count; i++)
-        Trace(graphics[i].Notes, graphics[i].rectTransform.localToWorldMatrix, height);
+        Trace(graphics[i].Notes, graphics[i].rectTransform.localToWorldMatrix, height, _notes);
       _noteStamp = notes;
     }
-    bool any = _spots.TryGetArea(out int x, out int y, out int right, out int bottom);
-    if (_notes.TryGetArea(out int nx, out int ny, out int nr, out int nb))
+    int graphStamp = drawing.GraphsCoverVersion + placement;
+    if (_graphStamp != graphStamp || width != _graphs.Right || height != _graphs.Bottom)
     {
-      x = any ? Mathf.Min(x, nx) : nx;
-      y = any ? Mathf.Min(y, ny) : ny;
-      right = any ? Mathf.Max(right, nr) : nr;
-      bottom = any ? Mathf.Max(bottom, nb) : nb;
-      any = true;
+      _graphs.Reset(0, 0, width, height);
+      // Only the graphs drawn now; a moving one is traced again by itself.
+      for (int i = 0; i < drawing.StatCount; i++)
+      {
+        KeyViewerGraphGraphic graph = drawing.DrawnGraph(i);
+        if (graph != null)
+          Trace(graph.Mesh, graph.rectTransform.localToWorldMatrix, height, _graphs);
+      }
+      _graphStamp = graphStamp;
     }
+    bool any = _spots.TryGetArea(out int x, out int y, out int right, out int bottom);
+    any = Join(_notes, any, ref x, ref y, ref right, ref bottom);
+    any = Join(_graphs, any, ref x, ref y, ref right, ref bottom);
     bounds = any ? new LayoutBounds(x, y, right - x, bottom - y) : default;
     return any;
+  }
+
+  private static bool Join(ViewerCoverRuns runs, bool any, ref int x, ref int y, ref int right, ref int bottom)
+  {
+    if (!runs.TryGetArea(out int rx, out int ry, out int rr, out int rb))
+      return any;
+    x = any ? Mathf.Min(x, rx) : rx;
+    y = any ? Mathf.Min(y, ry) : ry;
+    right = any ? Mathf.Max(right, rr) : rr;
+    bottom = any ? Mathf.Max(bottom, rb) : rb;
+    return true;
   }
 
   public void CopyTo(ViewerCoverRuns runs)
   {
     Copy(_spots, runs);
     Copy(_notes, runs);
+    Copy(_graphs, runs);
   }
 
   private static void Copy(ViewerCoverRuns source, ViewerCoverRuns runs)
@@ -65,41 +90,54 @@ internal sealed class ViewerDrawingCover
     }
   }
 
-  private void Trace(KeyViewerNoteMesh mesh, Matrix4x4 matrix, int height)
+  private static void Trace(KeyViewerNoteMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target) =>
+    Trace(mesh.Positions, mesh.Colors, mesh.Triangles, matrix, height, target);
+
+  internal static void Trace(KeyViewerGraphMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target) =>
+    Trace(mesh.Positions, mesh.Colors, mesh.Triangles, matrix, height, target);
+
+  // The same opacity cut as the notes: a corner under it leaves no cover. No texture is read.
+  internal static void Trace(
+    List<Vector3> positions,
+    List<Color32> colors,
+    List<int> indices,
+    Matrix4x4 matrix,
+    int height,
+    ViewerCoverRuns target
+  )
   {
-    var indices = mesh.Triangles;
     for (int i = 0; i < indices.Count; i += 3)
     {
       int a = indices[i],
         b = indices[i + 1],
         c = indices[i + 2];
-      int alpha = mesh.Colors[a].a,
-        beta = mesh.Colors[b].a,
-        gamma = mesh.Colors[c].a;
+      int alpha = colors[a].a,
+        beta = colors[b].a,
+        gamma = colors[c].a;
       if (alpha <= 8 && beta <= 8 && gamma <= 8)
         continue;
-      Point p = ToScreen(matrix, mesh.Positions[a], height);
-      Point q = ToScreen(matrix, mesh.Positions[b], height);
-      Point r = ToScreen(matrix, mesh.Positions[c], height);
+      Point p = ToScreen(matrix, positions[a], height);
+      Point q = ToScreen(matrix, positions[b], height);
+      Point r = ToScreen(matrix, positions[c], height);
       if (alpha > 8 && beta > 8 && gamma > 8)
-        _notes.FillQuad(p, q, r, r);
+        target.FillQuad(p, q, r, r);
       else if ((beta > 8) == (gamma > 8))
-        Clip(p, q, r, alpha, beta, gamma);
+        Clip(p, q, r, alpha, beta, gamma, target);
       else if ((alpha > 8) == (gamma > 8))
-        Clip(q, r, p, beta, gamma, alpha);
+        Clip(q, r, p, beta, gamma, alpha, target);
       else
-        Clip(r, p, q, gamma, alpha, beta);
+        Clip(r, p, q, gamma, alpha, beta, target);
     }
   }
 
   // Only p is on the other side of the opacity threshold from q and r.
-  private void Clip(Point p, Point q, Point r, int a, int b, int c)
+  private static void Clip(Point p, Point q, Point r, int a, int b, int c, ViewerCoverRuns target)
   {
     Point u = Point.Lerp(p, q, (8f - a) / (b - a));
     Point v = Point.Lerp(p, r, (8f - a) / (c - a));
     if (a > 8)
-      _notes.FillQuad(p, u, v, v);
+      target.FillQuad(p, u, v, v);
     else
-      _notes.FillQuad(u, q, r, v);
+      target.FillQuad(u, q, r, v);
   }
 }

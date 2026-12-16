@@ -106,6 +106,46 @@ internal static class KeyViewerLayoutEdit
     );
   }
 
+  /// <summary>Arrange the original boxes together, preserving their order, sizes and fractional centers.</summary>
+  public static bool Arrange(
+    KeyViewerTab tab,
+    IReadOnlyList<int> keys,
+    IReadOnlyList<int> stats,
+    LayoutAlignment? align,
+    bool horizontal = false
+  )
+  {
+    int count = keys.Count + stats.Count;
+    if (count < (align.HasValue ? 2 : 3))
+      return false;
+    List<LayoutBounds> boxes = new(count);
+    Starts(tab, keys, stats, boxes);
+    if (align.HasValue)
+      LayoutArrange.Align(boxes, align.Value);
+    else
+      LayoutArrange.Distribute(boxes, horizontal);
+    bool moved = false;
+    for (int i = 0; i < count; i++)
+    {
+      LayoutBounds box = boxes[i];
+      if (i < keys.Count)
+      {
+        var key = tab.Keys[keys[i]];
+        moved |= key.X != box.X || key.Y != box.Y;
+        key.X = box.X;
+        key.Y = box.Y;
+      }
+      else
+      {
+        var stat = tab.Stats[stats[i - keys.Count]];
+        moved |= stat.X != box.X || stat.Y != box.Y;
+        stat.X = box.X;
+        stat.Y = box.Y;
+      }
+    }
+    return moved;
+  }
+
   /// <summary>Moves the selected boxes by whole pixels: the arrow keys.</summary>
   public static void Nudge(KeyViewerTab tab, IReadOnlyList<int> keys, IReadOnlyList<int> stats, float dx, float dy)
   {

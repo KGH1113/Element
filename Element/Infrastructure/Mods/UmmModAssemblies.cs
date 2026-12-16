@@ -59,7 +59,7 @@ internal sealed class UmmModAssemblies : IModAssemblies
       if (assembly == null || !UsesKit(assembly))
         continue;
       UnityModManager.ModEntry mod = entry;
-      _mods.Add(new ModAssembly(mod.Info.Id, assembly, () => mod.Active));
+      _mods.Add(new ModAssembly(mod.Info.Id, assembly, () => mod.Active, mod.Info.DisplayName));
     }
     _version++;
   }

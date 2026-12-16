@@ -26,6 +26,9 @@ internal sealed class ElementClass
   /// <summary>Whether its class writes its own toolbar.</summary>
   public bool HasToolbar { get; }
 
+  /// <summary>Built with a newer ElementKit than this Element's: it can't be drawn until Element is updated.</summary>
+  public bool NeedsNewerElement => Info.BuiltWith > Kit.ApiVersion;
+
   /// <summary>What layouts save: <c>ModId/key</c>.</summary>
   public string FullKey => ModId + "/" + Info.Key;
 

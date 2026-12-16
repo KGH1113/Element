@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Element.Application.Mods;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.Overlay.Values;
 using Element.Tests.Support;
+using Element.Tests.Support.Fakes;
 using ElementKit.Hosting;
 using ElementKit.Values;
 using static Element.Tests.Support.Assert;
@@ -15,27 +17,59 @@ using static Element.Tests.Support.Assert;
 namespace Element.Tests.ElementKit;
 
 // Another mod's values from ElementKit, through Element's overlay: found in
-// static fields, checked, shown, hidden while the mod is off and kept by texts.
+// [Value] fields of [ValueGroup] classes, checked, read once a frame, hidden
+// while the mod is off and kept by texts.
 internal static class ElementKitTests
 {
-  // What a mod keeps in static fields; attaching finds them.
+  // What a mod keeps in static fields; Element finds them and reads them each frame.
+  [global::ElementKit.ValueGroup("예시", "Sample")]
   private static class ModFields
   {
-    public static readonly ValueGroup Group = new("예시", "Sample");
-    public static readonly NumberValue LeftKeys = Group.Number("left-keys", "왼손 키", "Left keys", 3);
-    public static readonly TimeValue Rest = Group.Time("rest", "남은 시간", "Rest", 87);
-    public static readonly TextValue Pattern = Group.Text("pattern", "지금 패턴", "Pattern", "2 + 2 + 1");
-    public static readonly NumberValue Spaced = Group.Number("Left Keys", "왼손", "Left", 1);
-    public static readonly NumberValue Twice = Group.Number("left-keys", "왼손 2", "Left 2", 1);
-    public static readonly TextValue NoSample = Group.Text("empty", "빈 값", "Empty", "");
+    [global::ElementKit.Value("left-keys", "왼손 키", "Left keys", Sample = 3)]
+    public static double LeftKeys = double.NaN;
+
+    [global::ElementKit.Value("rest", "남은 시간", "Rest", Sample = 87)]
+    public static TimeSpan? Rest;
+
+    [global::ElementKit.Value("pattern", "지금 패턴", "Pattern", Sample = "2 + 2 + 1")]
+    public static string Pattern;
+
+    [global::ElementKit.Value("Left Keys", "왼손", "Left", Sample = 1)]
+    public static int Spaced;
+
+    [global::ElementKit.Value("left-keys", "왼손 2", "Left 2", Sample = 1)]
+    public static float Twice;
+
+    [global::ElementKit.Value("empty", "빈 값", "Empty", Sample = "")]
+    public static string NoSample;
+
+    [global::ElementKit.Value("flag", "깃발", "Flag", Sample = 1)]
+    public static bool NotAValue;
   }
 
-  // A class whose values fail to be made; the rest of the mod still attaches.
+  // A [Value] in a class with no heading: players couldn't see it, and are told.
+  private static class Loose
+  {
+    [global::ElementKit.Value("loose", "떠돎", "Loose", Sample = 1)]
+    public static double Value = double.NaN;
+  }
+
+  // A class whose values fail to be made; the rest of the mod still shows.
+  [global::ElementKit.ValueGroup("깨짐", "Broken")]
   private static class Broken
   {
-    public static readonly ValueGroup Group = Fail();
+    [global::ElementKit.Value("broken", "깨짐", "Broken", Sample = 1)]
+    public static double Value = Fail();
 
-    private static ValueGroup Fail() => throw new InvalidOperationException("no values today");
+    private static double Fail() => throw new InvalidOperationException("no values today");
+  }
+
+  // Built with a newer ElementKit than this Element's.
+  [global::ElementKit.ValueGroup("미래", "Future", 99)]
+  private static class Future
+  {
+    [global::ElementKit.Value("future", "미래", "Future", Sample = 1)]
+    public static double Value = 1;
   }
 
   private static bool _active = true;
@@ -49,7 +83,7 @@ internal static class ElementKitTests
       List<string> reports = Attach();
       ProblemsAreReportedAndSkipped(reports);
       OverlayValues values = new();
-      ModValues feed = new(_ => { });
+      ModValues feed = new(null, _ => { });
       feed.Pump(values);
       AttachedValuesJoinTheDock();
       TheModsNameReachesTheDock(feed, values);
@@ -59,6 +93,7 @@ internal static class ElementKitTests
       ReloadsAndDetachesKeepTexts(feed, values);
       ANewCanvasGetsEveryValue(feed);
       AnInvalidModIdAddsNothing();
+      AFeedFindsItsModsValues();
     }
     finally
     {
@@ -75,22 +110,27 @@ internal static class ElementKitTests
 
   private static void ProblemsAreReportedAndSkipped(List<string> reports)
   {
-    Check(
-      reports.Any(r => r.Contains("\"Left Keys\"") && r.Contains("left-keys")),
-      "a key texts can't save is explained"
-    );
+    string all = string.Join(" | ", reports);
+    Check(reports.Any(r => r.Contains("\"Left Keys\"") && r.Contains("left-keys")), "a key texts can't save is explained: " + all);
     Check(reports.Any(r => r.Contains("Two values use the key \"left-keys\"")), "a repeated key is explained");
     Check(reports.Any(r => r.Contains("\"empty\"") && r.Contains("example")), "a missing example is explained");
+    Check(reports.Any(r => r.Contains("NotAValue") && r.Contains("Boolean")), "a field of another type is explained");
+    Check(reports.Any(r => r.Contains("Loose.Value") && r.Contains("[ValueGroup(")), "a value without a heading says how to show it");
+    Check(reports.Any(r => r.Contains("Broken") && r.Contains("no values today")), "a class that fails is named");
+    Check(reports.Any(r => r.Contains("Future") && r.Contains("ElementKit 99")), "values built for a newer Element wait for it");
+    Value left = Accepted().SingleOrDefault(value => value.Key == "left-keys");
+    Check(left != null && left.FullKey == "Sample/left-keys", "values learn their mod's id");
     Check(
-      reports.Any(r => r.Contains("Broken") && r.Contains("no values today")),
-      "a class that fails is named; reported: " + string.Join(" | ", reports)
+      Accepted().Select(value => value.Key).SequenceEqual(new[] { "left-keys", "rest", "pattern" }),
+      "only the faulty values are left out, in the order the fields are written"
     );
-    Check(
-      ModFields.LeftKeys.Accepted && !ModFields.Spaced.Accepted && !ModFields.Twice.Accepted,
-      "only the faulty values are left out"
-    );
-    Check(ModFields.LeftKeys.FullKey == "Sample/left-keys", "values learn their mod's id");
   }
+
+  private static IEnumerable<Value> Accepted() =>
+    KitRegistry.Snapshot.Single(mod => mod.Id == "Sample").Groups
+      .Where(group => group.KoreanName == "예시")
+      .SelectMany(group => group.Values)
+      .Where(value => value.Accepted);
 
   private static void AttachedValuesJoinTheDock()
   {
@@ -135,9 +175,9 @@ internal static class ElementKitTests
   {
     OverlayValueId left = Definition("Sample/left-keys").Id;
     Check(!values.TryGet(left, out _), "nothing shows before the mod sets a value");
-    ModFields.LeftKeys.Set(5);
-    ModFields.Rest.Set(65.4);
-    ModFields.Pattern.Set("<b>2</b> + 1");
+    ModFields.LeftKeys = 5;
+    ModFields.Rest = TimeSpan.FromSeconds(65.4);
+    ModFields.Pattern = "<b>2</b> + 1";
     feed.Pump(values);
     Check(
       Text(values, "Sample/left-keys") == "5" && values.TryGetNumber(left, out double number) && number == 5,
@@ -154,33 +194,31 @@ internal static class ElementKitTests
       "players calculate with it"
     );
 
-    Check(
-      ModFields.LeftKeys.Number == 5 && ModFields.Rest.Seconds == 65.4 && ModFields.Pattern.Text == "<b>2</b> + 1",
-      "the mod's own elements read what it set, as it set it"
-    );
-
-    Task.Run(() => ModFields.LeftKeys.Set(6)).Wait();
+    Task.Run(() => ModFields.LeftKeys = 6).Wait();
     feed.Pump(values);
     Check(Text(values, "Sample/left-keys") == "6", "a value set on another thread shows on the next frame");
-    Check(Task.Run(() => ModFields.LeftKeys.Number).Result == 6, "and reads back on any thread");
-    ModFields.LeftKeys.Set(double.NaN);
+    ModFields.LeftKeys = double.NaN;
+    ModFields.Pattern = null;
+    ModFields.Rest = null;
     feed.Pump(values);
-    Check(!values.TryGet(left, out _), "NaN clears the value");
     Check(
-      double.IsNaN(ModFields.LeftKeys.Number) && !ModFields.LeftKeys.HasValue,
-      "and a cleared value reads as nothing"
+      !values.TryGet(left, out _) && !values.TryGet(Definition("Sample/pattern").Id, out _)
+        && !values.TryGet(Definition("Sample/rest").Id, out _),
+      "NaN, null and a null time clear the value"
     );
-    ModFields.LeftKeys.Set(6);
+    ModFields.LeftKeys = 6;
+    ModFields.Pattern = "<b>2</b> + 1";
+    ModFields.Rest = TimeSpan.FromSeconds(65.4);
     feed.Pump(values);
   }
 
   private static void UnchangedValuesCostNothing(ModValues feed, OverlayValues values)
   {
     values.TakeChanges();
-    ModFields.LeftKeys.Set(6);
-    ModFields.Pattern.Set("<b>2</b> + 1");
+    ModFields.LeftKeys = 6;
+    ModFields.Pattern = "<b>2</b> + 1";
     feed.Pump(values);
-    Check(values.TakeChanges().IsEmpty, "setting the same value again redraws nothing");
+    Check(values.TakeChanges().IsEmpty, "the same value again redraws nothing");
 
     for (int i = 0; i < 100; i++)
       feed.Pump(values);
@@ -254,6 +292,22 @@ internal static class ElementKitTests
     Check(reports.Count == 1 && reports[0].Contains("\"2fast\""), "and says why");
   }
 
+  // Given UMM's mods, the feed finds their values itself, and lets them go with their mod.
+  private static void AFeedFindsItsModsValues()
+  {
+    Reset();
+    ListedModAssemblies mods = new();
+    OverlayValues values = new();
+    ModValues feed = new(mods, _ => { });
+    mods.Add(new ModAssembly("Sample", typeof(ElementKitTests).Assembly, () => _active, "Sample Mod"));
+    ModFields.LeftKeys = 7;
+    feed.Pump(values);
+    Check(Text(values, "Sample/left-keys") == "7" && SampleGroup().SourceName == "Sample Mod", "a loaded mod's values show with no call from it");
+    mods.Remove("Sample");
+    feed.Pump(values);
+    Check(!Definition("Sample/left-keys").Available, "and step aside when the mod goes");
+  }
+
   private static OverlayValueDefinition Definition(string key)
   {
     Check(OverlayValueCatalog.TryGet(key, out OverlayValueDefinition definition), key + " is in the catalog");
@@ -268,8 +322,8 @@ internal static class ElementKitTests
     KitRegistry.Clear();
     OverlayValueCatalog.ForgetExtensions();
     _active = true;
-    ModFields.LeftKeys.Clear();
-    ModFields.Rest.Clear();
-    ModFields.Pattern.Clear();
+    ModFields.LeftKeys = double.NaN;
+    ModFields.Rest = null;
+    ModFields.Pattern = null;
   }
 }

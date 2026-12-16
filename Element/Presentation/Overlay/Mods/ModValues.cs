@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Element.Application.Mods;
 using Element.Domain.Overlay.Values;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
@@ -11,11 +12,11 @@ using ElementKit.Values;
 namespace Element.Presentation.Overlay.Mods;
 
 /// <summary>
-/// The values other mods add through ElementKit, brought into the overlay.
-/// They join the catalog when their mod attaches, show their latest value
-/// each frame, and step aside while their mod is turned off, keeping their
-/// place in texts. A frame with nothing new reads one number per value and
-/// allocates nothing.
+/// The values other mods keep in ElementKit <c>[Value]</c> fields, brought
+/// into the overlay. Element finds them when a mod loads or reloads, reads
+/// each field once a frame, and a value steps aside while its mod is turned
+/// off, keeping its place in texts. A frame with nothing new reads one field
+/// and one number per value and allocates nothing.
 /// </summary>
 internal sealed class ModValues : IOverlayValueFeed
 {
@@ -37,19 +38,31 @@ internal sealed class ModValues : IOverlayValueFeed
 
   private const OverlayValueId Unplaced = (OverlayValueId)(-1);
 
+  private readonly IModAssemblies _mods;
   private readonly Action<string> _warn;
+  private readonly HashSet<string> _attached = new(StringComparer.Ordinal);
+  private int _modsVersion = int.MinValue;
   private readonly HashSet<string> _warned = new();
   private readonly StringBuilder _text = new(64);
   private List<Source> _sources = new();
   private OverlayValues _values;
   private int _version = -1;
 
-  public ModValues(Action<string> warn) => _warn = warn;
+  /// <param name="mods">The mods whose values to find; null when something else attaches them (tests).</param>
+  public ModValues(IModAssemblies mods, Action<string> warn)
+  {
+    _mods = mods;
+    _warn = warn;
+  }
 
   public void Pump(OverlayValues values)
   {
     if (values == null)
       return;
+    AttachMods();
+    // Each value reads its mod's field; the main thread is the only reader.
+    KitThread.MarkMain();
+    KitRegistry.PublishValues();
     if (!ReferenceEquals(values, _values))
     {
       // Another canvas: it gets every value again.
@@ -82,6 +95,30 @@ internal sealed class ModValues : IOverlayValueFeed
       for (int j = 0; j < entries.Count; j++)
         Write(entries[j], values);
     }
+  }
+
+  // A mod that loaded, reloaded or went away: its values are found again, or let go.
+  private void AttachMods()
+  {
+    if (_mods == null)
+      return;
+    int version = _mods.Version;
+    if (version == _modsVersion)
+      return;
+    _modsVersion = version;
+    HashSet<string> now = new(StringComparer.Ordinal);
+    foreach (ModAssembly mod in _mods.Current)
+    {
+      if (mod.Assembly == null || !now.Add(mod.Id))
+        continue;
+      string id = mod.Id;
+      KitRegistry.Attach(id, mod.Assembly, mod.IsActive, message => WarnOnce(id + message, "[" + id + "] " + message), mod.Name);
+    }
+    foreach (string id in _attached)
+      if (!now.Contains(id))
+        KitRegistry.Detach(id);
+    _attached.Clear();
+    _attached.UnionWith(now);
   }
 
   // The mods attached now; a value that went away keeps its place for texts.

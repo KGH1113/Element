@@ -22,6 +22,7 @@ public sealed class ElementContext<TSettings> : Observable
 {
   private readonly OverlayElement<TSettings> _element;
   private readonly List<Action> _polls = new();
+  private readonly List<Action<ScreenPlace>> _screenChanged = new();
   private bool _preview;
   private bool _korean = true;
 
@@ -128,8 +129,42 @@ public sealed class ElementContext<TSettings> : Observable
   /// </example>
   public void Keep(float? scale = null) => _element.Kept?.Invoke(scale);
 
+  /// <summary>
+  /// Runs <paramref name="changed"/> whenever where the element shows changes:
+  /// its <see cref="ScreenRect"/>, whether it is <see cref="Shown"/>, or its
+  /// <see cref="Covers"/>. Once after the first placement, and once more when
+  /// it is hidden for the last time. Only for
+  /// <see cref="ElementAttribute.ScreenSurface"/>; make it in the body, as a
+  /// poll. Main thread.
+  /// </summary>
+  /// <example>
+  /// <code>
+  /// e.OnScreenChanged(screen =&gt; MyLayer.Place(screen.Rect, screen.Shown, screen.Covers));
+  /// </code>
+  /// </example>
+  public void OnScreenChanged(Action<ScreenPlace> changed)
+  {
+    if (changed == null)
+      throw new ArgumentNullException(nameof(changed));
+    _screenChanged.Add(changed);
+  }
+
   /// <summary>A new body is built: the old one's polls go with it.</summary>
-  internal void ClearPolls() => _polls.Clear();
+  internal void ClearPolls()
+  {
+    _polls.Clear();
+    _screenChanged.Clear();
+  }
+
+  /// <summary>The screen placement changed: those who asked hear it.</summary>
+  internal void RunScreenChanged()
+  {
+    if (_screenChanged.Count == 0)
+      return;
+    ScreenPlace place = new(ScreenRect, Shown, Covers);
+    for (int i = 0; i < _screenChanged.Count; i++)
+      _screenChanged[i](place);
+  }
 
   /// <summary>Once a frame while the element shows, on the main thread.</summary>
   internal void RunPolls()

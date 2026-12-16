@@ -21,6 +21,12 @@ public abstract class OverlayElement
   /// <summary>Set by Element for a placed element: <see cref="ElementContext{TSettings}.Keep"/> goes here.</summary>
   internal Action<float?> Kept { get; set; }
 
+  /// <summary>Set by Element while a toolbar or editing screen shows: <see cref="EditorViewModel{TSettings}.Notice"/> goes here.</summary>
+  internal Action<string, bool> Noticed { get; set; }
+
+  /// <summary>Where the placed element shows changed: <see cref="ElementContext{TSettings}.OnScreenChanged"/> hears it.</summary>
+  internal abstract void RunScreenChanged();
+
   /// <summary>The element as players see it, written with ElementUI; made again whenever Element draws it anew.</summary>
   internal abstract View RunBody();
 
@@ -193,6 +199,8 @@ public abstract class OverlayElement<TSettings> : OverlayElement
   }
 
   internal sealed override void RunPolls() => _context.RunPolls();
+
+  internal sealed override void RunScreenChanged() => _context.RunScreenChanged();
 
   internal sealed override View RunEditor(bool korean, out ViewModel model) => Controls(korean, false, out model);
 

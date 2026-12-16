@@ -4,20 +4,10 @@ using System.Threading;
 namespace ElementKit.Values;
 
 /// <summary>
-/// A heading in Element's value dock and the values under it. Keep groups
-/// and their values in <c>static readonly</c> fields; <see cref="Kit.Attach"/>
-/// finds them there.
+/// A heading in Element's value dock and the values under it, made from a
+/// mod's <see cref="ValueGroupAttribute"/> class.
 /// </summary>
-/// <example>
-/// <code>
-/// public static class FingeringValues
-/// {
-///     public static readonly ValueGroup Group = new("내 모드", "My mod");
-///     public static readonly NumberValue LeftKeys = Group.Number("left-keys", "왼손 키", "Left keys", sample: 3);
-/// }
-/// </code>
-/// </example>
-public sealed class ValueGroup
+internal sealed class ValueGroup
 {
   private static int _created;
   private readonly List<Value> _values = new();
@@ -40,7 +30,7 @@ public sealed class ValueGroup
   /// <summary>The values in the order they were made.</summary>
   public IReadOnlyList<Value> Values => _values;
 
-  /// <summary>The id of the mod that attached this group; null before <see cref="Kit.Attach"/>.</summary>
+  /// <summary>The id of the mod the group is in; null until Element found it.</summary>
   public string ModId { get; internal set; }
 
   // Groups appear in the dock in the order they were made.
@@ -66,6 +56,13 @@ public sealed class ValueGroup
   /// <param name="sample">What the editor shows before your mod sets the value.</param>
   public TextValue Text(string key, string koreanName, string englishName, string sample) =>
     Add(new TextValue(this, key, koreanName, englishName, sample));
+
+  /// <summary>Takes a value back out: its field couldn't be read.</summary>
+  internal void Remove(Value value)
+  {
+    lock (_values)
+      _values.Remove(value);
+  }
 
   private T Add<T>(T value)
     where T : Value

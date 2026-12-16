@@ -124,9 +124,12 @@ internal static class KeyViewerColumnTests
 
   private static void StatsAndMixed()
   {
-    Screen screen = new() { Selection = new KeyViewerColumnSelection(new[] { 0 }, new[] { 0 }) };
+    Screen screen = new();
+    int statistic = screen.Tab.Stats.FindIndex(s => s.Visual.Kind == KeyViewerVisualKind.Statistic);
+    int graph = screen.Tab.Stats.FindIndex(s => s.Visual.Kind == KeyViewerVisualKind.Graph);
+    screen.Selection = new KeyViewerColumnSelection(new[] { 0 }, new[] { statistic });
     KeyViewerColumnViewModel vm = new(screen, screen);
-    KeyViewerStat stat = screen.Tab.Stats[0];
+    KeyViewerStat stat = screen.Tab.Stats[statistic];
     KeyViewerKey key = screen.Tab.Keys[0];
     vm.Edit.Set(F.Radius, false, 3);
     Check(stat.Style.Radius == 3 && key.Style.Radius == 3, "a key and a stat picked share their look");
@@ -134,11 +137,24 @@ internal static class KeyViewerColumnTests
     vm.Edit.Set(F.NoteWidth, false, noteWidth + 11);
     Check(key.Note.Width == noteWidth + 11, "notes go to the key; a stat has none and is passed by");
     Check(!vm.Fits(KeyViewerColumnViewModel.Code(Page.Notes, false)), "with a stat picked the notes page doesn't open");
-    screen.Selection = KeyViewerColumnSelection.OfStats(0);
+    screen.Selection = KeyViewerColumnSelection.OfStats(statistic);
     vm.Show();
     vm.Edit.Set(F.DisplayText, false, "Speed");
     vm.Edit.Set(F.StatKind, false, KeyViewerStatKind.Total);
     Check(stat.Label == "Speed" && stat.Kind == KeyViewerStatKind.Total, "a stat's name and what it counts");
+    vm.Open(Page.Counter);
+    Check(vm.Page.Value == (int)Page.Counter, "a statistic has a counter page");
+    vm.Edit.Set(F.CounterFontSize, false, 32);
+    Check(stat.Counter.FontSize == 32, "the counter style belongs to the statistic");
+    screen.Selection = KeyViewerColumnSelection.OfStats(graph);
+    vm.Show();
+    Check(vm.Page.Value == (int)Page.Rows && !vm.Fits((int)Page.Words), "a graph has no words or counter");
+    screen.Selection = new KeyViewerColumnSelection(new[] { 0 }, new[] { graph });
+    vm.Show();
+    Check(
+      !vm.Fits((int)Page.Counter) && !vm.Fits((int)Page.Words) && vm.Fits((int)Page.Look),
+      "keys and graphs share just the applicable fields"
+    );
   }
 
   private static void ViewerNotes()
@@ -258,16 +274,12 @@ internal static class KeyViewerColumnTests
     (KeyViewerColumnViewModel vm, Screen screen) = Open();
     KeyViewerTab tab = screen.Tab;
     int keys = tab.Keys.Count;
-    float right = 0;
-    foreach (KeyViewerKey key in tab.Keys)
-      right = Mathf.Max(right, key.X + key.Width);
-    foreach (KeyViewerStat stat in tab.Stats)
-      right = Mathf.Max(right, stat.X + stat.Width);
+    Vector2 expected = screen.PlaceNew(60, 60);
     vm.AddKey();
     KeyViewerKey added = tab.Keys[keys];
     Check(
-      tab.Keys.Count == keys + 1 && added.X == right + KeyViewerColumnEdit.NewGap,
-      "a new key goes right of everything"
+      tab.Keys.Count == keys + 1 && added.X == expected.x && added.Y == expected.y,
+      "a new key goes in free space in the visible canvas"
     );
     Check(
       screen.Picked != null && screen.Picked.Keys.Count == 1 && screen.Picked.Keys[0] == keys,
@@ -304,6 +316,9 @@ internal static class KeyViewerColumnTests
     public KeyViewerColumnSelection Picked;
 
     public KeyViewerTab Tab { get; } = KeyViewerFirstRun.Tabs()[0];
+
+    public Vector2 PlaceNew(float width, float height) =>
+      KeyViewerPlacement.Find(Tab, new Rect(0, 0, 960, 540), default, width, height, 1);
 
     public KeyViewerSettings Viewers { get; } = new();
 

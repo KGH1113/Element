@@ -142,6 +142,8 @@ internal sealed class KeyViewerColumn : IKeyViewerColumn, IKeyViewerColumnContex
 
   KeyViewerTab IKeyViewerColumnContext.Tab => _context.Tab;
 
+  Vector2 IKeyViewerColumnContext.PlaceNew(float width, float height) => _context.PlaceNew(width, height);
+
   KeyViewerSettings IKeyViewerColumnContext.Viewers =>
     _services.Viewers?.Invoke() ?? (_alone ??= new KeyViewerSettings { Notes = _context.Notes });
 

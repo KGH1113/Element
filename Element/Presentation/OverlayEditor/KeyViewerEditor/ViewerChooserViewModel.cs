@@ -11,17 +11,13 @@ internal sealed class ViewerChooserViewModel : ViewModel
     CanRedo = new(false),
     Testing = new(false);
   public readonly Command Choose,
-    New,
-    Duplicate,
     Undo,
     Redo,
     Test;
 
-  public ViewerChooserViewModel(Action choose, Action create, Action duplicate, Action<bool> move, Action test)
+  public ViewerChooserViewModel(Action choose, Action<bool> move, Action test)
   {
     Choose = Command(choose);
-    New = Command(create);
-    Duplicate = Command(duplicate);
     Undo = Command(() => move(false), canExecute: Computed(() => CanUndo.Value && !Testing.Value));
     Redo = Command(() => move(true), canExecute: Computed(() => CanRedo.Value && !Testing.Value));
     Test = Command(test);

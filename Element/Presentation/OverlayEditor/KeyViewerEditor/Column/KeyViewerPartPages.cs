@@ -122,8 +122,8 @@ internal static class KeyViewerPartPages
         )
         .Disabled(() => !edit.Get(F.CounterAnimated, ghost))
     );
-    // A ghost's presses are its key's: the count is typed on the key's page.
-    if (!ghost)
+    // A statistic's value comes from live input, not a saved press count.
+    if (!ghost && edit.StatCount == 0)
       rows = Stack.Stack(rows, NumberField(L("누른 횟수", "Presses"), Count(parts), 0, 99999999));
     return rows.Disabled(() => !edit.Get(F.CounterOn, ghost));
   }

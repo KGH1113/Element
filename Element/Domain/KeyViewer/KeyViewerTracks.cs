@@ -10,24 +10,30 @@ internal sealed class KeyViewerTracks
 {
   private readonly KeyViewerTrack[] _tracks;
 
-  private KeyViewerTracks(int count, KeyViewerBounds bounds)
-  {
-    Bounds = bounds;
-    _tracks = new KeyViewerTrack[2 * count];
-  }
+  private int[] _groups;
+  private List<(float Angle, int Index)> _angles;
 
-  public KeyViewerBounds Bounds { get; }
+  private KeyViewerTracks(int count) => _tracks = new KeyViewerTrack[2 * count];
+
+  public KeyViewerBounds Bounds { get; private set; }
 
   public KeyViewerTrack Track(int key, bool ghost = false) => _tracks[2 * key + (ghost ? 1 : 0)];
 
-  public static KeyViewerTracks Build(KeyViewerTab tab, KeyViewerNoteSettings notes, float padding)
+  public static KeyViewerTracks Build(
+    KeyViewerTab tab,
+    KeyViewerNoteSettings notes,
+    float padding,
+    KeyViewerTracks reuse = null
+  )
   {
     notes = tab.NotesOr(notes);
     KeyViewerBounds bounds = KeyViewerBounds.Of(tab, notes, padding);
-    var result = new KeyViewerTracks(tab.Keys.Count, bounds);
+    // The editor rebuilds these on every drag step. All slots are overwritten.
+    var result = reuse?._tracks.Length == 2 * tab.Keys.Count ? reuse : new KeyViewerTracks(tab.Keys.Count);
+    result.Bounds = bounds;
     float height = Math.Max(0, notes.TrackHeight);
     float top = Math.Max(0, padding) + height;
-    var groups = FlowGroups(tab);
+    int[] groups = null;
     for (int i = 0; i < tab.Keys.Count; i++)
     {
       KeyViewerKey key = tab.Keys[i];
@@ -36,7 +42,7 @@ internal sealed class KeyViewerTracks
       Vector2 along = new((float)Math.Sin(angle), -(float)Math.Cos(angle));
       Vector2 across = new(-along.y, along.x);
       Vector2 middle = position + new Vector2(key.Width, key.Height) * .5f + along * (key.Height * .5f);
-      float shift = key.Rotation == 0 ? position.y - top : FlowShift(tab, groups, i, along);
+      float shift = key.Rotation == 0 ? position.y - top : FlowShift(tab, groups ??= result.FlowGroups(tab), i, along);
       for (int pair = 0; pair < 2; pair++)
       {
         KeyViewerNoteStyle style = pair == 0 ? key.Note : key.Ghost?.Note ?? key.Note;
@@ -59,16 +65,18 @@ internal sealed class KeyViewerTracks
 
   // Slight differences in hand-rotated keys still share a line. Start after the
   // largest gap so neighboring angles on opposite sides of 180 stay together.
-  private static int[] FlowGroups(KeyViewerTab tab)
+  private int[] FlowGroups(KeyViewerTab tab)
   {
-    int[] groups = new int[tab.Keys.Count];
-    List<(float Angle, int Index)> sorted = new();
+    var groups = _groups ??= new int[tab.Keys.Count];
+    var sorted = _angles ??= new List<(float Angle, int Index)>(tab.Keys.Count);
+    Array.Clear(groups, 0, groups.Length);
+    sorted.Clear();
     for (int i = 0; i < tab.Keys.Count; i++)
       if (!tab.Keys[i].Hidden)
         sorted.Add((tab.Keys[i].Rotation, i));
     if (sorted.Count == 0)
       return groups;
-    sorted.Sort((a, b) => a.Angle.CompareTo(b.Angle));
+    sorted.Sort();
     int first = 0;
     float gap = sorted[0].Angle + 360 - sorted[sorted.Count - 1].Angle;
     for (int i = 1; i < sorted.Count; i++)

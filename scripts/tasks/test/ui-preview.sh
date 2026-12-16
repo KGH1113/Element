@@ -21,7 +21,12 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$fixture/Editor" "$ELEMENT_PROJECT_ROOT/build/ui-preview"
 node "$TASK_DIR/../../ui-preview/prepare.mjs" "$ELEMENT_PROJECT_ROOT" "$fixture"
-"$UNITY_EXE" -batchmode -quit -projectPath "$ELEMENT_UNITY_PROJECT" \
-  -executeMethod Element.Editor.SettingsPreview.RenderAll \
+preview=(-quit -executeMethod Element.Editor.SettingsPreview.RenderAll)
+# Entering Play Mode reloads the domain. The play check closes Unity after
+# the reload, once the game's actual TMP caret has been tested.
+if [[ "${UI_PREVIEW_ONLY:-}" == keyviewer-play ]]; then
+  preview=(-executeMethod Element.Editor.SettingsPreview.StartPlayCheck)
+fi
+"$UNITY_EXE" -batchmode -projectPath "$ELEMENT_UNITY_PROJECT" "${preview[@]}" \
   -logFile "$ELEMENT_PROJECT_ROOT/build/ui-preview/editor.log"
 printf 'UI checks and screenshots: %s/build/ui-preview\n' "$ELEMENT_PROJECT_ROOT"

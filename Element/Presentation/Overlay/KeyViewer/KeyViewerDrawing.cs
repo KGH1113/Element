@@ -36,10 +36,11 @@ internal sealed class KeyViewerDrawing : IDisposable
   // Notes spread over as many meshes as they need, kept for the next frame.
   private readonly List<KeyViewerNotesGraphic> _noteGraphics = new();
   private int _noteGraphicsUsed;
-  private readonly RectTransform _keysLayer,
-    _ghostsLayer,
-    _statsLayer,
+
+  // Every box in one parent, back to front by the viewer's draw order; the counts outside the boxes above them follow it too.
+  private readonly RectTransform _boxesLayer,
     _countsLayer;
+  private readonly List<KeyViewerLayer> _order = new();
 
   private readonly List<KeyViewerSpot> _keys = new();
   private readonly List<KeyViewerSpot> _ghosts = new();
@@ -73,9 +74,7 @@ internal sealed class KeyViewerDrawing : IDisposable
     _canvas = root.AddComponent<UnityEngine.Canvas>();
 
     AddNoteGraphic();
-    _keysLayer = Layer("Keys");
-    _ghostsLayer = Layer("Ghost Keys");
-    _statsLayer = Layer("Stats");
+    _boxesLayer = Layer("Boxes");
     _countsLayer = Layer("Counts Outside");
   }
 
@@ -118,15 +117,12 @@ internal sealed class KeyViewerDrawing : IDisposable
     _noteSettings = tab?.NotesOr(notes) ?? notes;
     int keyCount = tab?.Keys.Count ?? 0,
       statCount = tab?.Stats.Count ?? 0;
-    _tracks = tab != null ? KeyViewerTracks.Build(tab, notes, padding) : null;
-    Size = _tracks?.Bounds.Size ?? Vector2.zero;
-    _root.sizeDelta = Size;
-    foreach (KeyViewerNotesGraphic graphic in _noteGraphics)
-      graphic.rectTransform.sizeDelta = Size;
+    Measure();
 
-    Fit(_keys, keyCount, _keysLayer, _countsLayer, "Key ", _materials);
-    Fit(_ghosts, keyCount, _ghostsLayer, _countsLayer, "Ghost ", _materials);
-    Fit(_stats, statCount, _statsLayer, _countsLayer, "Stat ", _materials);
+    Fit(_keys, keyCount, _boxesLayer, _countsLayer, "Key ", _materials);
+    Fit(_ghosts, keyCount, _boxesLayer, _countsLayer, "Ghost ", _materials);
+    Fit(_stats, statCount, _boxesLayer, _countsLayer, "Stat ", _materials);
+    Arrange();
     if (_paints.Length != keyCount * 2)
       _paints = new KeyViewerNotePaint[keyCount * 2];
     if (_statValues.Length != statCount)
@@ -168,16 +164,47 @@ internal sealed class KeyViewerDrawing : IDisposable
       string label =
         !numeric ? string.Empty
         : !string.IsNullOrWhiteSpace(stat.Label) ? stat.Label.Trim()
-        : StatName(stat.Kind);
+        : KeyViewerKeyNames.Stat(stat.Kind);
       _stats[i].Configure(stat.Style, stat.Counter, label, rect, stat.Rotation, numeric, _fonts, _images);
-      _stats[i].ConfigureVisual(stat);
-      if (!stat.Hidden && (stat.Graph?.Enabled == true || stat.Visual?.Kind == KeyViewerVisualKind.Knob))
+      _stats[i].ConfigureVisual(stat, _previewGraphs);
+      if (!stat.Hidden && (stat.Visual?.Kind is KeyViewerVisualKind.Graph or KeyViewerVisualKind.Knob))
         _animatedStats.Add(i);
       _stats[i].SetHidden(stat.Hidden);
     }
+    _materials.FinishLayout();
     _pixelsPerUnit = 0;
     _revision = int.MinValue;
     _notesShown = true;
+  }
+
+  private void Measure()
+  {
+    _tracks = _tab != null ? KeyViewerTracks.Build(_tab, _sharedNotes, _padding, _tracks) : null;
+    Size = _tracks?.Bounds.Size ?? Vector2.zero;
+    _root.sizeDelta = Size;
+    foreach (KeyViewerNotesGraphic graphic in _noteGraphics)
+      graphic.rectTransform.sizeDelta = Size;
+  }
+
+  // Moving an edge key can move the viewer's origin under every other box.
+  // Keep the current text, materials and graph meshes throughout the drag.
+  internal void Reposition()
+  {
+    Measure();
+    for (int i = 0; i < _tab.Keys.Count; i++)
+    {
+      var key = _tab.Keys[i];
+      Vector2 position = _tracks.Bounds.Place(key.X, key.Y);
+      _keys[i].MoveTo(position);
+      if (key.Ghost?.IsActiveFor(key.Binding) == true)
+        _ghosts[i].MoveTo(position);
+    }
+    for (int i = 0; i < _tab.Stats.Count; i++)
+    {
+      var stat = _tab.Stats[i];
+      _stats[i].MoveTo(_tracks.Bounds.Place(stat.X, stat.Y));
+    }
+    _spotsVersion++;
   }
 
   /// <summary>
@@ -210,6 +237,25 @@ internal sealed class KeyViewerDrawing : IDisposable
         _spotsVersion++;
     }
     DrawNotes(live);
+  }
+
+  private bool _previewGraphs;
+
+  /// <summary>
+  /// Whether graph boxes show one fixed graph to style instead of the keys' numbers. Only the private canvas where a viewer is edited sets
+  /// it; the overlay and the key test leave it off, so they always draw true input. Turning it on or off clears what the graphs remembered.
+  /// </summary>
+  public bool PreviewGraphs
+  {
+    get => _previewGraphs;
+    set
+    {
+      if (_previewGraphs == value)
+        return;
+      _previewGraphs = value;
+      for (int i = 0; i < _stats.Count; i++)
+        _stats[i].SetGraphPreview(value);
+    }
   }
 
   public void ResetHistory()
@@ -313,6 +359,10 @@ internal sealed class KeyViewerDrawing : IDisposable
     }
     for (int i = 0; i < _tab.Stats.Count; i++)
     {
+      if (
+        _tab.Stats[i].Visual?.Kind is KeyViewerVisualKind.Graph or KeyViewerVisualKind.Image or KeyViewerVisualKind.Knob
+      )
+        continue;
       // Show a stat as a whole number and bounce it whenever it changes.
       int value = (int)live.Stat(i);
       if (value != _statValues[i])
@@ -466,14 +516,39 @@ internal sealed class KeyViewerDrawing : IDisposable
     }
   }
 
-  private static string StatName(KeyViewerStatKind kind) =>
-    kind switch
+  // Puts the boxes, and their outside counts, in the viewer's draw order: each key then its ghost, stats between keys
+  // where the tab says. Siblings are only moved when they are not already there.
+  private void Arrange()
+  {
+    if (_tab == null)
+      return;
+    KeyViewerOrder.Read(_tab, _order);
+    int box = 0,
+      count = 0;
+    for (int i = 0; i < _order.Count; i++)
     {
-      KeyViewerStatKind.KpsAverage => "AVG",
-      KeyViewerStatKind.KpsMax => "MAX",
-      KeyViewerStatKind.Total => "Total",
-      _ => "KPS",
-    };
+      KeyViewerLayer layer = _order[i];
+      if (layer.Stat)
+        Place(_stats[layer.Index], ref box, ref count);
+      else
+      {
+        Place(_keys[layer.Index], ref box, ref count);
+        Place(_ghosts[layer.Index], ref box, ref count);
+      }
+    }
+  }
+
+  private static void Place(KeyViewerSpot spot, ref int box, ref int count)
+  {
+    Move(spot.Object.transform, box++);
+    Move(spot.CountObject.transform, count++);
+  }
+
+  private static void Move(Transform child, int index)
+  {
+    if (child.GetSiblingIndex() != index)
+      child.SetSiblingIndex(index);
+  }
 
   private RectTransform Layer(string name)
   {

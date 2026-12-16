@@ -116,8 +116,9 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     {
       KeyViewerColumnPage.Rows => true,
       KeyViewerColumnPage.Place => !nothing && !ghost,
-      KeyViewerColumnPage.Look or KeyViewerColumnPage.Images or KeyViewerColumnPage.Words => !nothing,
-      KeyViewerColumnPage.Notes or KeyViewerColumnPage.Counter => keys > 0 && stats == 0,
+      KeyViewerColumnPage.Look => !nothing,
+      KeyViewerColumnPage.Words or KeyViewerColumnPage.Counter => Edit.HasText,
+      KeyViewerColumnPage.Notes or KeyViewerColumnPage.Images => keys > 0 && stats == 0,
       KeyViewerColumnPage.Ghost => oneKey && !ghost,
       KeyViewerColumnPage.ViewerNotes => nothing,
       _ => false,
@@ -176,7 +177,10 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     if (Edit.StatCount != 1)
       return;
     string id = Edit.Get(KeyViewerFaceFields.Axis, false);
-    AxisName.Value = id == KeyViewerVisual.Wheel ? L("마우스 휠", "Mouse wheel") : Axes?.Label(id) ?? id ?? "";
+    AxisName.Value =
+      string.IsNullOrEmpty(id) ? L("지정 안 됨", "Unassigned")
+      : id == KeyViewerVisual.Wheel ? L("마우스 휠", "Mouse wheel")
+      : Axes?.Label(id) ?? id;
   }
 
   // ---- Showing pressed colors ----

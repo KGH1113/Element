@@ -83,10 +83,10 @@ internal static class KeyViewerFaceFields
     s => s.LayerName,
     (s, v) => s.LayerName = v ?? ""
   );
-  public static readonly KeyViewerFaceField<bool> GraphOn = Panel<bool>(
-    "Graph",
-    s => s.Graph.Enabled,
-    (s, v) => s.Graph.Enabled = v
+  public static readonly KeyViewerFaceField<bool> GraphAnimated = Panel<bool>(
+    "GraphAnimated",
+    s => s.Graph.Animated,
+    (s, v) => s.Graph.Animated = v
   );
   public static readonly KeyViewerFaceField<bool> Bars = Panel<bool>(
     "Bars",

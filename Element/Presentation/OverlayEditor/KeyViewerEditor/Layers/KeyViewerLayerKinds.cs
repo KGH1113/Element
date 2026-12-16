@@ -6,14 +6,14 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 /// <summary>Which kind a viewer's boxes are, and the icon that stands for it.</summary>
 internal static class KeyViewerLayerKinds
 {
-  /// <summary>A stat box is an image or a knob when its visual says so, a graph when its graph is on, else a stat.</summary>
+  /// <summary>The layer icon always follows the element's own type.</summary>
   public static KeyViewerLayerKind Of(KeyViewerStat stat)
   {
     if (stat?.Visual?.Kind == KeyViewerVisualKind.Image)
       return KeyViewerLayerKind.Image;
     if (stat?.Visual?.Kind == KeyViewerVisualKind.Knob)
       return KeyViewerLayerKind.Knob;
-    return stat?.Graph?.Enabled == true ? KeyViewerLayerKind.Graph : KeyViewerLayerKind.Stat;
+    return stat?.Visual?.Kind == KeyViewerVisualKind.Graph ? KeyViewerLayerKind.Graph : KeyViewerLayerKind.Stat;
   }
 
   public static UiIconKind IconOf(KeyViewerLayerKind kind) =>

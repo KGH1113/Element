@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Element.Domain.KeyViewer;
 
@@ -19,6 +20,17 @@ internal sealed class KeyViewerBinding
       _members[i] = _members[i].Trim();
     _held = new bool[_members.Length];
   }
+
+  /// <summary>Adds each key that takes part, such as both of "LEFT CTRL+J" or either of "A|B", to <paramref name="target"/>.</summary>
+  public void CollectBindings(ISet<string> target)
+  {
+    for (int i = 0; i < _members.Length; i++)
+      if (_members[i].Length > 0)
+        target.Add(_members[i]);
+  }
+
+  // Built only when a play starts. Whitespace around members does not define a different shortcut.
+  public string Canonical => _members.Length == 1 ? _members[0] : string.Join(_any ? "|" : "+", _members);
 
   public bool Down => _any ? _heldCount != 0 : _heldCount == _held.Length;
 

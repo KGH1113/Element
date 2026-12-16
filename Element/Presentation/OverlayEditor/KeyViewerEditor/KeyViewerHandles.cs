@@ -34,6 +34,27 @@ internal static class KeyViewerHandles
     LayoutHandle.Left,
   };
 
+  private static readonly LayoutHandle[] Directions =
+  {
+    LayoutHandle.Top,
+    LayoutHandle.TopRight,
+    LayoutHandle.Right,
+    LayoutHandle.BottomRight,
+    LayoutHandle.Bottom,
+    LayoutHandle.BottomLeft,
+    LayoutHandle.Left,
+    LayoutHandle.TopLeft,
+  };
+
+  // The pointer follows the drawn edge. Dragging still uses the object's local handle.
+  public static LayoutHandle Cursor(LayoutHandle local, float angle)
+  {
+    if (angle == 0 || local is LayoutHandle.None or LayoutHandle.Move)
+      return local;
+    int side = System.Array.IndexOf(Directions, local);
+    return Directions[(side + Mathf.RoundToInt(angle / 45)) & 7];
+  }
+
   public static int Count => Handles.Length;
 
   public static LayoutHandle At(int index) => Handles[index];
@@ -114,5 +135,58 @@ internal static class KeyViewerHandles
       }
     }
     return best;
+  }
+
+  // ---- Marks on the members of a pick of several ----
+
+  /// <summary>How far outside a member's edge its corner marks start, so they never touch it.</summary>
+  public const float MarkGap = 1;
+
+  /// <summary>The corner marks' line.</summary>
+  public const float MarkStroke = 1.15f;
+
+  /// <summary>A dark edge around a mark so it reads on light boxes as well as on the dark canvas.</summary>
+  public const float MarkHalo = .5f;
+
+  public const float MaxMarkArm = 12,
+    MinMarkArm = 2.5f;
+
+  /// <summary>
+  /// How far a corner mark's arms reach along the member's sides, past its corner: short, and never over a
+  /// third of the side, so the marks of two corners never join into a dashed outline, even on a tiny box.
+  /// </summary>
+  public static float MarkArm(Rect member)
+  {
+    float side = Mathf.Min(member.width, member.height);
+    return Mathf.Min(Mathf.Clamp(side * .25f, MinMarkArm, MaxMarkArm), side * .35f);
+  }
+
+  /// <summary>
+  /// The two arms of the right angle just outside <paramref name="member"/>'s corner
+  /// <paramref name="corner"/> (0 top left, 1 top right, 2 bottom right, 3 bottom left): <paramref name="across"/>
+  /// runs along the top or bottom side, <paramref name="down"/> along the left or right. They share
+  /// their outer corner and never overlap the member.
+  /// </summary>
+  public static void Mark(Rect member, int corner, out Rect across, out Rect down)
+  {
+    float outer = MarkGap + MarkStroke,
+      arm = MarkArm(member);
+    float left = Mathf.Round(member.xMin),
+      top = Mathf.Round(member.yMin),
+      right = Mathf.Round(member.xMax),
+      bottom = Mathf.Round(member.yMax);
+    bool atRight = corner == 1 || corner == 2,
+      atBottom = corner == 2 || corner == 3;
+    float edgeX = atRight ? right : left,
+      edgeY = atBottom ? bottom : top;
+    // The arm along a horizontal side sits above or below it; the one along a vertical side, left or right of it.
+    float bandY = atBottom ? edgeY + MarkGap : edgeY - outer,
+      bandX = atRight ? edgeX + MarkGap : edgeX - outer;
+    float outerX = atRight ? edgeX + outer : edgeX - outer,
+      outerY = atBottom ? edgeY + outer : edgeY - outer;
+    float acrossInner = atRight ? edgeX - arm : edgeX + arm,
+      downInner = atBottom ? edgeY - arm : edgeY + arm;
+    across = Rect.MinMaxRect(Mathf.Min(outerX, acrossInner), bandY, Mathf.Max(outerX, acrossInner), bandY + MarkStroke);
+    down = Rect.MinMaxRect(bandX, Mathf.Min(outerY, downInner), bandX + MarkStroke, Mathf.Max(outerY, downInner));
   }
 }

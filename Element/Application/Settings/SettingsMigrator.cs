@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Element.Configuration;
 using Element.Configuration.Gameplay;
 using Element.Configuration.Overlay;
+using Element.Configuration.Profiles;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
@@ -76,7 +77,15 @@ internal static class SettingsMigrator
     settings.KeyViewers.Notes ??= new();
     if (version < 13 && settings.KeyViewers.Tabs.Count == 0)
       settings.KeyViewers.Tabs.AddRange(KeyViewerFirstRun.Tabs());
+    // A graph is a box of its own now: a stat that carried one is split in two, and the
+    // untouched stock hand viewers gain their graph box once.
+    KeyViewerGraphUpgrade.Run(settings.KeyViewers, version);
     settings.Profiles ??= new();
+    // Stored profiles hold their own viewers; the old switch is only ever read, so each is split
+    // now, before the settings are saved without it.
+    foreach (ElementProfile profile in settings.Profiles)
+      if (profile?.Content?.KeyViewers != null)
+        KeyViewerGraphUpgrade.Run(profile.Content.KeyViewers, profile.Content.SettingsVersion);
     settings.SettingsVersion = Math.Max(version, ElementSettings.CurrentSettingsVersion);
   }
 

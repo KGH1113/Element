@@ -12,8 +12,8 @@ internal interface IKeyViewerLive
   double Now { get; }
 
   /// <summary>
-  /// Moves on whenever a key went down or up, a count or a stat changed: what
-  /// the keys, counters and stats draw. Notes move every frame without it.
+  /// Changes when a key, counter or numeric readout needs redrawing. Notes
+  /// and graphs advance independently each frame.
   /// </summary>
   int Revision { get; }
 

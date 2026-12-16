@@ -80,16 +80,22 @@ namespace Element.Editor
         KeyViewerBounds bounds = KeyViewerBounds.Of(hand, settings.Notes, settings.Padding);
         Assert(handView.Size == bounds.Size, "the viewer is its bounds' size: " + handView.Size);
         Assert(handView.Root.GetComponent<Canvas>() != null, "a viewer is a canvas of its own");
-        Transform keys = handView.Root.Find("Keys");
-        Assert(keys.childCount == 16, "one box per key: " + keys.childCount);
+        Transform keys = handView.Root.Find("Boxes");
+        Assert(keys.Cast<Transform>().Count(box => box.name.StartsWith("Key ")) == 16, "one box per key");
         Assert(!keys.Find("Key 2").gameObject.activeSelf, "the owner gives its spot to the ghost pressed after it");
-        Assert(handView.Root.Find("Ghost Keys/Ghost 2").gameObject.activeSelf, "the ghost's look shows in its place");
+        Assert(handView.Root.Find("Boxes/Ghost 2").gameObject.activeSelf, "the ghost's look shows in its place");
         Assert(handView.NotesDrawn >= 5, "held and released keys draw notes: " + handView.NotesDrawn);
         TextMeshProUGUI tabCount = keys.Find("Key 0/Content/Count").GetComponent<TextMeshProUGUI>();
         Assert(tabCount.text == "1234", "a count shows its number: " + tabCount.text);
         Assert(keys.Find("Key 0/Content/Label").GetComponent<TextMeshProUGUI>().text == "Tab", "keys show the viewer's short names");
-        TextMeshProUGUI kpsCount = handView.Root.Find("Stats/Stat 0/Content/Count").GetComponent<TextMeshProUGUI>();
+        // The first run's viewer has a graph box beside its KPS box; the graph has no words of its own.
+        int kpsIndex = hand.Stats.FindIndex(stat => stat.Visual.Kind == KeyViewerVisualKind.Statistic);
+        int plotIndex = hand.Stats.FindIndex(stat => stat.Visual.Kind == KeyViewerVisualKind.Graph);
+        Assert(kpsIndex >= 0 && plotIndex >= 0, "the first run has a KPS box and a graph box");
+        TextMeshProUGUI kpsCount = handView.Root.Find("Boxes/Stat " + kpsIndex + "/Content/Count").GetComponent<TextMeshProUGUI>();
         Assert(kpsCount.text.Length > 0, "the KPS box shows its value: " + kpsCount.text);
+        Assert(handView.Root.Find("Boxes/Stat " + plotIndex).GetComponentsInChildren<TextMeshProUGUI>(false).Length == 0,
+          "the graph box shows no words");
         Assert(footView.NotesDrawn == 0, "foot notes are see-through in the first run and draw nothing");
         Frame(camera, target, "keyviewer-first-run");
 
@@ -113,6 +119,7 @@ namespace Element.Editor
         handView.Root.gameObject.SetActive(false);
         footView.Root.gameObject.SetActive(false);
         Features(overlay, host, camera, target);
+        PaintOrder(overlay, host, camera, target);
         Allocations(overlay, host, hand, settings);
         GhostGivesTheBoxBack(overlay, host);
         NoteGlowAddsOverItsBody();
@@ -120,6 +127,7 @@ namespace Element.Editor
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         host.SetVisible(true);
         GraphCoverage(overlay, host);
+        GraphBoxes(overlay, host);
         PlacedViewer(host, hand, settings);
         handView.Dispose();
         footView.Dispose();
@@ -211,12 +219,57 @@ namespace Element.Editor
       view.Root.anchoredPosition = new Vector2(40, -40);
       view.Root.localScale = new Vector3(1.5f, 1.5f, 1);
       view.Tick(play);
-      Transform keys = view.Root.Find("Keys");
+      Transform keys = view.Root.Find("Boxes");
       Assert(keys.Find("Key 1/Picture").gameObject.activeSelf && !keys.Find("Key 1/Content/Label").gameObject.activeSelf,
         "a picture takes the label's place");
       Assert(!keys.Find("Key 8").gameObject.activeSelf, "a key that is see-through while held is gone while held");
       Assert(view.Root.Find("Counts Outside/Key 3 Count").gameObject.activeSelf, "counts outside the box draw on their own layer");
       Frame(camera, target, "keyviewer-features");
+      TextMeshProUGUI count = keys.Find("Key 5/Content/Count").GetComponent<TextMeshProUGUI>();
+      Material Stroke() => count.fontSharedMaterial;
+      Assert(Stroke().GetFloat(ShaderUtilities.ID_OutlineWidth) > 0, "a configured counter has its own outline");
+      Material original = Stroke();
+      for (int step = 0; step < 5; step++)
+      {
+        side.X += 1;
+        view.Show(tab, settings.Notes, settings.Padding);
+        view.Tick(play);
+        Assert(Stroke() == original && Stroke().GetFloat(ShaderUtilities.ID_OutlineWidth) > 0,
+          "moving a key preserves the rendered outline without another material on step " + step);
+      }
+      play.Press(side.Binding, .75);
+      play.Advance(.8);
+      view.Tick(play);
+      Assert(Stroke().GetFloat(ShaderUtilities.ID_OutlineWidth) == 0, "the pressed count can have no outline");
+      play.Release(side.Binding, .85);
+      play.Advance(.9);
+      view.Tick(play);
+      Assert(Stroke() == original, "releasing the key restores its outlined material");
+      side.Counter.IdleStroke = Color.cyan;
+      view.Show(tab, settings.Notes, settings.Padding);
+      view.Tick(play);
+      Assert(Stroke().GetColor(ShaderUtilities.ID_OutlineColor) == Color.cyan && Stroke() != original,
+        "a changed outline color refreshes the material");
+      side.Counter.IdleStroke = side.Counter.ActiveStroke = Color.clear;
+      view.Show(tab, settings.Notes, settings.Padding);
+      view.Tick(play);
+      Assert(Stroke().GetFloat(ShaderUtilities.ID_OutlineWidth) == 0, "clearing the outline leaves no stroke");
+
+      // Moving a key across the origin offsets the other key and stat spots,
+      // along with counts that have a separate parent. Compare a full rebuild.
+      top.X = -100;
+      top.Y = -30;
+      tab.Stats[1].X += 20;
+      view.Reposition();
+      view.Tick(play);
+      var moving = new[] { "Boxes/Key 3", "Counts Outside/Key 3 Count", "Counts Outside/Key 4 Count",
+        "Boxes/Key 6", "Boxes/Stat 1" };
+      Vector2 Position(string path) => ((RectTransform)view.Root.Find(path)).anchoredPosition;
+      var positions = moving.Select(Position).ToArray();
+      view.Show(tab, settings.Notes, settings.Padding);
+      view.Tick(play);
+      for (int i = 0; i < moving.Length; i++)
+        Assert(positions[i] == Position(moving[i]), "moving across the origin keeps " + moving[i] + " in place");
       view.Dispose();
     }
 
@@ -226,9 +279,9 @@ namespace Element.Editor
       var input = new KeyViewerKey { Id = "source", Hidden = true, Binding = "A" };
       input.Note.Enabled = false;
       tab.Keys.Add(input);
-      var stat = new KeyViewerStat { Id = "plot", Width = 320, Height = 90, Kind = KeyViewerStatKind.Total };
+      var stat = new KeyViewerStat { Id = "plot", Width = 320, Height = 90, Kind = KeyViewerStatKind.Kps };
       stat.Counter.Enabled = false;
-      stat.Graph.Enabled = true;
+      stat.Visual.Kind = KeyViewerVisualKind.Graph;
       stat.Graph.ShowAverage = false;
       stat.Style.IdleBackground = stat.Style.IdleText = stat.Style.IdleBorder = Color.clear;
       tab.Stats.Add(stat);
@@ -257,15 +310,293 @@ namespace Element.Editor
       Assert(view.CoverVersion != stamp && view.SpotsVersion == fixedBoxes,
         $"graph motion leaves static coverage cached (cover {stamp} -> {view.CoverVersion}, boxes {fixedBoxes} -> {view.SpotsVersion})");
       Assert(cover.Bounds(view, 0, out var taller) && taller.Height > rising.Height, "the cover tracks the moving graph");
+      Assert(play.Stat(0) == 1, "the graph samples a live press");
+      Step(1.12);
+      Assert(play.Stat(0) == 0 && view.SpotsVersion == fixedBoxes,
+        "a KPS graph falling back to zero leaves the static boxes cached");
       stat.Hidden = true;
       view.Show(tab, notes, 0);
-      Step(.15);
+      Step(1.15);
       Assert(!cover.Bounds(view, 0, out _), "a hidden graph leaves no cover");
       stat.Hidden = false;
-      stat.Graph.Enabled = false;
+      stat.Visual.Kind = KeyViewerVisualKind.Statistic;
       view.Show(tab, notes, 0);
-      Step(.2);
-      Assert(!cover.Bounds(view, 0, out _), "a disabled graph leaves no cover");
+      Step(1.2);
+      Assert(!cover.Bounds(view, 0, out _), "a box that is no longer a graph leaves no cover");
+    }
+
+    // Graph and statistic boxes share the box storage but not their content: a graph has no words, a statistic
+    // never a graph, each can be hidden alone, and a box that changes kind in place leaves nothing of the old one.
+    private static void GraphBoxes(RectTransform overlay, OverlayCanvasHost host)
+    {
+      var tab = new KeyViewerTab { Id = "boxes" };
+      var input = new KeyViewerKey
+      {
+        Id = "source",
+        Hidden = true,
+        Binding = "A",
+      };
+      input.Note.Enabled = false;
+      tab.Keys.Add(input);
+      KeyViewerStat Box(string id, KeyViewerVisualKind kind)
+      {
+        var box = new KeyViewerStat
+        {
+          Id = id,
+          Kind = KeyViewerStatKind.Kps,
+          Width = 320,
+          Height = 90,
+        };
+        box.Visual.Kind = kind;
+        box.Graph.ShowAverage = false;
+        box.Style.IdleBackground = box.Style.IdleBorder = Color.clear;
+        return box;
+      }
+      KeyViewerStat plot = Box("plot", KeyViewerVisualKind.Graph),
+        number = Box("kps", KeyViewerVisualKind.Statistic);
+      tab.Stats.Add(plot);
+      tab.Stats.Add(number);
+      var notes = new KeyViewerNoteSettings();
+      var play = new KeyViewerPlay(tab, notes);
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      view.Show(tab, notes, 0);
+      view.Root.anchoredPosition = new Vector2(48, -52);
+      var cover = new ViewerDrawingCover();
+      double time = 0;
+      void Step(double to)
+      {
+        time = to;
+        play.Advance(to);
+        view.Tick(play);
+        Canvas.ForceUpdateCanvases();
+      }
+      Transform Spot(int i) => view.Root.Find("Boxes/Stat " + i);
+      KeyViewerGraphGraphic Plot(int i) => Spot(i).Find("Content/Graph")?.GetComponent<KeyViewerGraphGraphic>();
+      int Words(int i) => Spot(i).GetComponentsInChildren<TextMeshProUGUI>(false).Length;
+      bool Outside(int i) => view.Root.Find("Counts Outside/Stat " + i + " Count").gameObject.activeSelf;
+
+      for (int i = 0; i < 4; i++)
+        Tap(play, "A", .2 + i * .1, .25 + i * .1);
+      for (double t = 0; t <= .8; t += .05)
+        Step(t);
+      Assert(Words(0) == 0 && !Outside(0), "a graph box has no label, caption or number");
+      Assert(
+        Plot(0) != null && Plot(0).isActiveAndEnabled && Plot(0).Mesh.Positions.Count > 0,
+        "a graph box draws its graph"
+      );
+      Assert(
+        Plot(1) == null || !Plot(1).isActiveAndEnabled,
+        "a statistic is only its number, even when its metric is KPS"
+      );
+      Assert(
+        Words(1) > 0 && Spot(1).Find("Content/Count").GetComponent<TextMeshProUGUI>().text.Length > 0,
+        "the KPS box shows its number"
+      );
+      Assert(view.DrawnGraph(0) != null && view.DrawnGraph(1) == null, "only the graph box has a graph to cover");
+      Assert(
+        cover.Bounds(view, 0, out var both) && both.Width > 0,
+        "a transparent KPS box over a transparent graph covers both"
+      );
+
+      // Each box is hidden, and so selected, on its own.
+      number.Hidden = true;
+      view.Show(tab, notes, 0);
+      Step(time + .05);
+      Assert(Spot(0).gameObject.activeSelf && !Spot(1).gameObject.activeSelf, "hiding the number leaves the graph");
+      Assert(cover.Bounds(view, 0, out var graphOnly) && graphOnly.Height > 0, "the graph covers on its own");
+      number.Hidden = false;
+      plot.Hidden = true;
+      view.Show(tab, notes, 0);
+      Step(time + .05);
+      Assert(!Spot(0).gameObject.activeSelf && Spot(1).gameObject.activeSelf, "hiding the graph leaves the number");
+      Assert(view.DrawnGraph(0) == null && Plot(0).Mesh.Positions.Count == 0, "a hidden graph keeps no stale mesh");
+      Assert(Words(1) > 0, "the number is still shown");
+
+      // The same place turns from a graph to a statistic and back: none of the other's content stays.
+      plot.Hidden = false;
+      var swapped = Box("swapped", KeyViewerVisualKind.Statistic);
+      tab.Stats[0] = swapped;
+      view.Show(tab, notes, 0);
+      Step(time + .05);
+      Assert(Words(0) > 0, "a statistic in a graph's place shows its number");
+      Assert(
+        !Plot(0).isActiveAndEnabled && Plot(0).Mesh.Positions.Count == 0 && view.DrawnGraph(0) == null,
+        "and none of the graph"
+      );
+      tab.Stats[0] = plot;
+      view.Show(tab, notes, 0);
+      Step(time + .05);
+      Assert(Words(0) == 0 && !Outside(0), "a graph in a statistic's place shows no word of it");
+      Assert(Plot(0).isActiveAndEnabled && view.DrawnGraph(0) != null, "and draws its graph");
+
+      // Without Animated the graph draws its raw samples; switching it keeps what it remembers.
+      plot.Graph.Animated = false;
+      view.Show(tab, notes, 0);
+      for (int i = 0; i < 4; i++)
+        Tap(play, "A", time + .1 + i * .1, time + .15 + i * .1);
+      double since = time;
+      for (double t = since + .05; t <= since + .8; t += .05)
+      {
+        Step(t);
+        KeyViewerGraphGraphic graph = Plot(0);
+        Assert(!graph.Motion.Moving, "a graph that is not animated does not glide");
+        for (int i = 0; i < graph.History.Count; i++)
+          Assert(graph.Motion[i] == graph.History[i], "it draws the raw samples");
+      }
+      float remembered = Plot(0).History.Max;
+      Assert(remembered > 1, "it has seen a few keys a second: " + remembered);
+      plot.Graph.Animated = true;
+      view.Show(tab, notes, 0);
+      Assert(Plot(0).History.Max == remembered, "switching to animated keeps what it remembers");
+      bool glided = false;
+      since = time;
+      for (int i = 0; i < 4; i++)
+        Tap(play, "A", since + .1 + i * .1, since + .15 + i * .1);
+      for (double t = since + .05; t <= since + .8; t += .05)
+      {
+        Step(t);
+        glided |= Plot(0).Motion.Moving;
+      }
+      Assert(glided, "an animated graph glides to its new samples");
+      plot.Graph.Animated = false;
+      view.Show(tab, notes, 0);
+      Assert(Plot(0).History.Max >= remembered && !Plot(0).Motion.Moving, "and back to raw keeps it too");
+
+      // Only the private canvas styles a graph on fixed numbers; everywhere else the keys' own are drawn.
+      Assert(!view.PreviewGraphs, "a viewer draws true input unless told otherwise");
+      plot.Graph.ShowAverage = true;
+      view.Show(tab, notes, 0);
+      view.PreviewGraphs = true;
+      Step(time + .05);
+      KeyViewerGraphGraphic styled = Plot(0);
+      Assert(styled.History.Max == 1f, "a preview clears what was remembered, so none shows after it");
+      Assert(styled.Mesh.Positions.Count > 0 && styled.Mesh.Positions.Min(point => point.x) <= styled.rectTransform.rect.xMin + .01f,
+        "the preview graph spans its box with no key pressed");
+      int drawn = styled.DrawnVersion;
+      since = time;
+      for (int i = 0; i < 4; i++)
+        Tap(play, "A", since + .1 + i * .1, since + .15 + i * .1);
+      for (double t = since + .05; t <= since + .8; t += .05)
+        Step(t);
+      Assert(styled.DrawnVersion == drawn, "the fixed graph is not redrawn while keys are pressed");
+      Assert(styled.History.Max == 1f, "keys leave no history while it is shown");
+      view.Show(tab, notes, 0);
+      Step(time + .05);
+      Assert(Plot(0).Mesh.Positions.Count > 0 && Plot(0).History.Max == 1f, "editing its box keeps the preview and the empty history");
+      view.PreviewGraphs = false;
+      Assert(styled.History.Max == 1f, "leaving preview clears the displayed history immediately");
+      // SetTesting creates a separate play, including an empty KPS sampling window.
+      play = new KeyViewerPlay(tab, notes);
+      Step(time + .05);
+      Assert(styled.History.Max == 1f, "nothing of the preview or the keys pressed meanwhile is left");
+      for (int i = 0; i < styled.Motion.Count; i++)
+        Assert(styled.Motion[i] == 0, "the graph is empty again");
+      since = time;
+      for (int i = 0; i < 4; i++)
+        Tap(play, "A", since + .1 + i * .1, since + .15 + i * .1);
+      for (double t = since + .05; t <= since + .8; t += .05)
+        Step(t);
+      Assert(styled.History.Max > 1f, "true input draws again");
+    }
+
+    // Keys, their ghosts and stat boxes draw in the tab's one order: opaque colored boxes that overlap show which is on top,
+    // before and after a stat crosses a key, with a ghost held, and with the stat hidden and shown again.
+    private static void PaintOrder(RectTransform overlay, OverlayCanvasHost host, Camera camera, RenderTexture target)
+    {
+      Color red = Color.red,
+        green = Color.green,
+        blue = Color.blue,
+        yellow = Color.yellow;
+      KeyViewerKey Key(string id, string binding, float x, Color color)
+      {
+        var key = new KeyViewerKey { Id = id, Binding = binding, X = x, Y = 0, Width = 100, Height = 100 };
+        key.Note.Enabled = false;
+        key.Counter.Enabled = false;
+        key.Style.IdleBackground = key.Style.ActiveBackground = color;
+        key.Style.BorderWidth = 0;
+        key.Style.Radius = 0;
+        return key;
+      }
+      var tab = new KeyViewerTab { Id = "order" };
+      KeyViewerKey first = Key("a", "A", 0, red),
+        second = Key("c", "C", 120, yellow);
+      first.Ghost.Enabled = true;
+      first.Ghost.Binding = "B";
+      first.Ghost.Style.IdleBackground = first.Ghost.Style.ActiveBackground = blue;
+      first.Ghost.Style.BorderWidth = 0;
+      first.Ghost.Style.Radius = 0;
+      first.Ghost.Counter.Enabled = false;
+      tab.Keys.Add(first);
+      tab.Keys.Add(second);
+      var stat = new KeyViewerStat { Id = "s", Kind = KeyViewerStatKind.Kps, X = 60, Y = 60, Width = 100, Height = 100 };
+      stat.Counter.Enabled = false;
+      stat.Style.IdleBackground = stat.Style.ActiveBackground = green;
+      stat.Style.BorderWidth = 0;
+      stat.Style.Radius = 0;
+      tab.Stats.Add(stat);
+      var notes = new KeyViewerNoteSettings();
+      var play = new KeyViewerPlay(tab, notes);
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      view.Show(tab, notes, 0);
+      view.Root.anchoredPosition = new Vector2(40, -40);
+
+      // The color drawn at a place of the tab, away from the labels in the middle of each box.
+      Color Paint(float x, float y)
+      {
+        Vector2 at = view.Tracks.Bounds.Place(x, y);
+        Vector3 screen = camera.WorldToScreenPoint(view.Root.TransformPoint(new Vector3(at.x, -at.y, 0)));
+        Canvas.ForceUpdateCanvases();
+        camera.Render();
+        RenderTexture.active = target;
+        Texture2D pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
+        pixel.ReadPixels(new Rect(Mathf.Round(screen.x), Mathf.Round(screen.y), 1, 1), 0, 0);
+        Color color = pixel.GetPixel(0, 0);
+        RenderTexture.active = null;
+        Object.DestroyImmediate(pixel);
+        return color;
+      }
+      bool Is(Color color, Color expected) =>
+        Mathf.Abs(color.r - expected.r) < .2f && Mathf.Abs(color.g - expected.g) < .2f && Mathf.Abs(color.b - expected.b) < .2f;
+      string Names(string parent) => string.Join(",", view.Root.Find(parent).Cast<Transform>().Select(child => child.name));
+      void Check(int keysBelow, Color firstSpot, Color secondSpot, string order, string counts, string what)
+      {
+        stat.KeysBelow = keysBelow;
+        view.Show(tab, notes, 0);
+        play.Advance(play.Now + .02);
+        view.Tick(play);
+        Assert(Names("Boxes") == order, what + ": boxes " + Names("Boxes"));
+        Assert(Names("Counts Outside") == counts, what + ": counts " + Names("Counts Outside"));
+        // The stat meets the first key over (60..100, 60..100) and the second over (120..160, 60..100).
+        Color a = Paint(70, 70), b = Paint(140, 75);
+        Assert(Is(a, firstSpot), what + ": where the stat meets the first key is " + a + ", not " + firstSpot);
+        Assert(Is(b, secondSpot), what + ": where the stat meets the second key is " + b + ", not " + secondSpot);
+      }
+      const string above = "Key 0,Ghost 0,Key 1,Ghost 1,Stat 0",
+        between = "Key 0,Ghost 0,Stat 0,Key 1,Ghost 1",
+        behind = "Stat 0,Key 0,Ghost 0,Key 1,Ghost 1";
+      const string countsAbove = "Key 0 Count,Ghost 0 Count,Key 1 Count,Ghost 1 Count,Stat 0 Count",
+        countsBetween = "Key 0 Count,Ghost 0 Count,Stat 0 Count,Key 1 Count,Ghost 1 Count",
+        countsBehind = "Stat 0 Count,Key 0 Count,Ghost 0 Count,Key 1 Count,Ghost 1 Count";
+
+      Check(-1, green, green, above, countsAbove, "a stat above every key");
+      Check(1, green, yellow, between, countsBetween, "between the keys");
+      Check(0, red, yellow, behind, countsBehind, "behind every key");
+      Check(-1, green, green, above, countsAbove, "above again");
+
+      // The ghost takes its owner's place in the order: its color shows where the key's did.
+      play.Press("B", play.Now + .01);
+      Check(0, blue, yellow, behind, countsBehind, "a held ghost behind a stat is in front of it");
+      Check(1, green, yellow, between, countsBetween, "a held ghost under a stat that is above its key");
+      play.Release("B", play.Now + .01);
+      play.Advance(play.Now + .02);
+
+      // A hidden stat leaves the keys alone, and shown again it is where it was.
+      stat.Hidden = true;
+      Check(1, red, yellow, between, countsBetween, "a hidden stat");
+      Assert(!view.Root.Find("Boxes/Stat 0").gameObject.activeSelf, "a hidden stat's box is off");
+      stat.Hidden = false;
+      Check(1, green, yellow, between, countsBetween, "the stat shown again");
+      Check(0, red, yellow, behind, countsBehind, "and sent behind again");
     }
 
     // A viewer placed on the overlay plays the overlay pump's presses without allocating.
@@ -318,6 +649,28 @@ namespace Element.Editor
       long quiet = Measure(120, idle);
       Assert(quiet == 0, "quiet frames allocate nothing: " + quiet + " bytes");
 
+      // Translating these keys changes the viewer's origin, including the
+      // position of all other spots. Warm up UGUI and measure a sustained drag.
+      float startX = hand.Keys[0].X;
+      long Drag(int steps)
+      {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int step = 0; step < steps; step++)
+        {
+          hand.Keys[0].X = startX - step % 30;
+          view.Reposition();
+          view.Tick(play);
+          Canvas.ForceUpdateCanvases();
+        }
+        return GC.GetAllocatedBytesForCurrentThread() - before;
+      }
+      Drag(60);
+      long dragBytes = Drag(120);
+      hand.Keys[0].X = startX;
+      view.Show(hand, settings.Notes, settings.Padding);
+      view.Tick(play);
+      Assert(dragBytes == 0, "translating the 16K layout allocates nothing after warm-up: " + dragBytes + " bytes");
+
       play.Press("TAB", now);
       play.Press("SPACE", now);
       Measure(10, idle);
@@ -369,7 +722,7 @@ namespace Element.Editor
       KeyViewerPlay play = new KeyViewerPlay(hand, settings.Notes);
       KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
       view.Show(hand, settings.Notes, settings.Padding);
-      Transform key = view.Root.Find("Keys/Key 2"), ghost = view.Root.Find("Ghost Keys/Ghost 2");
+      Transform key = view.Root.Find("Boxes/Key 2"), ghost = view.Root.Find("Boxes/Ghost 2");
       double now = 0;
       void Step(Action change)
       {
@@ -385,6 +738,12 @@ namespace Element.Editor
       }
       Step(() => { });
       Expect(true, false, "at rest the key shows and its ghost does not");
+      Vector2 beforeMove = ((RectTransform)key).anchoredPosition;
+      hand.Keys[2].X += 13;
+      view.Reposition();
+      Assert(((RectTransform)key).anchoredPosition == beforeMove + new Vector2(13, 0) &&
+        ((RectTransform)ghost).anchoredPosition == ((RectTransform)key).anchoredPosition,
+        "a resting ghost follows its key during a drag");
       Step(() => play.Press("W", now));
       Expect(false, true, "a held ghost takes the box");
       Step(() => play.Release("W", now));
@@ -465,8 +824,9 @@ namespace Element.Editor
       view.Show(hand, settings.Notes, settings.Padding);
       string[] words =
       {
-        "Keys/Key 0/Content/Label", "Keys/Key 0/Content/Count", "Ghost Keys/Ghost 2/Content/Label",
-        "Stats/Stat 0/Content/Label", "Stats/Stat 0/Content/Count",
+        "Boxes/Key 0/Content/Label", "Boxes/Key 0/Content/Count", "Boxes/Ghost 2/Content/Label",
+        "Boxes/Stat " + hand.Stats.FindIndex(stat => stat.Visual.Kind == KeyViewerVisualKind.Statistic) + "/Content/Label",
+        "Boxes/Stat " + hand.Stats.FindIndex(stat => stat.Visual.Kind == KeyViewerVisualKind.Statistic) + "/Content/Count",
       };
       foreach (string path in words)
       {
@@ -480,7 +840,7 @@ namespace Element.Editor
       }
       Assert(shadowed.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay), "the font's own material keeps its shadow for other texts");
 
-      TextMeshProUGUI label = view.Root.Find("Keys/Key 0/Content/Label").GetComponent<TextMeshProUGUI>();
+      TextMeshProUGUI label = view.Root.Find("Boxes/Key 0/Content/Label").GetComponent<TextMeshProUGUI>();
       float tracking = KeyViewerTypography.Tracking(font, true, false);
       Assert(Mathf.Approximately(label.characterSpacing, tracking), "bold labels take back the bold spacing: " + label.characterSpacing);
       GameObject probeObject = new GameObject("Probe", typeof(RectTransform));

@@ -273,16 +273,18 @@ internal static class KeyViewerCanvasEditTests
   private static void Ordering()
   {
     KeyViewerTab tab = KeyViewerFirstRun.Tabs()[4];
+    tab.Stats.Clear();
     List<int> moved = new();
-    Check(KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 0 }, true, moved), "] steps forward");
+    Check(KeyViewerOrder.Move(tab, new List<int> { 0 }, null, true, moved, new()), "] steps forward");
     Check(tab.Keys[1].Binding == "2" && moved.SequenceEqual(new[] { 1 }), "the key and its pick move up one");
     Check(
-      KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 1 }, false, moved) && tab.Keys[0].Binding == "2",
+      KeyViewerOrder.Move(tab, new List<int> { 1 }, null, false, moved, new()) && tab.Keys[0].Binding == "2",
       "[ steps back"
     );
-    Check(!KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 0 }, false, moved), "nothing goes behind the back");
+    Check(!KeyViewerOrder.Move(tab, new List<int> { 0 }, null, false, moved, new()), "nothing goes behind the back");
     Check(
-      !KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 2, 3 }, true, moved) && moved.SequenceEqual(new[] { 2, 3 }),
+      !KeyViewerOrder.Move(tab, new List<int> { 2, 3 }, null, true, moved, new())
+        && moved.SequenceEqual(new[] { 2, 3 }),
       "nor past the front"
     );
   }

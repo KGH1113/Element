@@ -47,7 +47,7 @@ internal sealed class KeyViewerColumnPanel : IDisposable
     _pickers.Column = _column;
     _images = context.Images != null ? new KeyViewerImagePicker(context.Images) : null;
     KeyViewerColumnParts parts = new(ViewModel, _pickers, _images);
-    _column.Mount(new KeyViewerColumnView(ViewModel, parts), new ModColumnStyle(_column, measure), ViewModel);
+    _column.Mount(new KeyViewerColumnView(ViewModel, parts), new KeyViewerColumnStyle(_column, measure), ViewModel);
   }
 
   /// <summary>The page open and what the rows edit. After the selection, the viewer or (with undo) the settings changed, call <see cref="Refresh"/>.</summary>

@@ -54,10 +54,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   public override void SetPreview(bool preview)
   {
     base.SetPreview(preview);
-    if (_preview == preview)
-      return;
     _preview = preview;
-    Restart();
   }
 
   private void Restart()
@@ -87,35 +84,14 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     _notes = notes.Clone();
     _padding = viewers.Padding;
     _label = NameOf(tab);
-    _play = _preview ? Example(_tab, _notes) : _host.ViewerCounts.Create(_tab, _notes);
+    _play = _host.ViewerCounts.Create(_tab, _notes);
     _drawing = new KeyViewerDrawing(Rect, _host.Fonts, _host.Images) { Axes = _host.ViewerAxes };
     _drawing.Show(_tab, _notes, _padding);
     _size = _drawing.Size;
+    _host.ViewerInput.Add(_play);
     _drawing.Tick(_play);
-    if (!_preview)
-      _host.ViewerInput.Add(_play);
     _advanced = -1;
     CoverChanged();
-  }
-
-  private static KeyViewerPlay Example(KeyViewerTab tab, KeyViewerNoteSettings notes)
-  {
-    var play = new KeyViewerPlay(tab, notes);
-    for (int i = 0; i < tab.Keys.Count; i++)
-    {
-      var binding = tab.Keys[i].Binding;
-      if (string.IsNullOrEmpty(binding))
-        continue;
-      string[] members = binding.Split('|')[0].Split('+');
-      double time = 1 + i * .035;
-      foreach (string key in members)
-        play.Press(key.Trim(), time);
-      if (i % 4 != 1)
-        foreach (string key in members)
-          play.Release(key.Trim(), time + .07 + i % 3 * .025);
-    }
-    play.Advance(1.16 + tab.Keys.Count * .035 + notes.KeyDisplayDelayMs / 1000d);
-    return play;
   }
 
   public override void Refresh(OverlayValueMask changes, bool settle)
@@ -132,8 +108,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     if (_advanced == frame)
       return;
     _advanced = frame;
-    if (!_preview)
-      _play.Advance(now);
+    _play.Advance(now);
     _drawing.Tick(_play);
   }
 

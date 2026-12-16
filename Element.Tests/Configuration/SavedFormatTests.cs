@@ -105,7 +105,8 @@ internal static class SavedFormatTests
   private static ProfileFile SampleProfile()
   {
     ProfileContent content = Sample<ProfileContent>();
-    content.SettingsVersion = ElementSettings.CurrentSettingsVersion;
+    // Match the historical profile fixture even when the live settings version advances.
+    content.SettingsVersion = 13;
     return new ProfileFile
     {
       Format = ProfileFile.CurrentFormat,
@@ -141,7 +142,12 @@ internal static class SavedFormatTests
   private static void Fill(object target, int depth)
   {
     foreach (FieldInfo field in target.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
-      if (!field.IsInitOnly && field.FieldType != typeof(KeyViewerGraph) && field.FieldType != typeof(KeyViewerVisual))
+      if (
+        !field.IsInitOnly
+        && field.FieldType != typeof(KeyViewerGraph)
+        && field.FieldType != typeof(KeyViewerVisual)
+        && !(target is KeyViewerStat && field.Name == nameof(KeyViewerStat.KeysBelow))
+      )
         field.SetValue(target, Value(field.FieldType, field.Name, depth));
   }
 

@@ -24,7 +24,7 @@ namespace Element.Presentation.OverlayEditor.ModEditor;
 /// and several choices what is on, opening a switch for each. Rows keep the
 /// column's 6-unit rhythm, and a control that is off reads muted.
 /// </summary>
-internal sealed class ModColumnStyle : ControlStyle
+internal class ModColumnStyle : ControlStyle
 {
   private const float ControlHeight = 30,
     NumberWidth = 72,

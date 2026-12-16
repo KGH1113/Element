@@ -7,6 +7,7 @@ internal interface IKeyViewerCanvas : IDisposable
 {
   void Build(RectTransform area, IKeyViewerEditorContext context, IKeyViewerEditorActions actions);
   void Refresh(bool restored);
+  Vector2 PlaceNew(float width, float height);
   void Tick();
   void Key(Event key);
   void SetTesting(bool active);

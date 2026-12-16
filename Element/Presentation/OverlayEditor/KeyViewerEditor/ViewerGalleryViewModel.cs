@@ -7,13 +7,27 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
 internal sealed class ViewerGalleryViewModel : ViewModel
 {
-  public const int PageSize = 6;
+  /// <summary>How wide the popover is, and the room around its rows.</summary>
+  public const float Width = 352,
+    ListPadding = 8;
+
+  /// <summary>One layout's row, and the gap between rows.</summary>
+  public const float RowHeight = 52,
+    RowGap = 2;
+
+  /// <summary>The fixed footer under the list (its line included).</summary>
+  public const float FootHeight = 53;
+
+  /// <summary>No more rows than this show at once; the rest scroll.</summary>
+  public const int MaxRows = 6;
+
   public readonly List<KeyViewerTab> Tabs;
   public readonly KeyViewerTab Current;
-  public readonly int Page;
+
+  /// <summary>How tall the scrolling list is: all its rows, up to <see cref="MaxRows"/>, and never more than the room there is.</summary>
+  public readonly float ListHeight;
   public readonly Action<KeyViewerTab> Choose,
     More;
-  public readonly Action<int> Turn;
   public readonly Action Add;
   public readonly State<string> Editing = new("");
   public string Name = "";
@@ -22,23 +36,41 @@ internal sealed class ViewerGalleryViewModel : ViewModel
   public ViewerGalleryViewModel(
     List<KeyViewerTab> tabs,
     KeyViewerTab current,
-    int page,
+    float listHeight,
     Action<KeyViewerTab> choose,
     Action<KeyViewerTab> more,
     Action add,
-    Action<int> turn,
     Action<KeyViewerTab, string> rename
   )
   {
     Tabs = tabs;
     Current = current;
-    Page = page;
+    ListHeight = listHeight;
     Choose = choose;
     More = more;
     Add = add;
-    Turn = turn;
     _rename = rename;
   }
+
+  /// <summary>Where row <paramref name="index"/> starts in the scrolled content.</summary>
+  public static float RowTop(int index) => ListPadding + index * (RowHeight + RowGap);
+
+  /// <summary>
+  /// The list's height for <paramref name="count"/> rows with <paramref name="room"/> to spare for it:
+  /// every row when they fit under <see cref="MaxRows"/> and the room, else as many whole rows
+  /// as fit (at least one), so a long list scrolls and never runs off the view.
+  /// </summary>
+  public static float ListHeightFor(int count, float room)
+  {
+    int rows = Math.Max(1, Math.Min(count, MaxRows));
+    float wanted = Content(rows);
+    if (wanted <= room)
+      return wanted;
+    int fit = (int)Math.Floor((room - ListPadding * 2 + RowGap) / (RowHeight + RowGap));
+    return Content(Math.Max(1, Math.Min(rows, fit)));
+  }
+
+  private static float Content(int rows) => ListPadding * 2 + rows * RowHeight + (rows - 1) * RowGap;
 
   public void Begin(KeyViewerTab tab)
   {

@@ -115,9 +115,16 @@ namespace Element.Editor
       // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
-      // UI_PREVIEW_ONLY=keyviewer-column checks only the key viewer editor's column, in both languages.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-play")
+      {
+        Assert(UnityEngine.Application.isPlaying, "check TMP's own caret renderer in Play Mode");
+        _playFrames = PlayViewerFrames().GetEnumerator();
+        return;
+      }
+      // UI_PREVIEW_ONLY=keyviewer-column checks the picker and the key viewer inspector in both languages.
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-column")
       {
+        CheckKeyViewerEditor();
         RenderKeyViewerColumns();
         ElementUI.Runtime.ErrorReported -= RecordUiError;
         ElementUI.Runtime.CheckPlacement = false;
@@ -2269,7 +2276,9 @@ namespace Element.Editor
           Vector3 upper = input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(new Vector3(0, top)));
           Assert(lower.y >= input.textViewport.rect.yMin - .1f && upper.y <= input.textViewport.rect.yMax + .1f
             && top - bottom >= text.fontSize * .5f,
-            "the complete caret stays inside the viewport instead of clipping above the text: " + context);
+            "the complete caret stays inside the viewport: " + context + " / " + sample + " at " + position
+            + ", y=" + lower.y + ".." + upper.y + " inside " + input.textViewport.rect
+            + ", font=" + text.fontSize + ", text rect=" + text.rectTransform.rect + ", caret=" + (top - bottom));
           float left = caret.Min(vertex => input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(vertex.position)).x);
           float right = caret.Max(vertex => input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(vertex.position)).x);
           Assert(left >= input.textViewport.rect.xMin - .1f && right <= input.textViewport.rect.xMax + .1f,

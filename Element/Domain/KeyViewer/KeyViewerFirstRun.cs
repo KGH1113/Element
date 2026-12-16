@@ -6,7 +6,7 @@ namespace Element.Domain.KeyViewer;
 
 /// <summary>
 /// The default viewers for hands: 16K, 12K,
-/// 10K, 8K and 4K, each with a KPS box; feet: 0K to 8K on F1–F8. 2, E, P and
+/// 10K, 8K and 4K, each with a KPS box and a graph box; feet: 0K to 8K on F1–F8. 2, E, P and
 /// = carry W, R, O and [ as ghost keys. Positions are canvas coordinates.
 /// the viewer is drawn around its keys, wherever they sit.
 /// </summary>
@@ -48,6 +48,7 @@ internal static class KeyViewerFirstRun
     for (int i = 0; i < bottom.Length; i++)
       tab.Keys.Add(BottomKey(tab, bottom[i], 260 + i * 71, 141, 65, text, sizes[i]));
     tab.Stats.Add(Kps(tab, 260, 211, 561, 35, .25f, White(1f), Color.white));
+    AddStockGraph(tab, 259, behindKeys: true);
     return tab;
   }
 
@@ -61,6 +62,7 @@ internal static class KeyViewerFirstRun
     tab.Keys.Add(BottomKey(tab, "21", 564, 161, 65, text, 24));
     tab.Keys.Add(BottomKey(tab, "DOT", 635, 161, 65, text, 24));
     tab.Stats.Add(Kps(tab, 280, 161, 136, 65, .5f, text, Color.white));
+    AddStockGraph(tab, 706, behindKeys: true);
     return tab;
   }
 
@@ -78,6 +80,7 @@ internal static class KeyViewerFirstRun
     key21.Note.OffsetX = 7.5f;
     tab.Keys.Add(key21);
     tab.Stats.Add(Kps(tab, 260, 141, 136, 65, .5f, text, Color.white));
+    AddStockGraph(tab, 686, behindKeys: true);
     return tab;
   }
 
@@ -87,6 +90,7 @@ internal static class KeyViewerFirstRun
     Color text = White(.8f);
     TopRow(tab, 300, 110, text, White(0f), 24, 24, 24, 24, 20, 18, 24, 24);
     tab.Stats.Add(Kps(tab, 301, 182, 560, 35, .25f, text, Color.white));
+    AddStockGraph(tab, 300, behindKeys: false);
     return tab;
   }
 
@@ -99,11 +103,11 @@ internal static class KeyViewerFirstRun
     for (int i = 0; i < keys.Length; i++)
       tab.Keys.Add(TopKey(tab, keys[i], 422 + i * 71, 163, text, ghostText, 24));
     tab.Stats.Add(Kps(tab, 280, 163, 136, 65, .5f, text, White(1f)));
+    AddStockGraph(tab, 706, behindKeys: false, behindKps: false);
     return tab;
   }
 
-  // The eight keys along the top of a hand viewer, 71 pixels apart, in
-  // Sizes are each key's label size.
+  // Each hand viewer's top row uses the same 71-pixel pitch and its own label sizes.
   private static void TopRow(KeyViewerTab tab, float x, float y, Color text, Color ghostText, params float[] sizes)
   {
     string[] keys = { "TAB", "1", "2", "E", "P", "EQUALS", "BACKSPACE", "BACKSLASH" };
@@ -287,6 +291,39 @@ internal static class KeyViewerFirstRun
         Animated = true,
       },
     };
+
+  // Each stock graph has the same size and background as its KPS readout.
+  // Keep ElementNote's layer order even where those two boxes don't overlap.
+  private static void AddStockGraph(KeyViewerTab tab, float x, bool behindKeys, bool behindKps = true)
+  {
+    KeyViewerStat kps = tab.Stats[0];
+    kps.KeysBelow = behindKeys ? 0 : -1;
+    KeyViewerStat graph = new()
+    {
+      Id = tab.Id + "-g1",
+      Kind = KeyViewerStatKind.Kps,
+      KeysBelow = kps.KeysBelow,
+      X = x,
+      Y = kps.Y,
+      Width = kps.Width,
+      Height = kps.Height,
+      Style = new KeyViewerKeyStyle
+      {
+        IdleBackground = kps.Style.IdleBackground,
+        ActiveBackground = kps.Style.IdleBackground,
+        IdleBorder = Rgba(113, 113, 113, 0),
+        ActiveBorder = Rgba(113, 113, 113, 0),
+        BorderWidth = 1,
+        Radius = 10,
+      },
+      Counter = new KeyViewerCounterStyle { Enabled = false },
+    };
+    graph.Visual.Kind = KeyViewerVisualKind.Graph;
+    graph.Graph.Speed = 5000;
+    graph.Graph.ShowAverage = false;
+    graph.Graph.Color = Rgba(186, 113, 43, .9f);
+    tab.Stats.Insert(behindKps ? 0 : 1, graph);
+  }
 
   private static Color White(float alpha) => new(1f, 1f, 1f, alpha);
 

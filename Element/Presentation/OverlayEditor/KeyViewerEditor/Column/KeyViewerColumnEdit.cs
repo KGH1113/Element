@@ -16,8 +16,7 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 /// </summary>
 internal sealed class KeyViewerColumnEdit : Observable
 {
-  public const float NewSize = 60,
-    NewGap = 10;
+  private const float NewSize = 60;
 
   private readonly IKeyViewerColumnContext _context;
   private readonly IKeyViewerColumnActions _actions;
@@ -90,6 +89,19 @@ internal sealed class KeyViewerColumnEdit : Observable
     {
       Reading();
       return _stats.Count;
+    }
+  }
+
+  /// <summary>Words and counters apply only when every selected box has text.</summary>
+  public bool HasText
+  {
+    get
+    {
+      Reading();
+      foreach (int index in _stats)
+        if ((_tab.Stats[index].Visual?.Kind ?? KeyViewerVisualKind.Statistic) != KeyViewerVisualKind.Statistic)
+          return false;
+      return _keys.Count + _stats.Count != 0;
     }
   }
 
@@ -316,13 +328,14 @@ internal sealed class KeyViewerColumnEdit : Observable
 
   // ---- Adding ----
 
-  /// <summary>A new key right of everything on the viewer; its place in the tab.</summary>
+  /// <summary>Add a key in the visible canvas and return its index.</summary>
   public int AddKey()
   {
     if (_tab == null)
       return -1;
     _tab.Keys ??= new();
-    Vector2 at = NextPlace();
+    Vector2 at = _context.PlaceNew(NewSize, NewSize);
+    KeyViewerOrder.BeforeAddingKeys(_tab);
     _tab.Keys.Add(
       new KeyViewerKey
       {
@@ -342,25 +355,27 @@ internal sealed class KeyViewerColumnEdit : Observable
 
   public int AddGraph()
   {
-    var stat = new KeyViewerStat { Width = 260, Height = 64 };
-    stat.Graph.Enabled = true;
-    stat.Style.BorderWidth = 0;
-    stat.Style.IdleText = Color.white;
-    stat.Counter.Enabled = true;
-    stat.Counter.Arrangement = KeyViewerCounterArrangement.Between;
-    stat.Counter.Side = KeyViewerCounterSide.Right;
-    return AddPanel(stat);
+    var graph = new KeyViewerStat { Width = 120, Height = 60 };
+    graph.Visual.Kind = KeyViewerVisualKind.Graph;
+    graph.Counter.Enabled = false;
+    graph.Style.FontSize = 12;
+    return AddPanel(graph);
   }
 
   public int AddVisual(KeyViewerVisualKind kind)
   {
-    float side = kind == KeyViewerVisualKind.Knob ? 80 : 120;
+    float side = kind == KeyViewerVisualKind.Knob ? NewSize : 200;
     var item = new KeyViewerStat { Width = side, Height = side };
     item.Visual.Kind = kind;
     item.Counter.Enabled = false;
-    item.Style.BorderWidth = 0;
-    item.Style.IdleText = Color.white;
-    item.Style.Radius = kind == KeyViewerVisualKind.Knob ? side * .5f : 0;
+    if (kind == KeyViewerVisualKind.Knob)
+      item.Visual.AxisId = string.Empty;
+    else
+    {
+      item.Style.BorderWidth = 0;
+      item.Style.Radius = 0;
+      item.Style.IdleBackground = Color.clear;
+    }
     return AddPanel(item);
   }
 
@@ -369,7 +384,7 @@ internal sealed class KeyViewerColumnEdit : Observable
     if (_tab == null)
       return -1;
     _tab.Stats ??= new();
-    Vector2 at = NextPlace(item.Graph.Enabled ? item : null);
+    Vector2 at = _context.PlaceNew(item.Width, item.Height);
     item.Id = NewId(_tab.Id + "-s");
     item.X = at.x;
     item.Y = at.y;
@@ -377,36 +392,6 @@ internal sealed class KeyViewerColumnEdit : Observable
     Changed();
     _actions.Edited(null);
     return _tab.Stats.Count - 1;
-  }
-
-  // A graph reads across the viewer, like the KPS strip. Other items follow the top row.
-  private Vector2 NextPlace(KeyViewerStat graph = null)
-  {
-    bool any = false;
-    float left = 0,
-      right = 0,
-      top = 0,
-      bottom = 0;
-    void Take(LayoutBounds box)
-    {
-      left = any ? Mathf.Min(left, box.X) : box.X;
-      top = any ? Mathf.Min(top, box.Y) : box.Y;
-      right = any ? Mathf.Max(right, box.Right) : box.Right;
-      bottom = any ? Mathf.Max(bottom, box.Bottom) : box.Bottom;
-      any = true;
-    }
-    foreach (KeyViewerKey key in _tab.Keys)
-      if (key != null && !key.Hidden)
-        Take(KeyViewerLayoutEdit.BoundsOf(key));
-    foreach (KeyViewerStat stat in _tab.Stats)
-      if (stat != null && !stat.Hidden)
-        Take(KeyViewerLayoutEdit.BoundsOf(stat));
-    if (!any)
-      return Vector2.zero;
-    if (graph == null)
-      return new Vector2(right + NewGap, top);
-    graph.Width = Mathf.Max(140, right - left);
-    return new Vector2(left, bottom + NewGap);
   }
 
   private string NewId(string prefix)

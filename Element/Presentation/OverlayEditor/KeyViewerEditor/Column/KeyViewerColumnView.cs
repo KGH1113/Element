@@ -22,7 +22,7 @@ internal sealed class KeyViewerColumnView : View<KeyViewerColumnViewModel>
     KeyViewerColumnPage page = KeyViewerColumnViewModel.PageOf(code);
     bool ghost = KeyViewerColumnViewModel.IsGhost(code);
     if (page == KeyViewerColumnPage.Rows)
-      return KeyViewerKeyPages.Rows(_parts);
+      return VStack(16, HAlignment.Leading, KeyViewerPartPages.Add(_parts), KeyViewerKeyPages.Rows(_parts));
     return VStack(
       spacing: Row.Gap,
       HAlignment.Leading,
@@ -37,7 +37,7 @@ internal sealed class KeyViewerColumnView : View<KeyViewerColumnViewModel>
         KeyViewerColumnPage.Notes => KeyViewerPartPages.Notes(_parts, ghost),
         KeyViewerColumnPage.Counter => KeyViewerPartPages.Counter(_parts, ghost),
         KeyViewerColumnPage.ViewerNotes => KeyViewerPartPages.ViewerNotes(_parts),
-        _ => KeyViewerPartPages.Add(_parts),
+        _ => KeyViewerKeyPages.Rows(_parts),
       }
     );
   }

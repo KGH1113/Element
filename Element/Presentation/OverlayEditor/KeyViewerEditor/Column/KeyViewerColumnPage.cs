@@ -28,7 +28,4 @@ internal enum KeyViewerColumnPage
 
   /// <summary>Nothing picked: the viewer's own notes.</summary>
   ViewerNotes,
-
-  /// <summary>Nothing picked: a key or a stat to add.</summary>
-  Add,
 }

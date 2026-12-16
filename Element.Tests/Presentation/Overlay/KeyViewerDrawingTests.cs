@@ -198,8 +198,42 @@ internal static class KeyViewerDrawingTests
     Check(reach.a == 0, "the glow is gone at its reach");
     // Halfway out the glow is a quarter strong, scaled by the note's opacity: .5 × .8 × .25.
     Check(Math.Abs(middle.a - 26) <= 1, "the glow falls with the square of the distance: " + middle.a);
-    Check(border.r > 200 && border.g < 80, "the border shows its color: " + border);
+    // A full red border plus 50% white glow at 80% opacity. Clamp the combined alpha, keep the added light.
+    Check(
+      border.r == 255 && Math.Abs(border.g - 102) <= 1 && border.g == border.b && border.a == 255,
+      "the border keeps both its red and the glow: " + border
+    );
     Check(body.a == 255 && body.g > 200, "inside, the glow adds to the body: " + body);
+
+    mesh.Clear();
+    Color orange = new(186 / 255f, 113 / 255f, 43 / 255f);
+    mesh.Add(
+      Track,
+      new KeyViewerNotePaint(
+        new KeyViewerNoteStyle
+        {
+          Color = orange,
+          Opacity = 80,
+          Glow = true,
+          GlowSize = 10,
+          GlowOpacity = 70,
+          Radius = 0,
+          BorderWidth = 0,
+        }
+      ),
+      0,
+      100,
+      false,
+      0,
+      0,
+      1
+    );
+    Check(
+      mesh.Colors.Any(c =>
+        c.a == 255 && Math.Abs(c.r - 253) <= 1 && Math.Abs(c.g - 154) <= 1 && Math.Abs(c.b - 58) <= 1
+      ),
+      "orange body gains the light inside its glow"
+    );
   }
 
   private static void NotesWithoutAllocating()

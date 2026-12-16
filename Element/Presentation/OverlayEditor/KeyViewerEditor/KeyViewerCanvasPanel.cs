@@ -11,22 +11,22 @@ using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
 /// <summary>
 /// The key viewer editor's canvas: the viewer drawn as it
-/// plays, on a dot grid that zooms and pans. Boxes are picked by clicking
+/// plays, on a square grid that zooms and pans. Boxes are picked by clicking
 /// (Cmd/Ctrl or Shift adds), by dragging an area over empty space, moved by
-/// dragging and resized from their outline's handles, several at once; they
-/// snap to the grid and to other boxes, Shift keeping the axis or the shape,
-/// Alt letting go of snapping. The arrows nudge, copy and paste land 20 px
-/// further each time, Delete removes, [ and ] step through the drawing order.
-/// Keys pressed while it is open light up and drop notes.
+/// dragging and resized from the eight handles of the pick's one frame, several
+/// at once; they snap to the grid and to other boxes, Shift keeping the axis or
+/// the shape, Alt letting go of snapping. The arrows nudge, copy and paste land
+/// 20 px further each time, Delete removes, [ and ] step through the drawing
+/// order. The navigation card at the bottom left fits, zooms, switches the grid
+/// and holds a small overview to click and drag. Keys pressed while it is open
+/// light up and drop notes.
 /// </summary>
 internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscriber
 {
@@ -36,12 +36,14 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   // A press becomes a drag past this many screen pixels; guides catch boxes within this many.
   private const float DragDistance = 5;
   private const float SnapDistance = 5;
-  private const float HandleReach = 7;
   private const float Padding = 30;
+
+  // Fit keeps this much clear around the viewer, and above the navigation card where it would run under it.
+  private const float FitMargin = 24;
+  private const float OverviewPadding = 6;
 
   /// <summary>The undo key the arrows share: presses within half a second are one step.</summary>
   public const string NudgeStep = "key viewer nudge";
-  private const float BarHeight = 28;
 
   // Copied boxes stay for the next paste, in this viewer or another.
   private static KeyViewerClipboard s_clipboard;
@@ -52,36 +54,40 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   private readonly KeyViewerPreviewLive _live = new();
   private readonly List<LayoutBounds> _starts = new();
   private readonly List<LayoutBounds> _others = new();
+  private readonly List<Rect> _members = new();
+  private readonly List<KeyViewerOverviewBox> _boxes = new();
   private readonly List<int> _keys = new(),
     _stats = new(),
-    _base = new(),
+    _baseKeys = new(),
+    _baseStats = new(),
     _scratch = new(),
     _scratchStats = new();
-  private readonly List<CanvasOutlineGraphic> _outlines = new();
 
   private RectTransform _area,
     _viewport,
     _world,
     _marks,
-    _bar;
+    _overlay;
   private IKeyViewerEditorContext _context;
   private IKeyViewerEditorActions _actions;
   private KeyViewerGridGraphic _grid;
   private KeyViewerDrawing _drawing;
-  private CanvasOutlineGraphic _groupOutline,
-    _marqueeOutline;
+  private KeyViewerSelectionGraphic _selection;
+  private KeyViewerNavigation _nav;
+  private CanvasOutlineGraphic _marqueeOutline;
   private Image _marqueeFill,
     _guideX,
     _guideY;
   private CanvasSpacingGraphic _spacing;
   private CanvasCursors _cursors;
-  private TextMeshProUGUI _zoomLabel;
-  private Button _gridButton;
   private string _playShape;
+  private KeyViewerNoteSettings _playNotes;
+  private bool _testing;
 
   private Vector2 _pan;
   private float _zoom = 1;
   private bool _fitted;
+  private int _boxCount;
   private bool _dirty = true;
 
   private Mode _mode;
@@ -89,6 +95,10 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   private Vector2 _pressMouse,
     _panStart;
   private LayoutBounds _from;
+  private Rect _lastMarquee;
+  private Rect _content;
+  private bool _hasContent;
+  private KeyViewerOverviewMap _overviewMap;
   private bool _changed;
   private int _collapseKey = -1,
     _collapseStat = -1;
@@ -113,10 +123,13 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     Resize,
     Marquee,
     Pan,
+    Overview,
   }
 
   /// <summary>The time keys are pressed at and the viewer plays to.</summary>
   public Func<double> Clock { get; set; }
+
+  public Element.Application.KeyViewer.IKeyViewerAxes Axes { get; set; }
 
   /// <summary>The viewer's play: keys pressed while the editor is open.</summary>
   public KeyViewerPlay Play => _live.Play;
@@ -128,6 +141,14 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   public bool GridOn { get; private set; } = true;
 
   public float Zoom => _zoom;
+
+  /// <summary>Whether the viewer is being tried out: keys play it, and nothing can be picked or edited.</summary>
+  public bool Testing => _testing;
+
+  internal bool WheelPlaysKnob { get; private set; }
+
+  /// <summary>The navigation card: fit, zoom, grid and the overview.</summary>
+  public KeyViewerNavigation Navigation => _nav;
 
   /// <summary>Where the canvas's origin sits in the area, from its top left, y down.</summary>
   public Vector2 Pan => _pan;
@@ -143,6 +164,9 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
 
   public bool ShiftOverride { get; set; }
 
+  /// <summary>Cmd/Ctrl or Shift held for a click, for the checks.</summary>
+  public bool AddOverride { get; set; }
+
   public void Build(RectTransform area, IKeyViewerEditorContext context, IKeyViewerEditorActions actions)
   {
     _area = area;
@@ -155,7 +179,8 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     _grid = ui.Rect("Grid", _viewport, 0, 0, 10, 10).gameObject.AddComponent<KeyViewerGridGraphic>();
     _grid.raycastTarget = false;
     UiFactory.Stretch(_grid.rectTransform, 0, 0, 0, 0);
-    _grid.color = new Color(1, 1, 1, .08f);
+    // ElementNote's faint line, at full strength; the fine lines fade from it.
+    _grid.color = new Color(1, 1, 1, .06f);
     _world = ui.Rect("World", _viewport, 0, 0, 0, 0);
     _drawing = new KeyViewerDrawing(_world, _fonts, _images);
     _marks = ui.Rect("Marks", _world, 0, 0, 0, 0);
@@ -163,47 +188,49 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     _guideY = ui.Panel("Horizontal guide", _marks, 0, 0, 1, 1, UiPalette.SoftAccent, false);
     _spacing = ui.Rect("Equal spacing", _marks, 0, 0, 0, 0).gameObject.AddComponent<CanvasSpacingGraphic>();
     _spacing.raycastTarget = false;
-    _groupOutline = Outline("Selection");
-    _marqueeFill = ui.Panel("Selection area", _marks, 0, 0, 1, 1, Color.white, false);
-    _marqueeOutline = Outline("Selection area outline");
-    _marqueeOutline.transform.SetParent(_marqueeFill.transform, false);
+
+    // What the pointer works with is drawn over the viewer, in the area's own units: the area drawn while
+    // it is dragged, then the pick's frame and handles last of all, and the navigation card over those.
+    _overlay = ui.Rect("Viewer canvas marks", area, 0, 0, area.rect.width, area.rect.height);
+    UiFactory.Stretch(_overlay, 0, 0, 0, 0);
+    _overlay.gameObject.AddComponent<RectMask2D>();
+    _marqueeFill = ui.Panel("Selection area", _overlay, 0, 0, 1, 1, Color.white, false);
+    _marqueeOutline = Outline("Selection area outline", _marqueeFill.transform);
     UiFactory.Stretch(_marqueeOutline.rectTransform, 0, 0, 0, 0);
     _marqueeOutline.SetHandles(false);
+    _marqueeOutline.SetScale(.6f);
     _marqueeFill.gameObject.SetActive(false);
+    RectTransform selection = ui.Rect("Selection", _overlay, 0, 0, 1, 1);
+    UiFactory.Stretch(selection, 0, 0, 0, 0);
+    _selection = selection.gameObject.AddComponent<KeyViewerSelectionGraphic>();
+    _selection.raycastTarget = false;
     _cursors = new CanvasCursors();
-    BuildBar(ui);
+    _nav = new KeyViewerNavigation();
+    _nav.Build(
+      ui,
+      area,
+      () => Fit(),
+      () => ZoomAt(Center(), _zoom * 1.25f),
+      () => ZoomAt(Center(), _zoom / 1.25f),
+      () => ZoomAt(Center(), 1),
+      ToggleGrid
+    );
+    UpdateNav();
     _pump?.Subscribe(this);
     Refresh(true);
-  }
-
-  // −, the zoom, +, and the grid's switch at the bottom left, as in mock-up A.
-  private void BuildBar(UiFactory ui)
-  {
-    _bar = ui.Rect("Zoom", _area, 8, _area.rect.height - BarHeight - 8, 34 + 4 + 88 + 4 + 34 + 4 + 76, BarHeight);
-    _bar.anchorMin = _bar.anchorMax = _bar.pivot = Vector2.zero;
-    _bar.anchoredPosition = new Vector2(8, 8);
-    ui.Button("−", _bar, 0, 0, 34, BarHeight, () => ZoomAt(Center(), _zoom / 1.25f));
-    Button percent = ui.Button("100%", _bar, 38, 0, 88, BarHeight, () => ZoomAt(Center(), 1));
-    _zoomLabel = percent.GetComponentInChildren<TextMeshProUGUI>();
-    ui.Button("+", _bar, 130, 0, 34, BarHeight, () => ZoomAt(Center(), _zoom * 1.25f));
-    _gridButton = ui.Button(L("격자", "Grid"), _bar, 168, 0, 76, BarHeight, ToggleGrid);
-    UpdateBar();
   }
 
   private void ToggleGrid()
   {
     GridOn = !GridOn;
-    UpdateBar();
+    UpdateNav();
   }
 
-  private void UpdateBar()
+  private void UpdateNav()
   {
-    if (_zoomLabel != null)
-      _zoomLabel.text = Mathf.RoundToInt(_zoom * 100) + "%";
     if (_grid != null)
       _grid.gameObject.SetActive(GridOn);
-    if (_gridButton != null)
-      _gridButton.GetComponentInChildren<TextMeshProUGUI>().color = GridOn ? UiPalette.SoftAccent : UiPalette.Muted;
+    _nav?.Show(_zoom, GridOn);
   }
 
   public void Refresh(bool restored)
@@ -215,16 +242,65 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       CancelGesture();
     _drawing.Show(tab, _context.Notes, Padding);
     string shape = Shape(tab);
-    if (restored || _playShape != shape)
+    if (restored || _playShape != shape || NotesChanged(tab))
     {
-      // Keys, ghosts or bindings changed: the viewer plays again from nothing.
+      // Keys, ghosts, bindings or how notes rain changed: the viewer plays again from nothing.
       _playShape = shape;
-      _live.Play = new KeyViewerPlay(tab, _context.Notes);
-      _live.ClearShown();
+      ResetPlay();
     }
-    if (!_fitted || restored)
+    int count = tab.Keys.Count + tab.Stats.Count;
+    if (!_fitted || restored || (count > _boxCount && ContentClipped()))
       Fit();
+    _boxCount = count;
     _dirty = true;
+  }
+
+  /// <summary>
+  /// Tries the viewer out or goes back to editing it. Either way what was being
+  /// dragged is let go and the viewer plays again from nothing; while testing no
+  /// frame, handle, guide or area is drawn, and the pointer picks and edits
+  /// nothing (it still pans and zooms), so only the viewer plays.
+  /// </summary>
+  public void SetTesting(bool active)
+  {
+    if (_testing == active)
+      return;
+    CancelGesture();
+    _testing = active;
+    WheelPlaysKnob =
+      active
+      && Axes != null
+      && _context.Tab.Stats.Exists(stat =>
+        !stat.Hidden && stat.Visual?.Kind == KeyViewerVisualKind.Knob && stat.Visual.AxisId == KeyViewerVisual.Wheel
+      );
+    if (_drawing != null)
+    {
+      _drawing.Axes = active ? Axes : null;
+      _drawing.Show(_context.Tab, _context.Notes, Padding);
+    }
+    _cursors?.Set(LayoutHandle.None);
+    ResetPlay();
+    _dirty = true;
+  }
+
+  // A play of its own, with nothing counted and nothing falling: the editor's, never the game's.
+  private void ResetPlay()
+  {
+    KeyViewerTab tab = _context?.Tab;
+    if (tab == null)
+      return;
+    KeyViewerNoteSettings notes = tab.NotesOr(_context.Notes);
+    _playNotes = notes?.Clone();
+    _drawing?.ResetHistory();
+    _live.Play = new KeyViewerPlay(tab, _context.Notes);
+    _live.ClearShown();
+  }
+
+  // The rain's settings (speed, length, delays) shape the notes a play makes, so a change starts it again.
+  private bool NotesChanged(KeyViewerTab tab)
+  {
+    KeyViewerNoteSettings notes = tab.NotesOr(_context.Notes);
+    return notes == null ? _playNotes != null : !notes.SameAs(_playNotes);
   }
 
   // What a play depends on: the keys, their bindings and ghosts, the stats.
@@ -257,7 +333,8 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
 
   public void OnKey(in OverlayKeyEvent key)
   {
-    if (_live.Play == null)
+    // Keys only play the viewer while it is being tried; typing in the editor never lights a key.
+    if (!_testing || _live.Play == null)
       return;
     if (key.Down)
       _live.Play.Press(key.Binding, key.Time);
@@ -272,7 +349,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   public void Key(Event key)
   {
     KeyViewerTab tab = _context?.Tab;
-    if (tab == null || _mode is Mode.Move or Mode.Resize)
+    if (tab == null || _testing || _mode is Mode.Move or Mode.Resize)
       return;
     bool command = EditorKeys.Command(key, EditorKeys.Mac);
     float step = key.shift ? KeyViewerSnap.Grid : 1;
@@ -310,14 +387,20 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
         if (s_clipboard == null || s_clipboard.Empty)
           return;
         KeyViewerLayoutEdit.Paste(tab, s_clipboard, _keys, _stats);
-        _actions.Select(_keys.Count > 0 ? _keys : null, _keys.Count > 0 ? null : _stats);
+        _actions.Select(_keys, _stats);
         _actions.Edited(null);
         return;
       case KeyCode.A when command:
+        // Every box you can see, keys and stat boxes together.
         _keys.Clear();
+        _stats.Clear();
         for (int i = 0; i < tab.Keys.Count; i++)
-          _keys.Add(i);
-        _actions.Select(_keys);
+          if (!tab.Keys[i].Hidden)
+            _keys.Add(i);
+        for (int i = 0; i < tab.Stats.Count; i++)
+          if (!tab.Stats[i].Hidden)
+            _stats.Add(i);
+        _actions.Select(_keys, _stats);
         return;
     }
   }
@@ -331,19 +414,15 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     _actions.Edited(NudgeStep);
   }
 
+  // The picked keys step through their drawing order and the picked stat boxes through theirs; the pick keeps both.
   private void Order(bool forward)
   {
     KeyViewerTab tab = _context.Tab;
-    bool moved =
-      _context.Keys.Count > 0
-        ? KeyViewerLayoutEdit.Order(tab.Keys, _context.Keys, forward, _keys)
-        : KeyViewerLayoutEdit.Order(tab.Stats, _context.Stats, forward, _stats);
-    if (!moved)
+    bool movedKeys = KeyViewerLayoutEdit.Order(tab.Keys, _context.Keys, forward, _keys);
+    bool movedStats = KeyViewerLayoutEdit.Order(tab.Stats, _context.Stats, forward, _stats);
+    if (!movedKeys && !movedStats)
       return;
-    if (_context.Keys.Count > 0)
-      _actions.Select(_keys);
-    else
-      _actions.Select(null, _stats);
+    _actions.Select(_keys, _stats);
     _actions.Edited(null);
   }
 
@@ -354,7 +433,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       CancelGesture();
       return true;
     }
-    if (!Selected)
+    if (_testing || !Selected)
       return false;
     _actions.Select();
     return true;
@@ -368,11 +447,23 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   {
     Vector2 mouse = Mouse();
     Rect view = new(0, 0, _area.rect.width, _area.rect.height);
-    bool inside = view.Contains(mouse) && !OverBar(mouse);
+    bool overCard = _nav.Contains(mouse, _area.rect.height);
+    bool inside = view.Contains(mouse) && !overCard;
     switch (_mode)
     {
       case Mode.None:
-        Idle(mouse, inside);
+        // A press on the card is the card's: the canvas behind it never hears it.
+        if (!OnCard(mouse, overCard))
+          Idle(mouse, inside);
+        break;
+      case Mode.Overview:
+        if (!Button(0))
+        {
+          _mode = Mode.None;
+          _dirty = true;
+        }
+        else
+          FollowOverview(mouse);
         break;
       case Mode.Pan:
         if (!Button(0) && !Button(2))
@@ -387,7 +478,11 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
           _mode = Mode.None;
         }
         else if ((mouse - _pressMouse).magnitude * PixelsPerUnit >= DragDistance)
-          StartMove();
+        {
+          BeginDrag(Mode.Move);
+          if (_mode == Mode.Move)
+            Follow(mouse);
+        }
         break;
       case Mode.Move:
       case Mode.Resize:
@@ -413,7 +508,8 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       return;
     }
     Vector2 world = ToWorld(mouse);
-    float scroll = MouseOverride.HasValue ? 0 : Input.mouseScrollDelta.y;
+    // A knob owns the wheel in test mode. The navigation buttons and middle drag still work.
+    float scroll = MouseOverride.HasValue || WheelPlaysKnob ? 0 : Input.mouseScrollDelta.y;
     if (scroll != 0)
     {
       if (EditorKeys.CommandHeld)
@@ -421,25 +517,26 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       else
         SetPan(_pan + new Vector2(MouseOverride.HasValue ? 0 : Input.mouseScrollDelta.x, scroll) * 24);
     }
-    LayoutHandle handle = HandleAt(world);
+    // While testing there is nothing to pick or grab: the view only pans and zooms.
+    LayoutHandle handle = _testing ? LayoutHandle.None : HandleAt(mouse);
     _cursors.Set(
-      handle is LayoutHandle.None or LayoutHandle.Move
-        ? (Hit(world, out _, out _) ? LayoutHandle.Move : LayoutHandle.None)
-        : handle
+      handle != LayoutHandle.None ? handle
+      : !_testing && Hit(world, out _, out _) ? LayoutHandle.Move
+      : LayoutHandle.None
     );
-    if (Button(2, true) || (Button(0, true) && ButtonOverride == null && Input.GetKey(KeyCode.Space)))
+    if (Button(2, true) || (!_testing && Button(0, true) && ButtonOverride == null && Input.GetKey(KeyCode.Space)))
     {
       _mode = Mode.Pan;
       _pressMouse = mouse;
       _panStart = _pan;
       return;
     }
-    if (!Button(0, true))
+    if (_testing || !Button(0, true))
       return;
     _pressMouse = mouse;
     _changed = false;
     _collapseKey = _collapseStat = -1;
-    if (handle is not LayoutHandle.None and not LayoutHandle.Move)
+    if (handle != LayoutHandle.None)
     {
       _handle = handle;
       BeginDrag(Mode.Resize);
@@ -466,10 +563,14 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       _mode = Mode.Pending;
       return;
     }
-    // Empty space: an area selection, adding to what is picked with a modifier.
-    _base.Clear();
+    // Empty space: an area selection, adding to what is picked (keys and stat boxes both) with a modifier.
+    _baseKeys.Clear();
+    _baseStats.Clear();
     if (adds)
-      _base.AddRange(_context.Keys.Count > 0 ? _context.Keys : _context.Stats);
+    {
+      _baseKeys.AddRange(_context.Keys);
+      _baseStats.AddRange(_context.Stats);
+    }
     _mode = Mode.Marquee;
   }
 
@@ -478,8 +579,6 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     if (_collapseKey >= 0 || _collapseStat >= 0)
       SelectOne(_collapseKey, _collapseStat);
   }
-
-  private void StartMove() => BeginDrag(Mode.Move);
 
   private void BeginDrag(Mode mode)
   {
@@ -578,17 +677,21 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
 
   // ---- Area selection ----
 
+  // The area is drawn in the area's own units, so its outline is as thin at any zoom.
   private void Marquee(Vector2 mouse)
   {
-    if ((mouse - _pressMouse).magnitude * PixelsPerUnit < DragDistance && !_marqueeFill.gameObject.activeSelf)
+    bool shown = _marqueeFill.gameObject.activeSelf;
+    if ((mouse - _pressMouse).magnitude * PixelsPerUnit < DragDistance && !shown)
       return;
-    Rect area = Area(ToWorld(_pressMouse), ToWorld(mouse));
-    Collect(area);
+    Rect drawn = Area(_pressMouse, mouse);
+    if (shown && drawn == _lastMarquee)
+      return;
+    _lastMarquee = drawn;
+    Collect(Area(ToWorld(_pressMouse), ToWorld(mouse)));
     Color accent = UiPalette.SoftAccent;
     _marqueeFill.color = new Color(accent.r, accent.g, accent.b, .06f);
     _marqueeOutline.color = accent;
-    _marqueeOutline.SetScale(.6f / _zoom);
-    SetRect((RectTransform)_marqueeFill.transform, area);
+    SetRect((RectTransform)_marqueeFill.transform, drawn);
     _marqueeFill.gameObject.SetActive(true);
     Select(_keys, _stats);
   }
@@ -609,37 +712,24 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     Select(_keys, _stats);
   }
 
-  // What the area touches, with what was picked before when adding: keys
-  // first, stats only when no key is in it.
+  // What the area touches, with what was picked before when adding: keys and
+  // stat boxes alike, the hidden ones never.
   private void Collect(Rect area)
   {
     KeyViewerTab tab = _context.Tab;
     _keys.Clear();
     _stats.Clear();
-    bool baseStats = _context.Stats.Count > 0 && _base.Count > 0;
-    if (!baseStats)
-      _keys.AddRange(_base);
+    _keys.AddRange(_baseKeys);
+    _stats.AddRange(_baseStats);
     for (int i = 0; i < tab.Keys.Count; i++)
       if (!tab.Keys[i].Hidden && Touches(area, KeyViewerLayoutEdit.BoundsOf(tab.Keys[i])) && !_keys.Contains(i))
         _keys.Add(i);
-    if (_keys.Count > 0)
-      return;
-    if (baseStats)
-      _stats.AddRange(_base);
     for (int i = 0; i < tab.Stats.Count; i++)
       if (!tab.Stats[i].Hidden && Touches(area, KeyViewerLayoutEdit.BoundsOf(tab.Stats[i])) && !_stats.Contains(i))
         _stats.Add(i);
   }
 
-  private void Select(List<int> keys, List<int> stats)
-  {
-    if (keys.Count > 0)
-      _actions.Select(keys);
-    else if (stats.Count > 0)
-      _actions.Select(null, stats);
-    else
-      _actions.Select();
-  }
+  private void Select(List<int> keys, List<int> stats) => _actions.Select(keys, stats);
 
   private void SelectOne(int key, int stat)
   {
@@ -657,23 +747,18 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     }
   }
 
-  // Cmd/Ctrl or Shift + click adds or takes away; a key and a stat can't be picked together.
+  // Cmd/Ctrl or Shift + click adds or takes away, a key and a stat box in the same pick.
   private void Toggle(int key, int stat)
   {
-    bool isKey = key >= 0;
-    List<int> list = isKey ? _scratch : _scratchStats;
-    list.Clear();
-    if (isKey ? _context.Stats.Count == 0 : _context.Keys.Count == 0)
-      list.AddRange(isKey ? _context.Keys : _context.Stats);
-    int index = isKey ? key : stat;
+    _scratch.Clear();
+    _scratchStats.Clear();
+    _scratch.AddRange(_context.Keys);
+    _scratchStats.AddRange(_context.Stats);
+    List<int> list = key >= 0 ? _scratch : _scratchStats;
+    int index = key >= 0 ? key : stat;
     if (!list.Remove(index))
       list.Add(index);
-    if (list.Count == 0)
-      _actions.Select();
-    else if (isKey)
-      _actions.Select(list);
-    else
-      _actions.Select(null, list);
+    _actions.Select(_scratch, _scratchStats);
   }
 
   // ---- Hits ----
@@ -698,16 +783,29 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     return false;
   }
 
-  // A resize handle of the selection's outline under the point.
-  private LayoutHandle HandleAt(Vector2 world)
+  // A resize handle of the pick's frame under the point (area units).
+  private LayoutHandle HandleAt(Vector2 mouse) =>
+    SelectionFrame(out Rect frame) ? KeyViewerHandles.HitTest(frame, mouse) : LayoutHandle.None;
+
+  /// <summary>
+  /// The frame drawn around the pick, in the area (from its top left, y down);
+  /// false while nothing is picked or the viewer is being tested.
+  /// </summary>
+  public bool SelectionFrame(out Rect frame)
   {
+    frame = default;
     if (
-      _context.Tab == null
+      _testing
+      || _context?.Tab == null
       || !KeyViewerLayoutEdit.BoundsOf(_context.Tab, _context.Keys, _context.Stats, out LayoutBounds bounds)
     )
-      return LayoutHandle.None;
-    return OverlayLayoutGeometry.HitTest(bounds, world.x, world.y, HandleReach / (_zoom * PixelsPerUnit));
+      return false;
+    frame = KeyViewerHandles.Frame(AreaRect(bounds));
+    return true;
   }
+
+  private Rect AreaRect(LayoutBounds box) =>
+    new(_pan.x + box.X * _zoom, _pan.y + box.Y * _zoom, box.Width * _zoom, box.Height * _zoom);
 
   // ---- Drawing the marks ----
 
@@ -720,46 +818,38 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     KeyViewerBounds bounds = _drawing.Tracks.Bounds;
     _drawing.Root.anchoredPosition = new Vector2(bounds.Origin.x, -bounds.Origin.y);
     _grid.SetView(_pan, _zoom, KeyViewerSnap.Grid);
-    UpdateBar();
+    UpdateNav();
 
-    // A dashed outline around each picked box; around several, one more with the handles.
-    int count = _context.Keys.Count + _context.Stats.Count;
-    while (_outlines.Count < count)
-      _outlines.Add(Outline("Picked " + _outlines.Count));
-    int used = 0;
-    float scale = 1 / _zoom;
-    foreach (int key in _context.Keys)
-      Place(_outlines[used++], KeyViewerLayoutEdit.BoundsOf(tab.Keys[key]), count == 1, scale);
-    foreach (int stat in _context.Stats)
-      Place(_outlines[used++], KeyViewerLayoutEdit.BoundsOf(tab.Stats[stat]), count == 1, scale);
-    for (int i = used; i < _outlines.Count; i++)
-      _outlines[i].gameObject.SetActive(false);
-    bool group = count > 1 && KeyViewerLayoutEdit.BoundsOf(tab, _context.Keys, _context.Stats, out LayoutBounds all);
-    _groupOutline.gameObject.SetActive(group);
-    if (group)
+    // One thin frame around the pick, a fill in each member of a mixed or many-box pick, and the handles:
+    // none of it while testing.
+    _members.Clear();
+    if (!_testing)
     {
-      KeyViewerLayoutEdit.BoundsOf(tab, _context.Keys, _context.Stats, out all);
-      Place(_groupOutline, all, true, scale);
-      _groupOutline.color = UiPalette.SoftAccent;
+      foreach (int key in _context.Keys)
+        if (key >= 0 && key < tab.Keys.Count)
+          _members.Add(AreaRect(KeyViewerLayoutEdit.BoundsOf(tab.Keys[key])));
+      foreach (int stat in _context.Stats)
+        if (stat >= 0 && stat < tab.Stats.Count)
+          _members.Add(AreaRect(KeyViewerLayoutEdit.BoundsOf(tab.Stats[stat])));
     }
+    _selection.color = UiPalette.SoftAccent;
+    if (_members.Count > 0 && SelectionFrame(out Rect frame))
+      _selection.Show(_members, frame);
+    else
+      _selection.Hide();
 
     // Guides across the whole view while a drag snaps.
+    float scale = 1 / _zoom;
+    bool guides = !_testing;
     Rect seen = Area(ToWorld(Vector2.zero), ToWorld(new Vector2(_area.rect.width, _area.rect.height)));
-    Line(_guideX, !float.IsNaN(_guideAtX), new Rect(_guideAtX - scale * .5f, seen.yMin, scale, seen.height));
-    Line(_guideY, !float.IsNaN(_guideAtY), new Rect(seen.xMin, _guideAtY - scale * .5f, seen.width, scale));
+    Line(_guideX, guides && !float.IsNaN(_guideAtX), new Rect(_guideAtX - scale * .5f, seen.yMin, scale, seen.height));
+    Line(_guideY, guides && !float.IsNaN(_guideAtY), new Rect(seen.xMin, _guideAtY - scale * .5f, seen.width, scale));
     _spacing.color = UiPalette.SoftAccent;
-    _spacing.SetGuides(_spacingX, _spacingY, scale);
-  }
+    _spacing.SetGuides(guides ? _spacingX : default, guides ? _spacingY : default, scale);
 
-  private void Place(CanvasOutlineGraphic outline, LayoutBounds box, bool handles, float scale)
-  {
-    outline.gameObject.SetActive(true);
-    outline.color = Color.white;
-    outline.SetHandles(handles);
-    outline.SetScale(scale);
-    // The outline sits just outside the box, as the layout editor's does.
-    float gap = 3 * scale;
-    SetRect(outline.rectTransform, new Rect(box.X - gap, box.Y - gap, box.Width + gap * 2, box.Height + gap * 2));
+    GatherBoxes();
+    KeyViewerOverviewMap map = _mode == Mode.Overview ? _overviewMap : OverviewMap();
+    _nav.ShowOverview(map, _boxes, ViewWorld());
   }
 
   private static void Line(Image line, bool shown, Rect place)
@@ -770,31 +860,130 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       SetRect(line.rectTransform, place);
   }
 
-  private CanvasOutlineGraphic Outline(string name)
+  private CanvasOutlineGraphic Outline(string name, Transform parent)
   {
-    RectTransform rect = _context.Frame.Ui.Rect(name, _marks, 0, 0, 1, 1);
+    RectTransform rect = _context.Frame.Ui.Rect(name, parent, 0, 0, 1, 1);
     CanvasOutlineGraphic outline = rect.gameObject.AddComponent<CanvasOutlineGraphic>();
     outline.raycastTarget = false;
-    outline.gameObject.SetActive(false);
     return outline;
   }
 
+  // ---- The overview ----
+
+  // Every visible box in canvas units, picked ones marked, and the room they take together.
+  private void GatherBoxes()
+  {
+    KeyViewerTab tab = _context.Tab;
+    _boxes.Clear();
+    _hasContent = false;
+    for (int i = 0; i < tab.Keys.Count; i++)
+      if (!tab.Keys[i].Hidden)
+        AddBox(KeyViewerLayoutEdit.BoundsOf(tab.Keys[i]), !_testing && Contains(_context.Keys, i));
+    for (int i = 0; i < tab.Stats.Count; i++)
+      if (!tab.Stats[i].Hidden)
+        AddBox(KeyViewerLayoutEdit.BoundsOf(tab.Stats[i]), !_testing && Contains(_context.Stats, i));
+  }
+
+  private void AddBox(LayoutBounds box, bool picked)
+  {
+    Rect rect = new(box.X, box.Y, box.Width, box.Height);
+    _boxes.Add(new KeyViewerOverviewBox(rect, picked));
+    _content = _hasContent
+      ? Rect.MinMaxRect(
+        Mathf.Min(_content.xMin, rect.xMin),
+        Mathf.Min(_content.yMin, rect.yMin),
+        Mathf.Max(_content.xMax, rect.xMax),
+        Mathf.Max(_content.yMax, rect.yMax)
+      )
+      : rect;
+    _hasContent = true;
+  }
+
+  private KeyViewerOverviewMap OverviewMap() =>
+    KeyViewerOverviewMap.Fit(_content, _hasContent, ViewWorld(), _nav.OverviewSize, OverviewPadding);
+
+  /// <summary>The part of the canvas the view shows now, in canvas units.</summary>
+  public Rect ViewWorld() => Area(ToWorld(Vector2.zero), ToWorld(new Vector2(_area.rect.width, _area.rect.height)));
+
+  // A press on the card: on the overview it takes the view (it centers where pressed, then follows the
+  // hand); anywhere else on the card nothing reaches the canvas.
+  private bool OnCard(Vector2 mouse, bool overCard)
+  {
+    if (!overCard)
+      return false;
+    float height = _area.rect.height;
+    if (!_nav.OverviewContains(mouse, height))
+    {
+      _cursors.Set(LayoutHandle.None);
+      return true;
+    }
+    _cursors.Grab();
+    if (!Button(0, true))
+      return true;
+    GatherBoxes();
+    _overviewMap = OverviewMap();
+    if (!_overviewMap.Valid)
+      return true;
+    _mode = Mode.Overview;
+    FollowOverview(mouse);
+    return true;
+  }
+
+  // The view's center goes where the pointer is on the overview. The map is the one the press started
+  // with, so the overview doesn't rescale under the hand.
+  private void FollowOverview(Vector2 mouse)
+  {
+    Rect rect = _nav.OverviewRect(_area.rect.height);
+    Vector2 local = mouse - rect.position;
+    local = new Vector2(Mathf.Clamp(local.x, 0, rect.width), Mathf.Clamp(local.y, 0, rect.height));
+    Vector2 center = _overviewMap.ToWorld(local);
+    SetPan(Center() - center * _zoom);
+  }
+
   // ---- The view ----
+
+  // A new box should never start under the inspector or the overview card.
+  // Keep manual zoom and pan whenever the addition already fits.
+  private bool ContentClipped()
+  {
+    GatherBoxes();
+    if (!_hasContent)
+      return false;
+    Rect view = _area.rect;
+    Rect boxes = new(ToArea(_content.min), _content.size * _zoom);
+    const float edge = KeyViewerHandles.MaxReach;
+    return boxes.xMin < edge
+      || boxes.yMin < edge
+      || boxes.xMax > view.width - edge
+      || boxes.yMax > view.height - edge
+      || boxes.Overlaps(_nav.Card(view.height));
+  }
 
   private void Fit()
   {
     _fitted = true;
     Rect view = _area.rect;
     Vector2 size = _drawing.Size;
+    Vector2 origin = _drawing.Tracks.Bounds.Origin;
+    FitInto(new Rect(0, 0, view.width, view.height), origin, size);
+    // A viewer wide enough to run under the navigation card stays above it instead.
+    Rect card = _nav.Card(view.height);
+    card = new Rect(card.x - FitMargin, card.y - FitMargin, card.width + FitMargin * 2, card.height + FitMargin * 2);
+    Rect shown = new(_pan + origin * _zoom, size * _zoom);
+    if (shown.Overlaps(card))
+      FitInto(new Rect(0, 0, view.width, Mathf.Max(card.yMin, 64)), origin, size);
+    _dirty = true;
+  }
+
+  private void FitInto(Rect room, Vector2 origin, Vector2 size)
+  {
     float zoom = Mathf.Min(
       1,
-      (view.width - 48) / Mathf.Max(1, size.x),
-      (view.height - BarHeight - 48) / Mathf.Max(1, size.y)
+      (room.width - FitMargin * 2) / Mathf.Max(1, size.x),
+      (room.height - FitMargin * 2) / Mathf.Max(1, size.y)
     );
     _zoom = Mathf.Clamp(zoom, MinZoom, MaxZoom);
-    Vector2 origin = _drawing.Tracks.Bounds.Origin;
-    _pan = new Vector2(view.width, view.height - BarHeight) * .5f - (origin + size * .5f) * _zoom;
-    _dirty = true;
+    _pan = room.center - (origin + size * .5f) * _zoom;
   }
 
   /// <summary>Zooms to <paramref name="zoom"/> keeping the canvas point under <paramref name="at"/> where it is.</summary>
@@ -850,9 +1039,6 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     return new Vector2(local.x - rect.xMin, rect.yMax - local.y);
   }
 
-  private bool OverBar(Vector2 mouse) =>
-    _bar != null && mouse.x <= 8 + _bar.rect.width && mouse.y >= _area.rect.height - 8 - BarHeight;
-
   private bool Button(int button, bool down = false) =>
     ButtonOverride != null ? ButtonOverride(button + (down ? 10 : 0))
     : down ? Input.GetMouseButtonDown(button)
@@ -862,7 +1048,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
 
   private bool Alt => ButtonOverride == null && EditorKeys.AltHeld;
 
-  private bool Adds => ButtonOverride == null && (EditorKeys.CommandHeld || EditorKeys.ShiftHeld);
+  private bool Adds => AddOverride || (ButtonOverride == null && (EditorKeys.CommandHeld || EditorKeys.ShiftHeld));
 
   // ---- Small helpers ----
 
@@ -897,9 +1083,12 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     _drawing?.Dispose();
     if (_viewport != null)
       UiFactory.Destroy(_viewport.gameObject);
-    if (_bar != null)
-      UiFactory.Destroy(_bar.gameObject);
+    if (_overlay != null)
+      UiFactory.Destroy(_overlay.gameObject);
+    _nav?.Dispose();
     _drawing = null;
     _viewport = null;
+    _overlay = null;
+    _nav = null;
   }
 }

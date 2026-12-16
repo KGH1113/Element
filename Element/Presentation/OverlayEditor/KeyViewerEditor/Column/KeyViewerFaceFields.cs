@@ -69,6 +69,67 @@ internal static class KeyViewerFaceFields
     (face, v) => face.Stat.Kind = v
   );
 
+  public static readonly KeyViewerFaceField<float> Rotation = Place(
+    "Rotation",
+    k => k.Rotation,
+    (k, v) => k.Rotation = v,
+    s => s.Rotation,
+    (s, v) => s.Rotation = v
+  );
+  public static readonly KeyViewerFaceField<string> Layer = Place(
+    "Layer",
+    k => k.LayerName,
+    (k, v) => k.LayerName = v ?? "",
+    s => s.LayerName,
+    (s, v) => s.LayerName = v ?? ""
+  );
+  public static readonly KeyViewerFaceField<bool> GraphOn = Panel<bool>(
+    "Graph",
+    s => s.Graph.Enabled,
+    (s, v) => s.Graph.Enabled = v
+  );
+  public static readonly KeyViewerFaceField<bool> Bars = Panel<bool>(
+    "Bars",
+    s => s.Graph.Bars,
+    (s, v) => s.Graph.Bars = v
+  );
+  public static readonly KeyViewerFaceField<float> GraphSpeed = Panel<float>(
+    "GraphSpeed",
+    s => s.Graph.Speed,
+    (s, v) => s.Graph.Speed = KeyViewerGraph.NormalizeSpeed(v)
+  );
+  public static readonly KeyViewerFaceField<Color> GraphColor = Panel<Color>(
+    "GraphColor",
+    s => s.Graph.Color,
+    (s, v) => s.Graph.Color = v
+  );
+  public static readonly KeyViewerFaceField<bool> GraphAverage = Panel<bool>(
+    "GraphAverage",
+    s => s.Graph.ShowAverage,
+    (s, v) => s.Graph.ShowAverage = v
+  );
+  public static readonly KeyViewerFaceField<string> Axis = Panel<string>(
+    "Axis",
+    s => s.Visual.AxisId,
+    (s, v) => s.Visual.AxisId = v
+  );
+  public static readonly KeyViewerFaceField<float> Sensitivity = Panel<float>(
+    "Sensitivity",
+    s => s.Visual.Sensitivity,
+    (s, v) => s.Visual.Sensitivity = Mathf.Clamp(v, .01f, 100)
+  );
+  public static readonly KeyViewerFaceField<bool> Reverse = Panel<bool>(
+    "Reverse",
+    s => s.Visual.Reverse,
+    (s, v) => s.Visual.Reverse = v
+  );
+
+  private static KeyViewerFaceField<T> Panel<T>(
+    string name,
+    Func<KeyViewerStat, T> get,
+    Action<KeyViewerStat, T> set
+  ) => new(name, f => f.Stat != null, f => get(f.Stat), (f, v) => set(f.Stat, v));
+
   // ---- Look ----
 
   public static readonly KeyViewerFaceField<Color> IdleBackground = Style(

@@ -45,6 +45,7 @@ namespace Element.Editor
         Assert(screen.IsOpen && screen.Tab.Id == "foot-4k", "the toolbar edits the selected foot viewer");
         Click("Viewer chooser");
         Click("More foot-4k");
+        Assert(!ByName<Pressable>(screen.Frame.Root.transform, "Delete viewer").interactable, "a placed layout cannot be deleted");
         Click("Clear counts");
         Click("Viewer chooser");
         Click("More foot-4k");
@@ -60,11 +61,11 @@ namespace Element.Editor
       void CheckChip(string title)
       {
         Frames(() => Call(editor, "UpdateFrames"), 3);
-        string label = L("발 ", "Foot ") + title;
+        string label = title;
         Assert(!screen.IsOpen && first.Label == label && selected.Label == label, "both placements show " + label);
         Assert(ByName<Pressable>(ElementBar(editor).Root, "Choose viewer")
           .GetComponentsInChildren<TextMeshProUGUI>().Any(text => text.text == label), "the chip shows " + label);
-        Assert(session.History.Version == version, "editing a shared viewer adds no placement step");
+        Assert(session.History.Version == version, "the editor adds one history step only on Done");
       }
 
       Rename("Discard");
@@ -77,9 +78,42 @@ namespace Element.Editor
       Rename("Practice");
       SaveFrame(camera, texture, canvases, name + "-viewer-edit");
       Click("Key viewer editor done");
+      version++;
       CheckChip("Practice");
-      Assert(live.Count(0) == 0, "Done clears live counts");
+      Call(editor, "Undo");
+      version++;
+      CheckChip("4K");
+      Assert(session.ViewerDraft.Count(tab.Id, tab.Keys[0].Id) == 1, "outer undo restores the pending counts too");
+      Call(editor, "Redo");
+      version++;
+      CheckChip("Practice");
+      Assert(live.Count(0) == 1, "viewer Done leaves saved counts untouched until the overlay is saved");
+      Press(ByName<Pressable>(ElementBar(editor).Root, "Edit viewer"));
+      Assert(screen.CountOf(0) == 0, "a new edit sees the pending reset");
+      Click("Key viewer editor cancel");
       counts.Release(live);
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Press(ByName<Pressable>(ElementBar(editor).Root, "Edit viewer"));
+      Click("Copy layout");
+      string id = screen.Tab.Id;
+      var gallery = Field<ViewerGalleryPanel>(screen, "_gallery");
+      var model = Field<ViewerGalleryViewModel>(gallery, "_model");
+      model.Name = "Solo";
+      model.End(false);
+      screen.Escape();
+      Click("Key viewer editor done");
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(selected.TabId == id && first.TabId == "foot-4k" && selected.Label == "Solo" && first.Label == "Practice",
+        "editing a copy replaces this placement only");
+      Call(editor, "Undo");
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(selected.TabId == first.TabId && selected.Label == "Practice", "one overlay undo restores the original placement");
+      Assert(session.Preferences.KeyViewers.Find(id) == null, "the copy and placement revert together");
+      Call(editor, "Redo");
+      Assert(selected.TabId == id && selected.Label == "Solo" && session.Preferences.KeyViewers.Find(id) != null,
+        "redo brings back the copy before displaying it");
+      Call(editor, "Undo");
+      Frames(() => Call(editor, "UpdateFrames"), 3);
       SaveFrame(camera, texture, canvases, name + "-viewer-done");
     }
 
@@ -153,15 +187,15 @@ namespace Element.Editor
         Assert(screen.Keys.Count == 2 && screen.Stats.Count == 0, "select only valid distinct keys");
         screen.Select(stats: new[] { 0 });
         Assert(screen.Keys.Count == 0 && screen.Stats.Count == 1, "stat selection replaces keys");
-        Click("Viewer Foot");
-        Assert(screen.Tab.Limb == KeyViewerLimb.Foot && screen.Stats.Count == 0, "feet get a fresh selection");
+        screen.Select(new[] { 0, 2 }, new[] { 0 });
+        Assert(screen.Keys.Count == 2 && screen.Stats.Count == 1, "one selection spans keys and stats");
         Click("Viewer chooser");
+        Click("Next layouts");
         Click("View foot-2k");
         Assert(screen.Tab.Id == "foot-2k", "a gallery card changes viewer");
-        Click("Viewer chooser");
-        Click("New viewer");
+        Click("Create layout");
         gallery = Field<ViewerGalleryPanel>(screen, "_gallery");
-        Assert(gallery.Typing && screen.Tab.Limb == KeyViewerLimb.Foot, "new viewer opens for naming");
+        Assert(gallery.Typing && screen.Stats.Count == 0 && screen.Keys.Count == 0, "new viewer opens for naming");
         model = Field<ViewerGalleryViewModel>(gallery, "_model");
         model.Name = "Practice";
         model.End(false);

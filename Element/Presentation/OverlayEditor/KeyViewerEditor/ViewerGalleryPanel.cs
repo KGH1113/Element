@@ -22,7 +22,6 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   private readonly EditorDiscardAsk _delete;
   private ScreenPanel _panel;
   private ViewerGalleryViewModel _model;
-  private KeyViewerLimb _limb;
   private RectTransform _more;
 
   public ViewerGalleryPanel(EditorFramePanel frame, KeyViewerSession session, Action changed, Action renamed)
@@ -44,16 +43,12 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   public bool Typing => _model != null && _model.Editing.Value != "";
   public bool Asking => _delete.Holds;
 
-  public void Show(KeyViewerLimb limb)
-  {
-    _limb = limb;
-    OpenPage(-1);
-  }
+  public void Show() => OpenPage(-1);
 
   private void OpenPage(int page)
   {
     Hide();
-    List<KeyViewerTab> tabs = _session.Working.Tabs.FindAll(t => t?.Limb == _limb);
+    List<KeyViewerTab> tabs = _session.Working.Tabs.FindAll(t => t != null);
     if (page < 0)
       page = Math.Max(0, tabs.IndexOf(_session.Tab)) / ViewerGalleryViewModel.PageSize;
     _model = new(tabs, _session.Tab, page, Choose, More, Add, OpenPage, Rename);
@@ -81,9 +76,14 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     _changed();
   }
 
-  private void Add()
+  public void Add() => Create(null);
+
+  public void Create(KeyViewerTab source)
   {
-    _session.Add(_limb, L("새 키뷰어", "New viewer"));
+    if (source == null)
+      _session.Add(KeyViewerLimb.Hand, L("새 키뷰어", "New viewer"));
+    else
+      _session.Duplicate(source);
     _changed();
     OpenPage(-1);
     _model.Begin(_session.Tab);
@@ -104,6 +104,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
       return;
     }
     _more = anchor;
+    bool used = _session.InUse(tab);
     _menu.Open(
       _frame.Frame,
       _frame.NewBackend(),
@@ -113,13 +114,12 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
           _menu.Hide();
           _model.Begin(tab);
         },
+        () => Create(tab),
         () =>
         {
           _session.ResetCounts(tab);
-          _frame.ViewModel.Notice(
-            L("완료하면 누른 횟수가 0이 돼요", "Press counts will reset when you choose Done"),
-            false
-          );
+          _renamed();
+          _frame.ViewModel.Notice(L("저장하면 누른 횟수가 0이 돼요", "Counts reset on save"), false);
           Hide();
         },
         () =>
@@ -128,21 +128,24 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
           _session.ResetLayout(tab);
           _changed();
         },
-        () =>
-        {
-          _menu.Hide();
-          _delete.Ask(
-            () =>
-            {
-              Hide();
-              _session.Delete(tab);
-              _changed();
-            },
-            L($"‘{tab.Name}’ 키뷰어를 지울까요?", $"Delete “{tab.Name}”?"),
-            L("지우기", "Delete"),
-            L("취소", "Cancel")
-          );
-        }
+        used || _session.Working.Tabs.Count < 2
+          ? null
+          : () =>
+          {
+            _menu.Hide();
+            _delete.Ask(
+              () =>
+              {
+                Hide();
+                _session.Delete(tab);
+                _changed();
+              },
+              L($"‘{tab.Name}’ 키뷰어를 지울까요?", $"Delete “{tab.Name}”?"),
+              L("지우기", "Delete"),
+              L("취소", "Cancel")
+            );
+          },
+        used
       ),
       null
     );

@@ -2,14 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Element.Application.Input;
+using Element.Application.KeyViewer;
 using Element.Configuration;
 using Element.Configuration.KeyViewer;
+using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Infrastructure.Storage;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.OverlayEditor.KeyViewerEditor;
 using Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
+using Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
 using ElementUI.Ugui;
@@ -29,12 +33,21 @@ namespace Element.Editor
   // its words whole; the rows write the working tab.
   public static partial class SettingsPreview
   {
+    private sealed class PreviewViewerAxis : IKeyViewerAxes
+    {
+      public float Turns;
+      public bool TryRead(string id, out float turns) { turns = Turns; return id == KeyViewerVisual.Wheel; }
+      public bool TryCapture(out string axis) { axis = null; return false; }
+      public string Label(string id) => id;
+    }
+
     private static void RenderKeyViewerColumns()
     {
       foreach (SystemLanguage language in new[] { SystemLanguage.Korean, SystemLanguage.English })
       {
         string tag = language == SystemLanguage.Korean ? "ko" : "en";
         RenderKeyViewerColumn(language, "kv-column-" + tag);
+        RenderKeyViewerScreenColumn(language, 1920, 1080, "kv-screen-" + tag + "-1080");
         RenderKeyViewerScreenColumn(language, 1280, 720, "kv-screen-" + tag + "-720");
       }
       RenderKeyViewerScreenColumn(SystemLanguage.English, 760, 720, "kv-screen-en-narrow");
@@ -62,13 +75,25 @@ namespace Element.Editor
         (action, exception) => Debug.LogException(exception));
       var fonts = new OverlayFonts(font, font.material, catalog, catalog);
       KeyViewerEditorScreen screen = null;
+      var images = new OverlayImages { Immediate = true };
+      double clock = 0;
+      var keys = new OverlayKeyPump();
+      var axes = new PreviewViewerAxis();
+      KeyViewerCanvasPanel viewer = null;
       KeyViewerColumn column = null;
       try
       {
         screen = new KeyViewerEditorScreen(root.transform, font, settings, _ => {},
+          makeCanvas: () => viewer = new KeyViewerCanvasPanel(fonts, images, keys, () => clock)
+          {
+            Axes = axes,
+            MouseOverride = new Vector2(-1, -1),
+            ButtonOverride = _ => false,
+          },
           makeColumn: () => column = new KeyViewerColumn(new KeyViewerColumnServices
           {
             Fonts = () => fonts,
+            Axes = axes,
             Viewers = () => screen.Working,
             CountOf = key => screen.CountOf(key),
             SetCount = (key, count) => screen.SetCount(key, count),
@@ -89,10 +114,20 @@ namespace Element.Editor
           Settle();
           SaveFrame(camera, texture, width, height, name + "-" + state);
         }
+        void Hit(string control)
+        {
+          Settle();
+          Press(ByName<Pressable>(screen.Frame.Root.transform, control));
+          screen.Tick();
+          Settle();
+        }
         Shot("viewer");
-        Assert(Words(panel.Root).Contains(L(language, "키뷰어 전체", "Whole viewer")), name + ": nothing picked shows the whole viewer");
+        Assert(Words(panel.Root).Contains(L(language, "배치 설정", "Layout")) && Words(panel.Root).Contains(L(language, "레이닝", "Notes")), name + ": nothing picked shows the whole viewer");
         screen.Select(new[] { two });
         Shot("key");
+        TMP_InputField label = panel.Root.GetComponentsInChildren<TMP_InputField>(false)
+          .First(input => input.name == "Text " + L(language, "표시 글자", "Label"));
+        CheckInputCaret(label, name + " label", "", "Tab", "abc def");
         Assert(panel.ViewModel.Edit.KeyCount == 1 && Words(panel.Root).Contains("2"), name + ": a key picked on the screen shows its rows");
         Press(panel.Root.GetComponentsInChildren<Pressable>(false).First(button => button.name == "Count"));
         Shot("count");
@@ -117,13 +152,126 @@ namespace Element.Editor
         screen.Escape();
         screen.Escape();
         Settle();
+        screen.Select(new[] { 0, 9 });
+        Shot("multiple");
+        float original = screen.Tab.Keys[9].Y;
+        Hit("Viewer AlignTop");
+        Assert(screen.Tab.Keys[0].Y == screen.Tab.Keys[9].Y, name + ": the selection aligns in one step");
+        Hit("Viewer undo");
+        Assert(screen.Tab.Keys[9].Y == original, name + ": undo restores the alignment");
+        var layers = Field<KeyViewerLayersPanel>(screen, "_layers").List;
+        Assert(layers.Rows.Length == 17 && layers.Rows[0].Stat && !layers.Rows[1].Stat, name + ": topmost items come first");
+        layers.Pick(layers.Rows[1], false);
+        layers.Pick(layers.Rows[0], true);
+        Assert(screen.Stats.Count == 1 && screen.Keys.Count == 1, name + ": a selection can mix list items");
+        Hit("Layer eye " + layers.Rows[0].Key);
+        Assert(screen.Tab.Stats[0].Hidden && screen.Tab.Keys.Last().Hidden, name + ": the eye hides the whole pick");
+        Hit("Viewer undo");
+        Assert(!screen.Tab.Stats[0].Hidden && !screen.Tab.Keys.Last().Hidden, name + ": undo shows both again");
+        layers.Pick(layers.Rows[1], false);
+        layers.Pick(layers.Rows[0], true);
+        Hit("Layers duplicate");
+        Assert(layers.Rows.Length == 19 && screen.Stats.Count == 1 && screen.Keys.Count == 1, name + ": the list picks only the copies");
+        Hit("Layers delete");
+        Assert(layers.Rows.Length == 17 && !layers.HasSelection, name + ": delete removes the copies");
+        string front = screen.Tab.Keys.Last().Id;
+        var dragged = layers.DragOf(layers.Rows[1]);
+        layers.Over(dragged, layers.Rows.Length);
+        layers.Drop(dragged, layers.Rows.Length);
+        Assert(screen.Tab.Keys.First().Id == front, name + ": drag the front key behind all keys");
+        Hit("Viewer undo");
+        Assert(screen.Tab.Keys.Last().Id == front, name + ": undo restores the layer order");
+        Hit("Add graph");
+        Assert(screen.Stats.Count == 1 && screen.Tab.Stats[screen.Stats[0]].Graph.Enabled, name + ": a new graph is selected");
+        Shot("graph");
+        var strip = screen.Tab.Stats[screen.Stats[0]];
+        Rect visible = viewer.ViewWorld();
+        Assert(visible.Contains(new Vector2(strip.X, strip.Y))
+          && visible.Contains(new Vector2(strip.X + strip.Width, strip.Y + strip.Height)), name + ": a new graph fits the canvas");
+        keys.Accept(new OverlayKeyEvent("2", "2", true, clock));
+        keys.Accept(new OverlayKeyEvent("2", "2", false, clock));
+        Assert(!viewer.Play.IsDown(two), name + ": editing does not play");
+        Hit("Test keys");
+        Assert(screen.Testing && viewer.Testing && layers.Testing, name + ": the toolbar starts a private play");
+        layers.Delete();
+        Assert(screen.Tab.Stats.Count == 2 && viewer.Drawing.Root.GetComponentsInChildren<Element.Presentation.Overlay.KeyViewer.KeyViewerGraphGraphic>().Length == 1,
+          name + ": testing protects the selected graph");
+        for (int i = 0; i < 8; i++)
+        {
+          string binding = screen.Tab.Keys[i].Binding;
+          clock += .035;
+          keys.Accept(new OverlayKeyEvent(binding, binding, true, clock));
+          screen.Tick();
+        }
+        clock += .1;
+        Shot("testing");
+        Assert(viewer.Play.IsDown(two) && viewer.Drawing.NotesDrawn > 0, name + ": testing shows live keys and rain");
+        var graph = viewer.Drawing.Root.GetComponentInChildren<Element.Presentation.Overlay.KeyViewer.KeyViewerGraphGraphic>();
+        Assert(graph.DrawnVersion > 0 && graph.History.Max > 0, name + ": testing feeds real KPS into the graph");
+        screen.Escape();
+        keys.ReleaseAll(clock);
+        Assert(!screen.Testing && !viewer.Play.IsDown(two) && screen.CountOf(two) == 0, name + ": Escape stops testing without changing counts");
+        Hit("Add knob");
+        Hit("Test keys");
+        Assert(viewer.WheelPlaysKnob, name + ": a wheel-bound knob takes over wheel gestures");
+        axes.Turns = .25f;
+        screen.Tick();
+        Transform knob = viewer.Drawing.Root.Find("Stats/Stat " + screen.Stats[0]);
+        Assert(Mathf.Abs(Mathf.DeltaAngle(knob.localEulerAngles.z, -90)) < .1f, name + ": the knob turns one quarter");
+        screen.Escape();
+        Assert(!viewer.WheelPlaysKnob && Mathf.Abs(Mathf.DeltaAngle(knob.localEulerAngles.z, 0)) < .1f, name + ": editing resets rotation and restores wheel panning");
         Press(ByName<Pressable>(screen.Frame.Root.transform, "Key viewer editor done"));
         Settle();
         Assert(committed == true && saved[countKey] == 0, name + ": Done keeps the typed count");
+
+        // Exercise a shared layout with a graph inside its existing KPS strip.
+        settings.KeyViewers = KeyViewerFirstRun.Settings();
+        settings.OverlayLayouts.Add(new OverlayLayoutSettings { TemplateId = OverlayElementKinds.KeyViewer });
+        settings.OverlayLayouts.Add(new OverlayLayoutSettings { TemplateId = OverlayElementKinds.KeyViewer });
+        var layout = settings.KeyViewers.Find(KeyViewerFirstRun.HandTab);
+        foreach (var key in layout.Keys)
+        {
+          key.Counter.Enabled = false;
+          key.Ghost.Counter.Enabled = false;
+        }
+        var plot = layout.Stats[0].Graph;
+        plot.Enabled = true;
+        plot.Color = layout.Keys[0].Note.Color;
+        plot.ShowAverage = false;
+        plot.Speed = 2400;
+        screen.Open(layout.Id, _ => {});
+        screen.Select(null, new[] { 0 });
+        Shot("shared");
+        Assert(Field<ViewerChooserViewModel>(screen, "_bar").Placements.Value == 2, name + ": shared layout is marked");
+        if (width == 1920)
+        {
+          Hit("Test keys");
+          for (int step = 0; step < 30; step++)
+          {
+            // Every frame is a new sample. At 20 fps an interrupted animation must still progress.
+            clock += .05;
+            string binding = layout.Keys[step % 8].Binding;
+            keys.Accept(new OverlayKeyEvent(binding, binding, true, clock));
+            if (step >= 3)
+            {
+              string previous = layout.Keys[(step - 3) % 8].Binding;
+              keys.Accept(new OverlayKeyEvent(previous, previous, false, clock));
+            }
+            screen.Tick();
+          }
+          keys.ReleaseAll(clock);
+          Shot("live");
+          graph = viewer.Drawing.Root.GetComponentInChildren<Element.Presentation.Overlay.KeyViewer.KeyViewerGraphGraphic>();
+          Assert(graph.Motion[graph.Motion.Count - 2] > 0, name + ": a graph advances at the sample rate");
+          screen.Escape();
+        }
+        screen.Close(false, false);
       }
       finally
       {
         screen?.Dispose();
+        fonts.Dispose();
+        images.Dispose();
         Object.DestroyImmediate(root);
         Object.DestroyImmediate(cameraRoot);
         Object.DestroyImmediate(texture);
@@ -224,6 +372,9 @@ namespace Element.Editor
         Frame("place");
         TMP_InputField x = Shown<TMP_InputField>(panel.Root, "Number X");
         Assert(x != null && x.text == key.X.ToString(), name + ": X shows the key's: " + (x != null ? x.text : "none"));
+        Assert(x.customCaretColor && x.caretWidth >= 2 && x.caretColor.a > .9f && x.selectionColor.a > .1f,
+          name + ": position input has a visible caret and selection");
+        CheckInputCaret(x, name + " X", "", "1", "300");
         x.text = "300";
         Assert(key.X == 300 && screen.Steps > 0, name + ": typing X moves the key, a step to undo");
         Back();
@@ -319,7 +470,6 @@ namespace Element.Editor
         screen.Selection = KeyViewerColumnSelection.None;
         panel.Refresh();
         Frame("viewer");
-        Tap("Viewer notes");
         Frame("viewer-notes");
         TMP_InputField speed = Shown<TMP_InputField>(panel.Root, "Number " + L("속도", "Speed"));
         speed.text = "800";
@@ -332,8 +482,21 @@ namespace Element.Editor
         Press(Row("Same as every viewer"));
         Settle();
         Assert(!screen.Tab.OwnNotes, name + ": back to every viewer's");
-        Back();
-        Tap("Add");
+        Tap("Add graph");
+        panel.Refresh();
+        Frame("graph");
+        var graph = screen.Tab.Stats[screen.Selection.Stats[0]];
+        Assert(graph.Graph.Enabled && Row("Color graph") != null, name + ": graph has its own appearance controls");
+        Tap("Add knob");
+        panel.Refresh();
+        Frame("knob");
+        Assert(screen.Tab.Stats[screen.Selection.Stats[0]].Visual.Kind == KeyViewerVisualKind.Knob
+          && Row("Record axis") != null, name + ": knob has an axis");
+        Tap("Add image");
+        panel.Refresh();
+        Frame("image");
+        Assert(screen.Tab.Stats[screen.Selection.Stats[0]].Visual.Kind == KeyViewerVisualKind.Image
+          && Row("Image visual") != null, name + ": images open the library");
         Frame("add");
         int keys = screen.Tab.Keys.Count;
         Press(Row("Add key"));

@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
+using Element.Domain.KeyViewer;
+using Element.Domain.Layout;
 using ElementUI;
 using UnityEngine;
 
@@ -48,14 +50,20 @@ internal sealed class KeyViewerColumnEdit : Observable
         if (stat >= 0 && stat < (_tab.Stats?.Count ?? 0) && _tab.Stats[stat] != null && !_stats.Contains(stat))
           _stats.Add(stat);
     }
+    _shownCount = _keys.Count > 0 ? _context.CountOf(_keys[0]) : 0;
     Changed();
   }
 
   /// <summary>Once a frame: a count that changed (a key pressed on the canvas) shows.</summary>
   public void Poll()
   {
-    if (_keys.Count > 0 && _context.CountOf(_keys[0]) != _shownCount)
-      Changed();
+    if (_keys.Count == 0)
+      return;
+    int count = _context.CountOf(_keys[0]);
+    if (count == _shownCount)
+      return;
+    _shownCount = count;
+    Changed();
   }
 
   public KeyViewerTab Tab
@@ -215,7 +223,6 @@ internal sealed class KeyViewerColumnEdit : Observable
     get
     {
       Reading();
-      _shownCount = _keys.Count > 0 ? _context.CountOf(_keys[0]) : 0;
       return _shownCount;
     }
   }
@@ -227,7 +234,7 @@ internal sealed class KeyViewerColumnEdit : Observable
     // The screen reads the pick again after each count it takes.
     foreach (int key in _keys.ToArray())
       _actions.SetCount(key, count);
-    Changed();
+    Poll();
   }
 
   // ---- The viewer ----
@@ -299,6 +306,14 @@ internal sealed class KeyViewerColumnEdit : Observable
     }
   }
 
+  public void Arrange(LayoutAlignment? alignment, bool horizontal = false)
+  {
+    if (_tab == null || !KeyViewerLayoutEdit.Arrange(_tab, _keys, _stats, alignment, horizontal))
+      return;
+    Changed();
+    _actions.Edited(null);
+  }
+
   // ---- Adding ----
 
   /// <summary>A new key right of everything on the viewer; its place in the tab.</summary>
@@ -323,48 +338,75 @@ internal sealed class KeyViewerColumnEdit : Observable
     return _tab.Keys.Count - 1;
   }
 
-  /// <summary>A new stat box right of everything on the viewer; its place in the tab.</summary>
-  public int AddStat(KeyViewerStatKind kind)
+  public int AddStat(KeyViewerStatKind kind) => AddPanel(new KeyViewerStat { Kind = kind });
+
+  public int AddGraph()
+  {
+    var stat = new KeyViewerStat { Width = 260, Height = 64 };
+    stat.Graph.Enabled = true;
+    stat.Style.BorderWidth = 0;
+    stat.Style.IdleText = Color.white;
+    stat.Counter.Enabled = true;
+    stat.Counter.Arrangement = KeyViewerCounterArrangement.Between;
+    stat.Counter.Side = KeyViewerCounterSide.Right;
+    return AddPanel(stat);
+  }
+
+  public int AddVisual(KeyViewerVisualKind kind)
+  {
+    float side = kind == KeyViewerVisualKind.Knob ? 80 : 120;
+    var item = new KeyViewerStat { Width = side, Height = side };
+    item.Visual.Kind = kind;
+    item.Counter.Enabled = false;
+    item.Style.BorderWidth = 0;
+    item.Style.IdleText = Color.white;
+    item.Style.Radius = kind == KeyViewerVisualKind.Knob ? side * .5f : 0;
+    return AddPanel(item);
+  }
+
+  private int AddPanel(KeyViewerStat item)
   {
     if (_tab == null)
       return -1;
     _tab.Stats ??= new();
-    Vector2 at = NextPlace();
-    _tab.Stats.Add(
-      new KeyViewerStat
-      {
-        Id = NewId(_tab.Id + "-s"),
-        Kind = kind,
-        X = at.x,
-        Y = at.y,
-        Width = NewSize,
-        Height = NewSize,
-      }
-    );
+    Vector2 at = NextPlace(item.Graph.Enabled ? item : null);
+    item.Id = NewId(_tab.Id + "-s");
+    item.X = at.x;
+    item.Y = at.y;
+    _tab.Stats.Add(item);
     Changed();
     _actions.Edited(null);
     return _tab.Stats.Count - 1;
   }
 
-  // Past the right end of the keys and stats, on the top line; at 0, 0 on an empty viewer.
-  private Vector2 NextPlace()
+  // A graph reads across the viewer, like the KPS strip. Other items follow the top row.
+  private Vector2 NextPlace(KeyViewerStat graph = null)
   {
     bool any = false;
-    float right = 0,
-      top = 0;
-    void Take(float x, float y, float width)
+    float left = 0,
+      right = 0,
+      top = 0,
+      bottom = 0;
+    void Take(LayoutBounds box)
     {
-      right = any ? Mathf.Max(right, x + width) : x + width;
-      top = any ? Mathf.Min(top, y) : y;
+      left = any ? Mathf.Min(left, box.X) : box.X;
+      top = any ? Mathf.Min(top, box.Y) : box.Y;
+      right = any ? Mathf.Max(right, box.Right) : box.Right;
+      bottom = any ? Mathf.Max(bottom, box.Bottom) : box.Bottom;
       any = true;
     }
     foreach (KeyViewerKey key in _tab.Keys)
-      if (key != null)
-        Take(key.X, key.Y, key.Width);
-    foreach (KeyViewerStat stat in _tab.Stats ?? new())
-      if (stat != null)
-        Take(stat.X, stat.Y, stat.Width);
-    return any ? new Vector2(right + NewGap, top) : Vector2.zero;
+      if (key != null && !key.Hidden)
+        Take(KeyViewerLayoutEdit.BoundsOf(key));
+    foreach (KeyViewerStat stat in _tab.Stats)
+      if (stat != null && !stat.Hidden)
+        Take(KeyViewerLayoutEdit.BoundsOf(stat));
+    if (!any)
+      return Vector2.zero;
+    if (graph == null)
+      return new Vector2(right + NewGap, top);
+    graph.Width = Mathf.Max(140, right - left);
+    return new Vector2(left, bottom + NewGap);
   }
 
   private string NewId(string prefix)

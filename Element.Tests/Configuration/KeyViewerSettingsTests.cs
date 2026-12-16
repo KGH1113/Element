@@ -88,6 +88,10 @@ internal static class KeyViewerSettingsTests
       s => s.Tabs[0].Keys[0].Ghost.Note.Opacity = 3,
       s => s.Tabs[0].Stats[0].Kind = KeyViewerStatKind.Kps,
       s => s.Tabs[0].Stats[0].Label = "other",
+      s => s.Tabs[0].Stats[0].Visual.Kind = KeyViewerVisualKind.Image,
+      s => s.Tabs[0].Stats[0].Visual.Sensitivity = 3,
+      s => s.Tabs[0].Stats[0].Visual.AxisId = "wheel",
+      s => s.Tabs[0].Stats[0].Visual.Reverse = false,
       s => s.Tabs[0].Keys.RemoveAt(1),
     };
     for (int i = 0; i < changes.Length; i++)
@@ -171,6 +175,13 @@ internal static class KeyViewerSettingsTests
     key.Ghost.DisplayText = "W!";
     tab.Stats[0].Kind = KeyViewerStatKind.Total;
     tab.Stats[0].Label = "ALL";
+    tab.Stats[0].Visual = new KeyViewerVisual
+    {
+      Kind = KeyViewerVisualKind.Knob,
+      AxisId = "controller-1",
+      Sensitivity = 2,
+      Reverse = true,
+    };
     return settings;
   }
 

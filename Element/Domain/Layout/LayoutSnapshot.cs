@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
 
 namespace Element.Domain.Layout;
 
@@ -8,8 +9,12 @@ internal sealed class LayoutSnapshot
 {
   private readonly List<OverlayLayoutSettings> _values = new();
 
-  public LayoutSnapshot(IEnumerable<OverlayLayoutSettings> source)
+  // Ordinary moves reuse this reference. Only a finished viewer edit takes a new copy.
+  public KeyViewerSnapshot Viewers { get; }
+
+  public LayoutSnapshot(IEnumerable<OverlayLayoutSettings> source, KeyViewerSnapshot viewers = null)
   {
+    Viewers = viewers;
     foreach (OverlayLayoutSettings value in source)
       if (value != null)
         _values.Add(value.Clone());
@@ -36,7 +41,7 @@ internal sealed class LayoutSnapshot
 
   public bool Matches(LayoutSnapshot other)
   {
-    if (!SameOrder(other))
+    if (Viewers != other.Viewers || !SameOrder(other))
       return false;
     foreach (OverlayLayoutSettings a in _values)
     {

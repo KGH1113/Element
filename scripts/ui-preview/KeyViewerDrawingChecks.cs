@@ -114,8 +114,12 @@ namespace Element.Editor
         footView.Root.gameObject.SetActive(false);
         Features(overlay, host, camera, target);
         Allocations(overlay, host, hand, settings);
+        GhostGivesTheBoxBack(overlay, host);
+        NoteGlowAddsOverItsBody();
+        WordsHaveNoShadow(overlay, font);
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         host.SetVisible(true);
+        GraphCoverage(overlay, host);
         PlacedViewer(host, hand, settings);
         handView.Dispose();
         footView.Dispose();
@@ -216,6 +220,54 @@ namespace Element.Editor
       view.Dispose();
     }
 
+    private static void GraphCoverage(RectTransform overlay, OverlayCanvasHost host)
+    {
+      var tab = new KeyViewerTab { Id = "coverage" };
+      var input = new KeyViewerKey { Id = "source", Hidden = true, Binding = "A" };
+      input.Note.Enabled = false;
+      tab.Keys.Add(input);
+      var stat = new KeyViewerStat { Id = "plot", Width = 320, Height = 90, Kind = KeyViewerStatKind.Total };
+      stat.Counter.Enabled = false;
+      stat.Graph.Enabled = true;
+      stat.Graph.ShowAverage = false;
+      stat.Style.IdleBackground = stat.Style.IdleText = stat.Style.IdleBorder = Color.clear;
+      tab.Stats.Add(stat);
+      var notes = new KeyViewerNoteSettings();
+      var play = new KeyViewerPlay(tab, notes);
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      view.Show(tab, notes, 0);
+      view.Root.anchoredPosition = new Vector2(48, -52);
+      var cover = new ViewerDrawingCover();
+      void Step(double time)
+      {
+        play.Advance(time);
+        view.Tick(play);
+        Canvas.ForceUpdateCanvases();
+      }
+      Step(0);
+      play.Press("A", .01);
+      Step(.06);
+      Step(.096);
+      // A single sample only fills the last segment. Zero samples sit below the plot.
+      bool visible = cover.Bounds(view, 0, out var rising);
+      Assert(visible && rising.Width > 0 && rising.Width < stat.Width / 2 && rising.Height > 0,
+        "only the rising end of the transparent graph covers the game: " + rising.Width + " x " + rising.Height);
+      int fixedBoxes = view.SpotsVersion, stamp = view.CoverVersion;
+      Step(.119);
+      Assert(view.CoverVersion != stamp && view.SpotsVersion == fixedBoxes,
+        $"graph motion leaves static coverage cached (cover {stamp} -> {view.CoverVersion}, boxes {fixedBoxes} -> {view.SpotsVersion})");
+      Assert(cover.Bounds(view, 0, out var taller) && taller.Height > rising.Height, "the cover tracks the moving graph");
+      stat.Hidden = true;
+      view.Show(tab, notes, 0);
+      Step(.15);
+      Assert(!cover.Bounds(view, 0, out _), "a hidden graph leaves no cover");
+      stat.Hidden = false;
+      stat.Graph.Enabled = false;
+      view.Show(tab, notes, 0);
+      Step(.2);
+      Assert(!cover.Bounds(view, 0, out _), "a disabled graph leaves no cover");
+    }
+
     // A viewer placed on the overlay plays the overlay pump's presses without allocating.
     private static void PlacedViewer(OverlayCanvasHost host, KeyViewerTab hand, KeyViewerSettings settings)
     {
@@ -306,6 +358,152 @@ namespace Element.Editor
       Assert(moved == 0, "2,048 moving notes allocate nothing: " + moved + " bytes");
       _checks += 4;
       view.Dispose();
+    }
+
+    // A key and its ghost share one box: the ghost shows only while it is held and pressed after the key
+    // (or the key is up); letting it go gives the box back to the key.
+    private static void GhostGivesTheBoxBack(RectTransform overlay, OverlayCanvasHost host)
+    {
+      KeyViewerSettings settings = KeyViewerFirstRun.Settings();
+      KeyViewerTab hand = settings.Find(KeyViewerFirstRun.HandTab);
+      KeyViewerPlay play = new KeyViewerPlay(hand, settings.Notes);
+      KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      view.Show(hand, settings.Notes, settings.Padding);
+      Transform key = view.Root.Find("Keys/Key 2"), ghost = view.Root.Find("Ghost Keys/Ghost 2");
+      double now = 0;
+      void Step(Action change)
+      {
+        now += .01;
+        change();
+        play.Advance(now);
+        view.Tick(play);
+      }
+      void Expect(bool keyShown, bool ghostShown, string when)
+      {
+        Assert(key.gameObject.activeSelf == keyShown && ghost.gameObject.activeSelf == ghostShown,
+          when + ": key " + key.gameObject.activeSelf + ", ghost " + ghost.gameObject.activeSelf);
+      }
+      Step(() => { });
+      Expect(true, false, "at rest the key shows and its ghost does not");
+      Step(() => play.Press("W", now));
+      Expect(false, true, "a held ghost takes the box");
+      Step(() => play.Release("W", now));
+      Expect(true, false, "letting the ghost go gives the box back to its key");
+      Step(() => play.Press("2", now));
+      Step(() => play.Press("W", now));
+      Expect(false, true, "the ghost pressed after the key shows over it");
+      Step(() => play.Release("2", now));
+      Expect(false, true, "the ghost stays while it is held alone");
+      Step(() => play.Release("W", now));
+      Expect(true, false, "both up: the key");
+      Step(() => play.Press("W", now));
+      Step(() => play.Press("2", now));
+      Expect(true, false, "the key pressed after the ghost shows");
+      Step(() => play.Release("2", now));
+      Expect(false, true, "the key up while the ghost is held: the ghost");
+      Step(() => play.Release("W", now));
+      Expect(true, false, "everything up: the key again");
+      view.Dispose();
+    }
+
+    // The shader adds the glow over its own note and lets the colors pass the note's: the glow's 70% over a
+    // note at 80% draws it 1.36 times as bright, as ElementNote does. Outside the note the color is its own.
+    private static void NoteGlowAddsOverItsBody()
+    {
+      KeyViewerNoteStyle style = new KeyViewerNoteStyle
+      {
+        Color = new Color(.5f, .25f, .1f),
+        Opacity = 80,
+        Glow = true,
+        GlowSize = 10,
+        GlowOpacity = 70,
+      };
+      KeyViewerNoteMesh mesh = new KeyViewerNoteMesh();
+      KeyViewerTrack track = new KeyViewerTrack(new Vector2(100, 400), new Vector2(0, -1), 300, 60);
+      Assert(mesh.Add(track, new KeyViewerNotePaint(style), 30, 130, false, 0, 0, 1), "the note fits its mesh");
+      int solid = 0, glow = 0;
+      foreach (Color32 color in mesh.Colors)
+      {
+        if (color.a == 255)
+        {
+          solid++;
+          Assert(Mathf.Abs(color.r - 173) <= 2 && Mathf.Abs(color.g - 87) <= 2 && Mathf.Abs(color.b - 35) <= 2,
+            "inside, the glow brightens the note to 1.36 times its color: " + color);
+        }
+        else if (color.a > 0)
+        {
+          glow++;
+          Assert(Mathf.Abs(color.r - 127) <= 2 && Mathf.Abs(color.g - 64) <= 2 && Mathf.Abs(color.b - 26) <= 2,
+            "past the note the glow keeps the note's own color: " + color);
+        }
+      }
+      Assert(solid > 0 && glow > 0, "the note has a solid inside and a glow around it: " + solid + ", " + glow);
+
+      // Without a glow the note is just its color at its opacity.
+      style.Glow = false;
+      mesh.Clear();
+      mesh.Add(track, new KeyViewerNotePaint(style), 30, 130, false, 0, 0, 1);
+      foreach (Color32 color in mesh.Colors)
+        if (color.a > 0)
+          Assert(Mathf.Abs(color.r - 127) <= 2 && color.a <= 204, "a note without glow stays its color at 80%: " + color);
+    }
+
+    // A key viewer's words have neither the fonts' drop shadow nor their hair of outline, and bold letters
+    // keep their face's advance as in a browser.
+    private static void WordsHaveNoShadow(RectTransform overlay, TMP_FontAsset font)
+    {
+      Material shadowed = new Material(font.material) { name = "Shadowed Test Font" };
+      shadowed.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+      shadowed.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0, 0, 0, .5f));
+      shadowed.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 1);
+      shadowed.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -1);
+      shadowed.SetFloat(ShaderUtilities.ID_OutlineWidth, .1f);
+      OverlayFonts fonts = new OverlayFonts(font, shadowed, null, null);
+      KeyViewerSettings settings = KeyViewerFirstRun.Settings();
+      KeyViewerTab hand = settings.Find(KeyViewerFirstRun.HandTab);
+      KeyViewerDrawing view = new KeyViewerDrawing(overlay, fonts, null);
+      view.Show(hand, settings.Notes, settings.Padding);
+      string[] words =
+      {
+        "Keys/Key 0/Content/Label", "Keys/Key 0/Content/Count", "Ghost Keys/Ghost 2/Content/Label",
+        "Stats/Stat 0/Content/Label", "Stats/Stat 0/Content/Count",
+      };
+      foreach (string path in words)
+      {
+        Transform word = view.Root.Find(path);
+        Assert(word != null, "a key viewer has " + path);
+        Material material = word.GetComponent<TextMeshProUGUI>().fontSharedMaterial;
+        Assert(material != shadowed && !material.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay),
+          path + " draws without the fonts' drop shadow");
+        Assert(material.GetFloat(ShaderUtilities.ID_OutlineWidth) == 0, path + " draws without the fonts' outline");
+        Assert(material.mainTexture == shadowed.mainTexture, path + " keeps the font's atlas");
+      }
+      Assert(shadowed.IsKeywordEnabled(ShaderUtilities.Keyword_Underlay), "the font's own material keeps its shadow for other texts");
+
+      TextMeshProUGUI label = view.Root.Find("Keys/Key 0/Content/Label").GetComponent<TextMeshProUGUI>();
+      float tracking = KeyViewerTypography.Tracking(font, true, false);
+      Assert(Mathf.Approximately(label.characterSpacing, tracking), "bold labels take back the bold spacing: " + label.characterSpacing);
+      GameObject probeObject = new GameObject("Probe", typeof(RectTransform));
+      probeObject.transform.SetParent(overlay, false);
+      TextMeshProUGUI probe = probeObject.AddComponent<TextMeshProUGUI>();
+      probe.font = font;
+      probe.fontSize = 24;
+      probe.textWrappingMode = TextWrappingModes.NoWrap;
+      probe.text = "Enter";
+      float regular = probe.preferredWidth;
+      probe.fontStyle = FontStyles.Bold;
+      float bold = probe.preferredWidth;
+      probe.characterSpacing = tracking;
+      float kept = probe.preferredWidth;
+      if (tracking != 0)
+        Assert(bold > regular + 1 && Mathf.Abs(kept - regular) < .05f,
+          "bold letters keep the regular advance: regular " + regular + ", bold " + bold + ", kept " + kept);
+      Assert(KeyViewerTypography.Tracking(font, false, false) == 0 && KeyViewerTypography.Tracking(null, true, false) == 0,
+        "letters that are not bold are not moved");
+      Object.DestroyImmediate(probeObject);
+      view.Dispose();
+      fonts.Dispose();
+      Object.DestroyImmediate(shadowed);
     }
 
     private static void Frame(Camera camera, RenderTexture target, string name)

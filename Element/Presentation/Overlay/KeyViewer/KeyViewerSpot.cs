@@ -1,3 +1,4 @@
+using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
@@ -6,6 +7,7 @@ using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Overlay.Text;
+using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Widgets;
 using TMPro;
 using UnityEngine;
@@ -39,6 +41,7 @@ internal sealed class KeyViewerSpot
   private readonly OverlayShapeSettings _boxShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
   private readonly OverlayShapeSettings _pictureShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
 
+  private readonly KeyViewerFontMaterials _materials;
   private OverlayFonts _fonts;
   private OverlayImages _images;
   private KeyViewerKeyStyle _style;
@@ -55,9 +58,14 @@ internal sealed class KeyViewerSpot
   private float _countLine;
   private float _labelWidth;
   private bool _imageReady;
+  private KeyViewerGraphGraphic _graph;
+  private UiIcon _placeholder;
+  private string _visualId;
+  private float _rotation;
 
-  public KeyViewerSpot(Transform boxes, Transform counts, string name)
+  public KeyViewerSpot(Transform boxes, Transform counts, string name, KeyViewerFontMaterials materials = null)
   {
+    _materials = materials;
     _object = new GameObject(name, typeof(RectTransform));
     _root = (RectTransform)_object.transform;
     _root.SetParent(boxes, false);
@@ -120,6 +128,7 @@ internal sealed class KeyViewerSpot
     _root.anchoredPosition = new Vector2(rect.center.x, -rect.center.y);
     _root.sizeDelta = rect.size;
     _root.localEulerAngles = new Vector3(0, 0, -rotation);
+    _rotation = rotation;
 
     float border = Mathf.Clamp(_style.BorderWidth, 0, Mathf.Min(rect.width, rect.height) * .5f);
     _boxShape.StrokeWidth = border;
@@ -169,6 +178,70 @@ internal sealed class KeyViewerSpot
     Apply(_active, true);
   }
 
+  public void ConfigureVisual(KeyViewerStat stat)
+  {
+    KeyViewerVisualKind kind = stat.Visual?.Kind ?? KeyViewerVisualKind.Statistic;
+    if (_visualId != stat.Id)
+      ResetHistory();
+    _visualId = stat.Id;
+    if (kind == KeyViewerVisualKind.Statistic && stat.Graph?.Enabled == true)
+    {
+      if (_graph == null)
+      {
+        _graph = Stretched("Graph", _content).gameObject.AddComponent<KeyViewerGraphGraphic>();
+        _graph.transform.SetAsFirstSibling();
+      }
+      _graph.Configure(stat);
+    }
+    else if (_graph != null)
+    {
+      _graph.Configure(null);
+      _graph.ResetHistory();
+    }
+
+    bool icon = kind != KeyViewerVisualKind.Statistic && !_picture.gameObject.activeSelf;
+    if (icon)
+    {
+      if (_placeholder == null)
+      {
+        _placeholder = Stretched("Symbol", _content).gameObject.AddComponent<UiIcon>();
+        _placeholder.raycastTarget = false;
+      }
+      _placeholder.Kind = kind == KeyViewerVisualKind.Knob ? UiIconKind.Knob : UiIconKind.Image;
+      _placeholder.rectTransform.localScale = Vector3.one * (kind == KeyViewerVisualKind.Knob ? .9f : .54f);
+      _placeholder.color = _style.IdleText;
+      _placeholder.SetVerticesDirty();
+    }
+    if (_placeholder != null)
+      _placeholder.gameObject.SetActive(icon);
+  }
+
+  public void ResetHistory() => _graph?.ResetHistory();
+
+  /// <summary>Its graph while that is drawn: on, and the spot shown. Null otherwise.</summary>
+  internal KeyViewerGraphGraphic DrawnGraph => _graph != null && _graph.isActiveAndEnabled ? _graph : null;
+
+  /// <summary>Counts up each time its graph's mesh goes to the renderer; 0 without a graph.</summary>
+  internal int GraphDrawnVersion => _graph != null ? _graph.DrawnVersion : 0;
+
+  public bool TickVisual(KeyViewerStat stat, double now, double value, IKeyViewerAxes axes)
+  {
+    if (stat.Visual?.Kind != KeyViewerVisualKind.Knob)
+    {
+      _graph?.Tick(now, value);
+      return false;
+    }
+    KeyViewerVisual visual = stat.Visual;
+    if (axes == null || !axes.TryRead(visual.AxisId, out float turns))
+      return false;
+    float angle = stat.Rotation + turns * 360 * Mathf.Clamp(visual.Sensitivity, .01f, 100) * (visual.Reverse ? -1 : 1);
+    if (float.IsNaN(angle) || float.IsInfinity(angle) || Mathf.Approximately(angle, _rotation))
+      return false;
+    _rotation = angle;
+    _root.localEulerAngles = new Vector3(0, 0, -angle);
+    return true;
+  }
+
   /// <summary>Shows or hides the whole spot: a hidden key, or an owner while its ghost shows.</summary>
   public void SetHidden(bool hidden)
   {
@@ -191,7 +264,7 @@ internal sealed class KeyViewerSpot
         Layout();
     }
     Apply(active, false);
-    Bouncing = KeyViewerBounce.Bouncing(_counter, now, _countedAt);
+    Bouncing = !_hidden && _countShown && KeyViewerBounce.Bouncing(_counter, now, _countedAt);
     if (Bouncing)
       Animate(now);
     else
@@ -201,7 +274,7 @@ internal sealed class KeyViewerSpot
   /// <summary>Moves the count's bounce on to <paramref name="now"/>.</summary>
   public void Animate(double now)
   {
-    Bouncing = KeyViewerBounce.Bouncing(_counter, now, _countedAt);
+    Bouncing = !_hidden && _countShown && KeyViewerBounce.Bouncing(_counter, now, _countedAt);
     SetScale(Bouncing ? KeyViewerBounce.Scale(_counter, now, _countedAt) : 1);
   }
 
@@ -265,7 +338,7 @@ internal sealed class KeyViewerSpot
     }
 
     bool insideCount = _countShown && _counter.Placement == KeyViewerCounterPlacement.Inside && !pictured;
-    bool labelShown = !pictured;
+    bool labelShown = !pictured && !string.IsNullOrEmpty(_label.text);
     if (_label.gameObject.activeSelf != labelShown)
       _label.gameObject.SetActive(labelShown);
     if (_count.gameObject.activeSelf != insideCount)
@@ -343,10 +416,16 @@ internal sealed class KeyViewerSpot
       material = null;
       return null;
     }
-    if (_fonts.TryFont(key, out TMP_FontAsset asset, out material))
-      return asset;
-    material = _fonts.DefaultMaterial;
-    return _fonts.DefaultAsset;
+    TMP_FontAsset asset;
+    if (!_fonts.TryFont(key, out asset, out material))
+    {
+      asset = _fonts.DefaultAsset;
+      material = _fonts.DefaultMaterial;
+    }
+    // The fonts' own materials draw a shadow; the words of a key viewer have none.
+    if (_materials != null)
+      material = _materials.Plain(material);
+    return asset;
   }
 
   private static float LineHeight(TMP_FontAsset font, float size)
@@ -373,6 +452,8 @@ internal sealed class KeyViewerSpot
     if (material != null && text.fontSharedMaterial != material)
       text.fontSharedMaterial = material;
     text.fontSize = Mathf.Max(1, size);
+    // Bold letters keep the advance of the face, as in a browser.
+    text.characterSpacing = KeyViewerTypography.Tracking(text.font, bold, italic);
     FontStyles style = FontStyles.Normal;
     if (bold)
       style |= FontStyles.Bold;

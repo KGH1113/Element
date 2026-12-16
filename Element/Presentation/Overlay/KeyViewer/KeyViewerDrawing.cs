@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
 using Element.Presentation.Overlay.Fonts;
@@ -24,8 +25,11 @@ namespace Element.Presentation.Overlay.KeyViewer;
 /// </summary>
 internal sealed class KeyViewerDrawing : IDisposable
 {
+  public IKeyViewerAxes Axes { get; set; }
+  private readonly List<int> _animatedStats = new();
   private readonly OverlayFonts _fonts;
   private readonly OverlayImages _images;
+  private readonly KeyViewerFontMaterials _materials = new();
   private readonly RectTransform _root;
   private readonly UnityEngine.Canvas _canvas;
 
@@ -106,6 +110,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   /// </summary>
   public void Show(KeyViewerTab tab, KeyViewerNoteSettings notes, float padding)
   {
+    _animatedStats.Clear();
     _tab = tab;
     notes ??= new KeyViewerNoteSettings();
     _sharedNotes = notes;
@@ -119,9 +124,9 @@ internal sealed class KeyViewerDrawing : IDisposable
     foreach (KeyViewerNotesGraphic graphic in _noteGraphics)
       graphic.rectTransform.sizeDelta = Size;
 
-    Fit(_keys, keyCount, _keysLayer, _countsLayer, "Key ");
-    Fit(_ghosts, keyCount, _ghostsLayer, _countsLayer, "Ghost ");
-    Fit(_stats, statCount, _statsLayer, _countsLayer, "Stat ");
+    Fit(_keys, keyCount, _keysLayer, _countsLayer, "Key ", _materials);
+    Fit(_ghosts, keyCount, _ghostsLayer, _countsLayer, "Ghost ", _materials);
+    Fit(_stats, statCount, _statsLayer, _countsLayer, "Stat ", _materials);
     if (_paints.Length != keyCount * 2)
       _paints = new KeyViewerNotePaint[keyCount * 2];
     if (_statValues.Length != statCount)
@@ -159,8 +164,15 @@ internal sealed class KeyViewerDrawing : IDisposable
     {
       KeyViewerStat stat = tab.Stats[i];
       Rect rect = Place(stat.X, stat.Y, stat.Width, stat.Height);
-      string label = stat.Label.Trim().Length > 0 ? stat.Label.Trim() : StatName(stat.Kind);
-      _stats[i].Configure(stat.Style, stat.Counter, label, rect, stat.Rotation, true, _fonts, _images);
+      bool numeric = (stat.Visual?.Kind ?? KeyViewerVisualKind.Statistic) == KeyViewerVisualKind.Statistic;
+      string label =
+        !numeric ? string.Empty
+        : !string.IsNullOrWhiteSpace(stat.Label) ? stat.Label.Trim()
+        : StatName(stat.Kind);
+      _stats[i].Configure(stat.Style, stat.Counter, label, rect, stat.Rotation, numeric, _fonts, _images);
+      _stats[i].ConfigureVisual(stat);
+      if (!stat.Hidden && (stat.Graph?.Enabled == true || stat.Visual?.Kind == KeyViewerVisualKind.Knob))
+        _animatedStats.Add(i);
       _stats[i].SetHidden(stat.Hidden);
     }
     _pixelsPerUnit = 0;
@@ -191,12 +203,57 @@ internal sealed class KeyViewerDrawing : IDisposable
       _spotsVersion++;
       Animate(now);
     }
+    for (int n = 0; n < _animatedStats.Count; n++)
+    {
+      int i = _animatedStats[n];
+      if (_stats[i].TickVisual(_tab.Stats[i], now, live.Stat(i), Axes))
+        _spotsVersion++;
+    }
     DrawNotes(live);
+  }
+
+  public void ResetHistory()
+  {
+    for (int i = 0; i < _animatedStats.Count; i++)
+      _stats[_animatedStats[i]].ResetHistory();
   }
 
   private int _spotsVersion;
   internal int SpotsVersion => _spotsVersion + (_fonts?.Atlases.Version ?? 0);
-  internal int CoverVersion => SpotsVersion + NotesDrawnVersion;
+  internal int CoverVersion => SpotsVersion + NotesDrawnVersion + GraphsChanged;
+
+  private int _graphsChanged;
+  private int _graphsDrawn;
+
+  /// <summary>
+  /// Moves on whenever a graph's mesh went to the renderer, or a graph came or went. Only the graphs'
+  /// cover follows it: a moving graph never makes the keys and texts be traced again.
+  /// </summary>
+  internal int GraphsChanged
+  {
+    get
+    {
+      int drawn = 0;
+      for (int i = 0; i < _stats.Count; i++)
+        drawn += _stats[i].GraphDrawnVersion;
+      // A graph that goes takes its count with it, so a sum alone could come back to an old number.
+      if (drawn != _graphsDrawn)
+      {
+        _graphsDrawn = drawn;
+        _graphsChanged++;
+      }
+      return _graphsChanged;
+    }
+  }
+
+  /// <summary>What the graphs' cover depends on: their meshes and whether and where they are shown.</summary>
+  internal int GraphsCoverVersion => _spotsVersion + GraphsChanged;
+
+  /// <summary>How many stat boxes there are, for <see cref="DrawnGraph"/>.</summary>
+  internal int StatCount => _stats.Count;
+
+  /// <summary>The graph of stat box <paramref name="index"/> while it is drawn; null without one, off or hidden.</summary>
+  internal KeyViewerGraphGraphic DrawnGraph(int index) => _stats[index].DrawnGraph;
 
   /// <summary>Moves on whenever any of the note meshes went to the renderer.</summary>
   internal int NotesDrawnVersion
@@ -227,6 +284,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   {
     if (_root != null)
       UiFactory.Destroy(_root.gameObject);
+    _materials.Dispose();
   }
 
   private void FollowState(IKeyViewerLive live, double now)
@@ -237,16 +295,20 @@ internal sealed class KeyViewerDrawing : IDisposable
     {
       KeyViewerKey key = _tab.Keys[i];
       bool hasGhost = key.Ghost != null && key.Ghost.IsActiveFor(key.Binding);
-      bool ghostShown = hasGhost && live.ShowsGhost(i);
+      // A key and its ghost share one box: the ghost's look shows only while the ghost is held and was
+      // pressed after the key (or the key is up). Letting the ghost go gives the box back to its key.
+      bool ownerDown = live.IsDown(i),
+        ghostDown = live.GhostDown(i);
+      bool ghostShown = hasGhost && ghostDown && (!ownerDown || live.ShowsGhost(i));
       KeyViewerSpot owner = _keys[i];
       owner.SetHidden(key.Hidden || ghostShown);
-      owner.SetState(live.IsDown(i), live.Count(i), live.CountedAt(i), now);
+      owner.SetState(ownerDown, live.Count(i), live.CountedAt(i), now);
       _bouncing |= owner.Bouncing;
       if (!hasGhost)
         continue;
       KeyViewerSpot ghost = _ghosts[i];
       ghost.SetHidden(key.Hidden || !ghostShown);
-      ghost.SetState(live.GhostDown(i), live.GhostCount(i), live.GhostCountedAt(i), now);
+      ghost.SetState(ghostDown, live.GhostCount(i), live.GhostCountedAt(i), now);
       _bouncing |= ghost.Bouncing;
     }
     for (int i = 0; i < _tab.Stats.Count; i++)
@@ -385,10 +447,17 @@ internal sealed class KeyViewerDrawing : IDisposable
     return new Rect(place.x, place.y, width, height);
   }
 
-  private static void Fit(List<KeyViewerSpot> spots, int count, Transform layer, Transform counts, string name)
+  private static void Fit(
+    List<KeyViewerSpot> spots,
+    int count,
+    Transform layer,
+    Transform counts,
+    string name,
+    KeyViewerFontMaterials materials
+  )
   {
     while (spots.Count < count)
-      spots.Add(new KeyViewerSpot(layer, counts, name + spots.Count));
+      spots.Add(new KeyViewerSpot(layer, counts, name + spots.Count, materials));
     while (spots.Count > count)
     {
       KeyViewerSpot last = spots[spots.Count - 1];

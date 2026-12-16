@@ -19,6 +19,8 @@ internal sealed class KeyViewerColumnServices
 
   public OverlayImages Images { get; set; }
 
+  public Element.Application.KeyViewer.IKeyViewerAxes Axes { get; set; }
+
   /// <summary>The viewer's name for a key or mouse button, such as "LEFT CTRL".</summary>
   public Func<KeyCode, string> BindingOf { get; set; }
 

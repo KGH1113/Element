@@ -1,3 +1,4 @@
+using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
@@ -40,7 +41,7 @@ namespace Element.Editor
 
     /// <summary>Where an editor's properties are drawn: the text and shape editors' column, the mod editor's bar.</summary>
     private static RectTransform EditorBarRoot(object editor) =>
-      HasInspector(editor) ? EditorInspector(editor).Root : Field<EditorBarPanel>(editor, "_bar").Root;
+      HasInspector(editor) ? EditorInspector(editor).Root : ByName<RectTransform>(((ModEditorScreen)editor).Screen.Root, "Element bar");
 
     /// <summary>The control a property's row (or the mod editor's bar button) is drawn as, once the screen caught up.</summary>
     private static Pressable BarButton(object editor, PropertyButtonViewModel button)
@@ -48,7 +49,7 @@ namespace Element.Editor
       Settle();
       RectTransform rect = HasInspector(editor)
         ? EditorInspector(editor).RectOf(button)
-        : Field<EditorBarPanel>(editor, "_bar").RectOf(button);
+        : ByName<RectTransform>(((ModEditorScreen)editor).Screen.Root, button.Name);
       return rect != null ? rect.GetComponent<Pressable>() : null;
     }
 
@@ -432,7 +433,8 @@ namespace Element.Editor
       Rect headerRect = ScreenRectOf(header), headingRect = ScreenRectOf(heading.rectTransform),
         cancelRect = ScreenRectOf((RectTransform)cancel.transform), doneRect = ScreenRectOf((RectTransform)done.transform);
       float contentLeft = screen.ContentLeft * screen.Scale, contentRight = (screen.ContentLeft + screen.ContentWidth) * screen.Scale;
-      Assert(header.GetComponent<RoundedRect>() == null && Mathf.Abs(headerRect.xMin - contentLeft) < 1 && Mathf.Abs(headerRect.xMax - contentRight) < 1
+      RoundedRect headerFill = header.GetComponent<RoundedRect>();
+      Assert((headerFill == null || headerFill.color.a == 0) && Mathf.Abs(headerRect.xMin - contentLeft) < 1 && Mathf.Abs(headerRect.xMax - contentRight) < 1
         && Mathf.Abs(headerRect.yMax - Screen.height) < 1 && Mathf.Abs(headerRect.height - EditorFramePanel.TopBar * screen.Scale) < 1,
         "the header has no fill of its own (the dim is behind it) and is as wide as the content: " + headerRect);
       Assert(headingRect.xMax <= cancelRect.xMin && cancelRect.xMax < doneRect.xMin && Mathf.Abs(cancelRect.center.y - doneRect.center.y) < .5f

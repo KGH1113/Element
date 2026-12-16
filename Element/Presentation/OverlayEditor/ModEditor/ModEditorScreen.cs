@@ -370,7 +370,8 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
 
   // ---- Editing ----
 
-  private bool Typing
+  /// <summary>Whether the keyboard is the screen's: a field has it, or a shortcut is being recorded.</summary>
+  internal bool Typing
   {
     get
     {

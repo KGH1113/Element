@@ -157,6 +157,10 @@ internal static class ModElementTests
     Check(allocated == 0, $"keeping an element without a toolbar selected allocated {allocated} bytes");
     ElementClass typeWithScreen = found.Single(type => type.Info.Key == "screen");
     Check(typeWithScreen.Info.Scales && !found[0].Info.Scales, "only elements that opt in get scale handles");
+    Check(
+      typeWithScreen.HasEditor && typeWithScreen.HasToolbar && !found[0].HasEditor && !found[0].HasToolbar,
+      "an element has an editing screen and a toolbar only when its class writes them"
+    );
     WithScreen withScreen = (WithScreen)typeWithScreen.Create(out _);
     Check(
       withScreen.RunToolbar(true, out ElementUI.ViewModel toolbar) != null

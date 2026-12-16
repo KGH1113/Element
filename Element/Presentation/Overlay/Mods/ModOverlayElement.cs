@@ -39,6 +39,9 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private ElementClass _class;
   private OverlayElement _instance;
   private string _loaded;
+
+  // What the instance saved right after it loaded: a toolbar press that changed nothing saves the same.
+  private string _saved;
   private int _typesVersion = -1;
   private bool _preview;
   private bool _faulted;
@@ -80,15 +83,17 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   }
 
   // The controls already changed the placed instance. Keep its body and the saved layout together.
+  // A press that changed nothing (Element's own Edit or Grow from, a choice picked again) is no step,
+  // even for an element whose settings were never written: they still save as they loaded.
   public bool SaveToolbar()
   {
     try
     {
       string data = _instance.RunSave();
-      if (data == _loaded)
+      if (data == _loaded || data == _saved)
         return false;
       _instance.RunSettingsChanged();
-      Settings.Mod.Data = _loaded = data;
+      Settings.Mod.Data = _loaded = _saved = data;
       return true;
     }
     catch (Exception exception)
@@ -248,6 +253,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     try
     {
       instance.RunLoad(_loaded);
+      _saved = instance.RunSave();
       Show();
     }
     catch (Exception exception)
@@ -282,6 +288,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     try
     {
       _instance.RunLoad(_loaded);
+      _saved = _instance.RunSave();
     }
     catch (Exception exception)
     {

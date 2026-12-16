@@ -195,9 +195,11 @@ internal static class ModParts
   }
 
   /// <summary>
-  /// A row of the column that opens a tool in it: <paramref name="lead"/>,
-  /// the name, <paramref name="value"/> and a chevron, read muted while the
-  /// screen turns the row off (each gets whether it is on). <paramref name="tool"/>
+  /// A row that opens a tool: <paramref name="lead"/>, the name,
+  /// <paramref name="value"/> and a chevron, read muted while the screen
+  /// turns the row off (each gets whether it is on). In a property column the
+  /// tool opens in it, as the text editor's rows do; anywhere else on a mod's
+  /// screen it opens in a popover beside the row. <paramref name="tool"/>
   /// makes the tool each time it opens.
   /// </summary>
   public static View Opener(
@@ -212,20 +214,43 @@ internal static class ModParts
   )
   {
     return EnvironmentReader(environment =>
-      Button(
-          Row.Of(
-            lead?.Invoke(environment),
-            Row.Name(title, () => Ink(environment.IsEnabled)),
-            false,
-            value(environment),
-            Row.Chevron()
-          ),
-          () => context.Column?.Open(title, tool, width, height),
-          ButtonStyle.Plain
-        )
+    {
+      View row = Row.Of(
+        lead?.Invoke(environment),
+        Row.Name(title, () => Ink(environment.IsEnabled)),
+        false,
+        value(environment),
+        Row.Chevron()
+      );
+      ModEditorColumn column = environment.Get(ModEditorColumn.Key) ?? context.Column;
+      if (column != null)
+        return Button(row, () => column.Open(title, tool, width, height), ButtonStyle.Plain)
+          .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
+          .Named(name);
+      State<bool> open = new(false);
+      return Button(row, () => open.Value = !open.Value, ButtonStyle.Plain)
         .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
         .Named(name)
-    );
+        .Popover(Bind(() => open.Value), () => PopoverTool(tool, width, height));
+    });
+  }
+
+  /// <summary>Most a tool in a popover is tall: the font list scrolls within it.</summary>
+  private const float PopoverHeight = 420;
+
+  // A tool as its popover holds it: the column's width (a wide tool its own), the font list a set height.
+  private static View PopoverTool(Func<ModCommandsViewModel, View> tool, float width, ToolHeight height)
+  {
+    ModCommandsViewModel commands = new();
+    View content = tool(commands)
+      .Frame(width: float.IsNaN(width) ? ModEditorColumn.Width : width, alignment: Alignment.TopLeading);
+    content = height switch
+    {
+      ToolHeight.Fill => content.Frame(height: PopoverHeight, alignment: Alignment.TopLeading),
+      ToolHeight.Scroll => ScrollView(content).Frame(maxHeight: PopoverHeight, alignment: Alignment.Top),
+      _ => content,
+    };
+    return content.OnDisappear(commands.Dispose);
   }
 
   // The nine points on the popover's panel, the picked one named beside them.

@@ -27,8 +27,13 @@ namespace ElementKit;
 /// </example>
 public static class Kit
 {
-  /// <summary>What this ElementKit offers. It only grows; a mod can check it before using something newer.</summary>
-  public const int ApiLevel = 4;
+  /// <summary>
+  /// What this ElementKit offers. It goes up when something is added and
+  /// never down. A constant is compiled into your mod, so read the running
+  /// Element's by reflection (<c>typeof(Kit).GetField("ApiVersion")</c>)
+  /// before using something newer than the oldest Element you support.
+  /// </summary>
+  public const int ApiVersion = 1;
 
   /// <summary>
   /// Adds the values your mod keeps in static fields. Call it once from your

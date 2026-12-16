@@ -8,36 +8,25 @@
 [Element("layer", "레이어", "Layer", ScreenSurface = true, Scales = true)]
 ```
 
-Put a transparent view in `Body` to hold the place, and read these three values on the main thread. They tell expressions only when they change.
-
-| Value | Meaning |
-| --- | --- |
-| `e.ScreenRect` | The element's position and size, measured from the top left of the screen (pixels, scale included). It keeps up while the element is dragged or scaled in the editor |
-| `e.Shown` | Whether to show your layer. False when the overlay or the element is turned off or the settings window opens; true in the layout editor. Always false in the editing screen's preview |
-| `e.Covers` | The list of rectangles to leave empty for elements in front and editor panels. Same screen coordinates; while the contents stay the same, it is the same list |
-
-Tell your layer in a `Poll`, only when something changes. The poll also reads once when the element is finally hidden.
+Put a transparent view in `Body` to hold the place, and with `e.OnScreenChanged` move your layer each time its place changes.
 
 ```csharp
 protected override View Body(ElementContext<object> e)
 {
-    Rect last = default;
-    bool shown = false;
-    IReadOnlyList<Rect> covers = e.Covers;
-    e.Poll(() =>
-    {
-        if (shown != e.Shown || !last.Equals(e.ScreenRect) || covers != e.Covers)
-        {
-            shown = e.Shown;
-            last = e.ScreenRect;
-            covers = e.Covers;
-            MyLayer.Place(last, shown, covers);
-        }
-        return shown;
-    });
+    e.OnScreenChanged(screen => MyLayer.Place(screen.Rect, screen.Shown, screen.Covers));
     return Rectangle().Fill(Color.clear).Frame(width: 320, height: 120);
 }
 ```
+
+| `ScreenPlace` | Meaning |
+| --- | --- |
+| `Rect` | The element's position and size, measured from the top left of the screen (pixels, scale included). It keeps up while the element is dragged or scaled in the editor |
+| `Shown` | Whether to show your layer. False when the overlay or the element is turned off or the settings window opens; true in the layout editor. Always false in the editing screen's preview |
+| `Covers` | The list of rectangles to leave empty for elements in front and editor panels. Same screen coordinates; empty while the element is hidden |
+
+- It is called only when one of the three changes, on the main thread. It is also called once when the element is first placed, and once when it is finally hidden.
+- Hook it inside `Body`, like `Poll`. When a new `Body` is made, the old one goes away.
+- You can also read the same values through `e.ScreenRect`, `e.Shown` and `e.Covers`.
 
 ## Keeping settings changed in code (`Keep`)
 

@@ -51,12 +51,17 @@ internal sealed class ModToolPopover : IPopover
         ModParts.PopoverTool(tool, width, height)
       )
       .Padding(new Insets(10, 12, 12, 12));
-    _panel.Mount(backend, content, null);
+    // A tool sizes itself once built (the color square, the font list): the panel follows it.
+    _panel.Mount(backend, content, null, float.NaN, followsContent: true);
     if (_panel.Host?.Root == null)
       return;
     _panel.Host.Root.Edited += edited;
     _panel.Host.Root.Editing += editing;
+    _panel.Host.Root.ContentSizeChanged += _ => Resized?.Invoke();
   }
+
+  /// <summary>The tool took another size (it sized itself once built): its owner places it again.</summary>
+  public Action Resized { get; set; }
 
   /// <summary>Once a frame: controls shown for the first time get the panel's rules.</summary>
   public void Sync() => _panel?.Sync();

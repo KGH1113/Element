@@ -167,6 +167,7 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
     }
     _stack.CloseAll();
     CanvasSession session = Context.Session;
+    _tool.Resized = () => PlaceAbove(_tool.Root, _tool.Size.x, _tool.Size.y);
     _tool.Open(session.Root.transform, session.NewBackend(), title, tool, width, height, bar.Edited, bar.Editing);
     _toolBar = bar;
     _stack.Opened(_tool);

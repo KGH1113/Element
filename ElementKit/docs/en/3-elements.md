@@ -20,11 +20,14 @@ public sealed class StreakSettings
 [Element("streak-bar", "연속 막대", "Streak bar")]
 public sealed class StreakBar : OverlayElement<StreakSettings>
 {
-    protected override View Body(ElementContext<StreakSettings> e) =>
-        VStack(spacing: 6,
-            Text(() => e.IsPreview && !MyValues.Streak.HasValue ? "12" : MyValues.Streak.Number.ToString())
+    protected override View Body(ElementContext<StreakSettings> e)
+    {
+        Polled<double> streak = e.Poll(() => MyValues.Streak);
+        return VStack(spacing: 6,
+            Text(() => double.IsNaN(streak.Value) ? (e.IsPreview ? "12" : "") : streak.Value.ToString())
                 .Font(() => Font.Custom(e.Settings.Font, 25)),
             Capsule().Fill(() => e.Settings.Fill).Frame(width: () => e.Settings.Width, height: () => 12));
+    }
 
     protected override View Editor(EditorViewModel<StreakSettings> vm) =>
         StandardEditor(
@@ -52,6 +55,7 @@ An element can write three things.
 - Write the **name** in both Korean and English. It shows in the Add Element menu and the order panel.
 - With **`Scales`** on, corner handles and +/− make the whole element bigger or smaller. With it off (the default), the size comes from settings, and the main toolbar's scale shows as disabled.
 - Turn on **`ScreenSurface`** only for an element that draws in its own window or a native layer ([step 6](6-screen-surface.md)).
+- `[Element]` records the ElementKit version your mod was built with on its own. If it's newer than Element's, Element doesn't offer the element ([step 1](1-setup.md#version)).
 - Element makes elements with the constructor that takes no parameters: one per placed element, and one more for the editing screen's preview. Keep the constructor light.
 
 ## The settings class
@@ -73,8 +77,7 @@ An element can write three things.
 | Whether it's in an editor | `e.IsPreview`. True in the layout editor and in the editing screen's preview. When there is nothing to show, draw a sample so players can place and style the element outside a level too |
 | Language | `e.Korean`, `e.L("이름", "Name")` |
 | Highlight color | `e.Highlight` |
-| Your mod's values | `MyValues.Streak.Number`, `TextValue.Text`, `TimeValue.Seconds`, `HasValue` |
-| Your mod's plain state | Make `Polled<int> combo = e.Poll(() => MyMod.Combo);` inside `Body` and read `combo.Value`. Element reads it once a frame while the element shows, and draws again only when the answer changes |
+| Your mod's state and values | Make `Polled<int> combo = e.Poll(() => MyMod.Combo);` inside `Body` and read `combo.Value`. Element reads it once a frame while the element shows, and draws again only when the answer changes. Read `[Value]` fields this way too |
 | Objects of your own | Derive from ElementUI's `Observable`, and call `Changed()` on the main thread after changing one |
 
 Make a `Poll`'s answer something cheap to compare, such as a number, a string or a version number. A new list returned every frame counts as a change every frame.
@@ -94,6 +97,6 @@ Inside Element, only ElementUI views and the parts Element gives (`Painting`, `E
 
 ## Failures
 
-When your mod's code throws, only that element stops, and the rest of the overlay keeps running. The log gets the element and what it was doing, once each ([Reference](reference.md#log-messages)). When your mod is missing or turned off, the element keeps its place, size and settings: it hides in the game, and shows in the editor as a box that names the mod it needs. Turn the mod back on and it comes back as it was.
+When your mod's code throws, only that element stops, and the rest of the overlay keeps running. An element built for a newer Element keeps its place and shows "Update Element to see this element." The log gets the element and what it was doing, once each ([Reference](reference.md#log-messages)). When your mod is missing or turned off, the element keeps its place, size and settings: it hides in the game, and shows in the editor as a box that names the mod it needs. Turn the mod back on and it comes back as it was.
 
 Next: [4. Toolbar](4-toolbar.md)

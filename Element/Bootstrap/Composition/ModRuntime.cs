@@ -151,6 +151,7 @@ internal sealed class ModRuntime : IDisposable
       );
       _overlay.Canvas.Keys.Source = _overlayKeys;
       _overlay.Canvas.ViewersChanged = _keyLimiter.SetViewers;
+      HookCovers();
       _elementNoteModMove = new ElementNoteModMoveRuntime(
         _main,
         _overlay.Font,

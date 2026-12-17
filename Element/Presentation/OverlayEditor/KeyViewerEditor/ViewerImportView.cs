@@ -15,8 +15,8 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
 internal sealed class ViewerImportView : View<ViewerImportViewModel>
 {
-  private const float Width = ViewerGalleryViewModel.Width,
-    RowWidth = Width - 16,
+  public const float Width = 352;
+  private const float RowWidth = Width - 16,
     Content = Width - 32;
   private static readonly UiColor Divider = UiPalette.Wash(UiPalette.Popover, .10f);
 
@@ -31,7 +31,7 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
   private View ContentView()
   {
     if (VM.Preset == null)
-      return Text(L("배치를 읽고 있어요…", "Reading layouts…"))
+      return Text(L("키뷰어를 읽고 있어요…", "Reading key viewers…"))
         .Font(Font.Body.Sized(14))
         .Foreground(UiPalette.Muted)
         .Frame(width: Width, height: 62);
@@ -40,7 +40,7 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
         spacing: 0,
         VStack(
             spacing: 0,
-            Title(L("가져오지 못했어요", "Couldn’t import layouts"))
+            Title(L("키뷰어를 가져오지 못했어요", "Couldn’t import key viewers"))
               .Frame(width: Content, height: 48, alignment: Alignment.Leading),
             Text(ViewerImportViewModel.Message(VM.Preset.Problem))
               .Font(Font.Body.Sized(14))
@@ -77,7 +77,7 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
     HStack(
         spacing: 4,
         VAlignment.Center,
-        Title(L("배치 가져오기", "Import layouts"))
+        Title(L("키뷰어 가져오기", "Import key viewers"))
           .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
         Button(
             Text(() =>

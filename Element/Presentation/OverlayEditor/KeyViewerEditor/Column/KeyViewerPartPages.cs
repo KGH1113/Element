@@ -94,7 +94,7 @@ internal static class KeyViewerPartPages
         (KeyViewerCounterSide.Right, UiIconKind.Forward)
       ),
       Picker(
-        L("배치", "Layout"),
+        L("정렬", "Alignment"),
         new[] { L("가운데", "Center"), L("양끝", "Spread") },
         parts.Choice(F.CounterArrangement, ghost)
       ),
@@ -135,7 +135,7 @@ internal static class KeyViewerPartPages
   {
     KeyViewerColumnEdit edit = parts.VM.Edit;
     return Stack.Stack(
-      Row.Heading(L("배치 설정", "Layout")),
+      Row.Heading(L("키뷰어 설정", "Key viewer settings")),
       NumberField(L("여백", "Padding"), Binding.Create(() => edit.Padding, value => edit.Padding = value), 0, 300),
       Row.Heading(L("레이닝", "Notes")),
       ViewerNotes(parts)

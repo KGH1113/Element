@@ -47,10 +47,10 @@ internal sealed class ViewerChooserView : View<ViewerChooserViewModel>
         .Hint(() =>
           VM.Placements.Value > 1
             ? L(
-              "같은 배치를 쓰는 요소가 함께 바뀌어요. 이곳만 바꾸려면 복제해서 편집하세요.",
-              "Edits apply to all uses of this layout. Edit a copy to change just this one."
+              "이 키뷰어를 쓰는 요소가 함께 바뀌어요. 이곳만 바꾸려면 복제해서 편집하세요.",
+              "Edits apply everywhere this key viewer is used. Edit a copy to change just this one."
             )
-            : L("저장한 배치로 바꾸기", "Switch layout")
+            : L("저장한 키뷰어로 바꾸기", "Switch key viewer")
         )
         .Disabled(() => VM.Testing.Value),
       HStack(

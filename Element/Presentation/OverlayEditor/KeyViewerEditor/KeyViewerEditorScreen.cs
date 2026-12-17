@@ -127,7 +127,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     _closed = closed;
     _session = new(_settings, tabId, _resetCounts, _countOf, _setCount);
     if (Tab == null)
-      _session.Add(KeyViewerLimb.Hand, L("새 배치", "New layout"));
+      _session.Add(KeyViewerLimb.Hand, ViewerGalleryView.NewTitle);
     Build();
     return true;
   }
@@ -194,7 +194,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
 
   private void UpdateBar()
   {
-    _bar.Name.Value = Tab?.Name ?? L("배치", "Layout");
+    _bar.Name.Value = Tab?.Name ?? L("키뷰어", "Key viewer");
     _bar.Placements.Value = _session.PlacementCount;
     _bar.CanUndo.Value = _session.CanUndo;
     _bar.CanRedo.Value = _session.CanRedo;

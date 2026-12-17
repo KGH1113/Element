@@ -7,9 +7,7 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
 internal sealed class ViewerGalleryViewModel : ViewModel
 {
-  /// <summary>How wide the popover is, and the room around its rows.</summary>
-  public const float Width = 352,
-    ListPadding = 8;
+  public const float ListPadding = 8;
 
   /// <summary>One layout's row, and the gap between rows.</summary>
   public const float RowHeight = 52,
@@ -22,6 +20,7 @@ internal sealed class ViewerGalleryViewModel : ViewModel
   public const int MaxRows = 6;
 
   public readonly List<KeyViewerTab> Tabs;
+  public readonly IReadOnlyList<State<string>> Names;
   public readonly KeyViewerTab Current;
 
   /// <summary>How tall the scrolling list is: all its rows, up to <see cref="MaxRows"/>, and never more than the room there is.</summary>
@@ -46,6 +45,7 @@ internal sealed class ViewerGalleryViewModel : ViewModel
   )
   {
     Tabs = tabs;
+    Names = tabs.ConvertAll(t => new State<string>(t.Name));
     Current = current;
     ListHeight = listHeight;
     Choose = choose;
@@ -85,9 +85,13 @@ internal sealed class ViewerGalleryViewModel : ViewModel
   {
     if (Editing.Value == "")
       return;
-    KeyViewerTab tab = Tabs.Find(t => t.Id == Editing.Value);
+    int index = Tabs.FindIndex(t => t.Id == Editing.Value);
     Editing.Value = "";
-    if (!cancelled && tab != null)
-      _rename(tab, Name);
+    if (cancelled || index < 0)
+      return;
+    var tab = Tabs[index];
+    _rename(tab, Name);
+    // The row stays mounted while its inline editor is visible.
+    Names[index].Value = tab.Name;
   }
 }

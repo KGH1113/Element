@@ -27,7 +27,7 @@ internal sealed class ViewerMenuView : View<ViewerMenuViewModel>
         string hint =
           tab.Keys.Count == 0
             ? count == 0
-              ? L("빈 배치", "Empty")
+              ? L("빈 키뷰어", "Empty")
               : L($"요소 {count}개", count == 1 ? "1 element" : $"{count} elements")
             : string.Join(
               " · ",
@@ -57,7 +57,7 @@ internal sealed class ViewerMenuView : View<ViewerMenuViewModel>
       return VStack(
           8,
           HAlignment.Leading,
-          Text(L("배치 바꾸기", "Switch layout")).Font(Font.Caption).Foreground(Colors.Muted).Padding(0, 10),
+          Text(L("키뷰어 바꾸기", "Switch key viewer")).Font(Font.Caption).Foreground(Colors.Muted).Padding(0, 10),
           list
         )
         .Padding(10);

@@ -99,11 +99,11 @@ internal sealed class ViewerImportViewModel : ViewModel
         "This JSON is incomplete or invalid. Export it again."
       ),
       KeyViewerPresetProblem.InvalidLayout => L(
-        "배치 정보를 읽을 수 없어요. 원래 앱에서 다시 저장해 주세요.",
-        "Some layout data is invalid. Export the preset again."
+        "키뷰어 정보를 읽을 수 없어요. 원래 앱에서 다시 저장해 주세요.",
+        "Some key viewer data is invalid. Export the preset again."
       ),
       _ => L(
-        "DM Note나 ElementNote에서 저장한 배치 JSON을 선택해 주세요.",
+        "DM Note나 ElementNote에서 저장한 키뷰어 JSON을 선택해 주세요.",
         "Choose a JSON preset saved in DM Note or ElementNote."
       ),
     };

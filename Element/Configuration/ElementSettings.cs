@@ -24,7 +24,7 @@ public sealed class ElementSettings : UnityModManager.ModSettings
   public ElementNoteModNotice ElementNoteModNotice = ElementNoteModNotice.Pending;
 
   /// <summary>The version SettingsMigrator brings settings to. Raise it with each new migration step.</summary>
-  public const int CurrentSettingsVersion = 14;
+  public const int CurrentSettingsVersion = 15;
 
   public const string DefaultHighlightColor = "#BA712B";
 
@@ -62,6 +62,9 @@ public sealed class ElementSettings : UnityModManager.ModSettings
   }
 
   public List<OverlayLayoutSettings> OverlayLayouts = new();
+  public List<OverlayStorageSettings> OverlayStorages = new();
+
+  public bool ShouldSerializeOverlayStorages() => OverlayStorages?.Count > 0;
 
   /// <summary>
   /// Element's own key viewers; key viewer elements show one of them. Empty

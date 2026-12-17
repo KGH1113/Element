@@ -1,5 +1,6 @@
 using System;
 using System.Linq.Expressions;
+using Element.Domain.Overlay.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
@@ -59,17 +60,7 @@ internal static class FunctionParts
         look switch
         {
           SlotLook.Color => Colored(slot, widest, swatch, swatchRadius, between),
-          SlotLook.Big => Switch(
-            () => slot.BigSize.Value,
-            size =>
-              Text(() => slot.Big.Value)
-                .Font(Font.Body.Sized(bigSize > 0 ? bigSize : size).Bolded())
-                .LineLimit(1)
-                .TextAlignment(TextAlign.Center)
-                .Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity)
-                // Large digits sit high in their line: a little lower puts their middle on the card's.
-                .Offset(y: Mathf.Round((bigSize > 0 ? bigSize : size) * .1f))
-          ),
+          SlotLook.Big => Switch(() => slot.BigSize.Value, size => LargeValue(slot, widest, size, bigSize)),
           SlotLook.Chips => HStack(
             spacing: 4,
             ForEach(() => slot.Chips.Value, chip => chip.Identity, chip => new FieldChipView(chip, true, widest))
@@ -77,6 +68,22 @@ internal static class FunctionParts
           _ => Empty(slot, widest, empty),
         }
     );
+
+  // Both forms of a condition use the same point size at the handoff.
+  // Only the ink scales. The card, stroke and hit area follow the moving edges.
+  private static View LargeValue(FunctionSlotViewModel slot, float widest, float regular, float compact)
+  {
+    float size = compact > 0 ? compact : regular;
+    View text = Text(() => slot.Big.Value)
+      .Font(Font.Body.Sized(size).Bolded())
+      .LineLimit(1)
+      .TextAlignment(TextAlign.Center)
+      .Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity);
+    if (slot.Form?.Shapes is { } motion && slot.Form.Key.Value == OverlayFunctions.If)
+      return text.ScaleEffect(() => Mathf.Lerp(regular, 18, motion.Expansion.Value) / size)
+        .Offset(y: () => Mathf.Lerp(regular, 18, motion.Expansion.Value) * .1f);
+    return text.Offset(y: Mathf.Round(size * .1f));
+  }
 
   /// <summary>Whether an empty slot says its name.</summary>
   public enum EmptyName
@@ -114,8 +121,11 @@ internal static class FunctionParts
   /// way. Put inside the slot's fixed frame.
   /// </summary>
   public static View Matched(this View view, FunctionSlotViewModel slot) =>
-    slot.Form?.Shapes is { } shapes ? view.MatchedGeometryEffect(() => slot.Identity.Value, shapes) : view;
+    FunctionMotionView.Move(view, slot, slot.Slot);
 
+  /// <summary>Keep associated graphics with their fields, even when the form changes its layout.</summary>
+  public static View MovingPart(this View view, FunctionFormViewModel form, int part) =>
+    FunctionMotionView.Move(view, form.Slot(0), part);
 
   /// <summary>A part's word, small in its top left corner: "if", "then", "최대".</summary>
   public static View Corner(Expression<Func<string>> word, float top = 7) =>
@@ -142,7 +152,12 @@ internal static class FunctionParts
       .Named("Function caption");
     return swatch < 40
       ? HStack(spacing: 8, square, name.Frame(maxWidth: widest > 0 ? widest - swatch - 8 : float.PositiveInfinity))
-      : VStack(spacing: between, HAlignment.Center, square, name.Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity));
+      : VStack(
+        spacing: between,
+        HAlignment.Center,
+        square,
+        name.Frame(maxWidth: widest > 0 ? widest : float.PositiveInfinity)
+      );
   }
 
   /// <summary>
@@ -169,11 +184,11 @@ internal static class FunctionParts
         empty =>
           empty
             ? Held(slot, widest, swatch, 14, between, bigSize, EmptyName.Always)
-            : ZStack(Held(slot, widest, swatch, 14, between, bigSize).Padding(new Insets(14, 6, 0, 6)), Corner(() => slot.Name.Value))
+            : Captioned(slot, Held(slot, widest, swatch, 14, between, bigSize))
       )
       : Held(slot, widest, swatch, swatch < 46 ? Mathf.Round(swatch * .3f) : 14, between, bigSize);
     View card = Button(
-        content.Frame(maxWidth: float.PositiveInfinity, height: height),
+        content.Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity),
         () => slot.Enter,
         ButtonStyle.Plain
       )
@@ -182,7 +197,21 @@ internal static class FunctionParts
       .Overlay(If(() => slot.Removable.Value, () => Remove(slot)))
       .Named("Function slot " + slot.Slot)
       .Matched(slot);
-    return width > 0 ? card.Frame(width: width, height: height) : card.Frame(maxWidth: float.PositiveInfinity, height: height);
+    return width > 0
+      ? card.Frame(width: width, height: height)
+      : card.Frame(maxWidth: float.PositiveInfinity, height: height);
+  }
+
+  private static View Captioned(FunctionSlotViewModel slot, View content)
+  {
+    View caption = Corner(() => slot.Name.Value);
+    if (slot.Form?.Shapes is { } motion && slot.Form.Key.Value == OverlayFunctions.If)
+    {
+      content = content.Offset(y: () => (motion.Expansion.Value - 1) * 7);
+      if (slot.Slot < OverlayFunctions.Then)
+        caption = caption.Opacity(() => motion.Expansion.Value);
+    }
+    return ZStack(content.Padding(new Insets(14, 6, 0, 6)), caption);
   }
 
   /// <summary>
@@ -220,12 +249,22 @@ internal static class FunctionParts
   public static View Pill(FunctionSlotViewModel slot, float widest = 200, float height = 34) =>
     HStack(
       Spacer(),
-      Button(Held(slot, widest).Padding(new Insets(0, 10, 0, 10)).Frame(height: height), () => slot.Enter, ButtonStyle.Plain)
-        .ButtonStyle(new ButtonSurfaceStyle(Fill, 11, hovered: Hover))
-        .Overlay(Outline(slot, 11))
-        .Named("Function slot " + slot.Slot)
-        .Matched(slot)
-        .Frame(height: height),
+      Ringed(
+        slot.Form,
+        Button(
+            // Keep a complete line inside the 30-unit pill, even while the form folds.
+            Held(slot, widest, bigSize: 20).Padding(new Insets(0, 10, 0, 10)).Frame(height: height),
+            () => slot.Enter,
+            ButtonStyle.Plain
+          )
+          .ButtonStyle(new ButtonSurfaceStyle(Fill, 11, hovered: Hover))
+          .Overlay(Outline(slot, 11))
+          .Named("Function slot " + slot.Slot)
+          .Matched(slot)
+          .Frame(height: height),
+        slot.Slot,
+        11
+      ),
       Spacer()
     );
 
@@ -235,35 +274,35 @@ internal static class FunctionParts
   /// </summary>
   public static View Item(FunctionSlotViewModel slot, float height = 40, float widest = 200) =>
     HStack(
-        spacing: 0,
-        Button(
-            HStack(
-                spacing: 7,
-                Text((slot.Slot + 1).ToString()).Font(Font.Caption.Sized(11).Bolded()).Foreground(Muted).LineLimit(1),
-                Held(slot, widest, 22, 7, 4, 16)
-              )
-              .Padding(new Insets(0, 10, 0, 11))
-              .Frame(minWidth: height, height: height),
-            () => slot.Enter,
-            ButtonStyle.Plain
-          )
-          .ButtonStyle(new ButtonSurfaceStyle(Fill, 10, hovered: Hover))
-          .Overlay(Outline(slot, 10))
-          .Named("Function slot " + slot.Slot)
-          .Matched(slot),
-        If(
-          () => slot.Removable.Value,
-          () =>
-            Button(
-                Image(ElementIcons.Of(UiIconKind.Close), 8).Foreground(Muted).Frame(width: 20, height: height),
-                () => slot.Shrink,
-                ButtonStyle.Plain
-              )
-              .ButtonStyle(new ButtonSurfaceStyle(NoEdge, 9, hovered: Hover))
-              .Named("Function remove " + slot.Slot)
-              .Frame(width: 20, height: height)
+      spacing: 0,
+      Button(
+          HStack(
+              spacing: 7,
+              Text((slot.Slot + 1).ToString()).Font(Font.Caption.Sized(11).Bolded()).Foreground(Muted).LineLimit(1),
+              Held(slot, widest, 22, 7, 4, 16)
+            )
+            .Padding(new Insets(0, 10, 0, 11))
+            .Frame(minWidth: height, height: height),
+          () => slot.Enter,
+          ButtonStyle.Plain
         )
-      );
+        .ButtonStyle(new ButtonSurfaceStyle(Fill, 10, hovered: Hover))
+        .Overlay(Outline(slot, 10))
+        .Named("Function slot " + slot.Slot)
+        .Matched(slot),
+      If(
+        () => slot.Removable.Value,
+        () =>
+          Button(
+              Image(ElementIcons.Of(UiIconKind.Close), 8).Foreground(Muted).Frame(width: 20, height: height),
+              () => slot.Shrink,
+              ButtonStyle.Plain
+            )
+            .ButtonStyle(new ButtonSurfaceStyle(NoEdge, 9, hovered: Hover))
+            .Named("Function remove " + slot.Slot)
+            .Frame(width: 20, height: height)
+      )
+    );
 
   /// <summary>
   /// <paramref name="view"/>, a slot's part, outlined in the highlight color
@@ -271,7 +310,17 @@ internal static class FunctionParts
   /// where the opened input method belongs.
   /// </summary>
   public static View Ringed(FunctionFormViewModel vm, View view, int slot, float radius) =>
-    view.Overlay(RoundedRectangle(radius).Stroke(() => vm.In.Value == slot ? Accent : NoEdge, FieldLook.Edge).AllowsHitTesting(false));
+    view.Overlay(
+      If(
+        () => vm.In.Value == slot,
+        () =>
+          FunctionMotionView.Move(
+            RoundedRectangle(radius).Stroke(Accent, FieldLook.Edge).AllowsHitTesting(false).Named("Function focus"),
+            vm.Slot(slot),
+            FunctionMotion.Focus
+          )
+      )
+    );
 
   /// <summary>A plain number at a bar's end that is no slot: 0 and 100 around a mix's amount.</summary>
   public static View End(string text, float width = 40, float height = 30) =>
@@ -307,20 +356,20 @@ internal static class FunctionParts
     HStack(
         spacing: 3,
         ForEach(
-        () => vm.Family.Value,
-        pair => pair.Key,
-        pair =>
-          Button(
-              Text(pair.Value.Name)
-                .Font(Font.Caption.Sized(13))
-                .Foreground(() => vm.Key.Value == pair.Value.Key ? (UiColor)UiPalette.Foreground : Muted)
-                .LineLimit(1)
-                .Frame(maxWidth: float.PositiveInfinity, height: 28),
-              () => pair.Value.Become,
-              ButtonStyle.Plain
-            )
-            .ButtonStyle(new ButtonSurfaceStyle(() => vm.Key.Value == pair.Value.Key ? Lit : NoEdge, 8))
-            .Named("Function family " + pair.Value.Key)
+          () => vm.Family.Value,
+          pair => pair.Key,
+          pair =>
+            Button(
+                Text(pair.Value.Name)
+                  .Font(Font.Caption.Sized(13))
+                  .Foreground(() => vm.Key.Value == pair.Value.Key ? (UiColor)UiPalette.Foreground : Muted)
+                  .LineLimit(1)
+                  .Frame(maxWidth: float.PositiveInfinity, height: 28),
+                () => pair.Value.Become,
+                ButtonStyle.Plain
+              )
+              .ButtonStyle(new ButtonSurfaceStyle(() => vm.Key.Value == pair.Value.Key ? Lit : NoEdge, 8))
+              .Named("Function family " + pair.Value.Key)
         )
       )
       .Padding(3)

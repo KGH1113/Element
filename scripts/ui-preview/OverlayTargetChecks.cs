@@ -146,7 +146,7 @@ namespace Element.Editor
           "the combo title stays above its number");
         check(Mathf.Abs(combo.Settings.Scale - 1.5f * 78f / 25f) < .05f, "the fitted number keeps the old scale and font size");
         check(
-          combo.Settings.Storages.Count == 1 && combo.Settings.Text.Runs.Any(run => run.IsValue && run.SizeFormula.Contains("map(")),
+          combo.Settings.Storages.Count == 0 && host.Storages.Settings.Any(store => store.Key.StartsWith("@combo|")) && combo.Settings.Text.Runs.Any(run => run.IsValue && run.SizeFormula.Contains("if(all(")),
           "the built-in combo grows on a hit through a storage of when it changed and its size"
         );
 

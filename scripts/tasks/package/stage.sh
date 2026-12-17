@@ -10,11 +10,11 @@ source "$TASK_DIR/../../lib/guards.sh"
 source "$TASK_DIR/../../lib/mod-layout.sh"
 
 # stage.sh <macos|windows>: one OS's mod folder with only its native
-# libraries and fonts, laid out as a fresh install.
+# libraries and asset bundles, laid out as a fresh install.
 platform="${1:-}"
 case "$platform" in
-  macos) payload=macos fonts=Mac ;;
-  windows) payload=windows-package fonts=Windows ;;
+  macos) payload=macos bundles=Mac ;;
+  windows) payload=windows-package bundles=Windows ;;
   *) fail "Usage: stage.sh <macos|windows>" ;;
 esac
 
@@ -27,6 +27,6 @@ if [ -e "$stage" ]; then
 fi
 mkdir -p "$stage"
 
-stage_mod "$stage" "$payload" "$fonts"
+stage_mod "$stage" "$payload" "$bundles"
 
 printf 'Staged %s package at %s\n' "$platform" "$stage"

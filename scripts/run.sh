@@ -17,7 +17,8 @@ usage() {
 Usage: ./scripts/run.sh <command>
 
 Commands:
-  assets      Build Windows, Linux, and macOS font AssetBundles
+  assets      Build Windows, Linux, and macOS AssetBundles [font|rain]
+  backslash [check|install]  Build, test and package the standalone Mac Backslash Fix mod
   build       Build the mod and its native libraries, test, and install it all
   mod-check   Build and test the mod without installing
   structure-check  Check that layers, file roles and folders follow docs/plans/data-flow-plan.md
@@ -40,7 +41,7 @@ case "$command_name" in
   help | -h | --help)
     usage
     ;;
-  assets | build | mod-check | ui-check | windows-install | \
+  assets | backslash | build | mod-check | ui-check | windows-install | \
     install | package | version | release | check | hooks | mod-format | structure-check)
     exec "$WORKFLOWS_DIR/$command_name.sh" "${@:2}"
     ;;

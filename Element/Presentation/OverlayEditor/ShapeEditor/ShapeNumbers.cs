@@ -13,7 +13,6 @@ using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
-using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.Ui.Graphics;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -84,11 +83,6 @@ internal sealed class ShapeNumbers
   /// <summary>The gradient reads and writes its own numbers; the grow point and the image's switches are fields of their own types.</summary>
   /// <summary>The element's 이동 and 보이기, which open in the dock like the column's other fields.</summary>
   public void UsePlace(ElementPlace place) => _place = place;
-
-  /// <summary>The element's storages, whose fields open here too.</summary>
-  public void UseStorages(ElementStorages storages) => _storages = storages;
-
-  private ElementStorages _storages;
 
   private ElementPlace _place;
 
@@ -184,8 +178,6 @@ internal sealed class ShapeNumbers
       return _grow.Slot;
     if (_place?.Slot(key) is { } placed)
       return placed;
-    if (_storages?.Slot(key) is { } stored)
-      return stored;
     FormulaSlot image = _image?.Slot(key);
     if (image != null)
       return image;
@@ -510,7 +502,6 @@ internal sealed class ShapeNumbers
     ShapeImage.Owns(key) ? ShapeImage.Name(key)
     : key == GrowFrom.Key ? L("기준점", "Grow from")
     : ElementPlace.Owns(key) ? ElementPlace.Name(key)
-    : ElementStorages.Owns(key) ? _storages.Name(key)
     : _gradient.Name(Kind(key, out _))
       ?? Kind(key, out int index) switch
       {
@@ -535,8 +526,6 @@ internal sealed class ShapeNumbers
       return _grow.Result(_values.WithSamples, _editing.Active ? _editing.Root : null);
     if (ElementPlace.Owns(key))
       return _place.Result(key, _editing.Active ? _editing.Root : _place.Slot(key).Read(), _values.WithSamples);
-    if (ElementStorages.Owns(key))
-      return _storages.Result(key, _editing.Active ? _editing.Root : _storages.Slot(key)?.Read(), _values);
     // A switch says itself on its pill.
     if (ShapeImage.Owns(key))
       return null;

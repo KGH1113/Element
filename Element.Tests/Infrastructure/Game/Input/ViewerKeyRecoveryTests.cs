@@ -60,7 +60,7 @@ internal sealed class ViewerKeyRecoveryTests : IOverlayKeySubscriber, IOverlayKe
         () => Now,
         null,
         null,
-        k =>
+        (k, _) =>
         {
           Asked.Add(k);
           return Unknown.Contains(k) ? null : Held.Contains(k);
@@ -157,7 +157,7 @@ internal sealed class ViewerKeyRecoveryTests : IOverlayKeySubscriber, IOverlayKe
   [Suite("the 16K preset lights all sixteen with six input events and simulated macOS state in both modes")]
   public static void StockViewer()
   {
-    // Caps Lock and backslash have no unambiguous sampled state. Keep them on the event path.
+    // Caps Lock is event-only. Backslash also needs to work with the other chord keys.
     KeyCode[] edges =
     {
       KeyCode.CapsLock,
@@ -169,7 +169,7 @@ internal sealed class ViewerKeyRecoveryTests : IOverlayKeySubscriber, IOverlayKe
     };
     ushort[] usages = { 0x39, 0x31, 0x2b, 0x1e, 0x2a, 0x06 };
     // The other ten are 2, E, P, =, space, period, return and three side-specific modifiers.
-    var codes = new HashSet<ushort> { 0x13, 0x0e, 0x23, 0x18, 0x31, 0x2f, 0x24 };
+    var codes = new HashSet<ushort> { 0x13, 0x0e, 0x23, 0x18, 0x31, 0x2f, 0x24, 0x2A };
     foreach (bool asyncActive in new[] { true, false })
     {
       bool held = false;
@@ -180,8 +180,14 @@ internal sealed class ViewerKeyRecoveryTests : IOverlayKeySubscriber, IOverlayKe
         () => Now,
         key => frame == 2 && Array.IndexOf(edges, key) >= 0,
         key => frame == 4 && Array.IndexOf(edges, key) >= 0,
-        key =>
-          MacViewerKeyState.TryRead(key, code => held && codes.Contains(code), () => held ? 0x2041UL : 0, out bool down)
+        (key, usage) =>
+          MacViewerKeyState.TryRead(
+            key,
+            code => held && codes.Contains(code),
+            () => held ? 0x2041UL : 0,
+            out bool down,
+            usage
+          )
             ? down
             : null
       );
@@ -221,10 +227,190 @@ internal sealed class ViewerKeyRecoveryTests : IOverlayKeySubscriber, IOverlayKe
     }
   }
 
+  [Suite("a premature macOS backslash up keeps one continuous key, count and note until physical release")]
+  public static void BackslashHold()
+  {
+    foreach (bool sameFrame in new[] { true, false })
+    {
+      var r = new Rig();
+      var play = r.Keys(
+        0,
+        new KeyViewerTab
+        {
+          Keys =
+          {
+            new KeyViewerKey { Binding = "BACKSLASH", Note = { Enabled = true } },
+          },
+          Stats = { new KeyViewerStat { Kind = KeyViewerStatKind.Total } },
+        }
+      );
+      var seen = new ViewerKeyRecoveryTests("BACKSLASH");
+      r.Pump.Subscribe(seen);
+      r.Held.Add(KeyCode.Backslash);
+      r.Feed.OnHook(KeyLabel.BackSlash, 0x31, true, Now - 100000);
+      if (!sameFrame)
+        r.Frame(10, 0, 0, true);
+      r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now);
+      r.Frame(10.01, 0, 0, true);
+      Check(play.IsDown(0), "a false backslash up must not turn off the box, even for one frame");
+      r.Frame(10.15, 0, 0, true);
+      Check(play.IsDown(0) && play.Count(0) == 1, "one uninterrupted backslash press");
+      Equal(1d, play.Stat(0));
+      Equal(1, play.NoteCount);
+      Check(play.Note(0).Near == 0 && play.Note(0).Far > 60, "the note must continue growing from the first press");
+      Equal("BACKSLASH+", string.Join("|", seen._got));
+      r.Held.Clear();
+      r.Frame(10.16, 0, 0, false);
+      Check(!play.IsDown(0), "release even when the hook already sent its up");
+      r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now);
+      r.Frame(10.17, 0, 0, false);
+      Equal("BACKSLASH+|BACKSLASH-", string.Join("|", seen._got));
+    }
+  }
+
+  [Suite("a new backslash press in the same frame as a release retains both original hook times")]
+  public static void BackslashRetrigger()
+  {
+    var r = new Rig();
+    var play = r.Keys(0, new KeyViewerTab { Keys = { new KeyViewerKey { Binding = "BACKSLASH" } } });
+    var seen = new ViewerKeyRecoveryTests("BACKSLASH");
+    r.Pump.Subscribe(seen);
+    r.Held.Add(KeyCode.Backslash);
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, true, Now - 300000);
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now - 200000);
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, true, Now - 100000);
+    r.Frame(11, 0, 0, true);
+    Equal("BACKSLASH+|BACKSLASH-|BACKSLASH+", string.Join("|", seen._got));
+    Equal(2, play.Count(0));
+    Equal(10.99, play.CountedAt(0), 1e-9);
+    r.Held.Clear();
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now);
+    r.Frame(11.01, 0, 0, false);
+    Check(!play.IsDown(0), "an actual key-up needs no delay");
+  }
+
+  [Suite("macOS backslash aliases cannot release another position's hold or count it again")]
+  public static void BackslashPositions()
+  {
+    foreach (var (usage, position) in new (ushort, ushort)[] { (0x31, 0x2A), (0x32, 0x2A), (0x64, 0x0A), (0x89, 0x5D) })
+    {
+      bool down = false;
+      ushort asked = 0;
+      var feed = new OverlayKeyFeed(
+        () => false,
+        () => true,
+        () => Now,
+        null,
+        null,
+        (key, source) =>
+          MacViewerKeyState.TryRead(
+            key,
+            code =>
+            {
+              asked = code;
+              return down && code == position;
+            },
+            () => 0,
+            out bool held,
+            source
+          )
+            ? held
+            : null
+      );
+      var pump = new OverlayKeyPump { Source = feed };
+      var seen = new ViewerKeyRecoveryTests("BACKSLASH");
+      pump.Subscribe(seen);
+      pump.Tick(1, 10);
+      Equal((ushort)0x2A, asked);
+      down = true;
+      feed.OnHook(KeyLabel.BackSlash, usage, true, Now);
+      pump.Tick(2, 11);
+      Equal(position, asked);
+      ushort other = (ushort)(usage == 0x31 ? 0x64 : 0x31);
+      for (int i = 0; i < 3; i++)
+      {
+        feed.OnHook(KeyLabel.BackSlash, other, true, Now);
+        feed.OnHook(KeyLabel.BackSlash, other, false, Now);
+      }
+      pump.Tick(3, 11.01);
+      Equal(position, asked);
+      Equal("BACKSLASH+", string.Join("|", seen._got));
+      down = false;
+      pump.Tick(4, 11.02);
+      Equal("BACKSLASH+|BACKSLASH-", string.Join("|", seen._got));
+      pump.Tick(5, 11.03);
+      Equal((ushort)0x2A, asked);
+    }
+  }
+
+  [Suite("a backslash recovered from a missing press respects focus, replay and loss of its binding")]
+  public static void BackslashOwnership()
+  {
+    var r = new Rig();
+    var play = r.Keys(0, new KeyViewerTab { Keys = { new KeyViewerKey { Binding = "BACKSLASH" } } });
+    r.Held.Add(KeyCode.Backslash);
+    r.Frame(10, 0, 0, true);
+    Check(play.IsDown(0) && play.Count(0) == 1, "a press with no hook edge is recovered once");
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now);
+    r.Frame(10.01, 0, 0, true);
+    Check(play.IsDown(0), "the early up did not end the press");
+    r.Feed.SetFocus(false);
+    r.Asked.Clear();
+    r.Frame(10.02, 0, 0, true);
+    Check(!play.IsDown(0) && r.Asked.Count == 0, "focus loss releases without polling");
+    r.Feed.SetFocus(true);
+    r.Frame(10.03, 0, 0, true);
+    Check(!play.IsDown(0) && play.Count(0) == 1, "a hold from another window is not imported");
+    r.Rendering = true;
+    r.Asked.Clear();
+    r.Feed.OnReplay(KeyCode.Backslash, true, 0);
+    r.Feed.OnReplay(KeyCode.Backslash, false, 0);
+    r.Frame(10.04, 0, 0, true);
+    Check(!play.IsDown(0) && play.Count(0) == 2 && r.Asked.Count == 0, "recorded release wins");
+    r.Rendering = false;
+    r.Held.Clear();
+    r.Frame(10.05, 0, 0, true);
+    r.Held.Add(KeyCode.Backslash);
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, true, Now);
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now);
+    r.Frame(10.06, 0, 0, true);
+    Equal(1, r.Pump.Held.Count);
+    r.Input.Remove(play);
+    r.Asked.Clear();
+    r.Frame(10.07, 0, 0, true);
+    Check(r.Pump.Held.Count == 0 && r.Asked.Count == 0, "removing a viewer retires its recovered key");
+  }
+
+  [Suite("repeated macOS backslash corrections keep one count and allocate nothing per frame")]
+  public static void BackslashCorrections()
+  {
+    var r = new Rig();
+    var play = r.Keys(0, new KeyViewerTab { Keys = { new KeyViewerKey { Binding = "BACKSLASH" } } });
+    r.Held.Add(KeyCode.Backslash);
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, true, Now);
+    for (int pass = 0; pass < 2; pass++)
+    {
+      long before = GC.GetAllocatedBytesForCurrentThread();
+      for (int i = 0; i < 500; i++)
+      {
+        r.Asked.Clear();
+        r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now);
+        r.Frame(10 + pass + i * .002, 0, 0, false);
+      }
+      if (pass == 1)
+        Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+    Check(play.Count(0) == 1 && play.IsDown(0), "one continuous hold across 1000 frames");
+    r.Unknown.Add(KeyCode.Backslash);
+    r.Feed.OnHook(KeyLabel.BackSlash, 0x31, false, Now);
+    r.Frame(12, 0, 0, false);
+    Check(!play.IsDown(0), "if the physical state becomes unavailable the hook release wins");
+  }
+
   [Suite("polling aliases and a semicolon hook refer to the same held keys as macOS samples")]
   public static void AliasEdges()
   {
-    foreach (KeyCode alias in new[] { KeyCode.Colon, KeyCode.LeftWindows, KeyCode.RightWindows })
+    foreach (KeyCode alias in new[] { KeyCode.Colon, KeyCode.Pipe, KeyCode.LeftWindows, KeyCode.RightWindows })
     {
       KeyCode physical = KeyNames.MacPhysicalKey(alias);
       var listener = new ViewerKeyRecoveryTests(KeyNames.Binding(physical));
@@ -236,7 +422,7 @@ internal sealed class ViewerKeyRecoveryTests : IOverlayKeySubscriber, IOverlayKe
         () => Now,
         key => frame == 1 && key == alias,
         key => frame == 4 && key == physical,
-        key => key == physical ? frame == 1 || frame == 3 : null
+        (key, _) => key == physical ? frame == 1 || frame == 3 : null
       );
       pump.Source = feed;
       pump.Subscribe(listener);
@@ -286,7 +472,7 @@ internal sealed class ViewerKeyRecoveryTests : IOverlayKeySubscriber, IOverlayKe
           () => Now,
           key => down && key == left,
           key => up && key == left,
-          key =>
+          (key, _) =>
             key == left ? leftHeld
             : key == right ? rightHeld
             : null

@@ -7,15 +7,16 @@ namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
 /// <summary>
 /// The storage panel: its head with "+", the list of types "+" opens, and a
-/// card for each storage of the edited element.
+/// card for each shared storage in the profile.
 /// </summary>
 internal sealed class StoragePanelViewModel : ViewModel
 {
   private readonly IStorageActions _actions;
 
-  public StoragePanelViewModel(IStorageActions actions)
+  public StoragePanelViewModel(IStorageActions actions, Action close)
   {
     _actions = actions;
+    Close = Command(close);
     ToggleAdd = Command(() => AddMenuOpen.Value = !AddMenuOpen.Value);
   }
 
@@ -25,6 +26,8 @@ internal sealed class StoragePanelViewModel : ViewModel
   public readonly State<bool> AddMenuOpen = new(false);
 
   public Command ToggleAdd { get; }
+  public Command Close { get; }
+  public readonly State<string> Notice = new("");
 
   /// <summary>A new storage of <paramref name="type"/>; the list closes.</summary>
   public void Add(OverlayValueType type)

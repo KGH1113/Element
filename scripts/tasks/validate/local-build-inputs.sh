@@ -21,6 +21,7 @@ require_file "$ADOFAI_MANAGED/UnityEngine.AssetBundleModule.dll"
 require_file "$ADOFAI_MANAGED/UnityEngine.UI.dll"
 require_file "$ADOFAI_MANAGED/UnityEngine.ImageConversionModule.dll"
 require_file "$ADOFAI_MANAGED/Unity.TextMeshPro.dll"
-require_file "$ELEMENT_FONT_ASSETS/Windows/elementfont"
-require_file "$ELEMENT_FONT_ASSETS/Linux/elementfont"
-require_file "$ELEMENT_FONT_ASSETS/Mac/elementfont"
+for platform in Windows Linux Mac; do
+  require_file "$ELEMENT_FONT_ASSETS/$platform/elementfont"
+  require_file "$ELEMENT_PROJECT_ROOT/Element/Assets/Rain/$platform/elementrain"
+done

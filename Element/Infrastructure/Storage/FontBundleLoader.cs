@@ -49,9 +49,12 @@ internal sealed class FontBundleLoader : IDisposable
     if (FontAsset != null)
       return true;
 
-    string platformDirectory = GetPlatformDirectory();
+    string platformDirectory = BundlePlatform.Directory;
     if (platformDirectory == null)
+    {
+      _logWarning("Unsupported runtime platform for the font AssetBundle: " + UnityEngine.Application.platform);
       return false;
+    }
 
     string bundlePath = Path.Combine(_runtimePath, "Assets", "Font", platformDirectory, BundleName);
     if (!File.Exists(bundlePath))
@@ -171,24 +174,5 @@ internal sealed class FontBundleLoader : IDisposable
 
     _dynamicFallback.name = DynamicFallbackName;
     return _dynamicFallback;
-  }
-
-  private string GetPlatformDirectory()
-  {
-    switch (UnityEngine.Application.platform)
-    {
-      case RuntimePlatform.WindowsPlayer:
-      case RuntimePlatform.WindowsEditor:
-        return "Windows";
-      case RuntimePlatform.LinuxPlayer:
-      case RuntimePlatform.LinuxEditor:
-        return "Linux";
-      case RuntimePlatform.OSXPlayer:
-      case RuntimePlatform.OSXEditor:
-        return "Mac";
-      default:
-        _logWarning("Unsupported runtime platform for the font AssetBundle: " + UnityEngine.Application.platform);
-        return null;
-    }
   }
 }

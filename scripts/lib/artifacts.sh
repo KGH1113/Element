@@ -70,7 +70,7 @@ copy_core_payload() {
 }
 
 # copy_assets <destination> [Mac|Windows|Linux]: with a platform, only the
-# font bundles that OS loads.
+# bundles that OS loads.
 copy_assets() {
   local destination="$1" platform="${2:-}" folder
   local source="$ELEMENT_PROJECT_ROOT/Element/Assets"
@@ -85,7 +85,8 @@ copy_assets() {
   fi
   cp -R "$source" "$target"
   if [ -n "$platform" ]; then
-    for folder in "$target"/Font/*/; do
+    for folder in "$target"/Font/*/ "$target"/Rain/*/; do
+      [ -d "$folder" ] || continue
       [ "$(basename "$folder")" = "$platform" ] || safe_remove_tree "${folder%/}" "$target"
     done
   fi

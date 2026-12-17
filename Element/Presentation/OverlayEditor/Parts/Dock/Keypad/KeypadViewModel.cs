@@ -62,14 +62,20 @@ internal sealed class KeypadViewModel : ViewModel
     Keys = keys;
     if (time)
     {
-      Short = new[] { Own(new KeypadKeyViewModel("Key colon", ":", ':', true, () => actions.Press(':'), () => CanPress(editing, ':'))) };
+      Short = new[]
+      {
+        Own(
+          new KeypadKeyViewModel("Key colon", ":", ':', true, () => actions.Press(':'), () => CanPress(editing, ':'))
+        ),
+      };
       return;
     }
-    // Over the grid, a short row: a group opens and closes, and a power.
+    // Over the grid, a short row: a group opens and closes, remainder and power.
     Short = new[]
     {
       Own(new KeypadKeyViewModel("Key (", "(", '(', true, () => actions.Press('('), () => CanPress(editing, '('))),
       Own(new KeypadKeyViewModel("Key )", ")", ')', true, () => actions.Press(')'), () => CanPress(editing, ')'))),
+      Own(new KeypadKeyViewModel("Key %", "%", '%', true, () => actions.Press('%'), () => CanPress(editing, '%'))),
       Own(
         new KeypadKeyViewModel(
           "Key power",
@@ -87,7 +93,7 @@ internal sealed class KeypadViewModel : ViewModel
   /// <summary>The sixteen keys of the grid, row by row: digits, the point, backspace and the operators.</summary>
   public readonly IReadOnlyList<KeypadKeyViewModel> Keys;
 
-  /// <summary>The short row over the grid: ( ) and the power.</summary>
+  /// <summary>The short row over the grid: ( ) remainder and power.</summary>
   public readonly IReadOnlyList<KeypadKeyViewModel> Short;
 
   // The operators are drawn, all four alike; the digits are the font's.

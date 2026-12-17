@@ -10,14 +10,9 @@ using Element.Presentation.Overlay.Text;
 namespace Element.Presentation.Overlay.Values;
 
 /// <summary>
-/// Every element's storages, run. Each is a value in <see cref="OverlayValues"/>
-/// (key <c>@element|storage</c>), so texts and shapes read it like a game
-/// value and redraw when it changes. A level start puts each back to its
-/// first value; after each game event (a hit, a key) and once a frame every
-/// rule whose condition gives true puts its value in, storages and rules
-/// top to bottom, each seeing what the ones before it did. "방금 바뀜" in a
-/// condition is true when what it watches changed since the last run, so
-/// two hits in one frame are two changes.
+/// Profile-wide values. A rule runs once per event and once per frame.
+/// Changed results update the in-memory profile snapshot. Saving settings
+/// or exporting the profile writes that snapshot without any per-hit I/O.
 /// </summary>
 internal sealed class OverlayStorages : IOverlayChangeSource
 {
@@ -30,11 +25,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   private readonly StringBuilder _shown = new(64);
   private long _seen;
   private int _settles = int.MinValue;
-  private IReadOnlyList<OverlayLayoutSettings> _layouts;
-
-  // An editor's storages while it is open, run in place of what that element keeps.
-  private string _previewElement;
-  private List<OverlayStorageSettings> _preview;
+  public List<OverlayStorageSettings> Settings { get; private set; } = new();
 
   public OverlayStorages(OverlayValues values)
   {
@@ -45,65 +36,32 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   /// <summary>How many storages run now.</summary>
   public int Count => _storages.Count;
 
-  /// <summary>
-  /// Reads every storage of <paramref name="layouts"/> (deleted elements'
-  /// too stay out). A storage that stays as it was keeps its value; a new one,
-  /// or one whose first value changed, starts at its first value.
-  /// </summary>
-  public void Configure(IReadOnlyList<OverlayLayoutSettings> layouts)
+  /// <summary>Play updates are batched until a scene boundary or a normal settings save.</summary>
+  public bool HasUnsavedValues { get; private set; }
+
+  public void MarkSaved() => HasUnsavedValues = false;
+
+  public void Configure(List<OverlayStorageSettings> settings)
   {
-    _layouts = layouts;
-    Dictionary<string, Storage> before = new();
-    foreach (Storage storage in _storages)
-      before[storage.Key] = storage;
+    Settings = settings ?? new();
     _storages.Clear();
     _watches.Clear();
     HashSet<string> now = new();
-    if (layouts != null)
-      foreach (OverlayLayoutSettings layout in layouts)
-      {
-        if (layout == null || !layout.Enabled || string.IsNullOrEmpty(layout.Id))
-          continue;
-        List<OverlayStorageSettings> kept = layout.Id == _previewElement ? _preview : layout.Storages;
-        if (kept == null)
-          continue;
-        foreach (OverlayStorageSettings settings in kept)
-        {
-          if (settings == null || string.IsNullOrEmpty(settings.Key))
-            continue;
-          string key = OverlayValueCatalog.StorageKey(layout.Id, settings.Key);
-          if (!now.Add(key))
-            continue;
-          OverlayVariable initial = OverlayFormulaText.Compile(settings.Initial);
-          OverlayValueDefinition value = OverlayValueCatalog.RegisterStorage(
-            layout.Id,
-            layout.Id,
-            settings.Key,
-            string.IsNullOrWhiteSpace(settings.Name) ? settings.Key : settings.Name.Trim(),
-            KindOf(OverlayVariableTypes.TypeOf(initial))
-          );
-          if (value == null)
-            continue;
-          _registered.Add(key);
-          Storage storage = new(key, value.Id, settings.Initial ?? string.Empty, initial);
-          foreach (OverlayStorageRule rule in settings.Rules ?? new List<OverlayStorageRule>())
-          {
-            if (rule == null)
-              continue;
-            OverlayVariable when = OverlayFormulaText.Compile(rule.When);
-            OverlayVariable put = OverlayFormulaText.Compile(rule.Value);
-            if (when == null || put == null)
-              continue;
-            storage.Rules.Add(new Rule(when, put));
-            CollectWatches(when, 0);
-          }
-          _storages.Add(storage);
-          // One that stays as it was keeps going from where it is.
-          if (!before.TryGetValue(key, out Storage old) || old.InitialText != storage.InitialText)
-            Start(storage);
-        }
-      }
-    // Storages gone (or of elements deleted) keep their place, showing nothing.
+    // Register all types before reading a formula, including forward references.
+    foreach (OverlayStorageSettings item in Settings)
+    {
+      if (item == null || !OverlayValueCatalog.IsStorageKey(item.Key) || !now.Add(item.Key))
+        continue;
+      OverlayValueDefinition value = OverlayValueCatalog.RegisterStorage(
+        item.Key,
+        string.IsNullOrWhiteSpace(item.Name) ? item.Key : item.Name.Trim(),
+        KindOf(OverlayStorageTypes.Of(item))
+      );
+      if (value == null)
+        continue;
+      _registered.Add(item.Key);
+      _storages.Add(new Storage(item, value.Id));
+    }
     _registered.RemoveWhere(key =>
     {
       if (now.Contains(key))
@@ -113,30 +71,53 @@ internal sealed class OverlayStorages : IOverlayChangeSource
       OverlayValueCatalog.WithdrawStorage(key);
       return true;
     });
-    foreach (Watch watch in _watches)
-      watch.Look(_source);
-    _seen = _values.Stamp;
-    _settles = _values.Settles;
+    // A profile may have the same keys as the previous one. Only the
+    // incoming snapshot may seed these slots, never the departing profile.
+    foreach (Storage storage in _storages)
+    {
+      OverlayStorageSettings item = storage.Settings;
+      if (
+        OverlayStorageValue.Read(item.Current, _next)
+        && OverlayVariableTypes.Fits(OverlayStorageTypes.Of(item), _next.Type)
+      )
+        Publish(storage, _next, remember: false);
+      else
+      {
+        item.Current = null;
+        _values.Clear(storage.Id);
+      }
+    }
+    foreach (Storage storage in _storages)
+    {
+      OverlayStorageSettings item = storage.Settings;
+      if (item.Current == null)
+      {
+        OverlayVariable initial = OverlayFormulaText.Compile(item.Initial);
+        if (initial != null && OverlayVariableEvaluator.TryDatum(initial, _source, _next))
+          Publish(storage, _next);
+      }
+      if (item.Rules == null)
+        continue;
+      foreach (OverlayStorageRule rule in item.Rules)
+      {
+        if (rule == null)
+          continue;
+        OverlayVariable when = OverlayFormulaText.Compile(rule.When);
+        OverlayVariable put = OverlayFormulaText.Compile(rule.Value);
+        if (when == null || put == null)
+          continue;
+        storage.Rules.Add(new Rule(when, put));
+        CollectWatches(when, 0);
+        CollectWatches(put, 0);
+      }
+    }
+    Reset();
   }
 
-  /// <summary>
-  /// While an editor is open: <paramref name="element"/>'s storages run as
-  /// <paramref name="storages"/>, as they are being edited; null runs what
-  /// the element keeps again.
-  /// </summary>
-  public void Preview(string element, List<OverlayStorageSettings> storages)
-  {
-    _previewElement = storages == null ? null : element;
-    _preview = storages;
-    Configure(_layouts);
-  }
-
-  /// <summary>Everything back to its first value, as when a level starts.</summary>
+  // A restart establishes a new baseline for changes but leaves saved data alone.
   public void Reset()
   {
     _settles = _values.Settles;
-    foreach (Storage storage in _storages)
-      Start(storage);
     foreach (Watch watch in _watches)
       watch.Look(_source);
     _seen = _values.Stamp;
@@ -157,13 +138,13 @@ internal sealed class OverlayStorages : IOverlayChangeSource
       watch.See(_values, _seen, _source);
     _seen = _values.Stamp;
     foreach (Storage storage in _storages)
-      foreach (Rule rule in storage.Rules)
-        if (
-          OverlayVariableEvaluator.TryBool(rule.When, _source, out bool holds)
-          && holds
-          && OverlayVariableEvaluator.TryDatum(rule.Value, _source, _next)
-        )
-          Publish(storage, _next);
+    foreach (Rule rule in storage.Rules)
+      if (
+        OverlayVariableEvaluator.TryBool(rule.When, _source, out bool holds)
+        && holds
+        && OverlayVariableEvaluator.TryDatum(rule.Value, _source, _next)
+      )
+        Publish(storage, _next);
     foreach (Watch watch in _watches)
       watch.Changed = false;
   }
@@ -176,16 +157,19 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     return false;
   }
 
-  private void Start(Storage storage)
+  private void Publish(Storage storage, OverlayDatum value, bool remember = true)
   {
-    if (storage.Initial != null && OverlayVariableEvaluator.TryDatum(storage.Initial, _source, _next))
-      Publish(storage, _next);
-    else
-      _values.Clear(storage.Id);
-  }
-
-  private void Publish(Storage storage, OverlayDatum value)
-  {
+    if (!OverlayVariableTypes.Fits(storage.Type, value.Type))
+      return;
+    if (storage.Type == OverlayValueType.Time && value.Type == OverlayValueType.Number)
+      value.SetNumber(value.Number, true);
+    if (_values.TryGetDatum(storage.Id, out OverlayDatum before) && before.SameAs(value))
+      return;
+    if (remember)
+    {
+      OverlayStorageValue.Write(storage.Settings.Current ??= new(), value);
+      HasUnsavedValues = true;
+    }
     _shown.Clear();
     Show(_shown, value);
     double number = value.Type switch
@@ -242,10 +226,10 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     for (int i = 0; i < variable.Count; i++)
     {
       OverlayPiece piece = variable[i];
-      if (OverlayFunctions.Is(piece, OverlayFunctions.Changed) && piece.Slots.Length == 1)
-        _watches.Add(new Watch(piece));
       foreach (OverlayVariable slot in piece.Slots)
         CollectWatches(slot, depth + 1);
+      if (OverlayFunctions.Is(piece, OverlayFunctions.Changed) && piece.Slots.Length == 1)
+        _watches.Add(new Watch(piece));
     }
   }
 
@@ -268,18 +252,16 @@ internal sealed class OverlayStorages : IOverlayChangeSource
 
   private sealed class Storage
   {
-    public readonly string Key;
+    public readonly OverlayStorageSettings Settings;
     public readonly OverlayValueId Id;
-    public readonly string InitialText;
-    public readonly OverlayVariable Initial;
+    public readonly OverlayValueType Type;
     public readonly List<Rule> Rules = new();
 
-    public Storage(string key, OverlayValueId id, string initialText, OverlayVariable initial)
+    public Storage(OverlayStorageSettings settings, OverlayValueId id)
     {
-      Key = key;
+      Settings = settings;
       Id = id;
-      InitialText = initialText;
-      Initial = initial;
+      Type = OverlayStorageTypes.Of(settings);
     }
   }
 
@@ -309,7 +291,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     {
       Piece = piece;
       _watched = piece.Slots[0];
-      if (_watched.Count == 1 && _watched[0].Kind == OverlayPieceKind.Value)
+      if (_watched.Count == 1 && _watched[0].Kind == OverlayPieceKind.Value && _watched[0].Digits < 0)
         _single = _watched[0].Value;
     }
 

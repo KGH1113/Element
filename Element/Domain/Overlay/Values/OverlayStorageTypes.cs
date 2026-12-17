@@ -74,6 +74,8 @@ internal static class OverlayStorageTypes
     type switch
     {
       OverlayValueType.Number => new OverlayVariable(OverlayPiece.NumberPiece(0)).Serialize(),
+      OverlayValueType.Text => "\"\"",
+      OverlayValueType.List => "list()",
       OverlayValueType.Bool => new OverlayVariable(OverlayPiece.BoolPiece(false)).Serialize(),
       OverlayValueType.Color => new OverlayVariable(OverlayPiece.ColorPiece("#FFFFFF")).Serialize(),
       OverlayValueType.Time => new OverlayVariable(OverlayPiece.TimePiece("0:00")).Serialize(),

@@ -5,6 +5,8 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AssemblyName>Element.Tests</AssemblyName>
+    <!-- The zero-allocation frame checks need a stable JIT tier throughout the measured loop. -->
+    <TieredCompilation>false</TieredCompilation>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
   </PropertyGroup>
 

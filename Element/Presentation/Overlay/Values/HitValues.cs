@@ -3,7 +3,7 @@ using Element.Domain.Overlay.Values;
 namespace Element.Presentation.Overlay.Values;
 
 /// <summary>
-/// The judgment just made, by the name its count goes by ("Pure Perfect",
+/// The judgment just made, by the name its count goes by ("XPerfect",
 /// "Perfect −", "Miss"), so a condition can compare it with words.
 /// </summary>
 internal sealed class HitValues
@@ -21,7 +21,7 @@ internal sealed class HitValues
       HitMargin.VeryEarly => OverlayValueId.VeryEarly,
       HitMargin.EarlyPerfect => OverlayValueId.EarlyPerfect,
       HitMargin.PerfectMinus => OverlayValueId.PerfectEarly,
-      HitMargin.XPerfect or HitMargin.Auto => OverlayValueId.PurePerfect,
+      HitMargin.XPerfect or HitMargin.Auto => OverlayValueId.XPerfect,
       HitMargin.PerfectPlus => OverlayValueId.PerfectLate,
       HitMargin.LatePerfect => OverlayValueId.LatePerfect,
       HitMargin.VeryLate => OverlayValueId.VeryLate,

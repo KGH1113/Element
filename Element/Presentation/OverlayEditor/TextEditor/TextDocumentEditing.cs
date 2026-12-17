@@ -309,7 +309,7 @@ internal sealed class TextDocumentEditing
       OverlayValueId.TooEarly or OverlayValueId.TooLate => OverlayColorSettings.Custom("#FF0000"),
       OverlayValueId.VeryEarly or OverlayValueId.VeryLate => OverlayColorSettings.Custom("#FF6F4E"),
       OverlayValueId.EarlyPerfect or OverlayValueId.LatePerfect => OverlayColorSettings.Custom("#A0FF4E"),
-      OverlayValueId.PerfectEarly or OverlayValueId.PurePerfect or OverlayValueId.PerfectLate =>
+      OverlayValueId.PerfectEarly or OverlayValueId.XPerfect or OverlayValueId.PerfectLate =>
         OverlayColorSettings.Custom(JudgementColors.Perfect),
       OverlayValueId.Overload or OverlayValueId.Miss => OverlayColorSettings.Custom(
         OverlayElementDefaults.JudgementBase

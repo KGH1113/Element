@@ -26,10 +26,20 @@ internal sealed class MapView : View<FunctionFormViewModel>
     VStack(
         spacing: 10,
         HAlignment.Center,
-        HStack(spacing: Gap, Box(VM.Slot(1)), Bar(BarWidth, VM.Knob, Track), Box(VM.Slot(2))),
+        HStack(
+          spacing: Gap,
+          Box(VM.Slot(1)),
+          Bar(BarWidth, VM.Knob, Track).MovingPart(VM, FunctionMotion.Bar(1)),
+          Box(VM.Slot(2))
+        ),
         Pill(VM.Slot(0)),
-        Text("↓").Font(Font.Body.Sized(15)).Foreground(Muted),
-        HStack(spacing: Gap, Box(VM.Slot(3)), Bar(BarWidth, VM.Knob, Lifted), Box(VM.Slot(4)))
+        Text("↓").Font(Font.Body.Sized(15)).Foreground(Muted).MovingPart(VM, FunctionMotion.Direction),
+        HStack(
+          spacing: Gap,
+          Box(VM.Slot(3)),
+          Bar(BarWidth, VM.Knob, Lifted).MovingPart(VM, FunctionMotion.Bar(3)),
+          Box(VM.Slot(4))
+        )
       )
       .Frame(width: Width, height: Height);
 

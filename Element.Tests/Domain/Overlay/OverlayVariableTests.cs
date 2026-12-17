@@ -38,7 +38,7 @@ internal static class OverlayVariableTests
       "true",
       "if(all({accuracy}>=100);{highlight-color};#FFFFFF)",
       "\"x\" ({combo}*2)",
-      "if(any({miss}=0;{combo}>100);\"FC\";)",
+      "if(all(any({miss}=0;{combo}>100)=true);\"FC\";)",
       "round({combo}*2;1;4;true)",
       "mix({progress-current};#FF5A5F;{highlight-color})",
       "{combo}^2",
@@ -54,19 +54,14 @@ internal static class OverlayVariableTests
       "quotes and backslashes in words come back"
     );
     OverlayVariable condition = OverlayVariable.Parse("if({accuracy};>=;100;60;40)");
-    OverlayPiece test = condition[0].Slots[OverlayFunctions.Test][0];
     Check(
       condition.Count == 1
         && OverlayFunctions.Is(condition[0], OverlayFunctions.If)
-        && condition[0].Slots.Length == 3
-        && OverlayFunctions.Is(test, OverlayFunctions.All)
-        && test.Slots[0][0].Slots[OverlayFunctions.Sign][0].Op == '≥',
-      "a condition saved with five slots reads as a condition of a list of one comparison"
+        && condition[0].Slots.Length == 5
+        && condition[0].Slots[OverlayFunctions.Sign][0].Op == '≥',
+      "the condition owns both sides and its sign"
     );
-    Check(
-      condition.Serialize() == "if(all({accuracy}>=100);60;40)",
-      "and saves the new way: " + condition.Serialize()
-    );
+    Check(condition.Serialize() == "if(all({accuracy}>=100);60;40)", "and saves the new way: " + condition.Serialize());
     Check(condition.Mask.Contains(OverlayValueId.Accuracy), "the values in its slots are read");
     Check(OverlayVariable.Parse("{song-title}+1").Serialize() == "1", "words can't be calculated with");
   }
@@ -131,7 +126,7 @@ internal static class OverlayVariableTests
     Check(
       slot?.Kind == OverlayTypeProblemKind.Empty
         && slot.Slot == OverlayFunctions.Right
-        && OverlayFunctions.Is(slot.Owner, OverlayFunctions.Comparison),
+        && OverlayFunctions.Is(slot.Owner, OverlayFunctions.If),
       "an empty slot is named, with the function it is in: " + slot?.Slot
     );
     Check(

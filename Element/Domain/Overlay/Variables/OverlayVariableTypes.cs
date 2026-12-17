@@ -70,6 +70,16 @@ internal static class OverlayVariableTypes
       _ => sign is '=' or '≠',
     };
 
+  // Either side may be filled first. A Boolean always limits the choice to equality.
+  public static OverlayValueType ComparisonType(OverlayPiece piece)
+  {
+    OverlayValueType left = TypeOf(piece.Slots[OverlayFunctions.Left]);
+    OverlayValueType right = TypeOf(piece.Slots[OverlayFunctions.Right]);
+    if (left == OverlayValueType.Bool || right == OverlayValueType.Bool)
+      return OverlayValueType.Bool;
+    return left == OverlayValueType.Any ? right : left;
+  }
+
   /// <summary>The type a catalog value gives.</summary>
   public static OverlayValueType TypeOf(OverlayValueDefinition value) =>
     value.Kind switch
@@ -105,7 +115,9 @@ internal static class OverlayVariableTypes
         return OverlayValueType.Comparable;
       case OverlaySlotRule.LikeSlot:
         OverlayValueType like =
-          spec.Like >= 0 && spec.Like < function.Slots.Length ? TypeOf(function.Slots[spec.Like]) : OverlayValueType.Any;
+          spec.Like >= 0 && spec.Like < function.Slots.Length
+            ? TypeOf(function.Slots[spec.Like])
+            : OverlayValueType.Any;
         return like == OverlayValueType.Any ? OverlayValueType.Comparable : like;
       default:
         return spec.Type;
@@ -127,6 +139,8 @@ internal static class OverlayVariableTypes
       OverlayPiece piece = variable[i];
       if (piece.Kind == OverlayPieceKind.Value)
         mask |= OverlayValueCatalog.Bit(piece.Value);
+      else if (OverlayFunctions.Is(piece, OverlayFunctions.Changed))
+        mask |= OverlayValueCatalog.Bit(OverlayValueId.MakeChanged);
       foreach (OverlayVariable slot in piece.Slots)
         mask |= Mask(slot, depth + 1);
     }
@@ -282,9 +296,6 @@ internal static class OverlayVariableTypes
   {
     switch (piece.Kind)
     {
-      // Another element's storage is there once one is picked.
-      case OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeStorageRef:
-        return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Any, -1, null);
       // A key is there once one is pressed.
       case OverlayPieceKind.Key when string.IsNullOrEmpty(piece.Text):
         return new OverlayTypeProblem(OverlayTypeProblemKind.Empty, piece, needed, OverlayValueType.Key, -1, null);
@@ -313,21 +324,14 @@ internal static class OverlayVariableTypes
     for (int s = 0; s < piece.Slots.Length; s++)
     {
       OverlayValueType type = SlotType(piece, s, place);
-      OverlayTypeProblem problem = Check(
-        piece.Slots[s],
-        type,
-        SlotMayBeEmpty(piece, s, place),
-        piece,
-        s,
-        depth + 1
-      );
+      OverlayTypeProblem problem = Check(piece.Slots[s], type, SlotMayBeEmpty(piece, s, place), piece, s, depth + 1);
       if (problem != null)
         return problem;
     }
-    if (function.Key == OverlayFunctions.Comparison && piece.Slots.Length == 3)
+    if (function.Key is OverlayFunctions.Comparison or OverlayFunctions.If)
     {
       OverlayVariable sign = piece.Slots[OverlayFunctions.Sign];
-      OverlayValueType compared = TypeOf(piece.Slots[OverlayFunctions.Left], depth + 1);
+      OverlayValueType compared = ComparisonType(piece);
       if (sign.Count == 1 && sign[0].Kind == OverlayPieceKind.Compare && !SignFits(sign[0].Op, compared))
         return new OverlayTypeProblem(
           OverlayTypeProblemKind.WrongType,

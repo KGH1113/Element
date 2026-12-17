@@ -260,7 +260,7 @@ internal static class OverlayVariableEvaluator
       if (piece.Kind == OverlayPieceKind.Operator)
       {
         i++;
-        if (piece.Op == '*' || piece.Op == '/')
+        if (piece.Op is '*' or '/' or '%')
         {
           if (hasTerm)
             multiplyOperator = piece.Op;
@@ -295,6 +295,12 @@ internal static class OverlayVariableEvaluator
         term *= operand;
         termTime += time ? 1 : 0;
       }
+      else if (multiplyOperator == '%')
+      {
+        if (operand == 0)
+          return false;
+        term = Remainder(term, operand);
+      }
       else
       {
         term /= operand;
@@ -315,6 +321,13 @@ internal static class OverlayVariableEvaluator
         anyTime = true;
       hasTerm = false;
     }
+  }
+
+  // Keep the floor-based behavior of saved mod() expressions, including negative operands.
+  private static double Remainder(double x, double n)
+  {
+    double value = x - n * Math.Floor(x / n + 1e-12);
+    return Same(value, n) || Same(value, 0) ? 0 : value;
   }
 
   // An operand and the powers after it, from the right: 2 ^ 3 ^ 2 is 2 ^ 9. A power is never a time.
@@ -443,9 +456,7 @@ internal static class OverlayVariableEvaluator
       {
         if (!Number(slots, 0, out double x, out time) || !Number(slots, 1, out double n, out _) || n == 0)
           return false;
-        number = x - n * Math.Floor(x / n + 1e-12);
-        if (Same(number, n) || Same(number, 0))
-          number = 0;
+        number = Remainder(x, n);
         return true;
       }
       default:
@@ -474,8 +485,8 @@ internal static class OverlayVariableEvaluator
       return null;
     switch (function.Text)
     {
-      case OverlayFunctions.If when slots.Length == 3:
-        return TryBool(slots[OverlayFunctions.Test], source, depth + 1, out bool holds) && holds
+      case OverlayFunctions.If when slots.Length == 5:
+        return Compare(slots, source, depth, out bool holds) && holds
           ? slots[OverlayFunctions.Then]
           : slots[OverlayFunctions.Otherwise];
       case OverlayFunctions.Steps when slots.Length >= 2:
@@ -527,7 +538,8 @@ internal static class OverlayVariableEvaluator
           && !OverlayValueCatalog.Get(only.Value).IsStorage:
         piece = only;
         return true;
-      case OverlayPieceKind.Value when Kept(only.Value, source, out OverlayDatum kept) && OverlayVariableTypes.Fits(type, kept.Type):
+      case OverlayPieceKind.Value
+        when Kept(only.Value, source, out OverlayDatum kept) && OverlayVariableTypes.Fits(type, kept.Type):
         piece = kept.Piece;
         return piece != null;
       case OverlayPieceKind.Function:
@@ -689,7 +701,6 @@ internal static class OverlayVariableEvaluator
         return true;
       }
       case OverlayFunctions.Changed:
-        // Only a storage's conditions know what changed just now; anywhere else nothing just did.
         value = source is IOverlayChangeSource changes && changes.JustChanged(piece);
         return true;
       default:
@@ -972,7 +983,8 @@ internal static class OverlayVariableEvaluator
         else
           output.Append(only.Text);
         return true;
-      case OverlayPieceKind.Value when Kept(only.Value, source, out OverlayDatum kept) && kept.Type == OverlayValueType.Key:
+      case OverlayPieceKind.Value
+        when Kept(only.Value, source, out OverlayDatum kept) && kept.Type == OverlayValueType.Key:
         ((IOverlayDatumSource)source).AppendKey(kept.Words.ToString(), output);
         return true;
       case OverlayPieceKind.Group:

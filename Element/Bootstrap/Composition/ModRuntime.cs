@@ -263,7 +263,7 @@ internal sealed class ModRuntime : IDisposable
       {
         if (!_initialized)
           return;
-        _overlay?.Canvas?.ConfigureLayouts(_main.Settings.OverlayLayouts);
+        _overlay?.Canvas?.ConfigureLayouts(_main.Settings.OverlayLayouts, _main.Settings.OverlayStorages);
         _session.LayoutsReplaced();
       }
     );
@@ -381,7 +381,17 @@ internal sealed class ModRuntime : IDisposable
     _uiErrors = null;
   }
 
-  private void OnSceneUnloaded(Scene scene) => _events?.OnSceneUnloaded();
+  private void OnSceneUnloaded(Scene scene)
+  {
+    _events?.OnSceneUnloaded();
+    // Persist play progress after leaving the scene. Keep unfinished edits out of the saved settings.
+    if (
+      _overlay?.Canvas?.Storages.HasUnsavedValues == true
+      && _settingsUi is { IsOpen: false }
+      && !_offlineRender.IsRendering
+    )
+      _settingsUi.Save();
+  }
 
   // Elements in front of a mod surface are cut out of it, in plays and in the
   // layout editor. Runs as the canvases are about to draw: after UGUI has laid

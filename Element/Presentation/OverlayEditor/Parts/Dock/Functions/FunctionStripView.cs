@@ -77,7 +77,9 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
     cells[0] = Back();
     for (int i = 0; i < count; i++)
       cells[i + 1] = Cell(VM.Slot(i), cell);
-    return HStack(spacing: Between, cells).Padding(0, Pad).Frame(width: Width, height: Height, alignment: Alignment.Leading);
+    return HStack(spacing: Between, cells)
+      .Padding(0, Pad)
+      .Frame(width: Width, height: Height, alignment: Alignment.Leading);
   }
 
   // Back out: the function unfolds.
@@ -96,10 +98,11 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
   // answers have their ✓ or ✕ just before them, outside the cell, as on the unfolded fork.
   private View Cell(FunctionSlotViewModel slot, float width) =>
     Switch(
-      () => VM.Key.Value == OverlayFunctions.If && slot.Slot != OverlayFunctions.Test,
+      () => VM.Key.Value == OverlayFunctions.If && slot.Slot >= OverlayFunctions.Then,
       marked =>
         marked
-          ? HStack(spacing: MarkGap, Mark(slot), Slot(slot, width - MarkSize - MarkGap)).Frame(width: width, height: Key)
+          ? HStack(spacing: MarkGap, Mark(slot), Slot(slot, width - MarkSize - MarkGap))
+            .Frame(width: width, height: Key)
           : Slot(slot, width)
     );
 
@@ -108,9 +111,7 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
 
   private View Slot(FunctionSlotViewModel slot, float width) =>
     Button(
-        Held(slot, width)
-          .Opacity(() => VM.In.Value == slot.Slot ? 1f : Quiet)
-          .Frame(width: width, height: Key),
+        Held(slot, width).Opacity(() => VM.In.Value == slot.Slot ? 1f : Quiet).Frame(width: width, height: Key),
         () => slot.Enter,
         ButtonStyle.Plain
       )
@@ -149,18 +150,22 @@ internal sealed class FunctionStripView : View<FunctionFormViewModel>
             Switch(
               () => slot.LeadBlank.Value,
               blank =>
-                blank ? BlankWords.Box(11.5f)
-                : Switch(
-                  () => slot.LeadFunction.Value,
-                  function =>
-                    function
-                      ? Switch(() => slot.Lead.Value, type => TypeMarks.FunctionLetter(type, 12))
-                      : Switch(() => slot.Lead.Value, type => TypeMarks.Letter(type, 12))
-                )
+                blank
+                  ? BlankWords.Box(11.5f)
+                  : Switch(
+                    () => slot.LeadFunction.Value,
+                    function =>
+                      function
+                        ? width <= 56
+                          ? Image(ElementIcons.Of(UiIconKind.Function), 14).Foreground(Colors.Foreground)
+                          : Switch(() => slot.Lead.Value, type => TypeMarks.FunctionLetter(type, 12))
+                        : Switch(() => slot.Lead.Value, type => TypeMarks.Letter(type, 12))
+                  )
             ),
             If(
               () => width > 56,
-              () => Text(() => slot.Brief.Value).Font(Font.Caption.Sized(11.5f)).LineLimit(1).Frame(maxWidth: width - 24)
+              () =>
+                Text(() => slot.Brief.Value).Font(Font.Caption.Sized(11.5f)).LineLimit(1).Frame(maxWidth: width - 24)
             )
           ),
           _ => Switch(() => slot.Type.Value, type => TypeMarks.Letter(type, 12)).Opacity(.7f),

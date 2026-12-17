@@ -31,7 +31,12 @@ internal sealed class MixView : View<FunctionFormViewModel>
         spacing: 12,
         HAlignment.Center,
         Switch(() => VM.Slots.Value.Length, count => Colors(VM, count)),
-        HStack(spacing: Gap, End("0"), Pill(VM.Slot(0), 180).Frame(maxWidth: Width - 2 * 40 - 2 * Gap), End("100"))
+        HStack(
+          spacing: Gap,
+          End("0").MovingPart(VM, FunctionMotion.Label(0)),
+          Pill(VM.Slot(0), 180).Frame(maxWidth: Width - 2 * 40 - 2 * Gap),
+          End("100").MovingPart(VM, FunctionMotion.Label(1))
+        )
       )
       .Frame(width: Width, height: Height);
 
@@ -49,12 +54,9 @@ internal sealed class MixView : View<FunctionFormViewModel>
       hollow = Faint;
     int colors = count - 1;
     View[] parts = new View[colors + 2];
-    parts[0] = Button(
-        ForEachPiece(vm).Frame(width: BarWidth, height: BarHeight),
-        () => vm.Grow,
-        ButtonStyle.Plain
-      )
+    parts[0] = Button(ForEachPiece(vm).Frame(width: BarWidth, height: BarHeight), () => vm.Grow, ButtonStyle.Plain)
       .Named("Function mix bar")
+      .MovingPart(vm, FunctionMotion.Preview)
       .Offset(y: Stop + 6);
     for (int i = 0; i < colors; i++)
     {
@@ -65,7 +67,16 @@ internal sealed class MixView : View<FunctionFormViewModel>
             // Empty, a stop is hollow: no color is picked there yet.
             .Fill(() => slot.Look.Value == SlotLook.Empty ? hollow : slot.Swatch.Value)
             .Frame(width: Stop, height: Stop)
-            .Overlay(RoundedRectangle(4).Stroke(() => slot.Bad.Value ? Bad : vm.In.Value == slot.Slot ? accent : (UiColor)Color.white, 2)),
+            .Overlay(
+              RoundedRectangle(4)
+                .Stroke(
+                  () =>
+                    slot.Bad.Value ? Bad
+                    : vm.In.Value == slot.Slot ? accent
+                    : (UiColor)Color.white,
+                  2
+                )
+            ),
           () => slot.Enter,
           ButtonStyle.Plain
         )
@@ -80,10 +91,12 @@ internal sealed class MixView : View<FunctionFormViewModel>
           .Fill(Color.white)
           .Frame(width: 6, height: BarHeight + 8)
           .Overlay(Capsule().Stroke(new Color(0, 0, 0, .5f), 2))
+          .MovingPart(vm, FunctionMotion.Marker)
           .Offset(x: () => vm.Marker.Value * (BarWidth - 6), y: () => Stop + 2)
     );
     // Held at the top: with no amount yet there is no mark, and the bar must not drop.
-    return ZStack(Alignment.TopLeading, parts).Frame(width: BarWidth, height: ColorsHeight, alignment: Alignment.TopLeading);
+    return ZStack(Alignment.TopLeading, parts)
+      .Frame(width: BarWidth, height: ColorsHeight, alignment: Alignment.TopLeading);
   }
 
   /// <summary>How tall <see cref="Colors"/> is.</summary>
@@ -96,10 +109,12 @@ internal sealed class MixView : View<FunctionFormViewModel>
         ForEach(
           () => vm.Strip.Value,
           piece => piece.Index,
-          piece => Rectangle().Fill(() => piece.Value.Color).Frame(width: BarWidth / FunctionFormViewModel.StripPieces + .6f, height: BarHeight).Padding(new Insets(0, 0, 0, -.6f))
+          piece =>
+            Rectangle()
+              .Fill(() => piece.Value.Color)
+              .Frame(width: BarWidth / FunctionFormViewModel.StripPieces + .6f, height: BarHeight)
+              .Padding(new Insets(0, 0, 0, -.6f))
         )
       )
       .Background(Track, 5);
-
-
 }

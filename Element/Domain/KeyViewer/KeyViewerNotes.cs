@@ -6,7 +6,7 @@ namespace Element.Domain.KeyViewer;
 /// <summary>Notes grow from their press time and travel away once the key lets go.</summary>
 internal sealed class KeyViewerNotes
 {
-  private const int Capacity = 2048;
+  public const int Capacity = 2048;
   private readonly (int Slot, double Press, double End)[] _notes = new (int, double, double)[Capacity];
   private readonly KeyViewerNote[] _visible = new KeyViewerNote[Capacity];
   private readonly int[] _active;

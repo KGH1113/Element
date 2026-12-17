@@ -11,15 +11,12 @@ namespace Element.Domain.Overlay.Functions;
 /// </summary>
 internal static class OverlayFunctions
 {
-  /// <summary>A condition's slots: true or false, then what it gives while true, then while false.</summary>
-  public const int Test = 0,
-    Then = 1,
-    Otherwise = 2;
-
-  /// <summary>A comparison's slots: what is compared, the sign, what it is compared with.</summary>
+  /// <summary>A condition compares its first three slots and returns one of the last two.</summary>
   public const int Left = 0,
     Sign = 1,
-    Right = 2;
+    Right = 2,
+    Then = 3,
+    Otherwise = 4;
 
   public const string If = "if",
     Comparison = "cmp",
@@ -52,7 +49,7 @@ internal static class OverlayFunctions
   /// <summary>The most whole digits a number is padded to.</summary>
   public const int MostWholeDigits = 12;
 
-  // In the order the dock lists them: the ones used most first.
+  // The formula reader also knows operations from older presets. Those have no maker in the dock.
   private static readonly OverlayFunction[] Ordered =
   {
     new(
@@ -61,11 +58,18 @@ internal static class OverlayFunctions
       "조건",
       "Condition",
       OverlayValueType.Any,
-      new[] { Typed(OverlayValueType.Bool, "참·거짓", "True or false"), Answer("이면", "Then"), Answer("아니면", "Otherwise") }
+      new[]
+      {
+        new OverlayFunctionSlot("왼쪽", "Left", OverlaySlotRule.Comparable),
+        Typed(OverlayValueType.Compare, "기호", "Sign"),
+        new OverlayFunctionSlot("오른쪽", "Right", OverlaySlotRule.LikeSlot, like: Left),
+        Answer("이면", "Then"),
+        Answer("아니면", "Otherwise"),
+      }
     ),
     new(
       Map,
-      OverlayValueId.MakeMap,
+      null,
       "범위 바꾸기",
       "Map range",
       OverlayValueType.Number,
@@ -91,7 +95,7 @@ internal static class OverlayFunctions
     ),
     new(
       Steps,
-      OverlayValueId.MakeSteps,
+      null,
       "범위에 따라",
       "By range",
       OverlayValueType.Any,
@@ -127,7 +131,7 @@ internal static class OverlayFunctions
     ),
     new(
       Mod,
-      OverlayValueId.MakeMod,
+      null,
       "나머지",
       "Remainder",
       OverlayValueType.Number,
@@ -135,7 +139,7 @@ internal static class OverlayFunctions
     ),
     new(
       All,
-      OverlayValueId.MakeList,
+      null,
       "모두 맞을 때",
       "All hold",
       OverlayValueType.Bool,
@@ -147,7 +151,7 @@ internal static class OverlayFunctions
     ),
     new(
       Any,
-      OverlayValueId.MakeList,
+      null,
       "하나라도 맞을 때",
       "Any holds",
       OverlayValueType.Bool,
@@ -159,7 +163,7 @@ internal static class OverlayFunctions
     ),
     new(
       Comparison,
-      OverlayValueId.MakeCompare,
+      null,
       "비교",
       "Comparison",
       OverlayValueType.Bool,
@@ -172,7 +176,7 @@ internal static class OverlayFunctions
     ),
     new(
       TimeText,
-      OverlayValueId.MakeTimeText,
+      null,
       "시각 쓰기",
       "Write time",
       OverlayValueType.Text,
@@ -210,7 +214,7 @@ internal static class OverlayFunctions
       OverlayValueType.Number,
       new[] { Typed(OverlayValueType.List, "리스트", "List") }
     ),
-    // True only at the moment what it watches changes: a storage's condition, run after each game event.
+    // A pulse when the input changes.
     new(
       Changed,
       OverlayValueId.MakeChanged,
@@ -243,7 +247,7 @@ internal static class OverlayFunctions
 
   private static readonly Dictionary<string, OverlayFunction> ByKey = CreateIndex();
 
-  /// <summary>Every function, in the dock's order.</summary>
+  /// <summary>Every recognized function, including saved expressions from earlier versions.</summary>
   public static IReadOnlyList<OverlayFunction> Every => Ordered;
 
   public static bool TryGet(string key, out OverlayFunction function)
@@ -353,6 +357,7 @@ internal static class OverlayFunctions
         if (slots.Length > 0 && slots[0].IsEmpty)
           slots[0].Add(Create(Comparison));
         break;
+      case If:
       case Comparison:
         if (slots.Length > Sign && slots[Sign].IsEmpty)
           slots[Sign].Add(OverlayPiece.ComparePiece('='));
@@ -382,6 +387,7 @@ internal static class OverlayFunctions
       case Floor:
       case Ceil:
       case Tone:
+      case If:
         FillDefaults(key, slots);
         break;
       case All:
@@ -410,9 +416,7 @@ internal static class OverlayFunctions
     OverlayVariable otherwise
   )
   {
-    OverlayPiece comparison = OverlayPiece.FunctionPiece(Comparison, left, sign, right);
-    OverlayPiece list = OverlayPiece.FunctionPiece(All, new OverlayVariable(comparison));
-    return OverlayPiece.FunctionPiece(If, new OverlayVariable(list), then, otherwise);
+    return OverlayPiece.FunctionPiece(If, left, sign, right, then, otherwise);
   }
 
   // Numbers in the slots from <paramref name="from"/> on, each only where the slot is empty.

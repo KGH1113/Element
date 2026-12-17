@@ -4,6 +4,7 @@ using System.Text;
 using Element.Application.Files;
 using Element.Application.Profiles;
 using Element.Configuration;
+using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
 using Element.Infrastructure.Storage;
 using Element.Tests.Support;
@@ -31,6 +32,29 @@ internal static class ProfileFileTests
     ElementSettings source = Fresh();
     source.HighlightColor = "#123456";
     source.OverlayLayouts.Add(SpacedText("spaces"));
+    source.OverlayStorages.Add(
+      new OverlayStorageSettings
+      {
+        Key = "@global|results",
+        Name = "Last run",
+        Type = "list",
+        Initial = "list()",
+        Current = new OverlayStoredValue
+        {
+          Type = "list",
+          Items = new()
+          {
+            new() { Type = "time", Number = 3723.125 },
+            new() { Type = "text", Text = "  A < B & {score}  " },
+            new() { Type = "bool", Number = 1 },
+          },
+        },
+        Rules =
+        {
+          new() { When = "changed({combo})", Value = "list({combo})" },
+        },
+      }
+    );
     source.Gameplay.Planets.Enabled = true;
     source.Effects.Presets[0].ShortcutKey = UnityEngine.KeyCode.F9;
     source.Effects.Presets[0].ShortcutModifier = UnityEngine.KeyCode.LeftAlt;
@@ -56,6 +80,20 @@ internal static class ProfileFileTests
     Check(targetLibrary.Active == imported && targetLibrary.Profiles.Count == 2, "the import is added and in use");
     Check(target.Effects.Presets[0].ShortcutKey == UnityEngine.KeyCode.F9, "a preset shortcut comes along");
     Check(Values(target) == Values(source), "the import brings every profile value");
+    OverlayStorageSettings original = source.OverlayStorages.Find(item => item.Key == "@global|results");
+    OverlayStorageSettings restored = target.OverlayStorages.Find(item => item.Key == original.Key);
+    Check(
+      restored != null
+        && restored.SameAs(original)
+        && restored.Current?.Type == "list"
+        && restored.Current.Items.Count == 3
+        && restored.Current.Items[0].Number == 3723.125
+        && restored.Current.Items[1].Text == "  A < B & {score}  "
+        && restored.Current.Items[2].Number == 1,
+      "export and import keep the current typed storage value alongside its rules and first value"
+    );
+    restored.Current.Items[0].Number = 0;
+    Check(original.Current.Items[0].Number == 3723.125, "live values remain independent of a copy in another profile");
 
     // A preset shortcut equal to this PC's settings shortcut would open settings and apply the preset at once.
     ElementSettings clash = Fresh();

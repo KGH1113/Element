@@ -34,6 +34,17 @@ internal sealed class ToolbarView : View<ToolbarViewModel>
               .LineLimit(1)
               .Named("Selection")
               .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
+            WideButton(
+                Text(L("저장공간", "Storage"))
+                  .LineLimit(1)
+                  .Foreground(() => VM.StorageOpen.Value ? _lit : Colors.Foreground),
+                "Storage toggle",
+                () => VM.Storage,
+                104,
+                36
+              )
+              .Disabled(() => VM.Floating.Value)
+              .Hint(L("요소가 함께 쓰는 값과 조건", "Values and rules shared by all elements")),
             WideButton(L("전체 초기화", "Reset all"), "Reset all", () => VM.ResetAll, 104, 36)
               .Disabled(() => VM.Floating.Value),
             HStack(

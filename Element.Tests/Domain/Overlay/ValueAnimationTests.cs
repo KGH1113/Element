@@ -101,7 +101,10 @@ internal static class ValueAnimationTests
     Check(document.AnimateState(7, 8) == OverlayAnimateState.On, "a value with a condition counts as growing");
     List<OverlayTextRun> runs = document.ToRuns();
     OverlayTextRun combo = runs.Single(run => run.Value == "combo");
-    Check(combo.AnimateFormula == formula && combo.Clone().SameAs(combo), "the run keeps the condition, and a copy too");
+    Check(
+      combo.AnimateFormula == formula && combo.Clone().SameAs(combo),
+      "the run keeps the condition, and a copy too"
+    );
     Check(OverlayTextDocument.FromRuns(runs).SameAs(document), "reading the runs back gives the same text");
     OverlayTextRun plain = combo.Clone();
     plain.AnimateFormula = "";
@@ -151,7 +154,7 @@ internal static class ValueAnimationTests
     );
     Check(
       builtIn.Storages.Count == 1
-        && builtIn.Text.Runs.Single().SizeFormula.Contains("map(")
+        && builtIn.Text.Runs.Single().SizeFormula.Contains("if(all(")
         && !builtIn.Text.Runs.Single().Animate,
       "the built-in combo grows on every hit: a storage of when it changed, and its size from that"
     );
@@ -183,30 +186,43 @@ internal static class ValueAnimationTests
     OverlayLayoutSettings migrated = settings.OverlayLayouts.Single(layout => layout.Id == "text:combo");
     List<OverlayTextRun> runs = migrated.Text.Runs;
     Check(
-      migrated.Storages.Count == 1
-        && migrated.Storages[0].Rules.Single().When == "changed({combo}*2)"
-        && migrated.Storages[0].Rules.Single().Value == "{clock}",
+      migrated.Storages.Count == 0
+        && settings.OverlayStorages.Count == 1
+        && settings.OverlayStorages[0].Rules.Single().When == "changed({combo}*2)"
+        && settings.OverlayStorages[0].Rules.Single().Value == "{clock}",
       "a combo, even calculated, keeps growing after the update: its storage takes the clock when it changes"
     );
     Check(
-      runs[1].SizeFormula.StartsWith("25*(1+0.3846*2^(-20*map(({clock}-{@text:combo|grow1});0;0.5;0;0.5))", System.StringComparison.Ordinal),
+      runs[1]
+        .SizeFormula.StartsWith("25*(1+if(all(({clock}-{@text:combo|grow1})>=0);", System.StringComparison.Ordinal),
       "its size grows from when it changed: " + runs[1].SizeFormula
     );
-    Check(runs.All(run => !run.Animate) && runs[0].SizeFormula.Length == 0 && runs[2].SizeFormula.Length == 0,
-      "nothing else starts moving, and no switch is left");
+    Check(
+      runs.All(run => !run.Animate) && runs[0].SizeFormula.Length == 0 && runs[2].SizeFormula.Length == 0,
+      "nothing else starts moving, and no switch is left"
+    );
     Check(settings.SettingsVersion == ElementSettings.CurrentSettingsVersion, "the settings are current");
     SettingsMigrator.Migrate(settings);
-    Check(migrated.Storages.Count == 1, "the next load leaves it as it is");
+    Check(migrated.Storages.Count == 0 && settings.OverlayStorages.Count == 1, "the next load leaves it as it is");
 
     // A grow that held under a condition grows only while it holds.
     OverlayLayoutSettings held = new()
     {
       Id = "held",
       TemplateId = OverlayElementKinds.Text,
-      Text = new OverlayTextSettings { Runs = { new OverlayTextRun { Value = "miss", AnimateFormula = "all({miss}>0)" } } },
+      Text = new OverlayTextSettings
+      {
+        Runs =
+        {
+          new OverlayTextRun { Value = "miss", AnimateFormula = "all({miss}>0)" },
+        },
+      },
     };
     OverlayElementMigration.ConvertAnimation(held);
-    Check(held.Text.Runs[0].SizeFormula.StartsWith("if(all({miss}>0);", System.StringComparison.Ordinal), "a condition still decides");
+    Check(
+      held.Text.Runs[0].SizeFormula.StartsWith("if(all({miss}>0);", System.StringComparison.Ordinal),
+      "a condition still decides"
+    );
   }
 
   private static void ShownChangesCountOnlyNewText()

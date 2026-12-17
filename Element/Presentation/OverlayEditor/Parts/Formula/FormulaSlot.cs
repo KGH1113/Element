@@ -49,9 +49,6 @@ internal sealed class FormulaSlot
   /// <summary>A value in a text: emptying it removes it.</summary>
   public bool IsText => Type == OverlayValueType.Any;
 
-  /// <summary>A storage's condition: "방금 바뀜" can go in it, as nowhere else.</summary>
-  public bool Watches { get; set; }
-
   public OverlayVariable Read() => _read() ?? new OverlayVariable();
 
   public void Write(OverlayVariable variable) => _write(variable);

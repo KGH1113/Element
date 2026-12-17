@@ -36,6 +36,7 @@ internal static class MacViewerKeyStateTests
     Maps(KeyCode.Comma, 0x2B);
     Maps(KeyCode.Slash, 0x2C);
     Maps(KeyCode.Semicolon, 0x29);
+    Maps(KeyCode.Backslash, 0x2A);
     Maps(KeyCode.Quote, 0x27);
     Maps(KeyCode.Space, 0x31);
     Maps(KeyCode.Return, 0x24);
@@ -109,8 +110,7 @@ internal static class MacViewerKeyStateTests
       KeyCode.None,
       // A lock: its state is a toggle, not whether the key is down.
       KeyCode.CapsLock,
-      // The same physical keys differ between ANSI, ISO and JIS keyboards, and macOS swaps two of their codes.
-      KeyCode.Backslash,
+      // macOS swaps the backquote and section positions on some layouts.
       KeyCode.BackQuote,
       // The Mac reports these under F13 to F15's codes.
       KeyCode.Print,
@@ -317,6 +317,7 @@ internal static class MacViewerKeyStateTests
     yield return (KeyCode.LeftBracket, "kVK_ANSI_LeftBracket");
     yield return (KeyCode.Quote, "kVK_ANSI_Quote");
     yield return (KeyCode.Semicolon, "kVK_ANSI_Semicolon");
+    yield return (KeyCode.Backslash, "kVK_ANSI_Backslash");
     yield return (KeyCode.Comma, "kVK_ANSI_Comma");
     yield return (KeyCode.Slash, "kVK_ANSI_Slash");
     yield return (KeyCode.Period, "kVK_ANSI_Period");

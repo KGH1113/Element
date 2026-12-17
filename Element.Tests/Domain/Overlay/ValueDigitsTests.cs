@@ -62,7 +62,7 @@ internal static class ValueDigitsTests
   {
     OverlayVariable read = OverlayVariable.Parse("if({progress-current:1}!=0;60;40)");
     // The condition's test is a list of one comparison; what it compares is that comparison's left.
-    OverlayPiece left = read[0].Slots[0][0].Slots[0][0].Slots[0][0];
+    OverlayPiece left = read[0].Slots[0][0];
     Check(
       left.Kind == OverlayPieceKind.Value && left.Value == OverlayValueId.ProgressCurrent && left.Digits == 1,
       "{name:1} reads at one decimal"

@@ -4,37 +4,32 @@ using System.Text;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
-using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
-/// <summary>
-/// The edited element's storages, a card each in the panel left of the
-/// preview: what it holds (its type), a name, its first value (what it holds
-/// when a level starts), what it holds now, and its conditions, "만약
-/// [참·거짓] → [새 값]", run top to bottom. The first value and each half of
-/// a condition are fields like any other, opened on the dock's line; a
-/// condition's 만약 takes "방금 바뀜". While the editor is open the storages
-/// run as they are edited, so each card shows what they would hold; Done
-/// keeps them, Cancel puts the element's back.
-/// </summary>
-internal sealed class ElementStorages : IStorageActions
+/// <summary>Shared entries edited by the floating storage list and its formula dock.</summary>
+internal sealed class StorageEntries : IStorageActions
 {
   private const string Prefix = "storage:";
   private const string InitialField = "initial",
+    NewRuleField = "new-rule",
     WhenField = "when",
     ValueField = "value";
 
-  private List<OverlayStorageSettings> _draft = new();
-  private OverlayElementTarget _element;
-  private OverlayStorages _runtime;
-  private string _opened = "";
+  private readonly OverlayStorages _runtime;
+  private readonly Func<IEnumerable<OverlayLayoutSettings>> _layouts;
+  private readonly Func<string, string> _label;
+  private readonly Action<string> _notice;
+  private readonly Action<string> _reveal;
+  private readonly Action _beforeEdit;
+  private List<OverlayStorageSettings> Entries => _runtime.Settings;
   private readonly Dictionary<string, FormulaSlot> _slots = new();
   private readonly List<StorageCardViewModel> _cards = new();
   private readonly Dictionary<string, StorageFieldViewModel> _fields = new();
+
   // Each card's value and the change it last showed: followed each frame without building a key.
   private readonly List<Now> _following = new();
   private readonly StringBuilder _shown = new(64);
@@ -55,36 +50,21 @@ internal sealed class ElementStorages : IStorageActions
   /// <summary>The cards the panel shows, made by <see cref="BuildCards"/>.</summary>
   public IReadOnlyList<StorageCardViewModel> Cards => _cards;
 
-  /// <summary>Starts from what <paramref name="element"/> keeps; <paramref name="runtime"/> runs them while they are edited.</summary>
-  public void Open(OverlayElementTarget element, OverlayStorages runtime)
+  public StorageEntries(
+    OverlayStorages runtime,
+    Func<IEnumerable<OverlayLayoutSettings>> layouts,
+    Func<string, string> label,
+    Action<string> notice,
+    Action<string> reveal,
+    Action beforeEdit
+  )
   {
-    _element = element;
     _runtime = runtime;
-    _draft = OverlayLayoutSettings.CopyStorages(element?.Settings?.Storages);
-    _opened = Signature();
-    _slots.Clear();
-  }
-
-  /// <summary>They hold something else than the element had when it opened.</summary>
-  public bool Changed => Signature() != _opened;
-
-  /// <summary>Done: the element keeps them, and runs them from now on.</summary>
-  public void Save(OverlayElementTarget element)
-  {
-    if (element?.Settings == null)
-      return;
-    element.Settings.Storages = Tidy(_draft);
-    _runtime?.Preview(element.Id, null);
-    _element = null;
-  }
-
-  /// <summary>The editor closes: what runs is what the element keeps again.</summary>
-  public void Close()
-  {
-    if (_element != null)
-      _runtime?.Preview(_element.Id, null);
-    _element = null;
-    _following.Clear();
+    _layouts = layouts;
+    _label = label;
+    _notice = notice;
+    _reveal = reveal;
+    _beforeEdit = beforeEdit;
   }
 
   /// <summary>The dock's way to read and write the field <paramref name="key"/>; null for another.</summary>
@@ -100,17 +80,31 @@ internal sealed class ElementStorages : IStorageActions
         key,
         () => OverlayStorageTypes.Of(storage),
         () => OverlayVariable.Parse(storage.Initial ?? ""),
-        held => Write(() => storage.Initial = held.IsEmpty ? "" : held.Serialize())
+        held =>
+          Write(() =>
+          {
+            storage.Initial = held.Serialize();
+            storage.Current = null;
+          })
+      ),
+      NewRuleField => new FormulaSlot(
+        key,
+        OverlayValueType.Bool,
+        () => new OverlayVariable(),
+        held =>
+        {
+          if (held.IsEmpty)
+            return;
+          Write(() => storage.Rules.Add(new OverlayStorageRule { When = held.Serialize() }));
+          Reveal("Storage " + Key(storage.Key, ValueField, storage.Rules.Count - 1));
+        }
       ),
       WhenField => new FormulaSlot(
         key,
         OverlayValueType.Bool,
         () => OverlayVariable.Parse(storage.Rules[rule].When ?? ""),
         held => Write(() => storage.Rules[rule].When = held.IsEmpty ? "" : held.Serialize())
-      )
-      {
-        Watches = true,
-      },
+      ),
       _ => new FormulaSlot(
         key,
         () => OverlayStorageTypes.Of(storage),
@@ -131,6 +125,7 @@ internal sealed class ElementStorages : IStorageActions
     return field switch
     {
       InitialField => whose + L("처음", "First"),
+      NewRuleField => whose + (storage.Rules.Count + 1) + " " + L("만약", "If"),
       WhenField => whose + (rule + 1) + " " + L("만약", "If"),
       _ => whose + (rule + 1) + " →",
     };
@@ -161,9 +156,10 @@ internal sealed class ElementStorages : IStorageActions
     _activate = activate;
     _reshaped = reshaped;
     // The cards before are let go, not disposed: one of them may be running the press that asked for new ones.
+    _slots.Clear();
     _cards.Clear();
     _fields.Clear();
-    foreach (OverlayStorageSettings storage in _draft)
+    foreach (OverlayStorageSettings storage in Entries)
     {
       string key = storage.Key;
       OverlayValueType type = OverlayStorageTypes.Of(storage);
@@ -176,7 +172,9 @@ internal sealed class ElementStorages : IStorageActions
           Field(Key(key, ValueField, i), type),
           this
         );
-      _cards.Add(new StorageCardViewModel(key, NameOf(storage), type, Field(Key(key, InitialField), type), rules, this));
+      _cards.Add(
+        new StorageCardViewModel(key, NameOf(storage), type, Field(Key(key, InitialField), type), rules, this)
+      );
     }
     return _cards;
   }
@@ -201,9 +199,13 @@ internal sealed class ElementStorages : IStorageActions
     _following.Clear();
     foreach (StorageCardViewModel card in _cards)
       _following.Add(
-        _element != null
-        && OverlayValueCatalog.TryGet(OverlayValueCatalog.StorageKey(_element.Id, card.Key), out OverlayValueDefinition value)
-          ? new Now { Card = card, Id = value.Id, Known = true }
+        OverlayValueCatalog.TryGet(card.Key, out OverlayValueDefinition value)
+          ? new Now
+          {
+            Card = card,
+            Id = value.Id,
+            Known = true,
+          }
           : new Now { Card = card }
       );
     FollowNow(values, true);
@@ -224,7 +226,12 @@ internal sealed class ElementStorages : IStorageActions
       now.Stamp = stamp;
       _following[i] = now;
       _shown.Clear();
-      now.Card.Now.Value = now.Known && values != null && values.TryAppendText(now.Id, _shown) ? _shown.ToString() : "";
+      bool set = now.Known && values != null && values.TryAppendText(now.Id, _shown);
+      now.Card.Now.Value =
+        !set ? "—"
+        : _shown.Length > 0 ? _shown.ToString()
+        : now.Card.Type == OverlayValueType.List ? "[]"
+        : "\"\"";
     }
   }
 
@@ -232,16 +239,35 @@ internal sealed class ElementStorages : IStorageActions
 
   public void Add(OverlayValueType type)
   {
+    if (OverlayValueCatalog.Count >= OverlayValueCatalog.Capacity)
+    {
+      _notice(
+        L(
+          "값 목록이 가득 찼어요. 사용하지 않는 값을 정리한 뒤 게임을 다시 시작해 주세요.",
+          "The value list is full. Remove unused values and restart the game."
+        )
+      );
+      return;
+    }
     OverlayStorageSettings storage = new()
     {
       Key = NewKey(),
-      Name = L("저장공간", "Storage") + " " + (_draft.Count + 1),
+      Name = NewName(),
       Type = OverlayStorageTypes.Name(type),
       Initial = OverlayStorageTypes.Initial(type),
     };
-    _draft.Add(storage);
-    Reshape();
+    Write(() => Entries.Add(storage));
+    Reveal("Storage card " + storage.Key);
     _activate?.Invoke(Key(storage.Key, InitialField));
+  }
+
+  private string NewName()
+  {
+    string prefix = L("저장공간", "Storage") + " ";
+    int suffix = Entries.Count + 1;
+    while (Entries.Exists(item => item.Name == prefix + suffix))
+      suffix++;
+    return prefix + suffix;
   }
 
   public void ChangeType(string storage, OverlayValueType type)
@@ -249,10 +275,13 @@ internal sealed class ElementStorages : IStorageActions
     OverlayStorageSettings changed = Find(storage);
     if (changed == null || OverlayStorageTypes.Of(changed) == type)
       return;
-    changed.Type = OverlayStorageTypes.Name(type);
-    // It starts from the new type's first value; a → that no longer fits stays, edged in red.
-    changed.Initial = OverlayStorageTypes.Initial(type);
-    Reshape();
+    Write(() =>
+    {
+      changed.Current = null;
+      changed.Type = OverlayStorageTypes.Name(type);
+      // It starts from the new type's first value; a → that no longer fits stays, edged in red.
+      changed.Initial = OverlayStorageTypes.Initial(type);
+    });
   }
 
   public void Rename(string storage, string name)
@@ -260,24 +289,42 @@ internal sealed class ElementStorages : IStorageActions
     OverlayStorageSettings renamed = Find(storage);
     if (renamed == null || string.IsNullOrWhiteSpace(name))
       return;
-    renamed.Name = name.Trim();
-    Reshape();
+    Write(() => renamed.Name = name.Trim());
   }
 
   public void Remove(string storage)
   {
-    if (_draft.RemoveAll(each => each.Key == storage) > 0)
-      Reshape();
+    List<string> users = OverlayStorageUse.Elements(_layouts(), storage);
+    for (int i = 0; i < users.Count; i++)
+    {
+      string name = _label?.Invoke(users[i]);
+      if (!string.IsNullOrWhiteSpace(name))
+        users[i] = name;
+    }
+    foreach (OverlayStorageSettings other in Entries)
+      if (OverlayStorageUse.Reads(other, storage))
+        users.Add(L("저장공간 ", "Storage ") + NameOf(other));
+    if (users.Count > 0)
+    {
+      string names = string.Join(", ", users);
+      _notice(
+        L(
+          names + "에서 사용 중이에요. 먼저 해당 수식에서 이 저장공간을 빼 주세요.",
+          "Used by " + names + ". Remove this storage from those formulas first."
+        )
+      );
+      return;
+    }
+    OverlayStorageSettings entry = Find(storage);
+    if (entry != null)
+      Write(() => Entries.Remove(entry));
   }
 
   public void AddRule(string storage)
   {
-    OverlayStorageSettings owner = Find(storage);
-    if (owner == null)
-      return;
-    owner.Rules.Add(new OverlayStorageRule());
-    Reshape();
-    _activate?.Invoke(Key(storage, WhenField, owner.Rules.Count - 1));
+    // The condition only enters the layout and its undo history once its first formula is accepted.
+    if (Find(storage) != null)
+      _activate?.Invoke(Key(storage, NewRuleField));
   }
 
   public void RemoveRule(string storage, int rule)
@@ -285,8 +332,7 @@ internal sealed class ElementStorages : IStorageActions
     OverlayStorageSettings owner = Find(storage);
     if (owner == null || rule < 0 || rule >= owner.Rules.Count)
       return;
-    owner.Rules.RemoveAt(rule);
-    Reshape();
+    Write(() => owner.Rules.RemoveAt(rule));
   }
 
   public void MoveRule(string storage, int from, int to)
@@ -294,33 +340,26 @@ internal sealed class ElementStorages : IStorageActions
     OverlayStorageSettings owner = Find(storage);
     if (owner == null || from == to || from < 0 || to < 0 || from >= owner.Rules.Count || to >= owner.Rules.Count)
       return;
-    OverlayStorageRule moved = owner.Rules[from];
-    owner.Rules.RemoveAt(from);
-    owner.Rules.Insert(to, moved);
-    Reshape();
+    Write(() =>
+    {
+      OverlayStorageRule moved = owner.Rules[from];
+      owner.Rules.RemoveAt(from);
+      owner.Rules.Insert(to, moved);
+    });
   }
 
   public void Open(string key) => _activate?.Invoke(key);
 
-  // Fields read their storage and condition by place, so the slots are made again; the panel too.
-  private void Reshape()
-  {
-    _slots.Clear();
-    Run();
-    _reshaped?.Invoke();
-  }
+  public void Reveal(string control) => _reveal(control);
 
+  // Fields read their storage and condition by place, so the slots are made again; the panel too.
   private void Write(Action change)
   {
+    _beforeEdit();
     change();
-    Run();
-  }
-
-  // The storages run as they are now, so the cards and the values list follow the edit.
-  private void Run()
-  {
-    if (_element != null)
-      _runtime?.Preview(_element.Id, _draft);
+    _slots.Clear();
+    _runtime.Configure(Entries);
+    _reshaped?.Invoke();
   }
 
   private StorageFieldViewModel Field(string key, OverlayValueType type)
@@ -333,14 +372,14 @@ internal sealed class ElementStorages : IStorageActions
   // ---- Keys ----
 
   private static string Key(string storage, string field, int rule = -1) =>
-    Prefix + storage + ":" + field + (rule >= 0 ? ":" + rule : "");
+    Prefix + storage + ";" + field + (rule >= 0 ? ";" + rule : "");
 
   private bool Parse(string key, out OverlayStorageSettings storage, out string field, out int rule)
   {
     storage = null;
     field = null;
     rule = -1;
-    string[] parts = key.Substring(Prefix.Length).Split(':');
+    string[] parts = key.Substring(Prefix.Length).Split(';');
     if (parts.Length < 2)
       return false;
     storage = Find(parts[0]);
@@ -349,59 +388,19 @@ internal sealed class ElementStorages : IStorageActions
       return false;
     if (field == WhenField || field == ValueField)
       return parts.Length == 3 && int.TryParse(parts[2], out rule) && rule >= 0 && rule < storage.Rules.Count;
-    return field == InitialField;
+    return field == InitialField || field == NewRuleField;
   }
 
   private OverlayStorageSettings Find(string key)
   {
-    foreach (OverlayStorageSettings storage in _draft)
+    foreach (OverlayStorageSettings storage in Entries)
       if (storage.Key == key)
         return storage;
     return null;
   }
 
-  // A key no storage of the element has yet: a letter and a few more.
-  private string NewKey()
-  {
-    const string letters = "abcdefghijklmnopqrstuvwxyz0123456789";
-    System.Random random = new();
-    while (true)
-    {
-      char[] key = new char[5];
-      key[0] = letters[random.Next(26)];
-      for (int i = 1; i < key.Length; i++)
-        key[i] = letters[random.Next(letters.Length)];
-      string made = new(key);
-      if (Find(made) == null)
-        return made;
-    }
-  }
+  private static string NewKey() => OverlayValueCatalog.StorageKey("global", Guid.NewGuid().ToString("N"));
 
   private static string NameOf(OverlayStorageSettings storage) =>
     string.IsNullOrWhiteSpace(storage.Name) ? L("이름 없는 저장공간", "Unnamed storage") : storage.Name.Trim();
-
-  // A condition with nothing in either half does nothing: it isn't kept. Each storage keeps its type by name.
-  private static List<OverlayStorageSettings> Tidy(List<OverlayStorageSettings> storages)
-  {
-    List<OverlayStorageSettings> kept = OverlayLayoutSettings.CopyStorages(storages);
-    foreach (OverlayStorageSettings storage in kept)
-    {
-      storage.Rules.RemoveAll(rule => string.IsNullOrEmpty(rule.When) && string.IsNullOrEmpty(rule.Value));
-      storage.Type = OverlayStorageTypes.Name(OverlayStorageTypes.Of(storage));
-    }
-    return kept;
-  }
-
-  private string Signature()
-  {
-    StringBuilder all = new();
-    foreach (OverlayStorageSettings storage in _draft)
-    {
-      all.Append(storage.Key).Append('|').Append(storage.Name).Append('|').Append(storage.Type).Append('|').Append(storage.Initial);
-      foreach (OverlayStorageRule rule in storage.Rules)
-        all.Append('|').Append(rule.When).Append('>').Append(rule.Value);
-      all.Append(';');
-    }
-    return all.ToString();
-  }
 }

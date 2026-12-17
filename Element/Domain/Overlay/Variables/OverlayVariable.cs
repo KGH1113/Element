@@ -150,7 +150,7 @@ internal sealed class OverlayVariable
     return Math.Round(number, 2).ToString("0.##", CultureInfo.InvariantCulture);
   }
 
-  /// <summary>+ - * / ^ and their display forms (− × ÷ x) become + - * / ^; '\0' for none.</summary>
+  /// <summary>+ - * / % ^ and their display forms (− × ÷ x) become + - * / % ^; '\0' for none.</summary>
   public static char NormalizeOperator(char c) =>
     c switch
     {
@@ -158,6 +158,7 @@ internal sealed class OverlayVariable
       '-' or '−' => '-',
       '*' or '×' or 'x' or 'X' => '*',
       '/' or '÷' => '/',
+      '%' => '%',
       '^' => '^',
       _ => '\0',
     };

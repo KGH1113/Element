@@ -58,6 +58,7 @@ internal static class KeyNames
     key switch
     {
       KeyCode.Colon => KeyCode.Semicolon,
+      KeyCode.Pipe => KeyCode.Backslash,
       KeyCode.LeftWindows => KeyCode.LeftMeta,
       KeyCode.RightWindows => KeyCode.RightMeta,
       _ => key,

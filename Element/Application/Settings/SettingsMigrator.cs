@@ -70,6 +70,8 @@ internal static class SettingsMigrator
     // Growing on change is a storage and a size now; the values that grew keep growing.
     if (version < 12)
       OverlayElementMigration.ConvertAnimations(settings.OverlayLayouts);
+    settings.OverlayStorages ??= new();
+    OverlayElementMigration.CollectStorages(settings.OverlayLayouts, settings.OverlayStorages);
     // Element draws its own key viewers now. New players and players from
     // before start with the default viewers; viewers already there stay.
     settings.KeyViewers ??= new();

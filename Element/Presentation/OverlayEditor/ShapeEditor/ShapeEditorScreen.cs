@@ -18,7 +18,6 @@ using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
-using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
 using ElementUI.Ugui;
@@ -62,8 +61,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly ShapeImage _image;
   private readonly GrowFrom _grow;
   private readonly ElementPlace _place = new();
-  private readonly ElementStorages _storages = new();
-  private StoragePanel _storagePanel;
   private int _imagesSeen = -1;
 
   // The grow-from point; Esc and a press elsewhere close it.
@@ -105,7 +102,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _colors.UsePicture(() => _preview.Picture);
     _numbers.Use(_gradient, _grow, _image);
     _numbers.UsePlace(_place);
-    _numbers.UseStorages(_storages);
     ShapeFieldList fields = new(_measures, _colors, _gradient);
     _input = new ShapeInput(this, this, _numbers, _colors, _gradient, _measures, fields, _history);
   }
@@ -159,9 +155,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   void IInputDockActions.Point(OverlayGrowth point) => Edit(editing => editing.SetPoint(point));
 
   void IInputDockActions.Key(string name) => Edit(editing => editing.SetKey(name));
-
-  void IInputDockActions.PickStorage(OverlayValueDefinition storage) =>
-    Edit(editing => editing.ReplacePicked(OverlayPiece.ValuePiece(storage.Id)));
 
   void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
@@ -265,8 +258,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _opening = _shape.Clone();
     _grow.Open(element);
     _place.Open(element);
-    _storages.Open(element, _values.Storages);
-    _numbers.Editing.ElementId = element.Id;
     _history.Clear();
     _numbers.Field = null;
     _numbers.Editing.Deactivate();
@@ -289,7 +280,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
-      () => !_shape.SameAs(_opening) || _grow.Changed || _place.Changed || _storages.Changed
+      () => !_shape.SameAs(_opening) || _grow.Changed || _place.Changed
     );
     _preview.Build(_frame);
     _zoom.Build(_frame.Ui, _frame.Frame);
@@ -299,7 +290,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _dock.UseImages(_images, _image, _image.BuildFields());
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     BuildInspector();
-    _storagePanel = new StoragePanel(_frame, _dockPanel, _storages, StorageCards());
     _colors.BuildPicker(_frame, _dockPanel);
     _gradient.BuildPicker(_frame.Ui, _reduceMotion());
     _grow.Build(_frame);
@@ -332,19 +322,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _place.BuildMoveButton(() => Activate(ElementPlace.MoveXKey), () => Activate(ElementPlace.MoveYKey)),
       _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey))
     );
-
-  // The storage panel's cards; made again as storages and conditions come, go and move.
-  private System.Collections.Generic.IReadOnlyList<StorageCardViewModel> StorageCards() =>
-    _storages.BuildCards(Activate, StoragesReshaped);
-
-  // A storage's field open in the dock reads its condition by place: the places changed, so it closes.
-  private void StoragesReshaped()
-  {
-    if (ElementStorages.Owns(_numbers.Field))
-      CloseOpen();
-    _storagePanel?.Show(StorageCards());
-    Render();
-  }
 
   // The element's own group: where it grows from, 이동 and 보이기.
   private static PropertyButtonViewModel ElementRow(PropertyButtonViewModel row)
@@ -382,9 +359,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // While it asks whether to throw the edit away, the keys and clicks are the question's.
     if (_frame.Asking)
       return;
-    // What each storage holds now, as the preview runs.
-    _storages.FollowNow(_values);
-    _storagePanel?.Tick();
     // A key open takes the next key pressed on the keyboard.
     if (_numbers.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
       ((IInputDockActions)this).Key(pressed);
@@ -445,7 +419,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _reduceMotion(),
       out float left,
       out float right,
-      StoragePanel.RightEdge + 24
+      EditorFramePanel.Margin + 24
     );
     _preview.Draw(
       _shape,
@@ -516,8 +490,6 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       placed != null && _numbers.Editing.Active ? _numbers.Editing.Root : null,
       _values.WithSamples
     );
-    string stored = ElementStorages.Owns(_numbers.Field) ? _numbers.Field : null;
-    _storages.ShowFields(stored, stored != null && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values);
     _colors.PlacePicker(_dockPanel, _inspector.ToolTop);
     _inspector.Show(OpenTool(), _colors.Picker.Visible && !_colors.Picker.InCompactPlace ? _colors.Picker.Root : null);
   }
@@ -658,10 +630,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       }
       _grow.Save(element, _values);
       _place.Save(element);
-      _storages.Save(element);
     }
-    else
-      _storages.Close();
     _colors.DisposePicker();
     _frame.Dispose();
     _frame = null;

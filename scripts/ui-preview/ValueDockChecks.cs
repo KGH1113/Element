@@ -130,7 +130,7 @@ namespace Element.Editor
         "at the top of the list, the first section's jump is lit: " + values.At.Value);
       string[] sections = dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.name.StartsWith("Section "))
         .Select(label => label.name).ToArray();
-      Assert(sections.SequenceEqual(folders.Where(folder => folder.Key != "Make" && folder.Key != "Function").Select(folder => "Section " + folder.Key)),
+      Assert(sections.SequenceEqual(folders.Where(folder => folder.Key != "Function").Select(folder => "Section " + folder.Key)),
         "at the caret every category has its section, in order, then each mod once; what a text can't show is dimmed in it: " + string.Join(", ", sections));
       Assert(!dock.Root.GetComponentsInChildren<TMP_InputField>(true).Any(field => field.name == "Value search")
         && !dock.Root.GetComponentsInChildren<Pressable>(true).Any(row => row.name.StartsWith("Place ")),
@@ -274,7 +274,9 @@ namespace Element.Editor
       int count = document.Count, caret = Field<int>(TextDocumentOf(text), "_caretIndex");
       Press(DockChip(dock, "Value combo"));
       document = TextDocumentOf(text).Document;
-      Assert(document.Count == count + 1 && document[caret].Value == "combo", "a value pressed in the list goes in at the caret");
+      Assert(document.Count == count + 1 && document[caret].Value == "combo" && TextDocumentOf(text).SelectedValue(out int selected) && selected == caret,
+        "a picked value goes in at the caret and is selected: " + count + " -> " + document.Count + ", caret " + caret + ", owner " + dock.Owner
+          + ", values " + string.Join(",", Enumerable.Range(0, document.Count).Select(index => document[index].Value)));
       TextDocumentOf(text).Undo();
       Assert(TextDocumentOf(text).Document.Count == count && Field<int>(TextDocumentOf(text), "_caretIndex") == caret, "and undoes as one step");
       host.Values.Clear(OverlayValueId.Accuracy);
@@ -295,8 +297,8 @@ namespace Element.Editor
       Assert(dock.Owner == "size" && values.Type.Value == OverlayValueType.Number && values.Tab.Value == ValueTab.Functions,
         "opening the size, numbers go there; the functions, pressed last, open again as they have some for a number");
       CheckCards(dock, "a number");
-      Assert(values.Cards.Single(card => card.Chip.Value.Id == OverlayValueId.MakeMap).Form.Slot(0).Look.Value == Element.Presentation.OverlayEditor.Parts.Dock.Functions.SlotLook.Empty,
-        "map's card is as a click puts it in: its value empty, to be filled");
+      Assert(values.Cards.Single(card => card.Chip.Value.Id == OverlayValueId.MakeCondition).Form.Slot(0).Look.Value == Element.Presentation.OverlayEditor.Parts.Dock.Functions.SlotLook.Empty,
+        "the condition card is as a click puts it in: its value empty, to be filled");
       SaveFrame(camera, texture, canvases, name + "-values-cards");
       Press(ByName<Pressable>(dock.Root, "Values tab Game"));
       Settle();
@@ -388,9 +390,10 @@ namespace Element.Editor
         && !dock.Root.GetComponentsInChildren<Pressable>(false).Any(jump => jump.name.StartsWith("Jump ")),
         "pressing an entry shows its values; the game's jumps go while the functions show");
       string[] functionChips = DockChips(dock).Where(chip => chip.IsInteractable()).Select(chip => chip.name).ToArray();
-      Assert(functionChips.Contains("Value make-condition") && functionChips.Contains("Value make-cut") && functionChips.Contains("Value make-map")
-        && !functionChips.Contains("Value make-list") && !functionChips.Contains("Value make-mix"),
-        "at the caret the functions that give numbers, words or the place's type are listed; none that gives a color or true or false: " + string.Join(", ", functionChips));
+      Assert(functionChips.Contains("Value make-condition") && functionChips.Contains("Value make-cut")
+        && functionChips.Contains("Value make-changed") && !functionChips.Contains("Value make-mix")
+        && !DockChips(dock).Any(chip => new[] { "make-list", "make-mod", "make-map", "make-steps", "make-time-text", "make-storage-ref", "make-compare" }.Contains(chip.name.Substring(6))),
+        "the function browser shows Just changed and omits retired functions: " + string.Join(", ", functionChips));
       CheckCards(dock, "at the caret");
       CheckValueLabels(dock, "functions");
       SaveFrame(camera, texture, canvases, name + "-values-functions");
@@ -417,25 +420,15 @@ namespace Element.Editor
         FunctionCardViewModel model = values.Cards.Single(each => each.Chip.Name == card.name);
         Pressable[] inside = card.GetComponentsInChildren<Pressable>(false).Where(part => part != card).ToArray();
         Rect cardRect = ScreenRectOf((RectTransform)card.transform), nameRect = ScreenRectOf(ByName<TextMeshProUGUI>(card.transform, "Value name").rectTransform);
-        if (model.PicksStorage)
-        {
-          // Another element's storage has no form: the card draws the list it picks from.
-          RectTransform list = ByName<RectTransform>(card.transform, "Storage list");
-          Assert(list != null && cardRect.Contains(ScreenRectOf(list).center),
-            where + ": " + card.name + " draws the storages it picks from, small, inside the card");
-        }
-        else
-        {
-          Element.Domain.Overlay.Functions.OverlayFunction function = Element.Domain.Overlay.Functions.OverlayFunctions.MadeBy(model.Chip.Value.Id);
-          // As it comes in: a list made by hand has no items yet, everything else its slots, empty.
-          Assert(model.Form.Key.Value == function.Key && model.Form.Slots.Value.Length == function.StartCount,
-            where + ": " + card.name + " shows its own function as it comes in: " + model.Form.Key.Value + " " + model.Form.Slots.Value.Length);
-        }
+        Element.Domain.Overlay.Functions.OverlayFunction function = Element.Domain.Overlay.Functions.OverlayFunctions.MadeBy(model.Chip.Value.Id);
+        // As it comes in: a list made by hand has no items yet, everything else its slots, empty.
+        Assert(model.Form.Key.Value == function.Key && model.Form.Slots.Value.Length == function.StartCount,
+          where + ": " + card.name + " shows its own function as it comes in: " + model.Form.Key.Value + " " + model.Form.Slots.Value.Length);
         Pressable stray = inside.FirstOrDefault(part => !(ScreenRectOf((RectTransform)part.transform).yMin >= nameRect.yMax - .5f
             && cardRect.Contains(ScreenRectOf((RectTransform)part.transform).center)
             && part.GetComponentsInParent<CanvasGroup>(true).Any(group => !group.blocksRaycasts)));
         // A list with no items yet draws only its brackets: nothing in it to press.
-        Assert((inside.Length > 0 || model.PicksStorage || model.Form.Slots.Value.Length == 0) && stray == null,
+        Assert((inside.Length > 0 || model.Form.Slots.Value.Length == 0) && stray == null,
           where + ": " + card.name + "'s input method stands small over its name, inside the card, and none of it takes a press: "
             + (stray == null ? "" : stray.name + " " + ScreenRectOf((RectTransform)stray.transform) + " in " + cardRect + " over " + nameRect));
       }
@@ -486,7 +479,7 @@ namespace Element.Editor
       Number(OverlayValueId.VeryEarly, "3", 3);
       Number(OverlayValueId.EarlyPerfect, "20", 20);
       Number(OverlayValueId.PerfectEarly, "41", 41);
-      Number(OverlayValueId.PurePerfect, "1500", 1500);
+      Number(OverlayValueId.XPerfect, "1500", 1500);
       Number(OverlayValueId.PerfectLate, "38", 38);
       Number(OverlayValueId.LatePerfect, "16", 16);
       Number(OverlayValueId.VeryLate, "2", 2);

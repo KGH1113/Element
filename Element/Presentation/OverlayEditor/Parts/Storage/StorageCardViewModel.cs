@@ -39,7 +39,12 @@ internal sealed class StorageCardViewModel : ViewModel
       RenameText = Name;
       Renaming.Value = true;
     });
-    ToggleTypes = Command(() => TypeMenuOpen.Value = !TypeMenuOpen.Value);
+    ToggleTypes = Command(() =>
+    {
+      TypeMenuOpen.Value = !TypeMenuOpen.Value;
+      if (TypeMenuOpen.Value)
+        _actions.Reveal("Storage " + Key + " types");
+    });
   }
 
   public readonly string Key;
@@ -48,7 +53,7 @@ internal sealed class StorageCardViewModel : ViewModel
   public readonly StorageFieldViewModel Initial;
   public readonly StorageRuleViewModel[] Rules;
 
-  /// <summary>What it holds now, as a text shows it; empty while it holds nothing.</summary>
+  /// <summary>What the storage holds, including markers for an empty list, empty text or no value.</summary>
   public readonly State<string> Now = new("");
 
   /// <summary>The pointer is on the card: its ✕ shows.</summary>

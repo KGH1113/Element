@@ -10,15 +10,25 @@ internal struct ViewerKeyState
   private double _until;
   public bool Down { get; private set; }
   public bool Recovered { get; private set; }
+  public ushort Usage { get; private set; }
 
-  public void Edge(bool down, double now)
+  public void Edge(bool down, double now, ushort usage)
   {
     if (down && Down)
       return;
     _seen = true;
     _suppressed = _confirmed = Recovered = false;
     Down = down;
+    Usage = down ? usage : (ushort)0;
     _until = now + SettleSeconds;
+  }
+
+  // The hook already sent its release. From here the physical key owns
+  // the existing press and can end it immediately, even on a short tap.
+  public void KeepHeld(double now)
+  {
+    _confirmed = Recovered = true;
+    _until = now;
   }
 
   // Return true only when the sample supplies a missing transition.
@@ -43,6 +53,7 @@ internal struct ViewerKeyState
     if (held == Down || now < _until || (!held && !_confirmed))
       return false;
     Down = _confirmed = Recovered = held;
+    Usage = 0;
     return true;
   }
 }

@@ -1,0 +1,9 @@
+{
+  "Id": "MacBackslashFix",
+  "DisplayName": "Mac Backslash Fix",
+  "Author": "impl",
+  "Version": "1.0.0",
+  "ManagerVersion": "0.27.0",
+  "AssemblyName": "MacBackslashFix.dll",
+  "EntryMethod": "MacBackslashFix.Main.Load"
+}

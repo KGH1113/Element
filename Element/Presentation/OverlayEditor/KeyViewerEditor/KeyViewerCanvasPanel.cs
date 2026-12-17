@@ -134,6 +134,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   public Func<double> Clock { get; set; }
 
   public Element.Application.KeyViewer.IKeyViewerAxes Axes { get; set; }
+  public Shader RainShader { get; set; }
 
   /// <summary>The viewer's play: keys pressed while the editor is open.</summary>
   public KeyViewerPlay Play => _live.Play;
@@ -186,7 +187,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     // ElementNote's faint line, at full strength; the fine lines fade from it.
     _grid.color = new Color(1, 1, 1, .06f);
     _world = ui.Rect("World", _viewport, 0, 0, 0, 0);
-    _drawing = new KeyViewerDrawing(_world, _fonts, _images) { PreviewGraphs = !_testing };
+    _drawing = new KeyViewerDrawing(_world, _fonts, _images, RainShader) { PreviewGraphs = !_testing };
     _marks = ui.Rect("Marks", _world, 0, 0, 0, 0);
     _guideX = ui.Panel("Vertical guide", _marks, 0, 0, 1, 1, UiPalette.SoftAccent, false);
     _guideY = ui.Panel("Horizontal guide", _marks, 0, 0, 1, 1, UiPalette.SoftAccent, false);

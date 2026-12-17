@@ -43,29 +43,59 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     : base(vm) { }
 
   public override View Body =>
-    Switch(
-        () => VM.Morphing.Value ? 2
-          : VM.Folded.Value ? 1
-          : 0,
-        // Each is a shape of the function the dock is in: turning into another, its slots move and the rest cross-fades.
-        mode =>
-          mode == 2 ? new FunctionMorphView(VM.Inner, Opening, () => Natural(VM.Method.Value))
-          : mode == 1 ? Folded()
-          : Place(KeypadView.MethodHeight)
+    ZStack(
+        Alignment.Top,
+        If(
+          () => VM.Nesting.Entering && VM.Shapes.Time < 1,
+          () => PreviousForm().Opacity(() => VM.Nesting.ParentOpacity)
+        ),
+        // Keep the outgoing editor behind the returning cards until its gap has shut.
+        If(
+          () => VM.Morphing.Value || VM.Shapes.Closing.Value,
+          () => new FunctionMorphView(VM.Inner, Opening).AllowsHitTesting(() => VM.Morphing.Value)
+        ),
+        If(
+          () => !VM.Morphing.Value,
+          () => Switch(() => VM.Folded.Value, folded => folded ? Folded() : Place(KeypadView.MethodHeight))
+        ),
+        If(
+          () => VM.Nesting.Leaving && VM.Shapes.Time < 1,
+          () =>
+            PreviousForm()
+              .ScaleEffect(() => VM.Nesting.Scale)
+              .Offset(x: () => VM.Nesting.X, y: () => VM.Nesting.Y)
+              .Opacity(() => VM.Nesting.ChildOpacity)
+        )
       )
       .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
 
-  // In a function opened up: the slot's input method, as it is laid out on its own, in the room the function made.
-  // The keypads keep their width and take lower keys; the rest are drawn whole and smaller when they don't fit.
-  // Opened up around another slot, it is the same input method: it moves to the new room, growing or shrinking into
-  // another kind (the keypad into the words' field) rather than fading over a second copy of itself.
-  private View Opening(float height) =>
-    Switch(() => VM.Method.Value, method => Fit(method, height))
-      .MatchedGeometryEffect("opening", VM.Shapes)
+  private View PreviousForm() =>
+    new FunctionFormView(VM.Fold)
+      .Frame(width: KeypadView.Width, height: KeypadView.MethodHeight)
+      .AllowsHitTesting(false)
+      .Named("Previous function");
+
+  // During a close the form already owns the dock, but the opening keeps
+  // the editor it had. Its real buttons are revealed at their natural size.
+  private View Opening(float height)
+  {
+    DockMethod method = (DockMethod)VM.Inner.Opening.Value;
+    bool grid = method is DockMethod.Keypad or DockMethod.Time;
+    View content = grid
+      ? new KeypadView(
+        method == DockMethod.Time ? VM.TimeKeypad : VM.Keypad,
+        KeypadView.GridKeyHeightIn(height),
+        VM.Inner
+      )
+      : Fit(method, height);
+    View body = content
       .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
-      .ScaleEffect(() => VM.BodyScale)
-      .Opacity(() => VM.BodyOpacity)
+      .AllowsHitTesting(() => VM.Morphing.Value)
       .Named("Input method body");
+    return grid
+      ? FunctionMotionView.Move(body, VM.Inner.Slot(0), FunctionMotion.Grid)
+      : FunctionMotionView.Reveal(body, VM.Inner, FunctionMotion.Opening);
+  }
 
   private View Fit(DockMethod method, float height) =>
     method switch
@@ -82,6 +112,10 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     KeyCapHeight = 104 + 18 + 26;
 
   // How tall an input method is on its own: true or false, words, a key and the signs have their height; the rest fill their place.
+  [Pure]
+  internal static float OpenHeight(int method, float available) =>
+    System.Math.Min(available, Natural((DockMethod)method));
+
   private static float Natural(DockMethod method) =>
     method switch
     {
@@ -96,25 +130,30 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   private static View Smaller(View method, float natural, float height) =>
     height >= natural
       ? method
-      : method.FixedSize().ScaleEffect(height / natural, Alignment.Top).Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top);
+      : method
+        .FixedSize()
+        .ScaleEffect(height / natural, Alignment.Top)
+        .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top);
 
   // Inside a condition's slot: the condition folded on top, the slot's input method under it.
-  private View Folded() =>
-    VStack(
-      spacing: FunctionStripView.Gap,
-      new FunctionStripView(VM.Fold).Offset(y: () => VM.StripY).Opacity(() => VM.StripOpacity),
-      Place(FoldedHeight)
-    );
+  private View Folded() => VStack(spacing: FunctionStripView.Gap, new FunctionStripView(VM.Fold), Place(FoldedHeight));
 
   // The input method in the place it has. Going into a slot it grows out of that slot's
   // place on the strip; coming back out, the condition settles back around it.
   private View Place(float height) =>
-    Switch(() => VM.Method.Value, method => Method(method, height))
-      .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
-      .ScaleEffect(() => VM.BodyScale)
-      .Offset(x: () => VM.BodyX, y: () => VM.BodyY)
-      .Opacity(() => VM.BodyOpacity)
-      .Named("Input method body");
+    ZStack(
+      Alignment.Top,
+      If(
+        () => VM.Method.Value == DockMethod.Function && VM.Form.Calculates.Value,
+        () => KeypadView.Operators(VM.Keypad, VM.Form).Padding(new Insets(height - KeypadView.ShortHeight, 0, 0, 0))
+      ),
+      Switch(() => VM.Method.Value, method => Method(method, height))
+        .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Top)
+        .ScaleEffect(() => VM.BodyScale)
+        .Offset(x: () => VM.BodyX, y: () => VM.BodyY)
+        .Opacity(() => VM.BodyOpacity)
+        .Named("Input method body")
+    );
 
   private View Method(DockMethod method, float height) =>
     method switch
@@ -123,22 +162,18 @@ internal sealed class InputMethodView : View<InputDockViewModel>
       DockMethod.Words => Words(),
       DockMethod.Switch => TrueOrFalse(),
       DockMethod.Compare => Compares(),
-      DockMethod.Function => new FunctionFormView(VM.Form, height, VM.Keypad),
+      DockMethod.Function => new FunctionFormView(VM.Form, height),
       DockMethod.Points => new GrowKeysView(VM.Points, height),
       DockMethod.Images when VM.Images != null => new ImageLibraryView(VM.Images, height),
       DockMethod.Images => Clear(height),
       DockMethod.Time => new KeypadView(VM.TimeKeypad, KeypadView.GridKeyHeightIn(height)),
       DockMethod.Key => KeyCap(height),
-      DockMethod.Storages => Storages(height),
       // The color picker itself stands here, over this place; so does the font list. A gradient's tool is above.
       DockMethod.Color or DockMethod.Fonts or DockMethod.Gradient => Clear(height),
       _ => new KeypadView(VM.Keypad, KeypadView.GridKeyHeightIn(height)),
     };
 
   private static View Clear(float height) => Spacer().Frame(width: KeypadView.Width, height: height);
-
-  // Another element's storage: each element by its name, its storages as keys under it.
-  private View Storages(float height) => StorageParts.List(VM.StorageGroups, VM.PickStorage, height);
 
   // One key cap: empty and outlined while it waits for a key, the key's name once one is pressed.
   // Pressing another key changes it; Esc alone closes without one.
@@ -173,7 +208,10 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     {
       View[] keys = new View[4];
       for (int k = 0; k < keys.Length; k++)
-        keys[k] = Capsule().Fill(InputDockView.IdleFill).Named("Input method idle").Frame(maxWidth: float.PositiveInfinity, height: tall);
+        keys[k] = Capsule()
+          .Fill(InputDockView.IdleFill)
+          .Named("Input method idle")
+          .Frame(maxWidth: float.PositiveInfinity, height: tall);
       return HStack(spacing: KeypadView.Gap, keys);
     }
   }
@@ -268,9 +306,9 @@ internal sealed class InputMethodView : View<InputDockViewModel>
             Compare('≥', UiIconKind.MoreOrSame),
             Compare('>', UiIconKind.More)
           )
-          : signs == SignSet.Words
-            ? Grid(3, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame), Contains())
-          : Grid(2, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame))
+        : signs == SignSet.Words
+          ? Grid(3, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame), Contains())
+        : Grid(2, KeypadView.Gap, Compare('=', UiIconKind.Same), Compare('≠', UiIconKind.NotSame))
     );
 
   // "Contains", for words: a word on the key, as there is no sign for it.

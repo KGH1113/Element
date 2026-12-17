@@ -145,6 +145,8 @@ internal static class SavedFormatTests
     foreach (FieldInfo field in target.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
       if (
         !field.IsInitOnly
+        && field.Name != nameof(ElementSettings.OverlayStorages)
+        && field.FieldType != typeof(OverlayStoredValue)
         && field.FieldType != typeof(KeyViewerGraph)
         && field.FieldType != typeof(KeyViewerVisual)
         && !(target is KeyViewerStat && field.Name == nameof(KeyViewerStat.KeysBelow))

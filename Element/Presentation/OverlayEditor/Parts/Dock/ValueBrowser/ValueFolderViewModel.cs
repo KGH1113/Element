@@ -29,7 +29,6 @@ internal sealed class ValueFolderViewModel : ViewModel
     Name = ValueSectionNames.FolderName(folder);
     IsMod = folder.IsMod;
     Tab = folder.Category == OverlayValueCategory.Function ? ValueTab.Functions : ValueTab.Game;
-    IsFixed = folder.Category == OverlayValueCategory.Make;
     List<ValueChipRow> groups = new();
     List<ValueChipViewModel> all = new();
     foreach (OverlayValueSection section in folder.Sections)
@@ -62,12 +61,6 @@ internal sealed class ValueFolderViewModel : ViewModel
 
   /// <summary>The sidebar entry its values are under: a built-in category of the game's or a mod's under Game.</summary>
   public readonly ValueTab Tab;
-
-  /// <summary>
-  /// Fixed values (a number, words, a color…): never listed, as each type's
-  /// input method writes them where the place is empty.
-  /// </summary>
-  public readonly bool IsFixed;
 
   /// <summary>Its entry in the sidebar was pressed: the list goes to it.</summary>
   public Command Jump { get; }

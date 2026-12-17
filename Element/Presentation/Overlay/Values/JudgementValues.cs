@@ -15,7 +15,7 @@ internal sealed class JudgementValues : IOverlayView<JudgementSnapshot>
     OverlayValueId.VeryEarly,
     OverlayValueId.EarlyPerfect,
     OverlayValueId.PerfectEarly,
-    OverlayValueId.PurePerfect,
+    OverlayValueId.XPerfect,
     OverlayValueId.PerfectLate,
     OverlayValueId.LatePerfect,
     OverlayValueId.VeryLate,
@@ -48,7 +48,7 @@ internal sealed class JudgementValues : IOverlayView<JudgementSnapshot>
     Set(OverlayValueId.VeryEarly, snapshot.VeryEarly);
     Set(OverlayValueId.EarlyPerfect, snapshot.EarlyPerfect);
     Set(OverlayValueId.PerfectEarly, snapshot.PerfectMinus);
-    Set(OverlayValueId.PurePerfect, snapshot.XPerfectAndAuto);
+    Set(OverlayValueId.XPerfect, snapshot.XPerfectAndAuto);
     Set(OverlayValueId.PerfectLate, snapshot.PerfectPlus);
     Set(OverlayValueId.LatePerfect, snapshot.LatePerfect);
     Set(OverlayValueId.VeryLate, snapshot.VeryLate);

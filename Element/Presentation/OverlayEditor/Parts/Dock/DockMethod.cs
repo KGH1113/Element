@@ -41,7 +41,4 @@ internal enum DockMethod
 
   /// <summary>A key: one key cap that takes the next key pressed on the keyboard.</summary>
   Key,
-
-  /// <summary>Another element's storage, to pick: the elements, each with its storages.</summary>
-  Storages,
 }

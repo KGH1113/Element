@@ -28,6 +28,21 @@ internal static class ElementNoteViewerMove
     return false;
   }
 
+  /// <summary>Which old viewers were on anywhere: the hand's, the foot's, or both.</summary>
+  public static (bool Hand, bool Foot) Limbs(ElementSettings settings)
+  {
+    bool hand = false,
+      foot = false;
+    foreach (List<OverlayLayoutSettings> layouts in Layouts(settings))
+    foreach (OverlayLayoutSettings layout in layouts)
+    {
+      string limb = LimbOf(layout, settings.ShowDmNoteInGame);
+      hand |= limb == ElementNoteModViewer.Hand;
+      foot |= limb == ElementNoteModViewer.Foot;
+    }
+    return (hand, foot);
+  }
+
   /// <summary>
   /// Puts an ElementNoteMod viewer right after each old viewer that was on, with
   /// its place, size, group and conditions, and turns the old one off. Running

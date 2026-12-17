@@ -24,7 +24,8 @@ internal sealed class MoveScreen : IDisposable
   private readonly IElementNoteModInstall _install;
   private readonly TMP_FontAsset _font;
   private readonly Func<bool> _reduceMotion;
-  private readonly Action _quit;
+  private readonly string _about;
+  private readonly bool _windows;
   private GameObject _root;
   private Canvas _canvas;
   private ScreenPanel _card;
@@ -33,13 +34,21 @@ internal sealed class MoveScreen : IDisposable
   private int _width,
     _height;
 
-  /// <param name="quit">Saves the settings and closes the game.</param>
-  public MoveScreen(IElementNoteModInstall install, TMP_FontAsset font, Func<bool> reduceMotion, Action quit)
+  /// <param name="about">Element's version and the system, added to a copied error.</param>
+  /// <param name="windows">Whether the game runs on Windows, where a locked Mods folder opens as administrator.</param>
+  public MoveScreen(
+    IElementNoteModInstall install,
+    TMP_FontAsset font,
+    Func<bool> reduceMotion,
+    string about,
+    bool? windows = null
+  )
   {
     _install = install ?? throw new ArgumentNullException(nameof(install));
     _font = font;
     _reduceMotion = reduceMotion ?? (() => false);
-    _quit = quit ?? (() => { });
+    _about = about ?? "";
+    _windows = windows ?? UnityEngine.Application.platform is RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor;
   }
 
   public bool IsOpen => _root != null;
@@ -67,15 +76,26 @@ internal sealed class MoveScreen : IDisposable
     RectPeer.Stretch(dim.rectTransform, 0, 0, 0, 0);
     dim.color = new Color(0, 0, 0, .5f);
     dim.raycastTarget = true;
-    _model = new MoveViewModel(_install, Close, _quit);
+    _model = new MoveViewModel(
+      _install,
+      Close,
+      Copy,
+      () => Time.unscaledTime,
+      _reduceMotion,
+      _windows
+    );
     _card = new ScreenPanel("Card", _root.transform, UiPalette.Surface, keyboard: true, radius: 16);
     _card.Root.anchorMin = _card.Root.anchorMax = _card.Root.pivot = new Vector2(.5f, .5f);
     _card.Mount(
       new ElementBackend(new ElementTheme(UiFonts.Choose(_font), _reduceMotion())),
       new MoveView(_model),
       _model,
-      MoveView.Width
+      MoveView.Width,
+      followsContent: true
     );
+    // A row opening or a failure line showing changes the card's height: the card follows at once.
+    if (_card.Host?.Root != null)
+      _card.Host.Root.ContentSizeChanged += size => Fit(new Vector2(size.Width, size.Height));
     if (UnityEngine.Application.isPlaying)
     {
       EnsureEventSystem();
@@ -125,14 +145,23 @@ internal sealed class MoveScreen : IDisposable
       return;
     _width = pixelWidth;
     _height = pixelHeight;
-    float scale = Mathf.Clamp(pixelHeight / 1000f, 1f, 2f);
-    Vector2 size = _card.Refit(MoveView.Width);
-    // A small window shrinks the card rather than cutting it.
-    scale = Mathf.Min(scale, (pixelWidth - 32) / size.x, (pixelHeight - 32) / size.y);
+    Fit(_card.Refit(MoveView.Width, followsContent: true));
+  }
+
+  // The card at its content's size, scaled as the settings window is; a small window shrinks it rather than cutting it.
+  private void Fit(Vector2 size)
+  {
+    if (_root == null || _card == null || _width <= 0 || _height <= 0 || size.x <= 0 || size.y <= 0)
+      return;
+    float scale = Mathf.Clamp(_height / 1000f, 1f, 2f);
+    scale = Mathf.Min(scale, (_width - 32) / size.x, (_height - 32) / size.y);
     _canvas.scaleFactor = Mathf.Max(.1f, scale);
     _card.Root.sizeDelta = size;
     _card.Root.anchoredPosition = Vector2.zero;
   }
+
+  // What went wrong, with Element's version and the system, for the player to paste where they ask.
+  private void Copy(string details) => GUIUtility.systemCopyBuffer = details + "\n" + _about;
 
   private void EnsureEventSystem()
   {

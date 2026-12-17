@@ -93,6 +93,7 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
   private bool _dirty = true;
 
   private Mode _mode;
+  private int _nativeFrame = -1;
   private LayoutHandle _handle;
   private Vector2 _pressMouse,
     _panStart;
@@ -515,16 +516,19 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
       _cursors.Set(LayoutHandle.None);
       return;
     }
-    Vector2 world = ToWorld(mouse);
-    // A knob owns the wheel in test mode. The navigation buttons and middle drag still work.
-    float scroll = MouseOverride.HasValue || WheelPlaysKnob ? 0 : Input.mouseScrollDelta.y;
-    if (scroll != 0)
+    // AppKit has already moved the canvas for precise scrolling, including momentum.
+    if (!MouseOverride.HasValue && !WheelPlaysKnob && _nativeFrame != Time.frameCount)
     {
+      Vector2 scroll = Input.mouseScrollDelta;
       if (EditorKeys.CommandHeld)
-        ZoomAt(mouse, _zoom * Mathf.Exp(scroll * .1f));
-      else
-        SetPan(_pan + new Vector2(MouseOverride.HasValue ? 0 : Input.mouseScrollDelta.x, scroll) * 24);
+      {
+        if (scroll.y != 0)
+          ZoomAt(mouse, _zoom * Mathf.Exp(scroll.y * .1f));
+      }
+      else if (scroll != Vector2.zero)
+        SetPan(_pan + scroll * 24);
     }
+    Vector2 world = ToWorld(mouse);
     // While testing there is nothing to pick or grab: the view only pans and zooms.
     LayoutHandle handle = HandleAt(mouse, out float angle);
     _cursors.Set(
@@ -1056,6 +1060,42 @@ internal sealed class KeyViewerCanvasPanel : IKeyViewerCanvas, IOverlayKeySubscr
     _pan = at - world * zoom;
     _dirty = true;
   }
+
+  // AppKit coordinates are relative to the whole window, with y pointing up.
+  // The canvas sits below the header, to the right of the layer list, with y pointing down.
+  private Vector2 GesturePoint(Vector2 p) =>
+    new(
+      p.x * _context.Frame.Width - _area.anchoredPosition.x,
+      (1 - p.y) * _context.Frame.Height + _area.anchoredPosition.y
+    );
+
+  private bool CanNavigate => _mode == Mode.None && _context.CanNavigate;
+
+  public bool Accepts(Vector2 normalizedPosition)
+  {
+    if (!CanNavigate)
+      return false;
+    Vector2 at = GesturePoint(normalizedPosition);
+    Rect view = _area.rect;
+    return new Rect(0, 0, view.width, view.height).Contains(at) && !_nav.Contains(at, view.height);
+  }
+
+  public void SuppressWheel() => _nativeFrame = Time.frameCount;
+
+  public void Scroll(Vector2 normalizedDelta)
+  {
+    if (CanNavigate && !WheelPlaysKnob)
+      SetPan(_pan + new Vector2(normalizedDelta.x * _context.Frame.Width, -normalizedDelta.y * _context.Frame.Height));
+  }
+
+  public void Magnify(float delta, Vector2 normalizedPosition)
+  {
+    if (CanNavigate && delta != 0 && delta > -1 && !float.IsInfinity(delta))
+      ZoomAt(GesturePoint(normalizedPosition), _zoom * (1 + delta));
+  }
+
+  // A rotation gesture must never rotate the selected keys.
+  void ITrackpadViewport.Rotate(float degrees) { }
 
   private void SetPan(Vector2 pan)
   {

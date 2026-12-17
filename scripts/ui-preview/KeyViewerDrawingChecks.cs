@@ -9,6 +9,7 @@ using Element.Domain.KeyViewer;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.KeyViewer;
+using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -128,6 +129,7 @@ namespace Element.Editor
         host.SetVisible(true);
         GraphCoverage(overlay, host);
         GraphBoxes(overlay, host);
+        LiveHighlight(overlay, host);
         PlacedViewer(host, hand, settings);
         handView.Dispose();
         footView.Dispose();
@@ -327,6 +329,66 @@ namespace Element.Editor
 
     // Graph and statistic boxes share the box storage but not their content: a graph has no words, a statistic
     // never a graph, each can be hidden alone, and a box that changes kind in place leaves nothing of the old one.
+    private static void LiveHighlight(RectTransform overlay, OverlayCanvasHost host)
+    {
+      string saved = "#" + ColorUtility.ToHtmlStringRGB(UiTheme.Accent);
+      try
+      {
+        var tab = KeyViewerFirstRun.Tabs().Find(t => t.Id == "hand-16k");
+        var key = tab.Keys[0];
+        int graphAt = tab.Stats.FindIndex(s => s.Visual.Kind == KeyViewerVisualKind.Graph);
+        var accent = new KeyViewerColor(new Color(1, 0, 0, .37f), true);
+        key.Style.IdleText = accent;
+        key.Style.ActiveText = Color.cyan;
+        key.Counter.IdleFill = accent;
+        key.Counter.IdleStroke = accent;
+        tab.Keys[1].Counter.IdleStroke = Color.yellow;
+        key.Note.Color = accent;
+        tab.Stats[graphAt].Graph.Color = accent;
+        var original = tab.Clone();
+        var notes = new KeyViewerNoteSettings();
+        var play = new KeyViewerPlay(tab, notes);
+        using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images) { PreviewGraphs = true };
+        UiTheme.SetHighlight("#39BD68");
+        view.Show(tab, notes, 0);
+        TextMeshProUGUI Word(string name) => view.Root.Find("Boxes/Key 0/Content/" + name).GetComponent<TextMeshProUGUI>();
+        void AssertAccent()
+        {
+          view.Tick(play);
+          Canvas.ForceUpdateCanvases();
+          var ink = accent.Resolve(UiTheme.Accent);
+          Assert(Word("Label").color == ink && Word("Count").color == ink, "linked label and counter keep their local opacity");
+          Color32 stroke = Word("Count").fontSharedMaterial.GetColor(ShaderUtilities.ID_OutlineColor);
+          Assert(stroke.Equals((Color32)ink), "a linked outline keeps its own alpha through a theme change");
+          Color noteInk = ink;
+          noteInk.a *= .8f;
+          Assert(Field<KeyViewerNotePaint[]>(view, "_paints")[0].Top == noteInk, "note follows the highlight at 37% of the key's 80% opacity");
+          var graph = view.Root.Find("Boxes/Stat " + graphAt + "/Content/Graph").GetComponent<KeyViewerGraphGraphic>();
+          Color32 wanted = ink;
+          Assert(graph.Mesh.Colors.Any(c => c.r == wanted.r && c.g == wanted.g && c.b == wanted.b && c.a > 0 && c.a <= wanted.a + 1),
+            "the graph mesh refreshes from the same highlight at its own opacity");
+        }
+        AssertAccent();
+        int fixedBoxes = view.SpotsVersion;
+        var fixedCount = view.Root.Find("Boxes/Key 1/Content/Count").GetComponent<TextMeshProUGUI>();
+        Material fixedOutline = fixedCount.fontSharedMaterial;
+        UiTheme.SetHighlight("#6751FF");
+        AssertAccent();
+        Assert(view.SpotsVersion == fixedBoxes, "changing the accent does not reset the live drawing");
+        Assert(fixedOutline != null && fixedCount.fontSharedMaterial == fixedOutline &&
+          fixedOutline.GetColor(ShaderUtilities.ID_OutlineColor) == Color.yellow,
+          "the changing highlight retains a fixed counter outline");
+        play.Press(key.Binding, 1);
+        play.Advance(1.1);
+        view.Tick(play);
+        Assert(Word("Label").color == Color.cyan && tab.SameAs(original), "custom colors and saved data stay unchanged");
+      }
+      finally
+      {
+        UiTheme.SetHighlight(saved);
+      }
+    }
+
     private static void GraphBoxes(RectTransform overlay, OverlayCanvasHost host)
     {
       var tab = new KeyViewerTab { Id = "boxes" };

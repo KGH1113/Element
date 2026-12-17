@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -352,8 +353,8 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
       Set(ref row.Tile, label.Length > 5 ? label.Substring(0, 5) : label);
     }
     KeyViewerKeyStyle style = key.Style ?? new KeyViewerKeyStyle();
-    Color fill = style.IdleBackground,
-      ink = style.IdleText.a >= .1f ? style.IdleText : style.ActiveText;
+    Color fill = style.IdleBackground.Resolve(UiTheme.Accent),
+      ink = (style.IdleText.a >= .1f ? style.IdleText : style.ActiveText).Resolve(UiTheme.Accent);
     Set(ref row.TileFill, Color.Lerp(TileDark, new Color(fill.r, fill.g, fill.b, 1), Mathf.Max(.5f, fill.a)));
     Set(ref row.TileInk, new Color(ink.r, ink.g, ink.b, 1));
     return row;

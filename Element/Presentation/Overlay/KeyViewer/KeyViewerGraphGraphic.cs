@@ -1,5 +1,6 @@
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Ui.Theme;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -105,17 +106,13 @@ internal sealed class KeyViewerGraphGraphic : MaskableGraphic
     KeyViewerKeyStyle style = stat.Style ?? FallbackStyle;
     float border = Mathf.Clamp(style.BorderWidth, 0, Mathf.Min(stat.Width, stat.Height) * .5f);
     float radius = Mathf.Max(0, style.Radius - border);
-    if (
-      radius != _radius
-      || graph.Bars != _bars
-      || graph.ShowAverage != _average
-      || !KeyViewerCopy.Same(_color, graph.Color)
-    )
+    Color paint = graph.Color.Resolve(UiTheme.Accent);
+    if (radius != _radius || graph.Bars != _bars || graph.ShowAverage != _average || !KeyViewerCopy.Same(_color, paint))
     {
       _radius = radius;
       _bars = graph.Bars;
       _average = graph.ShowAverage;
-      _color = graph.Color;
+      _color = paint;
       changed = true;
     }
     if (changed)

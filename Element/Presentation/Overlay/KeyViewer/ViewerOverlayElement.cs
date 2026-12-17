@@ -33,6 +33,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
 
   public override string Label => _label ?? L("키뷰어", "Key viewer");
   public string TabId => _tab?.Id;
+  public float ReferenceScale => KeyViewerScale.Valid(Settings?.KeyViewer?.ReferenceScale ?? 0);
 
   public static string NameOf(KeyViewerTab tab) =>
     string.IsNullOrWhiteSpace(tab.Name) ? L("키뷰어", "Key viewer") : tab.Name;
@@ -48,7 +49,8 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   protected override void ResetPose()
   {
     SetPose(Rect, Vector2.zero, Vector2.zero, Vector2.zero, _size);
-    Rect.localScale = Vector3.one;
+    float scale = ReferenceScale;
+    Rect.localScale = new Vector3(scale, scale, 1);
   }
 
   public override void SetPreview(bool preview)

@@ -17,12 +17,12 @@ internal sealed class ViewerElementKind : OverlayElementKind<ViewerOverlayElemen
 
   protected override ViewerOverlayElement Make() => new(Layer, _host);
 
-  public static OverlayLayoutSettings NewSettings(KeyViewerTab tab) =>
+  public static OverlayLayoutSettings NewSettings(KeyViewerTab tab, float referenceScale = 1) =>
     new()
     {
       Id = OverlayElementIds.New(OverlayElementKinds.KeyViewer),
       TemplateId = OverlayElementKinds.KeyViewer,
-      KeyViewer = KeyViewerLayout.Select(tab),
+      KeyViewer = KeyViewerLayout.Select(tab, referenceScale),
     };
 
   public static IEnumerable<string> Assets(

@@ -51,7 +51,10 @@ namespace Element.Editor
         Assert(screen.IsOpen && screen.Tab.Id == "foot-4k", "the toolbar edits the selected foot viewer");
         Click("Viewer chooser");
         Click("More foot-4k");
-        Assert(!ByName<Pressable>(screen.Frame.Root.transform, "Delete viewer").interactable, "a placed layout cannot be deleted");
+        Assert(ByName<Pressable>(screen.Frame.Root.transform, "Delete viewer") == null &&
+          Shown(ByName<TextMeshProUGUI>(screen.Frame.Root.transform, "Viewer status")),
+          "a placed viewer shows its in-use status instead of a delete action");
+        SaveFrame(camera, texture, canvases, name + "-viewer-actions-used");
         Click("Clear counts");
         Click("Viewer chooser");
         Click("More foot-4k");

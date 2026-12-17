@@ -22,7 +22,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   private Task<KeyViewerPreset> _reading;
   private readonly Action _changed;
   private readonly Action _renamed;
-  private readonly ListMenu _menu = new("Viewer actions", 212, UiPalette.Bar);
+  private readonly ListMenu _menu = new("Viewer actions", ViewerActionsMenuView.Width, UiPalette.Popover);
   private readonly EditorDiscardAsk _delete;
   private ScreenPanel _panel;
   private ViewerGalleryViewModel _model;
@@ -47,6 +47,11 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     _changed = changed;
     _renamed = renamed;
     _delete = new(frame);
+    _menu.Hidden = () =>
+    {
+      _more = null;
+      _model.Actions.Value = "";
+    };
   }
 
   public RectTransform Root => _panel?.Root;
@@ -247,7 +252,6 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     }
     _scroll.StopMovement();
     _menuOffset = _scroll.content.anchoredPosition.y;
-    _more = anchor;
     bool used = _session.InUse(tab);
     _menu.Open(
       _frame.Frame,
@@ -294,10 +298,13 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
       ),
       null
     );
+    _more = anchor;
+    _model.Actions.Value = tab.Id;
     Rect card = Bounds(anchor);
+    float top = card.center.y - ViewerActionsMenuView.PaddingSize - ViewerActionsMenuView.RowHeight * .5f;
     PopoverPlacement.Place(
       _menu.Root,
-      PopoverPlacement.Beside(Bounds(Root), card.y, _menu.Width, _menu.Height, 6, _frame.Width, _frame.Height)
+      PopoverPlacement.Beside(Bounds(Root), top, _menu.Width, _menu.Height, Gap, _frame.Width, _frame.Height)
     );
   }
 

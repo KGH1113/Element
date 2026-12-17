@@ -40,5 +40,7 @@ internal static class KeyViewerCopy
   /// <summary>Exact equality: a saved color either changed or it didn't.</summary>
   public static bool Same(Color a, Color b) => a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 
+  public static bool Same(KeyViewerColor a, KeyViewerColor b) => a.Equals(b);
+
   public static string Text(string value) => value ?? string.Empty;
 }

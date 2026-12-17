@@ -80,6 +80,21 @@ internal static class KeyViewerColumnTests
     );
     Check(keys[1].Style.IdleBackground != red, "keys not picked keep theirs");
     Check(screen.Edits.Count == 1, "one row's change on several keys is one step");
+    KeyViewerColor linked = new(new Color(1, 0, 0, .34f), true);
+    vm.Edit.Set(F.IdleBackground, false, linked);
+    Check(
+      keys[0].Style.IdleBackground == linked
+        && keys[5].Style.IdleBackground == linked
+        && !keys[1].Style.IdleBackground.Highlight
+        && !keys[0].Style.ActiveBackground.Highlight,
+      "only the selected idle backgrounds follow the highlight"
+    );
+    Check(screen.Edits.Count == 2, "link and alpha change together");
+    vm.Edit.Set(F.IdleBackground, false, linked.Custom);
+    Check(
+      !keys[2].Style.IdleBackground.Highlight && keys[2].Style.IdleBackground.a == .34f,
+      "changing just the source while retaining the same color is an edit"
+    );
     keys[2].Note.Width = 30;
     Check(
       vm.Edit.Differs(F.NoteWidth, false) && vm.Edit.Get(F.NoteWidth, false) == keys[0].Note.Width,
@@ -101,7 +116,7 @@ internal static class KeyViewerColumnTests
     (KeyViewerColumnViewModel vm, Screen screen) = Open(two);
     KeyViewerKey key = screen.Tab.Keys[two];
     Check(key.Ghost.Enabled && key.Ghost.Binding == "W", "16K's 2 carries W as a ghost key");
-    Color keyText = key.Style.IdleText;
+    KeyViewerColor keyText = key.Style.IdleText;
     vm.Edit.Set(F.IdleText, true, Color.green);
     Check(
       key.Ghost.Style.IdleText == Color.green && key.Style.IdleText == keyText,

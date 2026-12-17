@@ -6,6 +6,7 @@ using Element.Domain.KeyViewer;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
+using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using UnityEngine;
 
@@ -58,6 +59,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   private bool _bouncing;
   private bool _notesShown;
   private float _pixelsPerUnit;
+  private int _themeVersion;
   private int _fontsVersion = -1,
     _imagesVersion = -1;
 
@@ -110,6 +112,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   public void Show(KeyViewerTab tab, KeyViewerNoteSettings notes, float padding)
   {
     _animatedStats.Clear();
+    _themeVersion = UiTheme.Version;
     _tab = tab;
     notes ??= new KeyViewerNoteSettings();
     _sharedNotes = notes;
@@ -475,14 +478,39 @@ internal sealed class KeyViewerDrawing : IDisposable
   {
     int fonts = _fonts?.Version ?? 0,
       images = _images?.Version ?? 0;
-    if (fonts == _fontsVersion && images == _imagesVersion)
+    bool themeChanged = _themeVersion != UiTheme.Version;
+    bool assetsChanged = fonts != _fontsVersion || images != _imagesVersion;
+    if (!themeChanged && !assetsChanged)
       return;
     bool first = _fontsVersion < 0;
     _fontsVersion = fonts;
     _imagesVersion = images;
-    if (first)
+    if (!first && assetsChanged)
+    {
+      Show(_tab, _sharedNotes, _padding);
       return;
-    Show(_tab, _sharedNotes, _padding);
+    }
+    if (themeChanged)
+      RefreshHighlight();
+  }
+
+  // Moving the global color slider must not measure the whole viewer again.
+  private void RefreshHighlight()
+  {
+    _themeVersion = UiTheme.Version;
+    for (int i = 0; i < _tab.Keys.Count; i++)
+    {
+      var key = _tab.Keys[i];
+      _keys[i].RefreshHighlight();
+      _paints[2 * i] = new KeyViewerNotePaint(key.Note);
+      if (key.Ghost?.IsActiveFor(key.Binding) != true)
+        continue;
+      _ghosts[i].RefreshHighlight();
+      _paints[2 * i + 1] = new KeyViewerNotePaint(key.Ghost.Note);
+    }
+    for (int i = 0; i < _tab.Stats.Count; i++)
+      _stats[i].RefreshHighlight(_tab.Stats[i]);
+    _materials.FinishLayout();
   }
 
   private static void SetPixelsPerUnit(List<KeyViewerSpot> spots, float pixelsPerUnit)

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Element.Configuration.KeyViewer;
 
 namespace Element.Configuration.Overlay;
@@ -15,8 +16,21 @@ public sealed class OverlayKeyViewerSettings
   /// <summary>Which group to fall back to if a custom tab is deleted.</summary>
   public KeyViewerLimb Limb;
 
-  public OverlayKeyViewerSettings Clone() => new() { TabId = TabId ?? string.Empty, Limb = Limb };
+  /// <summary>Layout units per viewer pixel at 100%. Zero means an older placement.</summary>
+  [DefaultValue(0f)]
+  public float ReferenceScale;
+
+  public OverlayKeyViewerSettings Clone() =>
+    new()
+    {
+      TabId = TabId ?? string.Empty,
+      Limb = Limb,
+      ReferenceScale = ReferenceScale,
+    };
 
   public bool SameAs(OverlayKeyViewerSettings other) =>
-    other != null && Limb == other.Limb && (TabId ?? string.Empty) == (other.TabId ?? string.Empty);
+    other != null
+    && Limb == other.Limb
+    && ReferenceScale == other.ReferenceScale
+    && (TabId ?? string.Empty) == (other.TabId ?? string.Empty);
 }

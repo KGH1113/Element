@@ -86,11 +86,37 @@ namespace Element.Editor
         Press(more);
         Settle();
         Assert(menu.Visible && scroll.velocity.sqrMagnitude == 0, name + ": a menu pins its source row during inertia");
+        var model = Field<ViewerGalleryViewModel>(gallery, "_model");
+        Assert(model.Actions.Value == "hand-12k", name + ": the menu marks its own button");
+        var rename = ByName<Pressable>(menu.Root, "Rename viewer");
+        camera.Render();
+        Rect actions = ViewerPixels(menu.Root, camera);
+        Assert(actions.xMin >= popup.xMax && actions.xMax <= target.width &&
+          Mathf.Abs(Area(rename).center.y - Area(more).center.y) < 2, name + ": actions follow their row");
+        Over(rename, .08f, .5f);
+        Over(rename, .95f, .5f);
+        foreach (var label in menu.Root.GetComponentsInChildren<TextMeshProUGUI>())
+          Assert(!label.isTextOverflowing && label.textInfo.lineCount == 1, name + ": menu label fits " + label.text);
+        rename.OnPointerEnter(pointer);
+        Settle();
+        Capture(camera, target, name + "-actions-hover");
+        rename.OnPointerExit(pointer);
         scroll.content.anchoredPosition += new Vector2(0, 44);
         Call(scroll, "LateUpdate");
-        Assert(!menu.Visible && gallery.Visible, name + ": scrolling cannot leave actions beside another layout");
+        Assert(!menu.Visible && gallery.Visible && model.Actions.Value == "", name + ": scrolling cannot leave actions beside another viewer");
         scroll.verticalNormalizedPosition = 1;
         Settle();
+        var inUse = ByName<Pressable>(gallery.Root, "More hand-16k");
+        Press(inUse);
+        Settle();
+        var status = ByName<TextMeshProUGUI>(menu.Root, "Viewer status");
+        Assert(menu.Visible && Shown(status) && !status.isTextOverflowing &&
+          status.GetComponentInParent<Pressable>() == null && ByName<Pressable>(menu.Root, "Delete viewer") == null,
+          name + ": in-use status is readable and cannot be pressed");
+        Capture(camera, target, name + "-actions-used");
+        Press(inUse);
+        Settle();
+        Assert(!menu.Visible && model.Actions.Value == "", name + ": a second press closes the same menu");
         if (UnityEngine.Application.isPlaying)
         {
           Press(more);

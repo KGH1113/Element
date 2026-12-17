@@ -83,6 +83,8 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   internal KeyViewerImport Import { get; set; }
   public EditorFramePanel Frame { get; private set; }
   public bool IsOpen => Frame != null;
+  public bool CanNavigate =>
+    IsOpen && !Frame.Asking && !_gallery.Visible && !_gallery.Asking && (_testing || _column?.Typing != true);
   public KeyViewerTab Tab => _session?.Tab;
 
   public Vector2 PlaceNew(float width, float height) => _canvas?.PlaceNew(width, height) ?? Vector2.zero;
@@ -190,6 +192,8 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     _column = _makeColumn?.Invoke();
     _canvas?.Build(_canvasArea, this, this);
     _column?.Build(_columnArea, this, this);
+    if (_canvas != null)
+      InputGate.TrackpadViewport = _canvas;
   }
 
   private void UpdateBar()
@@ -399,6 +403,8 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
 
   private void DisposeParts()
   {
+    if (InputGate.TrackpadViewport == _canvas)
+      InputGate.TrackpadViewport = null;
     _canvas?.Dispose();
     _column?.Dispose();
     _canvas = null;

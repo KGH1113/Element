@@ -66,7 +66,7 @@ internal sealed class ViewerKind : IElementKind
     var tab = KeyViewerLayout.Resolve(Viewers, null);
     if (tab == null)
       return;
-    var element = Session.Host.Add(ViewerElementKind.NewSettings(tab));
+    var element = Session.Host.Add(ViewerElementKind.NewSettings(tab, Session.Host.ViewerReferenceScale()));
     element.SetPreview(true);
     _actions.PlaceNew(element, true);
   }
@@ -87,7 +87,7 @@ internal sealed class ViewerKind : IElementKind
         if (chosen != null)
         {
           if (element.TabId != chosen.Id)
-            element.Settings.KeyViewer = KeyViewerLayout.Select(chosen);
+            element.Settings.KeyViewer = KeyViewerLayout.Select(chosen, element.ReferenceScale);
           Session.CommitViewer();
           _actions.RefreshLayouts();
         }
@@ -141,7 +141,7 @@ internal sealed class ViewerKind : IElementKind
     _menu.Hide();
     if (target.TabId == tab.Id)
       return;
-    target.Settings.KeyViewer = KeyViewerLayout.Select(tab);
+    target.Settings.KeyViewer = KeyViewerLayout.Select(tab, target.ReferenceScale);
     Session.Commit();
     _actions.RefreshLayouts();
     _actions.UpdateFrames();

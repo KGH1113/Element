@@ -150,6 +150,8 @@ internal sealed class ModRuntime : IDisposable
         _viewerCounts.Counts
       );
       _overlay.Canvas.Keys.Source = _overlayKeys;
+      if (_trackpad != null)
+        _overlay.Canvas.WindowPoints = _trackpad.WindowPoints;
       _overlay.Canvas.ViewersChanged = _keyLimiter.SetViewers;
       HookCovers();
       _elementNoteModMove = new ElementNoteModMoveRuntime(

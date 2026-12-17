@@ -20,6 +20,8 @@ internal static class PatchGroups
       .GetTypesFromAssembly(assembly)
       .Where(type => type.GetCustomAttributes(typeof(HarmonyPatch), false).Length > 0)
       .GroupBy(GroupOf)
+      // GameKeyLimiter owns its menu hooks only while a nonempty set is applied.
+      .Where(group => group.Key != PatchGroupNames.KeyLimiter)
       .OrderBy(group => group.Key, StringComparer.Ordinal);
     foreach (IGrouping<string, Type> group in groups)
     {

@@ -1,8 +1,10 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Element.Application.ElementNoteMod;
 using Element.Infrastructure.ElementNoteMod;
 using Element.Presentation.ElementNoteMod;
+using ElementKit;
 using TMPro;
 using UnityEngine;
 
@@ -31,7 +33,7 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
   private bool _ask;
 
   /// <param name="busy">The game is in play, a render runs or settings are open: the window waits.</param>
-  /// <param name="save">Writes the settings file.</param>
+  /// <param name="save">Writes the settings file; false when it couldn't.</param>
   /// <param name="layoutsChanged">The layouts in use gained ElementNoteMod's viewers.</param>
   public ElementNoteModMoveRuntime(
     Main main,
@@ -48,9 +50,18 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
       ModsFolderElementNoteMod.Beside(main.Path),
       save,
       layoutsChanged,
-      main.LogException
+      main.LogException,
+      () => UnityEngine.Application.internetReachability != NetworkReachability.NotReachable,
+      Kit.ApiVersion,
+      UnityEngine.Application.Quit,
+      (time, cancellation) => Task.Delay(time, cancellation)
     );
-    _screen = new MoveScreen(_move, font, () => main.Settings.ReduceUiMotion, () => Quit(save));
+    _screen = new MoveScreen(
+      _move,
+      font,
+      () => main.Settings.ReduceUiMotion,
+      "Element " + main.Version + " · " + SystemInfo.operatingSystem
+    );
     _startedAt = Time.realtimeSinceStartup;
     // Before ElementNote's old viewers write their entries: they must still read as the player left them.
     _ask = _move.ShouldAsk();
@@ -78,18 +89,15 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
   {
     string package = Environment.GetEnvironmentVariable(PackageOverride);
     if (!string.IsNullOrEmpty(package) && File.Exists(package))
-      return new LocalElementNoteModSource(package);
-    string platform = UnityEngine.Application.platform is RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor
-      ? "windows"
-      : "macos";
+      return new LocalElementNoteModSource(package, null, Kit.ApiVersion);
+    string platform = UnityEngine.Application.platform switch
+    {
+      RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor => "windows",
+      RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor => "macos",
+      // ElementNoteMod is built for Windows and macOS only.
+      _ => null,
+    };
     return new GitHubElementNoteModSource(new Uri("https://github.com/KGH1113/ElementNote/releases/"), platform);
-  }
-
-  // Settings are kept before the game closes, so the restart finds them as they are.
-  private static void Quit(Func<bool> save)
-  {
-    save?.Invoke();
-    UnityEngine.Application.Quit();
   }
 
   public void Dispose()

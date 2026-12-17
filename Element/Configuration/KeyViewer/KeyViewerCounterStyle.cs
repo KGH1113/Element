@@ -22,12 +22,12 @@ public sealed class KeyViewerCounterStyle
   public KeyViewerCounterArrangement Arrangement = KeyViewerCounterArrangement.Center;
   public float Gap = 6;
 
-  public Color IdleFill = DefaultIdleFill;
-  public Color ActiveFill = DefaultActiveFill;
+  public KeyViewerColor IdleFill = DefaultIdleFill;
+  public KeyViewerColor ActiveFill = DefaultActiveFill;
 
   /// <summary>The digits' outline; clear draws none.</summary>
-  public Color IdleStroke = Color.clear;
-  public Color ActiveStroke = Color.clear;
+  public KeyViewerColor IdleStroke = Color.clear;
+  public KeyViewerColor ActiveStroke = Color.clear;
 
   public float FontSize = 16;
 

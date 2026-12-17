@@ -30,6 +30,7 @@ internal sealed class ViewerGalleryViewModel : ViewModel
   public readonly Action Add,
     Import;
   public readonly State<string> Editing = new("");
+  public readonly State<string> Actions = new("");
   public string Name = "";
   private readonly Action<KeyViewerTab, string> _rename;
 

@@ -82,7 +82,7 @@ internal static class NotePresetNotes
       OffsetX = p["noteOffsetX"].Number(0, -1000, 1000),
       OffsetY = p["noteOffsetY"].Number(0, -1000, 1000),
     };
-    note.BorderColor = style.Paint(p, "noteBorderColor", note.BorderColor);
+    note.BorderColor = style.Paint(p, "noteBorderColor", note.BorderColor.Custom);
     note.Gradient = style.Gradient(p, "note", ref note.Color, out note.GradientTop, out note.GradientBottom);
     note.GlowGradient = style.Gradient(
       p,

@@ -207,7 +207,7 @@ internal sealed class ToolbarViewModel : ViewModel
   {
     float shown =
       several ? -2
-      : any ? primary.EffectiveScale * 100
+      : any ? CanvasSession.EditScale(primary) * 100
       : 100;
     if (_scaleSelection != _selection.Selected)
     {
@@ -244,7 +244,7 @@ internal sealed class ToolbarViewModel : ViewModel
   {
     if (_session.Closing || !_selection.HasSelection)
       return true;
-    float current = CanvasSession.ValidScale(_selection.Primary.EffectiveScale);
+    float current = CanvasSession.EditScale(_selection.Primary);
     float min = Mathf.Min(20, current * 100);
     float max = Mathf.Max(CanvasSession.MaximumScale * 100, current * 100);
     if (
@@ -268,7 +268,7 @@ internal sealed class ToolbarViewModel : ViewModel
   public void ScaleBy(float ratio)
   {
     if (_selection.HasSelection)
-      SetScale(_selection.Primary.EffectiveScale * ratio);
+      SetScale(CanvasSession.EditScale(_selection.Primary) * ratio);
   }
 
   private void SetScale(float scale)
@@ -278,7 +278,7 @@ internal sealed class ToolbarViewModel : ViewModel
     _lastScale = -1;
     Status.Clear();
     IOverlayLayoutTarget target = _session.Frames[_selection.Selected].Target;
-    float current = CanvasSession.ValidScale(target.EffectiveScale);
+    float current = CanvasSession.EditScale(target);
     float maximum = CanvasSession.MaximumScale;
     target.SetBounds(
       CanvasSession.ToRect(

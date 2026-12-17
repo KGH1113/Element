@@ -98,6 +98,7 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
   {
     string id = tab.Id;
     bool chosen = tab == VM.Current;
+    UiColor marked = UiPalette.AccentSurface;
     return HStack(
         spacing: DotsGap,
         VAlignment.Center,
@@ -149,6 +150,7 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
         Button(Dots().Frame(width: DotsSize, height: DotsSize), () => VM.More(tab), ButtonStyle.Plain)
           .ButtonStyle(SurfaceHover.Of(8))
           .Named("More " + id)
+          .Background(() => VM.Actions.Value == id ? marked : UnityEngine.Color.clear, 8)
           .Frame(width: DotsSize, height: DotsSize)
       )
       .Frame(maxWidth: float.PositiveInfinity, height: ViewerGalleryViewModel.RowHeight);
@@ -232,7 +234,7 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
 
     foreach (var key in tab.Keys)
       if (key != null && !key.Hidden)
-        Box(key.X, key.Y, key.Width, key.Height, key.Style.IdleBackground);
+        Box(key.X, key.Y, key.Width, key.Height, key.Style.IdleBackground.Resolve(UiTheme.Accent));
     foreach (var item in tab.Stats)
       if (item != null && !item.Hidden)
         Box(
@@ -240,7 +242,9 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
           item.Y,
           item.Width,
           item.Height,
-          item.Visual?.Kind == KeyViewerVisualKind.Graph ? item.Graph.Color : item.Style.IdleBackground,
+          (item.Visual?.Kind == KeyViewerVisualKind.Graph ? item.Graph.Color : item.Style.IdleBackground).Resolve(
+            UiTheme.Accent
+          ),
           item.Visual?.Kind == KeyViewerVisualKind.Knob
         );
     return ZStack(Alignment.TopLeading, boxes.ToArray())

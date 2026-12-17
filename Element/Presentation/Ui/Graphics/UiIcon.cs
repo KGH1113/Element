@@ -465,16 +465,23 @@ internal sealed class UiIcon : UiVectorGraphic
         Line(mesh, 8.6f, 10.2f, 15.6f, 10.2f, 2f);
         break;
       case UiIconKind.Eye:
+        BeginPath();
+        Bezier(2, 12, 6.5f, 3.7f, 17.5f, 3.7f, 22, 12, true);
+        Bezier(22, 12, 17.5f, 20.3f, 6.5f, 20.3f, 2, 12, false);
+        Stroke(mesh, 2);
+        Dot(mesh, 12, 12, 2.85f);
+        break;
       case UiIconKind.Hidden:
+        // Leave a gap on both sides of the slash even at small sizes.
         BeginPath();
-        Bezier(3, 12, 6.5f, 6.5f, 17.5f, 6.5f, 21, 12, true);
+        Bezier(6, 7.5f, 4.2f, 8.6f, 3, 10.2f, 2, 12, true);
+        Bezier(2, 12, 5.4f, 18.2f, 11.5f, 19.5f, 15.6f, 17.5f, false);
         Stroke(mesh);
         BeginPath();
-        Bezier(3, 12, 6.5f, 17.5f, 17.5f, 17.5f, 21, 12, true);
+        Bezier(10, 6, 14.3f, 5, 19.2f, 6.9f, 22, 12, true);
+        Bezier(22, 12, 21.4f, 13.3f, 20.5f, 14.6f, 19.3f, 15.6f, false);
         Stroke(mesh);
-        Arc(mesh, 12, 12, 2.6f, 0, 360);
-        if (Kind == UiIconKind.Hidden)
-          Line(mesh, 5, 19, 19, 5, 2.2f);
+        Line(mesh, 4, 3.5f, 20, 20.5f, 2.2f);
         break;
       case UiIconKind.Clock:
         // A round face, its hands at ten past twelve.

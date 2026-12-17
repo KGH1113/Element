@@ -6,6 +6,7 @@ using System.Text;
 using System.Xml.Serialization;
 using Element.Configuration;
 using Element.Configuration.KeyViewer;
+using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
 using Element.Tests.Support;
 using UnityEngine;
@@ -147,6 +148,7 @@ internal static class SavedFormatTests
         && field.FieldType != typeof(KeyViewerGraph)
         && field.FieldType != typeof(KeyViewerVisual)
         && !(target is KeyViewerStat && field.Name == nameof(KeyViewerStat.KeysBelow))
+        && !(target is OverlayKeyViewerSettings && field.Name == nameof(OverlayKeyViewerSettings.ReferenceScale))
       )
         field.SetValue(target, Value(field.FieldType, field.Name, depth));
   }
@@ -167,6 +169,8 @@ internal static class SavedFormatTests
       return 0.25;
     if (type == typeof(Color))
       return new Color(0.5f, 0.25f, 0.75f, 1f);
+    if (type == typeof(KeyViewerColor))
+      return new KeyViewerColor(new Color(0.5f, 0.25f, 0.75f, 1f));
     if (type.IsEnum)
     {
       Array values = Enum.GetValues(type);

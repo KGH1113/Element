@@ -129,7 +129,10 @@ namespace Element.Editor
           Settle();
         }
         Shot("viewer");
+        var placed = new OverlayLayoutSettings { TemplateId = OverlayElementKinds.KeyViewer };
+        settings.OverlayLayouts.Add(placed);
         CheckViewerGallery(screen, camera, texture, name);
+        settings.OverlayLayouts.Remove(placed);
         CheckViewerImport(screen, picker, camera, texture, name);
         Assert(Words(panel.Root).Contains(L(language, "키뷰어 설정", "Key viewer settings")) && Words(panel.Root).Contains(L(language, "레이닝", "Notes")), name + ": nothing picked shows the whole viewer");
         screen.Select(new[] { two });
@@ -171,6 +174,30 @@ namespace Element.Editor
         Settle();
         Assert(panel.ToolRoot != null, name + ": a color opens in the column");
         Shot("color");
+        var chosenStyle = screen.Tab.Keys[two].Style;
+        KeyViewerColor originalIdle = chosenStyle.IdleBackground;
+        string globalHighlight = settings.HighlightColor;
+        Press(ColorPickerProbe.Segment(panel.ToolRoot, 0));
+        Settle();
+        Assert(chosenStyle.IdleBackground.Highlight && Mathf.Abs(chosenStyle.IdleBackground.a - originalIdle.a) < .001f,
+          name + ": linking retains this background's own opacity");
+        Assert(!ColorPickerProbe.Shown(ColorPickerProbe.Hex(panel.ToolRoot)) &&
+          ColorPickerProbe.Shown(ColorPickerProbe.Opacity(panel.ToolRoot)) &&
+          ColorPickerProbe.Shown(ColorPickerProbe.Alpha(panel.ToolRoot)), name + ": only opacity is edited while linked");
+        ColorPickerProbe.Opacity(panel.ToolRoot).text = "37";
+        Shot("highlight");
+        Assert(Mathf.Abs(chosenStyle.IdleBackground.a - .37f) < .001f && settings.HighlightColor == globalHighlight &&
+          !chosenStyle.ActiveBackground.Highlight && !screen.Tab.Keys[two].Ghost.Style.IdleBackground.Highlight,
+          name + ": the idle highlight opacity does not change the global accent or other fields");
+        screen.Escape();
+        Settle();
+        Hit("Color background idle");
+        Assert(!ColorPickerProbe.Shown(ColorPickerProbe.Hex(panel.ToolRoot)) &&
+          ColorPickerProbe.Opacity(panel.ToolRoot).text == "37", name + ": reopening restores the linked source and alpha");
+        Press(ColorPickerProbe.Segment(panel.ToolRoot, 1));
+        Settle();
+        Assert(!chosenStyle.IdleBackground.Highlight && ColorPickerProbe.Shown(ColorPickerProbe.Hex(panel.ToolRoot)) &&
+          Mathf.Abs(chosenStyle.IdleBackground.a - .37f) < .001f, name + ": switching to custom keeps the alpha");
         Rect tool = ScreenRectOf(panel.ToolRoot), canvasArea = ScreenRectOf(ByName<RectTransform>(screen.Frame.Root.transform, "Viewer canvas"));
         Assert(tool.xMin >= canvasArea.xMax - .5f, name + ": the picker keeps right of the canvas: " + tool + " / " + canvasArea);
         screen.Escape();
@@ -194,6 +221,7 @@ namespace Element.Editor
         Assert(screen.Stats.Count == 1 && screen.Keys.Count == 1, name + ": a selection can mix list items");
         Hit("Layer eye " + layers.Rows[16].Key);
         Assert(screen.Tab.Stats[1].Hidden && screen.Tab.Keys.Last().Hidden, name + ": the eye hides the whole pick");
+        Shot("visibility");
         Hit("Viewer undo");
         Assert(!screen.Tab.Stats[1].Hidden && !screen.Tab.Keys.Last().Hidden, name + ": undo shows both again");
         layers.Pick(layers.Rows[0], false);

@@ -31,7 +31,7 @@ internal sealed class KeyViewerLayerRowView : View<KeyViewerLayerRowViewModel>
   private static readonly UiColor HiddenFill = new Color(0, 0, 0, .22f);
   private static readonly UiColor SwatchFill = new Color(.055f, .055f, .06f);
   private static readonly UiColor SwatchLine = new Color(1, 1, 1, .06f);
-  private static readonly UiColor EyeInk = new Color(1, 1, 1, .38f);
+  private static readonly UiColor EyeInk = new Color(.81f, .81f, .83f);
 
   // The highlight color it is drawn in; the list is drawn again when that changes.
   private readonly UiColor _accent = UiPalette.Accent;
@@ -127,8 +127,8 @@ internal sealed class KeyViewerLayerRowView : View<KeyViewerLayerRowViewModel>
     Button(
         If(
             () => VM.Hidden,
-            () => Image(ElementIcons.Of(UiIconKind.Hidden), 18).Foreground(Muted),
-            () => Image(ElementIcons.Of(UiIconKind.Eye), 18).Foreground(EyeInk)
+            () => Image(ElementIcons.Of(UiIconKind.Hidden), 20).Foreground(Muted),
+            () => Image(ElementIcons.Of(UiIconKind.Eye), 20).Foreground(EyeInk)
           )
           .Frame(width: 28, height: 28, alignment: Alignment.Center),
         () => _list.ToggleHidden(VM),

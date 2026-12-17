@@ -7,6 +7,7 @@ using Element.Application.Layout;
 using Element.Application.Mods;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
@@ -39,6 +40,15 @@ internal sealed class OverlayCanvasHost : IDisposable
   /// <summary>The keys held down, put into <see cref="Values"/> key event by key event.</summary>
   public OverlayKeyPump Keys { get; } = new();
   public Func<KeyViewerSettings> ViewerSettings { get; set; }
+  public Func<Vector2> WindowPoints { get; set; }
+
+  public float ViewerReferenceScale() =>
+    KeyViewerScale.Reference(
+      new Vector2(Screen.width, Screen.height),
+      WindowPoints?.Invoke() ?? default,
+      LayoutSettings
+    );
+
   public IKeyViewerAxes ViewerAxes { get; set; }
   public KeyViewerImport ViewerImport { get; set; }
   public KeyViewerCounts ViewerCounts { get; set; } = new();

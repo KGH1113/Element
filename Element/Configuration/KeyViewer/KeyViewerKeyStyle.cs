@@ -20,12 +20,12 @@ public sealed class KeyViewerKeyStyle
   public static readonly Color DefaultIdleText = new(121 / 255f, 121 / 255f, 121 / 255f, .9f);
   public static readonly Color DefaultActiveText = Color.white;
 
-  public Color IdleBackground = DefaultIdleBackground;
-  public Color ActiveBackground = DefaultActiveBackground;
-  public Color IdleBorder = DefaultIdleBorder;
-  public Color ActiveBorder = DefaultActiveBorder;
-  public Color IdleText = DefaultIdleText;
-  public Color ActiveText = DefaultActiveText;
+  public KeyViewerColor IdleBackground = DefaultIdleBackground;
+  public KeyViewerColor ActiveBackground = DefaultActiveBackground;
+  public KeyViewerColor IdleBorder = DefaultIdleBorder;
+  public KeyViewerColor ActiveBorder = DefaultActiveBorder;
+  public KeyViewerColor IdleText = DefaultIdleText;
+  public KeyViewerColor ActiveText = DefaultActiveText;
 
   public float BorderWidth = 3;
   public float Radius = 10;

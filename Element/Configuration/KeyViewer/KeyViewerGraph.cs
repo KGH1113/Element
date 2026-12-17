@@ -45,7 +45,7 @@ public sealed class KeyViewerGraph
   /// </summary>
   public float Speed = DefaultSpeed;
 
-  public Color Color = DefaultColor;
+  public KeyViewerColor Color = DefaultColor;
 
   /// <summary>A speed the graph can draw: a missing or broken one is the default, the rest is rounded into range.</summary>
   public static float NormalizeSpeed(float speed) =>

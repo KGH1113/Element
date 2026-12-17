@@ -567,6 +567,40 @@ namespace Element.Editor
 
         // ---- The navigation card ----
         KeyViewerNavigation card = panel.Navigation;
+        ITrackpadViewport trackpad = InputGate.TrackpadViewport;
+        Assert(trackpad == panel, "the viewer canvas owns native gestures while it is open");
+        Vector2 ToWindow(Vector2 p) => new Vector2((p.x + area.anchoredPosition.x) / screen.Frame.Width,
+          1 - (p.y - area.anchoredPosition.y) / screen.Frame.Height);
+        var local = new Vector2(area.rect.width * .64f, area.rect.height * .27f);
+        Vector2 native = ToWindow(local);
+        Assert(trackpad.Accepts(native) && !trackpad.Accepts(ToWindow(card.Card(area.rect.height).center)) &&
+          !trackpad.Accepts(new Vector2(.02f,.5f)) && !trackpad.Accepts(new Vector2(.95f,.5f)) &&
+          !trackpad.Accepts(new Vector2(.5f,.99f)), "the header, side columns and minimap retain their own gestures");
+        panel.ZoomAt(local, 1);
+        Vector2 old = panel.Pan;
+        trackpad.SuppressWheel();
+        trackpad.Scroll(new Vector2(32 / screen.Frame.Width, -46 / screen.Frame.Height));
+        Assert(Vector2.Distance(panel.Pan - old, new Vector2(32, 46)) < .001f &&
+          Field<int>(panel, "_nativeFrame") == Time.frameCount, "precise pan is in scaled view units and suppresses Unity's duplicate wheel");
+        Vector2 fixedPoint = panel.ToWorld(local);
+        trackpad.Magnify(.25f, native);
+        Assert(Mathf.Abs(panel.Zoom - 1.25f) < .001f && Vector2.Distance(fixedPoint, panel.ToWorld(local)) < .001f,
+          "pinch uses the native point including the header and left column");
+        trackpad.Magnify(10, native);
+        Assert(panel.Zoom == KeyViewerCanvasPanel.MaxZoom, "pinch stays within zoom limits");
+        trackpad.Magnify(-.99f, native);
+        Assert(panel.Zoom == KeyViewerCanvasPanel.MinZoom, "reverse pinch moves immediately off the limit");
+        trackpad.Magnify(float.NaN, native);
+        trackpad.Rotate(60);
+        Assert(panel.Zoom == KeyViewerCanvasPanel.MinZoom && screen.Keys.Count == 0, "invalid pinch and rotate do not edit a key");
+        old = panel.Pan;
+        var picker = Field<ViewerGalleryPanel>(screen, "_gallery");
+        picker.Show();
+        trackpad.Scroll(Vector2.one);
+        trackpad.Magnify(.5f, native);
+        Assert(!trackpad.Accepts(native) && panel.Pan == old && panel.Zoom == KeyViewerCanvasPanel.MinZoom,
+          "an open picker blocks both new gestures and residual momentum");
+        picker.Hide();
         Assert(card.ZoomOutIcon != null && card.ZoomOutIcon.Kind == UiIconKind.Minus && card.ZoomOutIcon.gameObject.activeInHierarchy, "the zoom out button has its own minus");
         panel.Navigation.Fit.onClick.Invoke();
         panel.Tick();
@@ -731,6 +765,8 @@ namespace Element.Editor
         Frame("pressed");
         panel.ShowPressed(5, false);
         panel.SetTesting(false);
+        screen.Dispose();
+        Assert(InputGate.TrackpadViewport == null, "closing the editor releases native gestures");
       }
       finally
       {

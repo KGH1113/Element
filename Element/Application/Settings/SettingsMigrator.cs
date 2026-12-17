@@ -80,12 +80,16 @@ internal static class SettingsMigrator
     // A graph is a box of its own now: a stat that carried one is split in two, and the
     // untouched stock hand viewers gain their graph box once.
     KeyViewerGraphUpgrade.Run(settings.KeyViewers, version);
+    KeyViewerScale.RememberMatching(settings.OverlayLayouts);
     settings.Profiles ??= new();
     // Stored profiles hold their own viewers; the old switch is only ever read, so each is split
     // now, before the settings are saved without it.
     foreach (ElementProfile profile in settings.Profiles)
       if (profile?.Content?.KeyViewers != null)
+      {
         KeyViewerGraphUpgrade.Run(profile.Content.KeyViewers, profile.Content.SettingsVersion);
+        KeyViewerScale.RememberMatching(profile.Content.OverlayLayouts);
+      }
     settings.SettingsVersion = Math.Max(version, ElementSettings.CurrentSettingsVersion);
   }
 

@@ -1,9 +1,10 @@
 using System;
+using Element.Application.Input;
 using UnityEngine;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
-internal interface IKeyViewerCanvas : IDisposable
+internal interface IKeyViewerCanvas : IDisposable, ITrackpadViewport
 {
   void Build(RectTransform area, IKeyViewerEditorContext context, IKeyViewerEditorActions actions);
   void Refresh(bool restored);

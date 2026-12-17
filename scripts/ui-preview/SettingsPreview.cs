@@ -1248,7 +1248,23 @@ namespace Element.Editor
       toolbar.Move(new Vector2(previous.x, 10));
       toolbar.Dragging = false;
       Call(editor, "UpdateFrames");
+      var canvas = Session(editor).Host;
+      var previousPoints = canvas.WindowPoints;
+      canvas.WindowPoints = () => new Vector2(Screen.width, Screen.height) /
+        (.75f * OverlayLayoutPosition.ScreenScale(Screen.width, Screen.height));
       var hand = AddViewer();
+      canvas.WindowPoints = previousPoints;
+      Assert(Mathf.Abs(hand.EffectiveScale - .75f) < .001f && ScaleField(editor).text == "100",
+        "a new viewer matches ElementNote's screen size at 100%");
+      float initialWidth = hand.Bounds.width;
+      Assert(ToolbarModel(editor).CommitScale("50"), "a viewer accepts a relative scale");
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(Mathf.Abs(hand.Bounds.width * 2 - initialWidth) < .1f && Mathf.Abs(hand.Settings.Scale - .375f) < .001f
+        && ScaleField(editor).text == "50", "the toolbar scales relative to the viewer's desktop point");
+      Call(editor, "Undo");
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(Mathf.Abs(hand.Bounds.width - initialWidth) < .1f && ScaleField(editor).text == "100",
+        "undo restores the calibrated viewer");
       Assert(hand.TabId == "hand-16k" && Shown(ScaleField(editor)), "new viewers show the first hand tab with scale controls");
       Assert(hand.Bounds.x < 2 && hand.Bounds.width > 0, "new viewers start at the left edge: " + hand.Bounds);
       SaveFrame(camera, texture, canvases, name + "-viewer");
@@ -1256,7 +1272,8 @@ namespace Element.Editor
       Assert(menu != null && PopoverInside(editor, menu, Screen.width, Screen.height), "the viewer chooser fits");
       SaveFrame(camera, texture, canvases, name + "-viewer-menu");
       Press(ByName<Pressable>(menu, "Choose hand-4k"));
-      Assert(hand.TabId == "hand-4k", "picking another viewer changes this element");
+      Assert(hand.TabId == "hand-4k" && Mathf.Abs(hand.ReferenceScale - .75f) < .001f,
+        "picking another viewer preserves this element's reference size");
       Call(editor, "Undo");
       Call(editor, "UpdateFrames");
       Assert(hand.TabId == "hand-16k", "one undo restores the tab");

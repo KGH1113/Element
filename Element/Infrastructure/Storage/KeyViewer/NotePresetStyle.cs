@@ -176,25 +176,31 @@ internal sealed class NotePresetStyle
     return ColorOf(paint, fallback);
   }
 
-  public bool Gradient(JObject p, string field, ref Color solid, out Color top, out Color bottom)
+  public bool Gradient(
+    JObject p,
+    string field,
+    ref KeyViewerColor solid,
+    out KeyViewerColor top,
+    out KeyViewerColor bottom
+  )
   {
     var color = p[field + "Color"];
     var gradient = p[field + "Gradient"].ObjectOrNull();
     if (color is not JObject)
-      solid = ColorOf(color, solid);
+      solid = ColorOf(color, solid.Custom);
     top = bottom = solid;
     if (gradient?["stops"] is JArray stops && stops.Count >= 2)
     {
-      top = ColorOf(stops[0].ObjectOrNull()?["color"], solid);
-      bottom = ColorOf(stops[stops.Count - 1].ObjectOrNull()?["color"], solid);
+      top = ColorOf(stops[0].ObjectOrNull()?["color"], solid.Custom);
+      bottom = ColorOf(stops[stops.Count - 1].ObjectOrNull()?["color"], solid.Custom);
       if (stops.Count > 2 || gradient["angle"].Number(90, -360, 360) != 90)
         _preset.Warnings |= KeyViewerPresetWarning.Adjusted;
       return true;
     }
     if (color is not JObject pair)
       return false;
-    top = ColorOf(pair["top"], solid);
-    bottom = ColorOf(pair["bottom"], solid);
+    top = ColorOf(pair["top"], solid.Custom);
+    bottom = ColorOf(pair["bottom"], solid.Custom);
     solid = top;
     return true;
   }

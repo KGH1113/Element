@@ -8,6 +8,7 @@ using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.Ui.Graphics;
+using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using TMPro;
 using UnityEngine;
@@ -45,7 +46,8 @@ internal sealed class KeyViewerSpot
   private readonly OverlayShapeSettings _pictureShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
 
   private readonly KeyViewerFontMaterials _materials;
-  private Material _idleCounter,
+  private Material _plainCounter,
+    _idleCounter,
     _heldCounter;
   private OverlayFonts _fonts;
   private OverlayImages _images;
@@ -164,12 +166,8 @@ internal sealed class KeyViewerSpot
     Material countMaterial = labelMaterial;
     if (!string.IsNullOrEmpty(_counter.Font))
       countFont = Font(_counter.Font, out countMaterial);
-    _idleCounter = _heldCounter = countMaterial;
-    if (_materials != null && _countShown)
-    {
-      _idleCounter = _materials.Counter(countMaterial, _counter.IdleStroke, _counter.FontSize);
-      _heldCounter = _materials.Counter(countMaterial, _counter.ActiveStroke, _counter.FontSize);
-    }
+    _plainCounter = countMaterial;
+    CounterMaterials();
     DressCount(_count);
     DressCount(_outside);
     _countLine = LineHeight(countFont, _counter.FontSize);
@@ -253,7 +251,7 @@ internal sealed class KeyViewerSpot
       }
       _placeholder.Kind = kind == KeyViewerVisualKind.Knob ? UiIconKind.Knob : UiIconKind.Image;
       _placeholder.rectTransform.localScale = Vector3.one * (kind == KeyViewerVisualKind.Knob ? .9f : .54f);
-      _placeholder.color = _style.IdleText;
+      _placeholder.color = _style.IdleText.Resolve(UiTheme.Accent);
       _placeholder.SetVerticesDirty();
     }
     if (_placeholder != null)
@@ -331,12 +329,35 @@ internal sealed class KeyViewerSpot
     _picture.SetPixelsPerUnit(pixelsPerUnit);
   }
 
-  /// <summary>Draws again after a picture finished reading, or another font came in.</summary>
-  public void Refresh()
+  private void CounterMaterials()
   {
-    if (_style == null)
+    _idleCounter = _heldCounter = _plainCounter;
+    if (_materials == null || !_countShown)
       return;
-    Apply(_active, true);
+    _idleCounter = _materials.Counter(_plainCounter, _counter.IdleStroke.Resolve(UiTheme.Accent), _counter.FontSize);
+    _heldCounter = _materials.Counter(_plainCounter, _counter.ActiveStroke.Resolve(UiTheme.Accent), _counter.FontSize);
+  }
+
+  /// <summary>Refreshes linked paints without disturbing the count or the graph's history.</summary>
+  public void RefreshHighlight(KeyViewerStat stat = null)
+  {
+    // All live counter materials need to be retained, including fixed-color ones.
+    CounterMaterials();
+    if (stat?.Visual?.Kind == KeyViewerVisualKind.Graph && stat.Graph?.Color.Highlight == true)
+      _graph?.Configure(stat);
+    if (
+      (_active ? _style.ActiveText : _style.IdleText).Highlight
+      || (_active ? _style.ActiveBorder : _style.IdleBorder).Highlight
+      || (_active ? _style.ActiveBackground : _style.IdleBackground).Highlight
+      || (
+        _countShown
+        && (
+          (_active ? _counter.ActiveFill : _counter.IdleFill).Highlight
+          || (_active ? _counter.ActiveStroke : _counter.IdleStroke).Highlight
+        )
+      )
+    )
+      Apply(_active, true);
   }
 
   private void Apply(bool active, bool force)
@@ -363,15 +384,18 @@ internal sealed class KeyViewerSpot
     // A picture takes the place of the box's color and the label.
     OverlayImage picture = active && held != null ? held : idle;
     bool pictured = picture != null;
-    Color background = active ? _style.ActiveBackground : _style.IdleBackground;
+    Color accent = UiTheme.Accent;
+    KeyViewerColor paint = active ? _style.ActiveBackground : _style.IdleBackground;
+    Color background = paint.Resolve(accent);
     if (
       pictured
+      && !paint.Highlight
       && (
         background == KeyViewerKeyStyle.DefaultIdleBackground || background == KeyViewerKeyStyle.DefaultActiveBackground
       )
     )
       background = Color.clear;
-    Color border = active ? _style.ActiveBorder : _style.IdleBorder;
+    Color border = (active ? _style.ActiveBorder : _style.IdleBorder).Resolve(accent);
     _box.SetShape(_boxShape, background, border);
     if (_picture.gameObject.activeSelf != pictured)
       _picture.gameObject.SetActive(pictured);
@@ -389,8 +413,8 @@ internal sealed class KeyViewerSpot
       _label.gameObject.SetActive(labelShown);
     if (_count.gameObject.activeSelf != insideCount)
       _count.gameObject.SetActive(insideCount);
-    _label.color = active ? _style.ActiveText : _style.IdleText;
-    Color fill = active ? _counter.ActiveFill : _counter.IdleFill;
+    _label.color = (active ? _style.ActiveText : _style.IdleText).Resolve(accent);
+    Color fill = (active ? _counter.ActiveFill : _counter.IdleFill).Resolve(accent);
     _count.color = _outside.color = fill;
     Material counter = active ? _heldCounter : _idleCounter;
     if (counter != null && _count.fontSharedMaterial != counter)

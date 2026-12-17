@@ -118,5 +118,9 @@ internal static class KeyViewerGraphUpgrade
   private static bool Taken(KeyViewerTab tab, string id) =>
     (tab.Keys?.Any(k => k != null && k.Id == id) ?? false) || tab.Stats.Any(s => s != null && s.Id == id);
 
-  private static Color Clear(Color color) => new(color.r, color.g, color.b, 0);
+  private static KeyViewerColor Clear(KeyViewerColor color)
+  {
+    color.a = 0;
+    return color;
+  }
 }

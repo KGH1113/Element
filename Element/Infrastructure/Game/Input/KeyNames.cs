@@ -83,8 +83,10 @@ internal static class KeyNames
         return KeyCode.Backslash;
       // Some ISO and Korean keyboards send the physical backslash as
       // Non-US # or International3. Keep a real label when one is supplied.
+#pragma warning disable CS0618 // The game's older SkyHook can still report IgnoredInternal.
       if ((native is 0x32 or 0x89) && (label is KeyLabel.Unknown or KeyLabel.IgnoredInternal))
         return KeyCode.Backslash;
+#pragma warning restore CS0618
       if (native == 0x28)
         return KeyCode.Return;
       if (native == 0x58)

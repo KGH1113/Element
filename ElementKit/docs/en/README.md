@@ -8,7 +8,7 @@
 - **Overlay elements.** Players add, move, align and scale the elements your mod draws, like Element's own. Element takes care of layout, undo and saving to profiles.
 - **Toolbars and editing screens.** Your mod lays out the toolbar that shows when its element is selected, and the element's editing screen, as it likes. Element gives parts such as its bar, the Edit element button, Grow from, the preview and the property column, and keeps editing actions such as Cancel, Done and Undo.
 
-Everything players see is written with [ElementUI](https://github.com/KGH1113/ElementUI). `ApiVersion` is 1.
+Everything players see is written with [ElementUI](https://github.com/KGH1113/ElementUI). `ApiVersion` is 2. Use [`Kit.Current`](reference.md#applied-settings-in-apiversion-2) to read the profile and settings applied in the game.
 
 ## Read in order
 
@@ -19,4 +19,4 @@ Everything players see is written with [ElementUI](https://github.com/KGH1113/El
 5. [Editing screen](5-editing-screen.md): your own layout for the element's whole editing screen.
 6. [Draw separately over the game screen](6-screen-surface.md): elements that use their own window or a native layer, and keeping settings changed in code.
 
-[Reference](reference.md) lists every public member, where the parts work, the log messages and what changed in ApiVersion 1.
+[Reference](reference.md) lists every public member, where the parts work, the log messages and changes by API version.

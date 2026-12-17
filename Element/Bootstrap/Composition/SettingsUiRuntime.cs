@@ -72,11 +72,16 @@ internal sealed class SettingsUiRuntime : IDisposable
   public bool IsEditingLayout => _screens.IsEditingLayout;
   public bool IsOpen => _screens.IsOpen;
 
+  // Renaming the current profile or assigning an effect shortcut may save
+  // without reapplying the layout. Publish those changes too.
+  public event Action SettingsChanged;
+
   private SettingsFeatures CreateFeatures() =>
     new()
     {
       RenderPlanetPreview = _planetPreviews.Render,
       BlockedChatter = () => _main.Chatter.Blocked,
+      HasViewerKeys = () => _main.Runtime?.KeyLimiter?.HasViewerKeys == true,
       Updates = _main.Updates,
       JudgementTextLinked = _judgementTextLinked,
       Profiles = CreateProfiles(),
@@ -89,7 +94,7 @@ internal sealed class SettingsUiRuntime : IDisposable
   {
     try
     {
-      return new ProfileService(
+      var profiles = new ProfileService(
         new ProfileLibrary(_main.Settings, ProfileNames.Default),
         SystemFileDialogs.Create(_main.RuntimePath),
         new ProfileFileStore(),
@@ -100,6 +105,8 @@ internal sealed class SettingsUiRuntime : IDisposable
         _main.LogException,
         _canvas?.Images.Library
       );
+      SettingsChanged?.Invoke();
+      return profiles;
     }
     catch (Exception exception)
     {
@@ -122,6 +129,7 @@ internal sealed class SettingsUiRuntime : IDisposable
 
   public bool Save()
   {
+    SettingsChanged?.Invoke();
     try
     {
       _main.Settings.Save(_main.ModEntry);

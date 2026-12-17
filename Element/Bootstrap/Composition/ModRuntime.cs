@@ -25,6 +25,7 @@ using Element.Presentation.Notices;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
+using ElementKit;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -71,6 +72,7 @@ internal sealed class ModRuntime : IDisposable
   private FrameLoop _frameLoop;
   private UiErrorLog _uiErrors;
   private Action _applySettings;
+  private bool _settingsChanged;
   private bool _sceneHooked;
   private bool _initialized;
   private bool _disposed;
@@ -97,9 +99,8 @@ internal sealed class ModRuntime : IDisposable
       // Before any screen is made: what ElementUI catches reaches the log.
       _uiErrors ??= new UiErrorLog(_main.LogException);
       InputGate.Connect(GameAsyncInput.Clear);
-      _keyLimiter = new KeyLimiterService(new KeyLimiterKeyResolver());
+      _keyLimiter = new KeyLimiterService(new KeyLimiterKeyResolver(), () => _main.Settings.KeyViewerOnlyInput);
       _gameKeyLimiter = CreateGameKeyLimiter(_keyLimiter);
-      GameHooks.KeyLimiter = _gameKeyLimiter;
 
       _harmony = new Harmony(HarmonyId);
       FailedPatchGroups = PatchGroups.Apply(_harmony, typeof(Main).Assembly, _main.LogException);
@@ -152,7 +153,11 @@ internal sealed class ModRuntime : IDisposable
       _overlay.Canvas.Keys.Source = _overlayKeys;
       if (_trackpad != null)
         _overlay.Canvas.WindowPoints = _trackpad.WindowPoints;
-      _overlay.Canvas.ViewersChanged = _keyLimiter.SetViewers;
+      _overlay.Canvas.ViewersChanged = (viewers, layouts) =>
+      {
+        _keyLimiter.SetViewers(viewers, layouts);
+        SettingsChanged();
+      };
       HookCovers();
       _elementNoteModMove = new ElementNoteModMoveRuntime(
         _main,
@@ -172,6 +177,7 @@ internal sealed class ModRuntime : IDisposable
         () => _playState.IsPlaying,
         _offlineRender
       );
+      _settingsUi.SettingsChanged += SettingsChanged;
       _session = new GameplaySession(
         () => _main.Settings,
         _playState,
@@ -220,10 +226,12 @@ internal sealed class ModRuntime : IDisposable
           }
         ),
         new FrameTask("Apply the key limiter", () => _gameKeyLimiter?.Tick()),
+        new FrameTask("Publish Element settings", PublishSettings),
         new FrameTask("Join TUFReplay runs", _replays.Tick)
       );
       _initialized = true;
       ApplySettings();
+      PublishSettings();
       return true;
     }
     catch
@@ -249,6 +257,26 @@ internal sealed class ModRuntime : IDisposable
     // Its own guard: a failure here must not stop the rest of the settings applying.
     _guard.Run("Sync judgment text with ADOFAI", _events.PushHitTextHide);
     _guard.Run("Apply visual settings", _applySettings);
+    SettingsChanged();
+  }
+
+  private void SettingsChanged() => _settingsChanged = true;
+
+  // At most one snapshot for a frame's changes, after the game's keys were
+  // updated. Layout editors mutate live lists in place until Save or Cancel.
+  private void PublishSettings()
+  {
+    bool active = _gameKeyLimiter?.Active == true;
+    CurrentElement current = Kit.Current;
+    if (!_settingsChanged && current != null && current.KeyLimiter.Active == active)
+      return;
+    if (_settingsUi.IsEditingLayout)
+      return;
+    _settingsChanged = false;
+    Kit.Publish(
+      SettingsSnapshot.Capture(_main.Settings, _main.Updates?.AutomaticUpdates == true, active, current),
+      _main.LogException
+    );
   }
 
   /// <summary>
@@ -315,6 +343,8 @@ internal sealed class ModRuntime : IDisposable
 
     _elementNoteModMove?.Dispose();
     _elementNoteModMove = null;
+    if (_settingsUi != null)
+      _settingsUi.SettingsChanged -= SettingsChanged;
     _settingsUi?.Dispose();
     _settingsUi = null;
 
@@ -344,6 +374,7 @@ internal sealed class ModRuntime : IDisposable
       _main.LogException("Restore the game key limiter", exception);
     }
     _gameKeyLimiter = null;
+    Kit.Publish(null, _main.LogException);
 
     _recordingMode?.Dispose();
     _recordingMode = null;

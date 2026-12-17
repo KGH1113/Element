@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using Element.Domain.KeyLimiter;
+using Element.Infrastructure.Game.Patches;
 using Element.Infrastructure.Game.Settings;
-using HarmonyLib;
-using UnityEngine;
 
 namespace Element.Infrastructure.Game.Input;
 
@@ -16,21 +14,11 @@ namespace Element.Infrastructure.Game.Input;
 /// </summary>
 internal sealed class GameKeyLimiter : IDisposable
 {
-  private static readonly AccessTools.FieldRef<KeysSetting, HashSet<KeyCode>> UnityCache = AccessTools.FieldRefAccess<
-    KeysSetting,
-    HashSet<KeyCode>
-  >("_unityKeysCache");
-  private static readonly AccessTools.FieldRef<KeysSetting, HashSet<ushort>> AsyncCache = AccessTools.FieldRefAccess<
-    KeysSetting,
-    HashSet<ushort>
-  >("_asyncKeysCache");
-
   private readonly Func<KeyLimiterSnapshot> _current;
   private readonly Func<string> _menuLabel;
   private readonly Func<string> _menuDescription;
   private KeyLimiterSnapshot _applied;
-  private HashSet<KeyCode> _unityKeys;
-  private HashSet<ushort> _asyncKeys;
+  private GameLimiterKeys _keys;
 
   /// <param name="menuLabel">What the pause menu's Key Limiter row reads while Element's keys apply.</param>
   /// <param name="menuDescription">The row's description then: where to change the keys.</param>
@@ -60,16 +48,7 @@ internal sealed class GameKeyLimiter : IDisposable
       Apply(next);
       return;
     }
-    // The pause menu's own key editor replaces the caches through the game's
-    // setters; put Element's keys back while its profile is active.
-    if (
-      _unityKeys != null
-      && (
-        !ReferenceEquals(UnityCache(Persistence.keyLimiterKeys), _unityKeys)
-        || !ReferenceEquals(AsyncCache(Persistence.keyLimiterKeys), _asyncKeys)
-      )
-    )
-      Install();
+    _keys?.EnsureApplied();
   }
 
   public void Dispose()
@@ -86,42 +65,36 @@ internal sealed class GameKeyLimiter : IDisposable
       Release();
       return;
     }
-    // An empty set means "no limit" to the game. A sentinel nobody can press
-    // keeps the other side limited when only Unity or only async keys resolved.
-    HashSet<KeyCode> unityKeys = new(snapshot.AllowedKeys);
-    if (unityKeys.Count == 0)
-      unityKeys.Add(KeyCode.None);
-    HashSet<ushort> asyncKeys = new(snapshot.AllowedAsyncKeys);
-    if (asyncKeys.Count == 0)
-      asyncKeys.Add(ushort.MaxValue);
-    // The game may be reading the previous sets; publish new ones instead of mutating.
-    _unityKeys = unityKeys;
-    _asyncKeys = asyncKeys;
-    Install();
+    try
+    {
+      var next = new GameLimiterKeys(Persistence.keyLimiterKeys, snapshot);
+      if (!Active)
+        KeyLimiterPatches.Enable(this);
+      _keys = next;
+      _keys.EnsureApplied();
+      SetActive(true);
+    }
+    catch
+    {
+      Release();
+      throw;
+    }
   }
 
-  private void Install()
-  {
-    KeysSetting keys = Persistence.keyLimiterKeys;
-    UnityCache(keys) = _unityKeys;
-    AsyncCache(keys) = _asyncKeys;
-    SetActive(true);
-  }
-
-  // Clearing the caches makes the game reload the player's saved keys lazily.
   private void Release()
   {
-    if (_unityKeys != null)
+    if (_keys == null && !Active)
+      return;
+    try
     {
-      KeysSetting keys = Persistence.keyLimiterKeys;
-      if (ReferenceEquals(UnityCache(keys), _unityKeys))
-        UnityCache(keys) = null;
-      if (ReferenceEquals(AsyncCache(keys), _asyncKeys))
-        AsyncCache(keys) = null;
+      _keys?.Release();
+      _keys = null;
+      SetActive(false);
     }
-    _unityKeys = null;
-    _asyncKeys = null;
-    SetActive(false);
+    finally
+    {
+      KeyLimiterPatches.Disable(this);
+    }
   }
 
   private void SetActive(bool active)

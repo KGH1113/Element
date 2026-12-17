@@ -12,12 +12,32 @@ namespace Element.Tests.Application.KeyLimiter;
 
 internal static class KeyLimiterTests
 {
+  [Suite("general switch releases keys, picks up tab edits while off, and leaves empty input to the game")]
+  public static void GeneralSwitch()
+  {
+    bool enabled = false;
+    KeyLimiterService service = new(new KeyLimiterKeyResolver(), () => enabled);
+    Apply(service, "A");
+    Check(!service.ForGame.Enabled, "off with a viewer");
+    enabled = true;
+    Check(service.ForGame.Enabled && service.ForGame.Allows(KeyCode.A), "on without rebuilding");
+    enabled = false;
+    Check(!service.ForGame.Enabled, "release without rebuilding");
+    Apply(service, "B");
+    enabled = true;
+    Check(service.ForGame.Allows(KeyCode.B) && !service.ForGame.Allows(KeyCode.A), "changed while off");
+    Apply(service, "not-a-key");
+    Check(!service.ForGame.Enabled, "no recognized keys");
+    Apply(service);
+    Check(!service.ForGame.Enabled, "empty viewer");
+  }
+
   [Suite("allows ANSI and ISO backslash input")]
   public static void AllowsBackslashInput()
   {
     foreach (string name in new[] { "BACKSLASH", "\\" })
     {
-      KeyLimiterService service = new(new KeyLimiterKeyResolver());
+      KeyLimiterService service = new(new KeyLimiterKeyResolver(), () => true);
       Apply(service, name);
       Check(service.ForGame.Allows(KeyCode.Backslash), "backslash should be allowed");
       if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX))
@@ -35,7 +55,7 @@ internal static class KeyLimiterTests
   [Suite("keeps Menu in a mixed key viewer until removed")]
   public static void AllowsMenuInProfile()
   {
-    KeyLimiterService service = new(new KeyLimiterKeyResolver());
+    KeyLimiterService service = new(new KeyLimiterKeyResolver(), () => true);
     Apply(service, "A", "CONTEXT MENU");
     Check(service.ForGame.Allows(KeyCode.Menu), "Menu was dropped from the allowed keys");
     Check(!service.ForGame.Allows(KeyCode.LeftAlt), "Menu must not allow Alt");
@@ -51,7 +71,7 @@ internal static class KeyLimiterTests
   [Suite("enabled Element viewers own the limiter across profile changes and ignore ghosts and exclusions")]
   public static void ViewerKeys()
   {
-    KeyLimiterService service = new(new KeyLimiterKeyResolver());
+    KeyLimiterService service = new(new KeyLimiterKeyResolver(), () => true);
     var viewers = new KeyViewerSettings
     {
       Tabs =

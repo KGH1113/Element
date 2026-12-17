@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyLimiter;
@@ -11,11 +10,21 @@ namespace Element.Application.KeyLimiter;
 internal sealed class KeyLimiterService
 {
   private readonly IKeyLimiterKeyResolver _keys;
+  private readonly Func<bool> _enabled;
 
-  public KeyLimiterService(IKeyLimiterKeyResolver keys) => _keys = keys;
+  public KeyLimiterService(IKeyLimiterKeyResolver keys, Func<bool> enabled)
+  {
+    _keys = keys;
+    _enabled = enabled;
+  }
 
   private volatile KeyLimiterSnapshot _viewers;
-  public KeyLimiterSnapshot ForGame => _viewers ?? KeyLimiterSnapshot.Disabled;
+
+  public bool HasViewerKeys => _viewers?.Enabled == true;
+
+  // A General toggle doesn't rebuild the canvas. Keep the last committed viewer
+  // keys ready, including any tab changes made while the limiter was off.
+  public KeyLimiterSnapshot ForGame => _enabled() && HasViewerKeys ? _viewers : KeyLimiterSnapshot.Disabled;
 
   public void SetViewers(KeyViewerSettings viewers, List<OverlayLayoutSettings> layouts)
   {

@@ -131,7 +131,7 @@ namespace Element.Editor
         Shot("viewer");
         CheckViewerGallery(screen, camera, texture, name);
         CheckViewerImport(screen, picker, camera, texture, name);
-        Assert(Words(panel.Root).Contains(L(language, "배치 설정", "Layout")) && Words(panel.Root).Contains(L(language, "레이닝", "Notes")), name + ": nothing picked shows the whole viewer");
+        Assert(Words(panel.Root).Contains(L(language, "키뷰어 설정", "Key viewer settings")) && Words(panel.Root).Contains(L(language, "레이닝", "Notes")), name + ": nothing picked shows the whole viewer");
         screen.Select(new[] { two });
         Shot("key");
         TMP_InputField label = panel.Root.GetComponentsInChildren<TMP_InputField>(false)

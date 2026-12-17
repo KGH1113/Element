@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Element.Configuration;
 using Element.Presentation.OverlayEditor.KeyViewerEditor;
 using Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 using Element.Presentation.Ui.Popovers;
@@ -38,7 +39,10 @@ namespace Element.Editor
       Rect box = Area(row);
       Rect popup = ViewerPixels(gallery.Root, camera);
       Assert(popup.xMin >= 0 && popup.yMin >= 0 && popup.xMax <= target.width && popup.yMax <= target.height, name + ": gallery stays on screen");
-      Assert(box.width > 5 * box.height && box.xMax <= Area(more).xMin, name + ": single full-width hit area, separate actions");
+      Rect dots = Area(more);
+      Assert(box.width > popup.width * .7f && box.xMax <= dots.xMin &&
+        Mathf.Abs((box.xMin - popup.xMin) - (popup.xMax - dots.xMax)) < 2,
+        name + ": single full-width hit area, separate actions " + box + " " + dots + " " + popup);
       var canvas = row.GetComponentInParent<Canvas>();
       var raycaster = canvas.GetComponent<GraphicRaycaster>();
       bool added = raycaster == null;
@@ -117,6 +121,74 @@ namespace Element.Editor
         screen.Escape();
         Settle();
       }
+      CheckViewerGalleryWidth(screen, camera, target, name);
+    }
+
+    private static void CheckViewerGalleryWidth(KeyViewerEditorScreen screen, Camera camera,
+      RenderTexture target, string name)
+    {
+      var settings = new ElementSettings { KeyViewers = screen.Working.Clone() };
+      var session = new KeyViewerSession(settings, screen.Tab.Id, null);
+      using var panel = new ViewerGalleryPanel(screen.Frame, session, () => { }, () => { }, null);
+      panel.Show();
+      Settle();
+      panel.Sync();
+      Settle();
+      var list = ByName<ScrollRect>(panel.Root, "Viewer list");
+      var model = Field<ViewerGalleryViewModel>(panel, "_model");
+      var last = model.Tabs.Last();
+      var original = last.Name;
+      float compact = panel.Root.rect.width;
+      Assert(compact < 270, name + ": compact picker for 16K, 12K and other short names " + compact);
+      list.verticalNormalizedPosition = 0;
+      Settle();
+      float offset = list.content.anchoredPosition.y;
+      float Rename(string value)
+      {
+        float prior = panel.Root.rect.width;
+        model.Begin(last);
+        Settle();
+        var field = panel.Root.GetComponentsInChildren<TMP_InputField>(false).Single(f => f.name == "Viewer name");
+        Assert(field.text == last.Name && Mathf.Abs(list.content.anchoredPosition.y - offset) < 1,
+          name + ": rename starts on the current name and row " + field.text + " / " + last.Name);
+        field.text = value;
+        panel.Sync();
+        Settle();
+        Assert(panel.Root.rect.width == prior, name + ": typing does not move the picker");
+        field.onEndEdit.Invoke(field.text);
+        Assert(!panel.Typing && last.Name == value, name + ": finishing the edit updates the viewer");
+        panel.Sync();
+        Settle();
+        var row = ByName<Pressable>(panel.Root, "Choose " + last.Id);
+        var label = row.GetComponentsInChildren<TMP_Text>(false).FirstOrDefault(t => t.text == value);
+        Assert(label != null && !label.isTextTruncated && label.rectTransform.rect.width + 1 >= label.preferredWidth,
+          name + ": full name fits after rename " + value + " at width " + panel.Root.rect.width);
+        Assert(Mathf.Abs(list.content.anchoredPosition.y - offset) < 1,
+          name + ": rename kept the scroll offset " + offset + " -> " + list.content.anchoredPosition.y);
+        Rect popup = ViewerPixels(panel.Root, camera);
+        Rect dots = ViewerPixels((RectTransform)ByName<Pressable>(panel.Root, "More " + last.Id).transform, camera);
+        Assert(dots.xMax < popup.xMax && popup.xMax <= target.width, name + ": actions stay in the resized picker");
+        return panel.Root.rect.width;
+      }
+      float small = Rename("iiiiiiiiii");
+      float korean = Rename("양손 연습용 키뷰어");
+      Capture(camera, target, name + "-gallery-korean");
+      float wide = Rename("WWWWWWWWWW");
+      Assert(korean > small && wide > korean,
+        name + ": width follows glyphs for equal-length names " + small + ", " + korean + ", " + wide);
+      Capture(camera, target, name + "-gallery-wide");
+      list.verticalNormalizedPosition = 1;
+      panel.Sync();
+      Settle();
+      Assert(panel.Root.rect.width == wide, name + ": width does not change while scrolling");
+      list.verticalNormalizedPosition = 0;
+      Settle();
+      Assert(Rename(original) == compact, name + ": width shrinks after shortening the longest name");
+      last.Name = "WWWWWWWWWW";
+      panel.Show();
+      Settle();
+      Assert(panel.Root.rect.width == wide, name + ": an offscreen name contributes on open");
+      Debug.Log("VIEWER_WIDTH " + name + " short=" + compact + " Korean=" + korean + " wide=" + wide);
     }
 
     private static void CheckLayersScroll(KeyViewerEditorScreen screen, Camera camera, string name)

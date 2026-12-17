@@ -26,6 +26,8 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   private readonly EditorDiscardAsk _delete;
   private ScreenPanel _panel;
   private ViewerGalleryViewModel _model;
+  private ElementUI.ITextMeasurer _measure;
+  private bool _refit;
   private RectTransform _more;
   private ScrollRect _scroll;
   private float _menuOffset;
@@ -69,12 +71,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     float list = ViewerGalleryViewModel.ListHeightFor(tabs.Count, room);
     _model = new(tabs, _session.Tab, list, Choose, More, Add, Rename, PickFile);
     _panel = new ScreenPanel("Viewer gallery", _frame.Frame, UiPalette.Popover, keyboard: false, radius: 12);
-    Vector2 size = _panel.Mount(
-      _frame.NewBackend(),
-      new ViewerGalleryView(_model),
-      _model,
-      ViewerGalleryViewModel.Width
-    );
+    ElementUI.IBackend backend = _frame.NewBackend();
+    _measure = backend.Measurer;
+    Vector2 size = _panel.Mount(backend, new ViewerGalleryView(_model), _model, ListWidth());
     _scroll = _panel.Root.GetComponentInChildren<ScrollRect>(true);
     _scroll.onValueChanged.AddListener(Scrolled);
     Place(anchor, size);
@@ -82,6 +81,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   }
 
   private const float Gap = 6;
+
+  private float ListWidth() =>
+    ViewerGalleryView.WidthFor(_model.Tabs, _measure, _frame.Width - PopoverPlacement.Margin * 2);
 
   private float Room(Rect anchor) => Mathf.Max(_frame.Height - anchor.yMax, anchor.y) - Gap - PopoverPlacement.Margin;
 
@@ -98,7 +100,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
       Preview(new KeyViewerPreset { Problem = KeyViewerPresetProblem.Dialog });
       return;
     }
-    var pending = _import.Open(L("DM Note 또는 ElementNote 배치 가져오기", "Import a DM Note or ElementNote preset"));
+    var pending = _import.Open(
+      L("DM Note 또는 ElementNote 키뷰어 가져오기", "Import a DM Note or ElementNote key viewer")
+    );
     if (pending == null)
       return;
     if (pending.IsCompleted)
@@ -128,12 +132,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     Rect anchor = Bounds(Anchor);
     _preview = new ViewerImportViewModel(preset, Room(anchor), Open, Import);
     _panel = new ScreenPanel("Viewer import", _frame.Frame, UiPalette.Popover, keyboard: false, radius: 12);
-    Vector2 size = _panel.Mount(
-      _frame.NewBackend(),
-      new ViewerImportView(_preview),
-      _preview,
-      ViewerGalleryViewModel.Width
-    );
+    Vector2 size = _panel.Mount(_frame.NewBackend(), new ViewerImportView(_preview), _preview, ViewerImportView.Width);
     Place(anchor, size);
   }
 
@@ -156,10 +155,13 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     _frame.ViewModel.Notice(
       complete
         ? L(
-          $"배치 {chosen.Count}개를 가져왔어요",
-          chosen.Count == 1 ? "Imported 1 layout" : $"Imported {chosen.Count} layouts"
+          $"키뷰어 {chosen.Count}개를 가져왔어요",
+          chosen.Count == 1 ? "Imported 1 key viewer" : $"Imported {chosen.Count} key viewers"
         )
-        : L("배치를 가져왔지만 일부 이미지를 저장하지 못했어요", "Imported layouts. Some images could not be saved."),
+        : L(
+          "키뷰어를 가져왔지만 일부 이미지를 저장하지 못했어요",
+          "Imported key viewers. Some images could not be saved."
+        ),
       !complete
     );
   }
@@ -219,7 +221,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   public void Create(KeyViewerTab source)
   {
     if (source == null)
-      _session.Add(_session.Tab?.Limb ?? KeyViewerLimb.Hand, L("새 배치", "New layout"));
+      _session.Add(_session.Tab?.Limb ?? KeyViewerLimb.Hand, ViewerGalleryView.NewTitle);
     else
       _session.Duplicate(source);
     _changed();
@@ -229,7 +231,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
 
   private void Rename(KeyViewerTab tab, string name)
   {
+    string previous = tab.Name;
     _session.Rename(tab, name);
+    _refit |= tab.Name != previous;
     _renamed();
   }
 
@@ -308,6 +312,14 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   {
     if (_reading?.IsCompleted == true)
       Preview(Result(_reading));
+    // Wait for the inline field to close and keep the same list and scroll position.
+    if (_refit && !Typing)
+    {
+      _refit = false;
+      float width = ListWidth();
+      if (!Mathf.Approximately(width, _panel.Size.x))
+        Place(Bounds(Anchor), _panel.Refit(width));
+    }
     _panel?.Sync();
     Follow();
   }
@@ -340,6 +352,8 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     _more = null;
     _panel = null;
     _model = null;
+    _measure = null;
+    _refit = false;
     _scroll = null;
     _reveal = null;
   }

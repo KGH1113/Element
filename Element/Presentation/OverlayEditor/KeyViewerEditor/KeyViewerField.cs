@@ -19,7 +19,7 @@ internal static class KeyViewerField
   private static readonly UiColor Rest = new Color(.105f, .105f, .118f);
   private static readonly UiColor Line = new Color(1, 1, 1, .12f);
 
-  public static View Make(View field, string name, float width, bool selectAll = false)
+  public static View Make(View field, string name, float? width, bool selectAll = false, bool revealOnFocus = true)
   {
     var focused = new State<bool>(false);
     UiColor accent = UiPalette.SoftAccent;
@@ -29,13 +29,13 @@ internal static class KeyViewerField
       .OnFocusChanged(active =>
       {
         focused.Value = active;
-        if (active)
+        if (active && revealOnFocus)
           RevealSelection();
       })
       .Configure<TMP_InputField>(Prepare)
       .Named(name)
       .Font(Font.Body.Sized(FontSize))
-      .Frame(width: width, height: Height)
+      .Frame(width: width, maxWidth: width.HasValue ? null : float.PositiveInfinity, height: Height)
       .Background(Rest, 6)
       .Overlay(RoundedRectangle(6).Stroke(() => focused.Value ? accent : Line, 1).AllowsHitTesting(false));
   }

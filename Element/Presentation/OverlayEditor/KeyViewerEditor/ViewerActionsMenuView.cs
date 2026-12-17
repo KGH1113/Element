@@ -17,7 +17,7 @@ internal static class ViewerActionsMenuView
         Row("Rename viewer", L("이름 바꾸기", "Rename"), rename),
         Row("Duplicate viewer", L("복제해서 편집", "Edit a copy"), duplicate),
         Row("Clear counts", L("누른 횟수 0으로", "Reset press counts"), clear),
-        Row("Reset viewer", L("처음 모양으로", "Restore layout"), reset),
+        Row("Reset viewer", L("처음 모양으로", "Restore key viewer"), reset),
         Row(
             "Delete viewer",
             used ? L("오버레이에서 사용 중", "In use on overlay") : L("지우기", "Delete"),

@@ -49,7 +49,7 @@
 <td width="33%" valign="top">
 
 ### [게임 내 키뷰어](docs/features/key-viewer.md)
-키와 그래프를 배치하고 키를 눌러 색과 노트 흐름을 확인합니다. DM Note와 ElementNote에서 저장한 JSON 배치도 가져올 수 있습니다.
+키와 그래프를 배치하고 키를 눌러 색과 노트 흐름을 확인합니다. DM Note와 ElementNote의 JSON 파일에서 키뷰어를 가져올 수 있습니다.
 
 </td>
 </tr>

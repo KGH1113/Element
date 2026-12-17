@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Element.Application.Images;
+using Element.Application.KeyViewer;
 using Element.Configuration;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
@@ -104,34 +106,66 @@ internal sealed class KeyViewerSession
       return;
     Tab = source.Clone();
     Tab.Id = Guid.NewGuid().ToString("N");
-    string stem = source.Name ?? string.Empty;
-    for (int number = 2; ; number++)
-    {
-      string suffix = " " + number;
-      int length = Math.Min(stem.Length, KeyViewerTab.MaxNameLength - suffix.Length);
-      if (length > 0 && char.IsHighSurrogate(stem[length - 1]))
-        length--;
-      string name = stem.Substring(0, length).TrimEnd() + suffix;
-      if (Working.Tabs.Exists(other => other?.Name == name))
-        continue;
-      Tab.Name = name;
-      break;
-    }
+    Tab.Name = CopyName(source.Name);
     Working.Tabs.Add(Tab);
     Edited(null, 0);
   }
 
+  /// <summary>Each import gets its own ids and counts. The entire selection is one step, even for a full file.</summary>
+  public bool Import(KeyViewerPreset preset, IReadOnlyList<KeyViewerTab> selected, IOverlayImageLibrary images)
+  {
+    var copies = new List<KeyViewerTab>();
+    KeyViewerTab preferred = null;
+    foreach (var source in selected)
+    {
+      var copy = source.Clone();
+      copy.Id = Guid.NewGuid().ToString("N");
+      copies.Add(copy);
+      if (source == preset.Preferred)
+        preferred = copy;
+    }
+    if (copies.Count == 0)
+      return true;
+    bool complete = preset.StorePictures(copies, images);
+    foreach (var copy in copies)
+    {
+      copy.Name = ShortName(copy.Name, KeyViewerTab.MaxNameLength);
+      if (Working.Tabs.Exists(t => t?.Name == copy.Name))
+        copy.Name = CopyName(copy.Name);
+      Working.Tabs.Add(copy);
+    }
+    Tab = preferred ?? copies[0];
+    Edited(null, 0);
+    return complete;
+  }
+
+  private string CopyName(string stem)
+  {
+    for (int number = 2; ; number++)
+    {
+      string suffix = " " + number;
+      string name = ShortName(stem, KeyViewerTab.MaxNameLength - suffix.Length) + suffix;
+      if (Working.Tabs.Exists(other => other?.Name == name))
+        continue;
+      return name;
+    }
+  }
+
+  private static string ShortName(string name, int max)
+  {
+    name = (name ?? "").Trim();
+    int limit = Math.Min(max, name.Length);
+    if (limit > 0 && char.IsHighSurrogate(name[limit - 1]))
+      limit--;
+    return name.Substring(0, limit).TrimEnd();
+  }
+
   public void Rename(KeyViewerTab tab, string name)
   {
-    name = name.Trim();
+    name = ShortName(name, KeyViewerTab.MaxNameLength);
     if (name.Length == 0)
       return;
-    int limit = Math.Min(KeyViewerTab.MaxNameLength, name.Length);
-    if (char.IsHighSurrogate(name[limit - 1]))
-      limit--;
-    if (limit == 0)
-      return;
-    tab.Name = name.Substring(0, limit);
+    tab.Name = name;
     Edited(null, 0);
   }
 

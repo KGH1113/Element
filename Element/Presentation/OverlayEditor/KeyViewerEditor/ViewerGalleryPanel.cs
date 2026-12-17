@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.Ui.Declarative;
@@ -15,6 +17,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
 {
   private readonly EditorFramePanel _frame;
   private readonly KeyViewerSession _session;
+  private readonly KeyViewerImport _import;
+  private ViewerImportViewModel _preview;
+  private Task<KeyViewerPreset> _reading;
   private readonly Action _changed;
   private readonly Action _renamed;
   private readonly ListMenu _menu = new("Viewer actions", 212, UiPalette.Bar);
@@ -26,10 +31,17 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   private float _menuOffset;
   private string _reveal;
 
-  public ViewerGalleryPanel(EditorFramePanel frame, KeyViewerSession session, Action changed, Action renamed)
+  public ViewerGalleryPanel(
+    EditorFramePanel frame,
+    KeyViewerSession session,
+    Action changed,
+    Action renamed,
+    KeyViewerImport import
+  )
   {
     _frame = frame;
     _session = session;
+    _import = import;
     _changed = changed;
     _renamed = renamed;
     _delete = new(frame);
@@ -53,13 +65,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     Hide();
     List<KeyViewerTab> tabs = _session.Working.Tabs.FindAll(t => t != null);
     Rect anchor = Bounds(Anchor);
-    const float gap = 6;
-    // The room the list may take beside the footer: under the chooser, or above it when that is more.
-    float below = _frame.Height - anchor.yMax - gap - PopoverPlacement.Margin;
-    float above = anchor.y - gap - PopoverPlacement.Margin;
-    float room = Mathf.Max(below, above) - ViewerGalleryViewModel.FootHeight;
+    float room = Room(anchor) - ViewerGalleryViewModel.FootHeight;
     float list = ViewerGalleryViewModel.ListHeightFor(tabs.Count, room);
-    _model = new(tabs, _session.Tab, list, Choose, More, Add, Rename);
+    _model = new(tabs, _session.Tab, list, Choose, More, Add, Rename, PickFile);
     _panel = new ScreenPanel("Viewer gallery", _frame.Frame, UiPalette.Popover, keyboard: false, radius: 12);
     Vector2 size = _panel.Mount(
       _frame.NewBackend(),
@@ -69,11 +77,91 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     );
     _scroll = _panel.Root.GetComponentInChildren<ScrollRect>(true);
     _scroll.onValueChanged.AddListener(Scrolled);
+    Place(anchor, size);
+    Reveal(_session.Tab);
+  }
+
+  private const float Gap = 6;
+
+  private float Room(Rect anchor) => Mathf.Max(_frame.Height - anchor.yMax, anchor.y) - Gap - PopoverPlacement.Margin;
+
+  private void Place(Rect anchor, Vector2 size) =>
     PopoverPlacement.Place(
       Root,
-      PopoverPlacement.Under(anchor, anchor.x, size.x, size.y, gap, _frame.Width, _frame.Height)
+      PopoverPlacement.Under(anchor, anchor.x, size.x, size.y, Gap, _frame.Width, _frame.Height)
     );
-    Reveal(_session.Tab);
+
+  private void PickFile()
+  {
+    if (_import == null)
+    {
+      Preview(new KeyViewerPreset { Problem = KeyViewerPresetProblem.Dialog });
+      return;
+    }
+    var pending = _import.Open(L("DM Note 또는 ElementNote 배치 가져오기", "Import a DM Note or ElementNote preset"));
+    if (pending == null)
+      return;
+    if (pending.IsCompleted)
+      Preview(Result(pending));
+    else
+    {
+      Preview(null);
+      _reading = pending;
+    }
+  }
+
+  private static KeyViewerPreset Result(Task<KeyViewerPreset> pending)
+  {
+    try
+    {
+      return pending.GetAwaiter().GetResult();
+    }
+    catch (Exception)
+    {
+      return new KeyViewerPreset { Problem = KeyViewerPresetProblem.Read };
+    }
+  }
+
+  private void Preview(KeyViewerPreset preset)
+  {
+    Hide();
+    Rect anchor = Bounds(Anchor);
+    _preview = new ViewerImportViewModel(preset, Room(anchor), Open, Import);
+    _panel = new ScreenPanel("Viewer import", _frame.Frame, UiPalette.Popover, keyboard: false, radius: 12);
+    Vector2 size = _panel.Mount(
+      _frame.NewBackend(),
+      new ViewerImportView(_preview),
+      _preview,
+      ViewerGalleryViewModel.Width
+    );
+    Place(anchor, size);
+  }
+
+  private void Import()
+  {
+    var preset = _preview?.Preset;
+    if (preset == null)
+      return;
+    if (preset.Problem != KeyViewerPresetProblem.None)
+    {
+      PickFile();
+      return;
+    }
+    var chosen = _preview.Chosen();
+    if (chosen.Count == 0)
+      return;
+    bool complete = _session.Import(preset, chosen, _import.Images);
+    Hide();
+    _changed();
+    _frame.ViewModel.Notice(
+      complete
+        ? L(
+          $"배치 {chosen.Count}개를 가져왔어요",
+          chosen.Count == 1 ? "Imported 1 layout" : $"Imported {chosen.Count} layouts"
+        )
+        : L("배치를 가져왔지만 일부 이미지를 저장하지 못했어요", "Imported layouts. Some images could not be saved."),
+      !complete
+    );
   }
 
   // Brings a layout's row into view: now if the list is laid out, else on the next frame.
@@ -216,13 +304,20 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
       _menu.Hide();
   }
 
+  internal void Sync()
+  {
+    if (_reading?.IsCompleted == true)
+      Preview(Result(_reading));
+    _panel?.Sync();
+    Follow();
+  }
+
   public void Tick()
   {
     _delete.Tick();
     if (Asking || !Visible)
       return;
-    _panel.Sync();
-    Follow();
+    Sync();
     if (!Input.GetMouseButtonDown(0))
       return;
     Vector2 point = Input.mousePosition;
@@ -234,6 +329,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
 
   public void Hide()
   {
+    // Closing the picker, cancelling the editor, or resizing detaches any pending read.
+    _reading = null;
+    _preview = null;
     _menu.Hide();
     _model?.End(false);
     if (_scroll != null)
@@ -254,6 +352,8 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
       _model.End(true);
     else if (_menu.Visible)
       _menu.Hide();
+    else if (_preview != null)
+      Open();
     else if (Visible)
       Hide();
     else

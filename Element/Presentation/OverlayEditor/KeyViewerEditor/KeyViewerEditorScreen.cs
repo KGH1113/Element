@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Element.Application.Input;
+using Element.Application.KeyViewer;
 using Element.Application.Layout;
 using Element.Configuration;
 using Element.Configuration.KeyViewer;
@@ -79,6 +80,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   }
 
   internal Vector2Int? Viewport { get; set; }
+  internal KeyViewerImport Import { get; set; }
   public EditorFramePanel Frame { get; private set; }
   public bool IsOpen => Frame != null;
   public KeyViewerTab Tab => _session?.Tab;
@@ -175,7 +177,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     Frame.Ui.Panel("Inspector backdrop", Frame.Frame, right, top, width + 32, height, chrome, false);
     Frame.Ui.Panel("Inspector divider", Frame.Frame, right, top, 1, height, divider, false);
     _columnArea = Frame.Ui.Rect("Viewer column", Frame.Frame, right + 16, top + 16, width, height - 32);
-    _gallery = new ViewerGalleryPanel(Frame, _session, Changed, UpdateBar);
+    _gallery = new ViewerGalleryPanel(Frame, _session, Changed, UpdateBar, Import);
     MountParts();
     ApplyTesting();
   }

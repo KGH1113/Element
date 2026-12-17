@@ -85,6 +85,7 @@ namespace Element.Editor
       double clock = 0;
       var keys = new OverlayKeyPump();
       var axes = new PreviewViewerAxis();
+      var picker = new ViewerPresetPicker();
       KeyViewerCanvasPanel viewer = null;
       KeyViewerColumn column = null;
       try
@@ -107,7 +108,7 @@ namespace Element.Editor
           }),
           countOf: (tab, key) => saved.TryGetValue(tab + "/" + key, out int count) ? count : 0,
           setCount: (tab, key, count) => saved[tab + "/" + key] = count)
-          { Viewport = new Vector2Int(width, height) };
+          { Viewport = new Vector2Int(width, height), Import = picker.Service() };
         bool? committed = null;
         Assert(screen.Open(KeyViewerFirstRun.HandTab, value => committed = value) && column != null, name + ": the screen mounts the column");
         KeyViewerColumnPanel panel = column.Panel;
@@ -129,6 +130,7 @@ namespace Element.Editor
         }
         Shot("viewer");
         CheckViewerGallery(screen, camera, texture, name);
+        CheckViewerImport(screen, picker, camera, texture, name);
         Assert(Words(panel.Root).Contains(L(language, "배치 설정", "Layout")) && Words(panel.Root).Contains(L(language, "레이닝", "Notes")), name + ": nothing picked shows the whole viewer");
         screen.Select(new[] { two });
         Shot("key");

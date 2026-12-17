@@ -15,6 +15,7 @@ using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.Game.Play;
 using Element.Infrastructure.Platform;
 using Element.Infrastructure.Storage;
+using Element.Infrastructure.Storage.KeyViewer;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Mods;
@@ -71,6 +72,12 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
           FilePickers.ForPlatform("Images", OverlayImageFiles.Extensions),
           main.LogException
         )
+      );
+      Canvas.ViewerImport = new KeyViewerImport(
+        SystemFileDialogs.Create(main.RuntimePath),
+        NotePresetReader.Read,
+        Canvas.Images.Library,
+        main.LogException
       );
       _fontLoader = new FontBundleLoader(main.RuntimePath, main.Log, main.LogWarning, main.LogException);
       if (!_fontLoader.Load())

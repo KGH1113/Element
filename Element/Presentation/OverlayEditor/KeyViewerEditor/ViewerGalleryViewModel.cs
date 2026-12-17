@@ -28,7 +28,8 @@ internal sealed class ViewerGalleryViewModel : ViewModel
   public readonly float ListHeight;
   public readonly Action<KeyViewerTab> Choose,
     More;
-  public readonly Action Add;
+  public readonly Action Add,
+    Import;
   public readonly State<string> Editing = new("");
   public string Name = "";
   private readonly Action<KeyViewerTab, string> _rename;
@@ -40,7 +41,8 @@ internal sealed class ViewerGalleryViewModel : ViewModel
     Action<KeyViewerTab> choose,
     Action<KeyViewerTab> more,
     Action add,
-    Action<KeyViewerTab, string> rename
+    Action<KeyViewerTab, string> rename,
+    Action import
   )
   {
     Tabs = tabs;
@@ -49,6 +51,7 @@ internal sealed class ViewerGalleryViewModel : ViewModel
     Choose = choose;
     More = more;
     Add = add;
+    Import = import;
     _rename = rename;
   }
 

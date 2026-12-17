@@ -46,21 +46,40 @@ namespace Element.Editor
       GameObject root = check.Root;
       PageUi.Settle(check);
 
-      // Profiles first, then the shortcut, then motion and updates.
+      // Profiles first, then the shortcut, viewer input, motion and updates.
       TMP_Text link = PageUi.Label(root, UiText("프로필", "Profiles"));
       TMP_Text shortcutTitle = PageUi.Label(root, UiText("설정 단축키", "Settings shortcut"));
       Assert(link != null && shortcutTitle != null && PageUi.World(link).yMin > PageUi.World(shortcutTitle).yMax,
         "General starts with the profile link, above the shortcut card");
       Assert(PageUi.Shows(root, UiText("사용 중: ", "In use: ") + check.Features.Profiles.Active.Name),
         "the profile link names the profile in use");
-      Assert(PageUi.Switches(root).Length == 2
+      string viewerInput = UiText("Element 키뷰어의 키만 입력 허용", "Allow only keys from Element viewers");
+      Assert(PageUi.Switches(root).Length == 3
+        && PageUi.Shows(root, viewerInput)
         && PageUi.Shows(root, UiText("움직임 줄이기", "Reduce motion"))
         && PageUi.Shows(root, UiText("자동 업데이트", "Automatic updates")),
-        "General has the shortcut, motion and automatic update switches");
+        "General has the shortcut, viewer input, motion and automatic update switches");
       Assert(PageUi.Shows(root, Element.Presentation.Notices.UpdateStatusText.For(check.Features.Updates)),
         "the update switch says what happened to updates");
 
       // The switches write the settings they show.
+      bool limited = settings.KeyViewerOnlyInput;
+      var originalKeys = check.Features.HasViewerKeys;
+      check.Features.HasViewerKeys = () => false;
+      PageUi.Press(PageUi.SwitchBeside(root, viewerInput));
+      PageUi.Settle(check);
+      Assert(settings.KeyViewerOnlyInput != limited, "the viewer switch changes the active profile");
+      string noKeys = UiText("허용할 키가 없어 얼불춤 설정을 사용합니다. ElementNote의 키 리미터는 일시 중지됩니다.",
+        "No viewer keys. Using ADOFAI settings. ElementNote’s limiter is paused.");
+      Assert(PageUi.Shows(root, noKeys), "no usable keys explains fallback to the game's settings");
+      check.Features.HasViewerKeys = () => true;
+      general.Shown();
+      PageUi.Settle(check);
+      Assert(!PageUi.Shows(root, noKeys), "a committed viewer clears the fallback");
+      check.Features.HasViewerKeys = originalKeys;
+      PageUi.Press(PageUi.SwitchBeside(root, viewerInput));
+      PageUi.Settle(check);
+      Assert(settings.KeyViewerOnlyInput == limited, "the viewer switch can be undone");
       bool motion = settings.ReduceUiMotion;
       PageUi.Press(PageUi.SwitchBeside(root, UiText("움직임 줄이기", "Reduce motion")));
       PageUi.Settle(check);

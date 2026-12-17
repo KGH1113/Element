@@ -13,6 +13,10 @@ public sealed class ElementSettings : UnityModManager.ModSettings
 
   public bool RecordMode;
 
+  /// <summary>Let the regular keys in the placed viewers control the game's built-in limiter.</summary>
+  [System.ComponentModel.DefaultValue(false)]
+  public bool KeyViewerOnlyInput;
+
   public bool NativeEditorTrackpad = true;
 
   // Retained for layouts saved before the viewer moved to a separate mod.

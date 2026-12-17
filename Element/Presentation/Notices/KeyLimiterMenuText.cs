@@ -5,8 +5,11 @@ namespace Element.Presentation.Notices;
 /// <summary>What ADOFAI's Key Limiter row in the pause settings says while Element's keys apply.</summary>
 internal static class KeyLimiterMenuText
 {
-  public static string Label => UiLocale.L("Element 키", "Element keys");
+  public static string Label => "Element Keys";
 
   public static string Description =>
-    UiLocale.L("오버레이에 놓인 키뷰어의 키만 입력돼요.", "Only keys from the viewers on your overlay are accepted.");
+    UiLocale.L(
+      "Element 키뷰어의 일반 키만 허용합니다. Element → 일반에서 끌 수 있습니다.",
+      "Only regular keys from Element viewers are allowed. Turn this off in Element → General."
+    );
 }

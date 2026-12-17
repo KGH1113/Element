@@ -8,10 +8,8 @@
     <Nullable>disable</Nullable>
     <AssemblyName>ElementKit</AssemblyName>
     <!--
-      Folders only sort the files (Elements, Editing, Drawing, Input, Values,
-      Hosting); they add no namespace segment. Every public type stays in
-      ElementKit, values in ElementKit.Values, so moving a file never changes
-      the names other mods compile against.
+      Folders do not change the names other mods compile against. The public
+      namespaces are ElementKit, ElementKit.Values and ElementKit.Settings.
     -->
     <RootNamespace>ElementKit</RootNamespace>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -33,6 +31,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Element" />
     <InternalsVisibleTo Include="Element.Tests" />
+    <AdditionalFiles Include="../Element/Configuration/**/*.cs" />
+    <ProjectReference Include="../scripts/SettingsGenerator/SettingsGenerator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="OutputPath" />
   </ItemGroup>
 
   <ItemGroup>

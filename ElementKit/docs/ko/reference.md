@@ -2,14 +2,34 @@
 
 ## 공개 API
 
-모든 공개 타입은 `ElementKit` 네임스페이스에 있습니다. 폴더는 파일 정리용이고 네임스페이스는 늘지 않습니다.
+현재 설정을 나타내는 타입은 `ElementKit.Settings`, 값 타입은 `ElementKit.Values`, 나머지는 `ElementKit`에 있습니다.
 
 ```csharp
 namespace ElementKit
 {
     public static class Kit
     {
-        public const int ApiVersion = 1;
+        public const int ApiVersion = 2;
+        public static CurrentElement Current { get; }
+        public static event Action Changed;
+    }
+
+    public sealed class CurrentElement
+    {
+        public CurrentProfile Profile { get; }
+        public Settings.ElementSettings Settings { get; }
+        public KeyLimiterState KeyLimiter { get; }
+    }
+
+    public sealed class CurrentProfile
+    {
+        public string Id { get; }
+        public string Name { get; }
+    }
+
+    public readonly struct KeyLimiterState
+    {
+        public bool Active { get; }
     }
 
     [AttributeUsage(AttributeTargets.Class)]
@@ -209,6 +229,34 @@ ElementKit이 남기는 메시지는 `[ElementKit]`로, 요소가 멈춘 메시�
 [MyMod] Its "Streak bar" element stopped while laying out its editing screen in its editing screen (InvalidOperationException: EditorParts.EditButton() belongs in a toolbar: use it inside OverlayElement<T>.Toolbar, not on the editing screen.). Element paused it; the rest of the overlay keeps going.
 [MyMod] Its "Streak bar" element stopped while reading its mod for its toolbar (NullReferenceException: …). Element paused it; the rest of the overlay keeps going.
 ```
+
+## ApiVersion 2에서 추가된 현재 설정
+
+`Kit.Current`로 게임에 적용한 설정을 읽습니다. Element가 준비되기 전과 종료된 뒤에는 `null`입니다. `Profile.Id`와 `Profile.Name`은 현재 프로필을 가리킵니다. `Settings`에는 프로필과 공용 설정이 함께 들어갑니다. 일반, 하이라이트 색, `Tweaks`(`Gameplay`와 같은 값), `Effects`, `OverlayLayouts`, `KeyViewers`, `AutomaticUpdates` 등입니다. 선택하지 않은 프로필의 내용은 포함하지 않습니다.
+
+한 번 읽은 값과 목록은 바뀌지 않습니다. 프로필 전환, 설정 변경, 오버레이 저장 뒤에는 게임 스레드에서 `Kit.Changed`가 호출됩니다. 이때 `Kit.Current`를 다시 읽으세요. 편집 중인 오버레이와 취소한 변경은 내보내지 않습니다. Element가 종료될 때도 한 번 호출됩니다. 모드가 꺼질 때 구독을 해제하세요.
+
+```csharp
+using ElementKit;
+
+static void Start()
+{
+    Kit.Changed += Refresh;
+    Refresh();
+}
+
+static void Refresh()
+{
+    var current = Kit.Current;
+    bool elementHasPriority = current?.Settings.KeyViewerOnlyInput == true;
+    bool elementFiltersKeys = current?.KeyLimiter.Active == true;
+    bool fineRotation = current?.Settings.Tweaks.Editor.FineRotation == true;
+}
+
+static void Stop() => Kit.Changed -= Refresh;
+```
+
+`KeyViewerOnlyInput`이 켜져 있으면 Element가 우선합니다. 사용할 키가 하나도 없으면 얼불춤 설정을 사용하므로 `KeyLimiter.Active`는 거짓입니다. 다른 리미터를 중지할 때는 첫 번째 값을 보세요.
 
 ## ApiVersion 1
 

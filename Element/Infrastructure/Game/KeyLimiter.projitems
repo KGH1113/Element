@@ -1,0 +1,18 @@
+<Project>
+  <!-- Also compiled by ElementNoteMod. The mod must work without Element.dll.
+       Keep the game's key mapping, cache lifetime and menu patches identical. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../../Application/KeyLimiter/IKeyLimiterKeyResolver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../Application/KeyLimiter/KeyLimiterKeySelection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../Domain/KeyLimiter/KeyLimiterSnapshot.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input/GameKeyLimiter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input/GameLimiterKeys.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input/KeyLimiterKeyResolver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input/KeyNames.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input/ResolvedLimiterKey.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Patches/KeyLimiterPatches.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Patches/PatchGroupAttribute.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Patches/PatchGroupNames.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Settings/KeyLimiterMenuRow.cs" />
+  </ItemGroup>
+</Project>

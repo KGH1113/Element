@@ -7,7 +7,7 @@ using Element.Configuration.Overlay;
 namespace Element.Configuration.Profiles;
 
 /// <summary>
-/// What a profile carries: the overlay, Element's key viewers, effect presets,
+/// A profile carries the overlay, Element's key viewers and limiter, effect presets,
 /// gameplay tweaks, the highlight color and the overlay's default font. The chatter filter suits
 /// one keyboard, and general preferences such as shortcuts suit one PC, so
 /// every profile shares those.
@@ -17,6 +17,9 @@ public sealed class ProfileContent
 {
   /// <summary>The settings version the values were saved in; applying them migrates from it.</summary>
   public int SettingsVersion;
+
+  [System.ComponentModel.DefaultValue(false)]
+  public bool KeyViewerOnlyInput;
   public string HighlightColor = ElementSettings.DefaultHighlightColor;
 
   // An OverlayFontKey; the font itself stays on each PC, found by its name.
@@ -33,6 +36,7 @@ public sealed class ProfileContent
       new ProfileContent
       {
         SettingsVersion = settings.SettingsVersion,
+        KeyViewerOnlyInput = settings.KeyViewerOnlyInput,
         HighlightColor = settings.HighlightColor,
         OverlayFont = settings.OverlayFont ?? "",
         Gameplay = settings.Gameplay,
@@ -55,6 +59,7 @@ public sealed class ProfileContent
     ElementSettings settings = new()
     {
       SettingsVersion = copy.SettingsVersion,
+      KeyViewerOnlyInput = copy.KeyViewerOnlyInput,
       HighlightColor = string.IsNullOrWhiteSpace(copy.HighlightColor)
         ? ElementSettings.DefaultHighlightColor
         : copy.HighlightColor,
@@ -74,6 +79,7 @@ public sealed class ProfileContent
   /// </summary>
   public static void Apply(ElementSettings prepared, ElementSettings live)
   {
+    live.KeyViewerOnlyInput = prepared.KeyViewerOnlyInput;
     live.HighlightColor = prepared.HighlightColor;
     live.OverlayFont = prepared.OverlayFont;
     // The incoming values take this PC's chatter filter.

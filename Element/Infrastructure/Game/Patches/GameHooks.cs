@@ -19,8 +19,6 @@ internal static class GameHooks
 
   public static GameHitTextHide HitTextHide { get; set; }
 
-  public static GameKeyLimiter KeyLimiter { get; set; }
-
   /// <summary>Read on SkyHook's native thread too.</summary>
   public static ChatterBlocker Chatter { get; set; }
 
@@ -40,7 +38,6 @@ internal static class GameHooks
     Gameplay = null;
     Recording = null;
     HitTextHide = null;
-    KeyLimiter = null;
     Chatter = null;
     OverlayKeys = null;
     Effects = null;

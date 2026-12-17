@@ -19,6 +19,9 @@ internal sealed class SettingsFeatures
   /// <summary>The presses the chatter blocker dropped since the game started; null shows 0.</summary>
   public Func<long> BlockedChatter;
 
+  /// <summary>Whether a placed viewer supplies any usable keys, even while the limiter is off.</summary>
+  public Func<bool> HasViewerKeys;
+
   /// <summary>Automatic updates, at the end of General; null leaves the row out.</summary>
   public IModUpdates Updates;
 

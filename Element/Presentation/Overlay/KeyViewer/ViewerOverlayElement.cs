@@ -87,7 +87,10 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     _padding = viewers.Padding;
     _label = NameOf(tab);
     _play = _host.ViewerCounts.Create(_tab, _notes);
-    _drawing = new KeyViewerDrawing(Rect, _host.Fonts, _host.Images) { Axes = _host.ViewerAxes };
+    _drawing = new KeyViewerDrawing(Rect, _host.Fonts, _host.Images, _host.ViewerRainShader)
+    {
+      Axes = _host.ViewerAxes,
+    };
     _drawing.Show(_tab, _notes, _padding);
     _size = _drawing.Size;
     _host.ViewerInput.Add(_play);

@@ -25,6 +25,7 @@ internal sealed class FormulaEditing : Observable
   private OverlayVariable _root;
   private int _selected = -1;
   private bool _typed;
+  private OverlayPiece _newOperand;
   private OverlayTypeProblem _problem;
 
   public FormulaSlot Slot
@@ -145,6 +146,7 @@ internal sealed class FormulaEditing : Observable
     _path.Clear();
     _path.Add(new FormulaFrame(_root, slot.Type, -1, slot.IsText, null));
     _selected = _root.Count - 1;
+    _newOperand = null;
     _typed = false;
     _problem = Check();
     Changed();
@@ -465,7 +467,9 @@ internal sealed class FormulaEditing : Observable
     if (owner == null || owner.Kind != OverlayPieceKind.Function)
       return false;
     return !(
-      OverlayFunctions.Is(owner, OverlayFunctions.Comparison) && step > 1 && OverlayFunctions.IsList(_path[step - 1].Owner)
+      OverlayFunctions.Is(owner, OverlayFunctions.Comparison)
+      && step > 1
+      && OverlayFunctions.IsList(_path[step - 1].Owner)
     );
   }
 
@@ -616,15 +620,27 @@ internal sealed class FormulaEditing : Observable
     if (kind == OverlayValueType.Compare)
       // A comparison key changes the picked comparison, or puts one in an empty slot; a condition there is picked away first.
       return IsCompare(key)
+        && (
+          Path.Count == 1
+          || OverlayVariableTypes.SignFits(key, OverlayVariableTypes.ComparisonType(Path[Path.Count - 1].Owner))
+        )
         && (picked != null ? picked.Kind == OverlayPieceKind.Compare && picked.Op != key : working.Count == 0);
     if (IsCompare(key))
       return false;
     // A time is typed on the keypad with its colons: "14:30:00".
-    if (picked is { Kind: OverlayPieceKind.Time } || (kind == OverlayValueType.Time && picked == null && working.Count == 0))
+    if (
+      picked is { Kind: OverlayPieceKind.Time }
+      || (kind == OverlayValueType.Time && picked == null && working.Count == 0)
+    )
       return CanTypeTime(picked, key);
     if (key == ':')
       return false;
-    if (kind != OverlayValueType.Number && kind != OverlayValueType.Any && kind != OverlayValueType.Comparable && kind != OverlayValueType.Time)
+    if (
+      kind != OverlayValueType.Number
+      && kind != OverlayValueType.Any
+      && kind != OverlayValueType.Comparable
+      && kind != OverlayValueType.Time
+    )
       return false;
     if (char.IsDigit(key) || key == '.')
     {
@@ -665,12 +681,21 @@ internal sealed class FormulaEditing : Observable
       return Back();
     OverlayVariable working = Working;
     OverlayPiece picked = SelectedPiece;
-    if (picked is { Kind: OverlayPieceKind.Time } || (Kind == OverlayValueType.Time && picked == null && working.Count == 0))
+    if (
+      picked is { Kind: OverlayPieceKind.Time }
+      || (Kind == OverlayValueType.Time && picked == null && working.Count == 0)
+    )
     {
       if (picked is { Kind: OverlayPieceKind.Time })
         picked.Text += key;
       else
-        Put(OverlayPiece.TimePiece(key == ':' ? "0:" : key == '.' ? "0." : key.ToString()));
+        Put(
+          OverlayPiece.TimePiece(
+            key == ':' ? "0:"
+            : key == '.' ? "0."
+            : key.ToString()
+          )
+        );
       Commit();
       return true;
     }
@@ -690,6 +715,7 @@ internal sealed class FormulaEditing : Observable
     {
       if (picked != null && picked.Kind == OverlayPieceKind.Number)
       {
+        _newOperand = null;
         string text = picked.Text;
         // "0" then "7" is "7", not "07".
         if (key != '.' && (text == "0" || text == "-0"))
@@ -716,7 +742,8 @@ internal sealed class FormulaEditing : Observable
       // An operator brings the number after it, picked to be typed over, so
       // a calculation never ends in an operator.
       InsertAfter(OverlayPiece.OperatorPiece(op));
-      InsertAfter(OverlayPiece.NumberPiece("0"));
+      _newOperand = OverlayPiece.NumberPiece("0");
+      InsertAfter(_newOperand);
     }
     Commit();
     return true;
@@ -767,7 +794,9 @@ internal sealed class FormulaEditing : Observable
     OverlayPiece picked = SelectedPiece;
     // The number an operator brought, to be typed over, gives its place to an empty group.
     bool typedOver =
-      picked is { Kind: OverlayPieceKind.Number } && _selected > 0 && Working[_selected - 1].Kind == OverlayPieceKind.Operator;
+      picked is { Kind: OverlayPieceKind.Number }
+      && _selected > 0
+      && Working[_selected - 1].Kind == OverlayPieceKind.Operator;
     bool around = picked != null && picked.Kind != OverlayPieceKind.Operator && !typedOver;
     OverlayPiece group = OverlayPiece.GroupPiece(around ? new OverlayVariable(picked) : new OverlayVariable());
     if (around || typedOver)
@@ -917,7 +946,10 @@ internal sealed class FormulaEditing : Observable
   /// <summary>The picked words become <paramref name="words"/>; an empty place for words takes them.</summary>
   public void SetText(string words)
   {
-    if (!string.IsNullOrEmpty(words) && PutWhereEmpty(OverlayPiece.TextPiece(words), OverlayValueType.Text, OverlayValueType.Any))
+    if (
+      !string.IsNullOrEmpty(words)
+      && PutWhereEmpty(OverlayPiece.TextPiece(words), OverlayValueType.Text, OverlayValueType.Any)
+    )
       return;
     OverlayPiece piece = SelectedPiece;
     if (piece == null || piece.Kind != OverlayPieceKind.Text || piece.Text == (words ?? ""))
@@ -943,21 +975,13 @@ internal sealed class FormulaEditing : Observable
     Commit();
   }
 
-  /// <summary>The element whose fields are edited: its storages are the ones the list offers.</summary>
-  public string ElementId { get; set; } = "";
-
-  /// <summary>The picked piece becomes <paramref name="piece"/>, in its place.</summary>
-  public void ReplacePicked(OverlayPiece piece)
-  {
-    if (!Active || piece == null || _selected < 0 || _selected >= Working.Count)
-      return;
-    Working.Set(_selected, piece);
-    Commit();
-  }
-
   /// <summary>Whether the picked piece, or the empty place, takes a key pressed now.</summary>
   public bool TakesKey =>
-    Active && (SelectedPiece is { Kind: OverlayPieceKind.Key } || (SelectedPiece == null && Working.IsEmpty && Kind == OverlayValueType.Key));
+    Active
+    && (
+      SelectedPiece is { Kind: OverlayPieceKind.Key }
+      || (SelectedPiece == null && Working.IsEmpty && Kind == OverlayValueType.Key)
+    );
 
   /// <summary>The picked image becomes the one named <paramref name="name"/>.</summary>
   public void SetImage(string name)
@@ -1179,6 +1203,17 @@ internal sealed class FormulaEditing : Observable
       || value.IsMaker;
   }
 
+  // A text run is one expression. Only an operator's new operand or a slot
+  // inside that expression takes another value. Functions can still wrap it.
+  public bool InsertsBeside(OverlayValueDefinition value) =>
+    Active
+    && Slot.IsText
+    && _path.Count == 1
+    && !Working.IsEmpty
+    && !Wraps(value)
+    && SelectedPiece?.Kind != OverlayPieceKind.Operator
+    && (_newOperand == null || _newOperand != SelectedPiece);
+
   /// <summary>Whether <paramref name="value"/> can go where values go now: after the picked piece, or in its place.</summary>
   public bool CanDrop(OverlayValueDefinition value)
   {
@@ -1190,6 +1225,8 @@ internal sealed class FormulaEditing : Observable
         && (Slot?.TakesGradient ?? true);
     if (!Active)
       return false;
+    if (InsertsBeside(value))
+      return true;
     OverlayPiece piece = PieceFor(value);
     // A function picked while a piece is picked takes that piece in: it must give what the piece's place
     // takes, and have a slot the piece fits.
@@ -1206,7 +1243,7 @@ internal sealed class FormulaEditing : Observable
     // A comparison or a point goes only where one is needed, and only one or a condition goes there.
     bool own = needed == OverlayValueType.Compare || needed == OverlayValueType.Point;
     if (own)
-      return found == needed || OverlayFunctions.Of(piece)?.FollowsPlace == true;
+      return found == needed || (needed == OverlayValueType.Point && OverlayFunctions.Of(piece)?.FollowsPlace == true);
     // An image only fills a shape: it goes nowhere else, not even where anything goes.
     if (found == OverlayValueType.Image)
       return needed == OverlayValueType.Image || needed == OverlayValueType.Paint;
@@ -1223,10 +1260,12 @@ internal sealed class FormulaEditing : Observable
   /// </summary>
   public FormulaDropResult Drop(FormulaSlot slot, OverlayValueDefinition value)
   {
-    if (!Accepts(slot, value))
+    // An open function validates its own input. Its outer field can have a different type,
+    // such as a list inside Includes in a numeric Condition.
+    if (slot == null || ((!Active || _slot.Key != slot.Key) && !Accepts(slot, value)))
       return FormulaDropResult.Refused;
     Activate(slot);
-    if (!CanDrop(value))
+    if (!CanDrop(value) || InsertsBeside(value))
       return FormulaDropResult.Refused;
     if (Wraps(value))
     {
@@ -1242,6 +1281,7 @@ internal sealed class FormulaEditing : Observable
       return FormulaDropResult.Applied;
     }
     Put(Made(value, NeededAt(_selected, Replaces())));
+    _newOperand = null;
     Commit();
     return FormulaDropResult.Applied;
   }
@@ -1289,16 +1329,12 @@ internal sealed class FormulaEditing : Observable
       OverlayValueId.MakeText => OverlayPiece.TextPiece(""),
       OverlayValueId.MakeBool => OverlayPiece.BoolPiece(true),
       OverlayValueId.MakeFalse => OverlayPiece.BoolPiece(false),
-      OverlayValueId.MakeList => OverlayFunctions.Blank(OverlayFunctions.All),
       OverlayValueId.MakeGroup => OverlayPiece.GroupPiece(new OverlayVariable()),
-      OverlayValueId.MakeCompare => OverlayPiece.ComparePiece('≥'),
       OverlayValueId.MakePoint => OverlayPiece.PointPiece(OverlayGrowth.Auto),
       OverlayValueId.CustomColor => OverlayPiece.ColorPiece("#FFFFFF"),
       OverlayValueId.MakeImage => OverlayPiece.ImagePiece(""),
       OverlayValueId.MakeDefaultFont => OverlayPiece.FontPiece(""),
       OverlayValueId.MakeKey => OverlayPiece.KeyPiece(""),
-      // A storage of another element, to be picked from their list.
-      OverlayValueId.MakeStorageRef => OverlayPiece.ValuePiece(OverlayValueId.MakeStorageRef),
       OverlayValueId.MakeTime => OverlayPiece.TimePiece(""),
       _ when value.IsFunction => OverlayFunctions.Blank(OverlayFunctions.MadeBy(value.Id)?.Key),
       _ => OverlayPiece.ValuePiece(value.Id),
@@ -1331,7 +1367,7 @@ internal sealed class FormulaEditing : Observable
     OverlayPiece at = _selected >= 0 ? working[_selected] : working.Last;
     if (at.Kind == OverlayPieceKind.Operator)
       return false;
-    if (Kind != OverlayValueType.Any)
+    if (Kind != OverlayValueType.Any || _path.Count > 1)
       return true;
     // In Any, a value beside a calculation's number would join nothing: it replaces that number.
     int index = _selected >= 0 ? _selected : working.Count - 1;
@@ -1389,6 +1425,21 @@ internal sealed class FormulaEditing : Observable
   private void Commit()
   {
     _typed = true;
+    // Picking a different type on either side must never leave a hidden
+    // invalid sign in the condition (for example, Includes > true).
+    for (int i = _path.Count - 1; i > 0; i--)
+    {
+      OverlayPiece owner = _path[i].Owner;
+      if (!OverlayFunctions.Is(owner, OverlayFunctions.If) && !OverlayFunctions.Is(owner, OverlayFunctions.Comparison))
+        continue;
+      OverlayVariable sign = owner.Slots[OverlayFunctions.Sign];
+      if (
+        sign.Count == 1
+        && sign[0].Kind == OverlayPieceKind.Compare
+        && !OverlayVariableTypes.SignFits(sign[0].Op, OverlayVariableTypes.ComparisonType(owner))
+      )
+        sign[0].Op = '=';
+    }
     _problem = Check();
     Changed();
     if (_problem == null)

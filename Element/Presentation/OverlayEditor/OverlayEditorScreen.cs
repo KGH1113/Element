@@ -11,6 +11,7 @@ using Element.Presentation.OverlayEditor.Canvas.AddMenu;
 using Element.Presentation.OverlayEditor.Canvas.Confirm;
 using Element.Presentation.OverlayEditor.Canvas.ElementBar;
 using Element.Presentation.OverlayEditor.Canvas.Layers;
+using Element.Presentation.OverlayEditor.Canvas.Storage;
 using Element.Presentation.OverlayEditor.Canvas.Toolbar;
 using Element.Presentation.OverlayEditor.FloatView;
 using Element.Presentation.OverlayEditor.KeyViewerEditor;
@@ -59,6 +60,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   private readonly CanvasKeyboardInput _keyboard;
   private readonly CanvasLayers _layers;
   private readonly LayersPanel _layersPanel;
+  private readonly StoragePanel _storage;
   private readonly Func<IOverlayLayoutTarget, bool> _edit;
   private LayoutSnapshot _openingLayout;
   private string _openingColor;
@@ -90,7 +92,11 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       preferences,
       Viewers.Reset,
       makeCanvas: () =>
-        new KeyViewerCanvasPanel(host.Fonts, host.Images, host.Keys, () => host.Clock.Now) { Axes = host.ViewerAxes },
+        new KeyViewerCanvasPanel(host.Fonts, host.Images, host.Keys, () => host.Clock.Now)
+        {
+          Axes = host.ViewerAxes,
+          RainShader = host.ViewerRainShader,
+        },
       makeColumn: () =>
         new KeyViewerColumn(
           new KeyViewerColumnServices
@@ -126,6 +132,18 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _layers = new CanvasLayers(_session, _selection, _status);
     _layersPanel = new LayersPanel(_session, _selection, _toolbar, _kinds, _status);
     _popovers.Stack.Add(_layersPanel, false);
+    _storage = new StoragePanel(
+      _session,
+      _toolbar,
+      id =>
+      {
+        foreach (CanvasFrame frame in _session.Frames)
+          if (frame.Target.Id == id)
+            return _kinds.Label(frame.Target);
+        return id;
+      }
+    );
+    _popovers.Stack.Add(_storage, false);
     _elementBar.Avoid = () => _layersPanel.Bounds;
   }
 
@@ -147,7 +165,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     EnsureEvents();
     RebuildFrames();
     OverlayCanvasHost host = _session.Host;
-    _openingLayout = new LayoutSnapshot(host.LayoutSettings);
+    _openingLayout = new LayoutSnapshot(host.LayoutSettings, storages: host.Storages.Settings);
     Viewers.Open();
     _openingColor = _session.Preferences.HighlightColor;
     _openingFont = _session.Preferences.OverlayFont;
@@ -162,7 +180,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     foreach (CanvasFrame frame in _session.Frames)
       frame.Target.SetPreview(true);
     _session.Root.SetActive(true);
-    _session.History.Reset(host.LayoutSettings, Viewers.Capture());
+    _session.History.Reset(host.LayoutSettings, Viewers.Capture(), host.Storages.Settings);
     _selection.Clear();
     _drag.Cancel();
     _marquee.End();
@@ -176,6 +194,9 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   public void Close(bool save)
   {
     if (!IsOpen)
+      return;
+    _storage.Editor.Close(save);
+    if (_storage.Editor.IsOpen)
       return;
     // Closing the whole editor finishes an open full-screen edit the same way.
     IContentEditor editor = _kinds.OpenEditor;
@@ -201,10 +222,11 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _layers.EndPreview();
     _layers.Peek(null);
     _layersPanel.Close();
+    _storage.Close();
     Viewers.Close(save);
     if (!save)
     {
-      _openingLayout.Restore(_session.Host.LayoutSettings);
+      _openingLayout.Restore(_session.Host.LayoutSettings, _session.Host.Storages.Settings);
       _session.Preferences.HighlightColor = _openingColor;
       UiTheme.SetHighlight(_openingColor);
       _session.Preferences.OverlayFont = _openingFont;
@@ -249,6 +271,15 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
         return;
       }
     }
+    if (_storage.Editor.IsOpen)
+    {
+      InputGate.SetTextEditing(true);
+      _storage.Editor.Tick();
+      host.TickLayoutPreview();
+      UpdateFrames();
+      _cursors.Set(LayoutHandle.None);
+      return;
+    }
     IContentEditor editor = _kinds.OpenEditor;
     if (editor != null)
     {
@@ -271,6 +302,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     InputGate.SetTextEditing(typing || _modal.IsOpen || popoverOpen);
     UpdatePopupPositions();
     _popovers.Tick();
+    _storage.Tick();
     if (_modal.IsOpen || popoverOpen)
     {
       if (EditorKeys.Pressed(KeyCode.Escape))
@@ -327,7 +359,12 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   // Who the pointer belongs to: a drag in progress, a toolbar, the order panel, or the canvas.
   private void TrackPointer(Vector2 mouse)
   {
-    if (_layersPanel.Dragging)
+    if (_storage.Dragging)
+    {
+      _storage.Move(mouse, Input.GetMouseButton(0));
+      _cursors.Set(LayoutHandle.Move);
+    }
+    else if (_layersPanel.Dragging)
     {
       _layersPanel.Move(mouse, Input.GetMouseButton(0));
       _cursors.Set(LayoutHandle.Move);
@@ -357,6 +394,13 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       _cursors.Set(canDrag ? LayoutHandle.Move : LayoutHandle.None);
       if (canDrag && Input.GetMouseButtonDown(0))
         _elementBar.BeginDrag(mouse);
+    }
+    else if (_storage.Contains(Input.mousePosition))
+    {
+      bool canDrag = _storage.HeadAt(mouse);
+      _cursors.Set(canDrag ? LayoutHandle.Move : LayoutHandle.None);
+      if (canDrag && Input.GetMouseButtonDown(0))
+        _storage.BeginDrag(mouse);
     }
     else if (_layersPanel.Contains(Input.mousePosition))
     {
@@ -475,11 +519,11 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _exclusions.Add(new LayoutExclusion(new LayoutBounds(bounds.x, bounds.y, bounds.width, bounds.height), 8 * scale));
 
   // A dialog or a full-screen editor covers the whole view.
-  private bool Covered => _float != null || _modal.IsOpen || _kinds.OpenEditor != null;
+  private bool Covered => _float != null || _modal.IsOpen || _kinds.OpenEditor != null || _storage.Editor.IsOpen;
 
   private void UpdateFrames()
   {
-    bool editingContent = _kinds.OpenEditor != null;
+    bool editingContent = _kinds.OpenEditor != null || _storage.Editor.IsOpen;
     bool covered = Covered;
     _selection.Normalize();
     // A full-screen editor stands alone; the toolbar would show through its dim.
@@ -506,7 +550,9 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     }
     _elementBar.Sync(covered, (_drag.Active && _drag.Moved) || _popovers.Stack.AnyOpen);
     // The order panel steps aside for a question, an element's editor and Float view, and comes back where it was.
-    _layersPanel.Sync(_modal.IsOpen || _kinds.OpenEditor != null || _float != null);
+    _layersPanel.Sync(covered);
+    _storage.Sync(covered);
+    _toolbar.ViewModel.StorageOpen.Value = _storage.Visible;
     _toolbar.ViewModel.LayersOpen.Value = _layersPanel.Visible;
     _toolbar.Refresh();
     _guides.Refresh(_session.UiScale);
@@ -519,6 +565,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _elementBar.Raise();
     _modal.Raise();
     _kinds.OpenEditor?.Raise();
+    _storage.Editor.Raise();
   }
 
   private void UpdatePopupPositions()
@@ -526,6 +573,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _popovers.Place();
     _addMenu.Place();
     _layersPanel.Place();
+    _storage.Place();
     _elementBar.Place();
     _modal.Follow();
   }
@@ -889,7 +937,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
 
   // The elements, their order and groups, the highlight color or the default font differ from when the editor opened.
   private bool Edited =>
-    !new LayoutSnapshot(_session.Host.LayoutSettings).Matches(_openingLayout)
+    !new LayoutSnapshot(_session.Host.LayoutSettings, storages: _session.Host.Storages.Settings).Matches(_openingLayout)
     || Viewers.Edited
     || _session.Preferences.HighlightColor != _openingColor
     || _session.Preferences.OverlayFont != _openingFont;
@@ -911,6 +959,17 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   void ICanvasActions.Edit() => EditSelected();
 
   void ICanvasActions.Layers() => ToggleLayers();
+
+  void ICanvasActions.Storage()
+  {
+    FinishDrag();
+    _toolbar.Dragging = false;
+    if (_storage.Visible)
+      _storage.Close();
+    else if (Settle())
+      _storage.Open();
+    UpdateFrames();
+  }
 
   void ICanvasActions.Group() => AfterLayers(_layers.Group());
 
@@ -957,6 +1016,8 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     // Disposal must not reopen settings through the normal close callback.
     // Torn down while open (the mod turned off), it keeps what was edited,
     // an open full-screen edit included; only Cancel throws edits away.
+    _storage.Editor.Close(false);
+    _storage.Close();
     _kinds.Dispose();
     Viewers.Close(true);
     if (IsOpen)

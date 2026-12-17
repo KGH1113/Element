@@ -50,6 +50,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     );
 
   public IKeyViewerAxes ViewerAxes { get; set; }
+  public Shader ViewerRainShader { get; set; }
   public KeyViewerImport ViewerImport { get; set; }
   public KeyViewerCounts ViewerCounts { get; set; } = new();
 
@@ -104,10 +105,6 @@ internal sealed class OverlayCanvasHost : IDisposable
     Hits = new HitValues(Values);
     Storages = new OverlayStorages(Values);
     Keys.Subscribe(new KeyValues(Values, Storages.Step));
-    Values.Storages = Storages;
-    Values.ElementName = id =>
-      Find(id) is { } named ? (named is Text.TextOverlayElement text ? text.Words : named.Label) : null;
-    Values.ElementKind = id => Find(id)?.TemplateId;
     Root = new GameObject("Element Overlay");
     if (UnityEngine.Application.isPlaying)
       Object.DontDestroyOnLoad(Root);
@@ -157,11 +154,13 @@ internal sealed class OverlayCanvasHost : IDisposable
       Surfaces.Hide();
   }
 
-  public void ConfigureLayouts(List<OverlayLayoutSettings> layouts)
+  public void ConfigureLayouts(List<OverlayLayoutSettings> layouts, List<OverlayStorageSettings> storages = null)
   {
     _layoutSettings = layouts ?? new List<OverlayLayoutSettings>();
     // Storages are values elements read: they are there before the elements read their formulas.
-    Storages.Configure(_layoutSettings);
+    storages ??= Storages.Settings;
+    OverlayElementMigration.CollectStorages(_layoutSettings, storages);
+    Storages.Configure(storages);
     for (int i = _elements.Count - 1; i >= 0; i--)
     {
       OverlayElementTarget element = _elements[i];
@@ -282,7 +281,7 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   public void ApplyLayouts()
   {
-    Storages.Configure(_layoutSettings);
+    Storages.Configure(Storages.Settings);
     ApplyOrder();
     foreach (OverlayElementTarget element in _elements)
       element.Apply();

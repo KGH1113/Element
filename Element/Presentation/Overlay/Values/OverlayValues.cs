@@ -11,7 +11,11 @@ namespace Element.Presentation.Overlay.Values;
 /// that use a value redraw only when it changed. Setting an unchanged value
 /// costs no allocation and redraws nothing.
 /// </summary>
-internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, IOverlayDatumSource
+internal sealed class OverlayValues
+  : IOverlayNumberSource,
+    IOverlayTextSource,
+    IOverlayDatumSource,
+    IOverlayChangeSource
 {
   // Room for every value the catalog can hold, so values other mods add
   // later never resize these.
@@ -28,6 +32,9 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, 
   private readonly OverlayDatum[] _datum = new OverlayDatum[OverlayValueCatalog.Capacity];
   private OverlayValueMask _dirty;
   private long _stampNow;
+  private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OverlayPiece, ChangeWatch> _changes = new();
+  private bool _pulse;
+  private int _frame;
 
   public OverlayValues()
   {
@@ -35,15 +42,6 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, 
       _text[i] = new StringBuilder(32);
     WithSamples = new SampleNumbers(this);
   }
-
-  /// <summary>What an element is called, by its id, as the order panel calls it; null for none such.</summary>
-  public System.Func<string, string> ElementName { get; set; }
-
-  /// <summary>What kind an element is, by its id ("text", "shape", a mod's element); null for none such.</summary>
-  public System.Func<string, string> ElementKind { get; set; }
-
-  /// <summary>Every element's storages, as they run; the editors preview their storages through it.</summary>
-  public OverlayStorages Storages { get; set; }
 
   /// <summary>Live numbers, falling back to each value's example for the editor.</summary>
   public IOverlayNumberSource WithSamples { get; }
@@ -193,9 +191,32 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, 
     return _has[(int)id];
   }
 
+  // Compiled expressions retain their own baseline. Weak keys allow a
+  // replaced formula or a closed preview to disappear without unregistering.
+  public bool JustChanged(OverlayPiece piece)
+  {
+    if (piece.Slots.Length != 1)
+      return false;
+    if (!_changes.TryGetValue(piece, out ChangeWatch watch))
+    {
+      watch = new ChangeWatch(piece.Slots[0]);
+      _changes.Add(piece, watch);
+    }
+    bool changed = watch.Read(this, _frame);
+    _pulse |= changed;
+    return changed;
+  }
+
   /// <summary>The values changed since the last call.</summary>
   public OverlayValueMask TakeChanges()
   {
+    _frame++;
+    if (_pulse)
+    {
+      // Redraw the falling edge even when the watched input is now still.
+      _pulse = false;
+      Changed(OverlayValueId.MakeChanged);
+    }
     OverlayValueMask changes = _dirty;
     _dirty = OverlayValueMask.None;
     return changes;
@@ -237,10 +258,16 @@ internal sealed class OverlayValues : IOverlayNumberSource, IOverlayTextSource, 
     }
   }
 
-  private sealed class SampleNumbers : IOverlayNumberSource, IOverlayTextSource, IOverlayDatumSource
+  private sealed class SampleNumbers
+    : IOverlayNumberSource,
+      IOverlayTextSource,
+      IOverlayDatumSource,
+      IOverlayChangeSource
   {
     private readonly OverlayValues _live;
     private readonly OverlayDatum _keys = new();
+
+    public bool JustChanged(OverlayPiece piece) => _live.JustChanged(piece);
 
     public SampleNumbers(OverlayValues live)
     {

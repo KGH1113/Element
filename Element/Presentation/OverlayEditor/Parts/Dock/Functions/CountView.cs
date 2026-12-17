@@ -21,15 +21,16 @@ internal sealed class CountView : View<FunctionFormViewModel>
         spacing: 16,
         HAlignment.Center,
         Card(VM.Slot(0), 62, 0, true, Width - 40),
-        ListParts.Strip(VM, true),
+        ListParts.Strip(VM, true).MovingPart(VM, FunctionMotion.Preview),
         HStack(
-          spacing: 4,
-          Text(() => VM.Solid.Value.Length > 0 ? VM.Solid.Value : "-")
-            .Font(Font.Body.Sized(34).Bolded())
-            .LineLimit(1)
-            .Named("Count result"),
-          Text(L("개", "items")).Font(Font.Caption.Sized(14)).Foreground(Muted).LineLimit(1)
-        )
+            spacing: 4,
+            Text(() => VM.Solid.Value.Length > 0 ? VM.Solid.Value : "-")
+              .Font(Font.Body.Sized(34).Bolded())
+              .LineLimit(1)
+              .Named("Count result"),
+            Text(L("개", "items")).Font(Font.Caption.Sized(14)).Foreground(Muted).LineLimit(1)
+          )
+          .MovingPart(VM, FunctionMotion.Result)
       )
       .Frame(width: Width, height: Height, alignment: Alignment.Center);
 }

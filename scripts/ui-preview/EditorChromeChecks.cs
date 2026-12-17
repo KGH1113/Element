@@ -224,7 +224,6 @@ namespace Element.Editor
 
       public void Key(string name) { }
 
-      public void PickStorage(OverlayValueDefinition storage) { }
 
       public void SetSlot(int slot, double number) { }
 
@@ -384,7 +383,9 @@ namespace Element.Editor
     {
       Settle();
       ValueBrowserViewModel values = dock.Values;
-      ValueFolderViewModel section = values.Sections.First(each => each.Chips.Any(chip => chip.Name == name));
+      ValueFolderViewModel section = values.Sections.FirstOrDefault(each => each.Chips.Any(chip => chip.Name == name));
+      if (section == null)
+        return false;
       bool listed = values.Listing.Value && section.Chips.Single(chip => chip.Name == name).Fits.Value;
       Assert(!listed || values.Tabs[(int)section.Tab].Count.Value > 0, "a value that is listed is counted on its tab: " + name);
       // The game's values stand under their section's heading.

@@ -49,6 +49,8 @@ internal interface ICanvasActions
   /// <summary>Opens or closes the layers panel above the toolbar.</summary>
   void Layers();
 
+  void Storage();
+
   /// <summary>Makes the selected elements one group.</summary>
   void Group();
 

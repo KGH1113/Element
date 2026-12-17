@@ -18,7 +18,7 @@ internal static class StorageLook
     Gap = 5,
     HeaderHeight = 30,
     Remove = 22,
-    MenuWidth = 176,
+    MenuWidth = 344,
     MenuRow = 32;
 
   public static readonly UiColor CardFill = UiPalette.Wash(UiPalette.EditorDim, .05f);

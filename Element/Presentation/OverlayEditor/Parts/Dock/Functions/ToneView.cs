@@ -33,12 +33,13 @@ internal sealed class ToneView : View<FunctionFormViewModel>
         HStack(
           spacing: 12,
           Card(VM.Slot(0), 46, 150, false, 140, swatch: 22),
-          Text("→").Font(Font.Body.Sized(16)).Foreground(Muted),
+          Text("→").Font(Font.Body.Sized(16)).Foreground(Muted).MovingPart(VM, FunctionMotion.Direction),
           RoundedRectangle(10)
             .Fill(() => VM.To.Value)
-            .Frame(width: 46, height: 46)
             .Overlay(RoundedRectangle(10).Stroke(SwatchEdge, FieldLook.Edge))
             .Named("Function result")
+            .MovingPart(VM, FunctionMotion.Result)
+            .Frame(width: 46, height: 46)
         ),
         Row(VM.Slot(1), Hue()),
         Row(VM.Slot(2), Bar(BarWidth, VM.Saturation, Track)),
@@ -53,8 +54,13 @@ internal sealed class ToneView : View<FunctionFormViewModel>
   private View Row(FunctionSlotViewModel slot, View bar) =>
     HStack(
       spacing: Gap,
-      Text(() => slot.Name.Value).Font(Font.Caption.Sized(12)).Foreground(Muted).LineLimit(1).Frame(width: NameWidth, alignment: Alignment.Leading),
-      bar,
+      Text(() => slot.Name.Value)
+        .Font(Font.Caption.Sized(12))
+        .Foreground(Muted)
+        .LineLimit(1)
+        .Frame(width: NameWidth, alignment: Alignment.Leading)
+        .MovingPart(VM, FunctionMotion.Label(slot.Slot)),
+      bar.MovingPart(VM, FunctionMotion.Bar(slot.Slot)),
       Box(slot, BoxWidth, 30)
     );
 

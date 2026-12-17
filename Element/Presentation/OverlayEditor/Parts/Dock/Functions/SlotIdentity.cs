@@ -5,10 +5,9 @@ using Element.Domain.Overlay.Variables;
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
 /// <summary>
-/// Which slot of which function: the same slot drawn in the function's whole
-/// input method, opened up around a slot or folded into a strip is one thing,
-/// which moves from one shape to the other (<c>MatchedGeometry</c>). Two
-/// functions alike are two things: the piece is compared by reference.
+/// Matches a function's input or decoration across its whole, open and
+/// folded layouts. Negative indices identify the moving parts of the form.
+/// Reference equality keeps two identical functions independent.
 /// </summary>
 internal readonly struct SlotIdentity : IEquatable<SlotIdentity>
 {

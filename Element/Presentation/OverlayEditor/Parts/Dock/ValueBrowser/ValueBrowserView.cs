@@ -105,7 +105,10 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
       Sidebar(),
       Switch(
         () => VM.Tab.Value,
-        tab => tab == ValueTab.Functions ? List(Cards(), "Functions list") : List(GameValues(), "Values").Configure<ScrollRect>(Follow)
+        tab =>
+          tab == ValueTab.Functions
+            ? List(Cards(), "Functions list")
+            : List(GameValues(), "Values").Configure<ScrollRect>(Follow)
       )
     );
 
@@ -317,7 +320,7 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
             spacing: 4,
             HAlignment.Leading,
             // Laid out as large as in its own place, sticking out of the card's frame around its middle, then drawn small.
-            (card.PicksStorage ? StorageParts.List(card.Storages, null, KeypadView.MethodHeight) : new FunctionFormView(card.Form))
+            new FunctionFormView(card.Form)
               .FixedSize()
               .AllowsHitTesting(false)
               .ScaleEffect(CardScale, Alignment.Center)
@@ -348,13 +351,13 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
     if (value.IsColor)
       return ColorDot(value, size);
     OverlayValueType type = OverlayVariableTypes.TypeOf(value);
-    View mark =
-      value.IsFunction
-        ? type == OverlayValueType.Any
-          ? Switch(() => VM.Type.Value, place => TypeMarks.FunctionMark(place, size))
-          : TypeMarks.FunctionMark(type, size)
-      : type == OverlayValueType.Any ? TypeMarks.Mark(() => VM.Type.Value, size)
-      : TypeMarks.Mark(type, size);
+    View mark = value.IsFunction
+      ? type == OverlayValueType.Any
+        ? Switch(() => VM.Type.Value, place => TypeMarks.FunctionMark(place, size))
+        : TypeMarks.FunctionMark(type, size)
+      : type == OverlayValueType.Any
+        ? TypeMarks.Mark(() => VM.Type.Value, size)
+        : TypeMarks.Mark(type, size);
     return mark.AllowsHitTesting(false);
   }
 
@@ -437,7 +440,9 @@ internal sealed class ValueBrowserView : View<ValueBrowserViewModel>
   {
     if (_scroll == null || float.IsNegativeInfinity(_glideStart))
       return;
-    float t = VM.Glide.Running ? Mathf.Clamp01((Time.unscaledTime - _glideStart) / ValueBrowserViewModel.GlideSeconds) : 1;
+    float t = VM.Glide.Running
+      ? Mathf.Clamp01((Time.unscaledTime - _glideStart) / ValueBrowserViewModel.GlideSeconds)
+      : 1;
     Place(t);
   }
 

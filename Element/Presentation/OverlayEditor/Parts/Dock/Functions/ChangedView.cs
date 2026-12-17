@@ -26,10 +26,12 @@ internal sealed class ChangedView : View<FunctionFormViewModel>
 
   private static readonly UiColor Cell = UiPalette.Wash(UiPalette.EditorDim, .1f);
   private readonly float Height;
+
   // The highlight color as it is now: the dock is made again when it changes.
   private readonly UiColor _accent = UiPalette.SoftAccent;
   private readonly UiColor _on = Color.Lerp(UiPalette.Wash(UiPalette.EditorDim, .12f), UiPalette.SoftAccent, .3f);
   private readonly UiColor _ring = FunctionParts.Line;
+
   // The word for true in the language shown: the dock is made again when it changes.
   private readonly string _yes = FormulaWords.Current.Yes;
 
@@ -47,9 +49,18 @@ internal sealed class ChangedView : View<FunctionFormViewModel>
           .LineLimit(1)
           .TextAlignment(TextAlign.Center)
           .Frame(width: Lamp, height: Lamp)
-          .Background(Circle().Fill(() => Seen(VM.Still.Value ? 0 : VM.Moments.Tick, 0) ? _on : FieldLook.Chip).Named("Changed lamp"))
-          .Overlay(Circle().Stroke(() => Seen(VM.Still.Value ? 0 : VM.Moments.Tick, 0) ? _accent : _ring, 2).AllowsHitTesting(false)),
-        Strip()
+          .Background(
+            Circle()
+              .Fill(() => Seen(VM.Still.Value ? 0 : VM.Moments.Tick, 0) ? _on : FieldLook.Chip)
+              .Named("Changed lamp")
+          )
+          .Overlay(
+            Circle()
+              .Stroke(() => Seen(VM.Still.Value ? 0 : VM.Moments.Tick, 0) ? _accent : _ring, 2)
+              .AllowsHitTesting(false)
+          )
+          .MovingPart(VM, FunctionMotion.Result),
+        Strip().MovingPart(VM, FunctionMotion.Preview)
       )
       .Frame(width: Width, height: Height, alignment: Alignment.Center);
 
@@ -60,7 +71,9 @@ internal sealed class ChangedView : View<FunctionFormViewModel>
     for (int i = 0; i < Cells; i++)
     {
       int ago = Cells - 1 - i;
-      cells[i] = RoundedRectangle(5).Fill(() => Seen(VM.Still.Value ? 0 : VM.Moments.Tick, ago) ? _accent : Cell).Frame(width: 16, height: 22);
+      cells[i] = RoundedRectangle(5)
+        .Fill(() => Seen(VM.Still.Value ? 0 : VM.Moments.Tick, ago) ? _accent : Cell)
+        .Frame(width: 16, height: 22);
     }
     return HStack(spacing: 4, cells);
   }

@@ -26,10 +26,14 @@ namespace Element.Editor
     private static void CheckKeyViewerDrawing(TMP_FontAsset font)
     {
       OverlayCanvasHost host = new OverlayCanvasHost();
+      using var bundle = new Element.Infrastructure.Storage.KeyViewerRainBundle();
       GameObject cameraObject = new GameObject("Key Viewer Camera");
       RenderTexture target = new RenderTexture(1920, 1080, 24);
       try
       {
+        string runtime = Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "../../Element"));
+        host.ViewerRainShader = bundle.Load(runtime, Debug.LogWarning);
+        Assert(host.ViewerRainShader != null, "load the platform's packaged rain shader");
         host.SetFonts(new OverlayFonts(font, font.material, null, null));
         UseImages(host);
         host.Root.SetActive(true);
@@ -48,6 +52,12 @@ namespace Element.Editor
         KeyViewerSettings settings = KeyViewerFirstRun.Settings();
         KeyViewerTab hand = settings.Find(KeyViewerFirstRun.HandTab);
         KeyViewerTab foot = settings.Find(KeyViewerFirstRun.FootTab);
+        CheckRainPixels(overlay, host, camera, target);
+        if (Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "rain")
+        {
+          MeasureRain(overlay, host, hand, settings, camera, target);
+          return;
+        }
 
         // Hand 16K: TAB held now, 2 then W (its ghost) pressed so the ghost shows,
         // CAPS LOCK tapped twice so its notes sit at two heights, SPACE held long.
@@ -69,10 +79,10 @@ namespace Element.Editor
         footPlay.Press("F7", .3);
         footPlay.Advance(.6);
 
-        KeyViewerDrawing handView = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+        KeyViewerDrawing handView = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
         handView.Show(hand, settings.Notes, settings.Padding);
         handView.Root.anchoredPosition = new Vector2(40, -40);
-        KeyViewerDrawing footView = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+        KeyViewerDrawing footView = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
         footView.Show(foot, settings.Notes, settings.Padding);
         footView.Root.anchoredPosition = new Vector2(40 + handView.Size.x + 40, -40);
         handView.Tick(handPlay);
@@ -137,7 +147,7 @@ namespace Element.Editor
       }
       finally
       {
-        Object.DestroyImmediate(host.Root);
+        host.Dispose();
         Object.DestroyImmediate(cameraObject);
         Object.DestroyImmediate(target);
       }
@@ -217,7 +227,7 @@ namespace Element.Editor
       play.Release("K", .45);
       play.Press("K", .5);
       play.Advance(.7);
-      KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
       view.Show(tab, settings.Notes, settings.Padding);
       view.Root.anchoredPosition = new Vector2(40, -40);
       view.Root.localScale = new Vector3(1.5f, 1.5f, 1);
@@ -290,7 +300,7 @@ namespace Element.Editor
       tab.Stats.Add(stat);
       var notes = new KeyViewerNoteSettings();
       var play = new KeyViewerPlay(tab, notes);
-      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
       view.Show(tab, notes, 0);
       view.Root.anchoredPosition = new Vector2(48, -52);
       var cover = new ViewerDrawingCover();
@@ -349,7 +359,7 @@ namespace Element.Editor
         var original = tab.Clone();
         var notes = new KeyViewerNoteSettings();
         var play = new KeyViewerPlay(tab, notes);
-        using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images) { PreviewGraphs = true };
+        using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader) { PreviewGraphs = true };
         UiTheme.SetHighlight("#39BD68");
         view.Show(tab, notes, 0);
         TextMeshProUGUI Word(string name) => view.Root.Find("Boxes/Key 0/Content/" + name).GetComponent<TextMeshProUGUI>();
@@ -421,7 +431,7 @@ namespace Element.Editor
       tab.Stats.Add(number);
       var notes = new KeyViewerNoteSettings();
       var play = new KeyViewerPlay(tab, notes);
-      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
       view.Show(tab, notes, 0);
       view.Root.anchoredPosition = new Vector2(48, -52);
       var cover = new ViewerDrawingCover();
@@ -586,8 +596,8 @@ namespace Element.Editor
       var moved = tab.Clone();
       Assert(KeyViewerOrder.Move(moved, new[] { 0 }, null, true, new List<int>(), new List<int>()),
         "moving A forward crosses D");
-      using var left = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
-      using var right = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      using var left = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
+      using var right = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
       var notes = new KeyViewerNoteSettings { Speed = 360, TrackHeight = 234, FadeTop = 0, ReverseFadeBottom = 0 };
 
       void Show(KeyViewerDrawing view, KeyViewerTab layout, int x, string first, string last)
@@ -684,7 +694,7 @@ namespace Element.Editor
       tab.Stats.Add(stat);
       var notes = new KeyViewerNoteSettings();
       var play = new KeyViewerPlay(tab, notes);
-      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
       view.Show(tab, notes, 0);
       view.Root.anchoredPosition = new Vector2(40, -40);
 
@@ -740,7 +750,7 @@ namespace Element.Editor
       var element = (ViewerOverlayElement)host.Add(ViewerElementKind.NewSettings(hand));
       var graphic = element.Rect.GetComponentInChildren<KeyViewerNotesGraphic>();
       Canvas.ForceUpdateCanvases();
-      Assert(graphic != null && graphic.Notes.Drawn == 0, "the placed viewer starts with empty tracks");
+      Assert(graphic != null && graphic.Drawn == 0 && graphic.Rain != null, "the placed viewer starts with empty tracks");
       Assert(element.TryGetCoverBounds(out var idle), "the placed viewer covers its keys");
       host.Keys.Accept(new OverlayKeyEvent("TAB", "TAB", true, 0));
       long bytes = 0;
@@ -752,9 +762,16 @@ namespace Element.Editor
         if (frame > 40)
           bytes += GC.GetAllocatedBytesForCurrentThread() - before;
       }
-      Assert(graphic.Notes.Drawn == 1, "a press from the overlay pump grows a note in the placed viewer");
+      Assert(graphic.Drawn == 1, "a press from the overlay pump grows a note in the placed viewer");
       Assert(bytes == 0, "moving notes inside the placed viewer allocated " + bytes + " bytes");
       Assert(element.TryGetCoverBounds(out var held) && held.Height > idle.Height, "the moving note extends coverage above the keys");
+      var runs = new ViewerCoverRuns();
+      runs.Reset(0, 0, Screen.width, (int)idle.Y);
+      element.Rasterize(runs);
+      Assert(runs.Count > 0, "the visible part of the hold covers the surface above the keys");
+      runs.Reset(0, 0, (int)held.X, Screen.height);
+      element.Rasterize(runs);
+      Assert(runs.Count == 0, "the surface to the left of the viewer stays uncovered");
       Debug.Log("Placed viewer with moving notes allocated " + bytes + " bytes over 120 frames.");
     }
 
@@ -762,7 +779,7 @@ namespace Element.Editor
     private static void Allocations(RectTransform overlay, OverlayCanvasHost host, KeyViewerTab hand, KeyViewerSettings settings)
     {
       KeyViewerPlay play = new KeyViewerPlay(hand, settings.Notes);
-      KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
       view.Show(hand, settings.Notes, settings.Padding);
       double now = 0;
       long Measure(int frames, Action<int> before)
@@ -827,7 +844,7 @@ namespace Element.Editor
       long pressed = Measure(120, pressing);
       Assert(pressed == 0, "frames where keys go down and up allocate nothing: " + pressed + " bytes");
 
-      // The viewer's limit, 2,048 notes, on the tracks, then moving: they spread over several meshes.
+      // Even at the viewer's limit, the whole stack fits in a single mesh.
       for (int i = 0; i < 20000 && play.NoteCount < 2048; i++)
       {
         now += .0002;
@@ -841,12 +858,12 @@ namespace Element.Editor
       Measure(5, moving);
       long moved = Measure(60, moving);
       Assert(view.NotesDrawn >= 2000, "every note is drawn: " + view.NotesDrawn + " of " + play.NoteCount);
-      Assert(view.NoteMeshes > 1, "the notes need more than one mesh: " + view.NoteMeshes);
+      var uploaded = view.NotesGraphics[0].canvasRenderer.GetMesh();
+      Assert(view.NoteMeshes == 1 && uploaded.vertexCount == 4 * view.NotesDrawn
+        && uploaded.GetIndexCount(0) == 6 * view.NotesDrawn,
+        "one quad per note and one mesh for the entire viewer");
       for (int i = 1; i < play.NoteCount; i++)
         Assert(play.Note(i - 1).Key <= play.Note(i).Key, "the full set of notes stays in layer order");
-      for (int i = 1; i < view.NoteMeshes; i++)
-        Assert(view.NotesGraphics[i - 1].transform.GetSiblingIndex() < view.NotesGraphics[i].transform.GetSiblingIndex(),
-          "a full mesh draws before the mesh continuing the same stack");
       Assert(moved == 0, "2,048 moving notes allocate nothing: " + moved + " bytes");
       _checks += 4;
       view.Dispose();
@@ -859,7 +876,7 @@ namespace Element.Editor
       KeyViewerSettings settings = KeyViewerFirstRun.Settings();
       KeyViewerTab hand = settings.Find(KeyViewerFirstRun.HandTab);
       KeyViewerPlay play = new KeyViewerPlay(hand, settings.Notes);
-      KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      KeyViewerDrawing view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
       view.Show(hand, settings.Notes, settings.Padding);
       Transform key = view.Root.Find("Boxes/Key 2"), ghost = view.Root.Find("Boxes/Ghost 2");
       double now = 0;

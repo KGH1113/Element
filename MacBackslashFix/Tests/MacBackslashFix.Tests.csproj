@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MacBackslashFix.csproj" />
+    <Reference Include="$(AdofaiManaged)/UnityEngine.JSONSerializeModule.dll" Private="false" />
+    <None Include="../Info.json" Link="Info.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Import Project="../GameReferences.props" />
+</Project>

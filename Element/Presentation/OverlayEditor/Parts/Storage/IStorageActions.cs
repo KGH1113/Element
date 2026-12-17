@@ -15,6 +15,8 @@ internal interface IStorageActions
 
   void Remove(string storage);
 
+  void Reveal(string control);
+
   /// <summary>A new condition at the end of the storage's, its 만약 opened in the dock.</summary>
   void AddRule(string storage);
 

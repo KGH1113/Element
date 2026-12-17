@@ -27,7 +27,7 @@ internal static class JudgementColors
       OverlayValueId.TooEarly or OverlayValueId.TooLate => TooEarlyOrLate,
       OverlayValueId.VeryEarly or OverlayValueId.VeryLate => VeryEarlyOrLate,
       OverlayValueId.EarlyPerfect or OverlayValueId.LatePerfect => EarlyOrLatePerfect,
-      OverlayValueId.PerfectEarly or OverlayValueId.PurePerfect or OverlayValueId.PerfectLate => Perfect,
+      OverlayValueId.PerfectEarly or OverlayValueId.XPerfect or OverlayValueId.PerfectLate => Perfect,
       _ => null,
     };
     return hex != null;

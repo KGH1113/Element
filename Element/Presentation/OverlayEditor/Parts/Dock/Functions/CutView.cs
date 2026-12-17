@@ -29,7 +29,7 @@ internal sealed class CutView : View<FunctionFormViewModel>
     VStack(
         spacing: 12,
         HAlignment.Center,
-        Preview(),
+        Preview().MovingPart(VM, FunctionMotion.Preview),
         HStack(spacing: Gap, Card(VM.Slot(0), 62, 0, true, 170), Card(VM.Slot(1), 62, 96, true, 70))
       )
       .Frame(width: Width, height: Height);

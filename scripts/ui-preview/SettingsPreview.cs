@@ -99,6 +99,12 @@ namespace Element.Editor
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
       // UI_PREVIEW_ONLY=keyviewer draws only Element's own key viewers and checks their allocations.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "rain")
+      {
+        CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewer rain");
+        return;
+      }
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer")
       {
         CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
@@ -115,6 +121,15 @@ namespace Element.Editor
       // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "motion")
+      {
+        RenderShapeMotion();
+        ElementUI.Runtime.ErrorReported -= RecordUiError;
+        ElementUI.Runtime.CheckPlacement = false;
+        Assert(_uiErrors.Count == 0, "motion reports no ElementUI errors: " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, motion only");
+        return;
+      }
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-play")
       {
         Assert(UnityEngine.Application.isPlaying, "check TMP's own caret renderer in Play Mode");
@@ -573,8 +588,8 @@ namespace Element.Editor
       Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.RowHeight) > .5f);
       Assert(shortChip == null, "every value row, its fill and its press are as tall as a row: "
         + (shortChip == null ? "" : shortChip.name + " " + ((RectTransform)shortChip.transform).rect.height));
-      Assert(DockKeys(dock).Length == 19 && RemoveKey(dock) != null,
-        "the keypad is its sixteen keys under a short row of ( ) and a power, nothing under them; the picked number's pill has its ×");
+      Assert(DockKeys(dock).Length == 20 && DockKey(dock, "Key %") != null && RemoveKey(dock) != null,
+        "the keypad is its sixteen keys under a short row of ( ) ^ % and the picked number's pill has its ×");
       Rect keysRect = KeypadRect(dock), placeRect = ScreenRectOf(dock.MethodRoot);
       Assert(Mathf.Abs(keysRect.yMin - placeRect.yMin) < 1 && Mathf.Abs(keysRect.yMax - placeRect.yMax) < 1,
         "the keys fill the input method's place: " + keysRect + " / " + placeRect);
@@ -669,8 +684,9 @@ namespace Element.Editor
       Press(DockChip(dock, "Value make-condition"));
       Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
       CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
-      // The picked width went into the answer; taken out with its ×, the keyboard types a new one.
-      Press(RemoveKey(dock));
+      Assert(LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Left].Pieces.Length == 1
+        && LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Then].Empty,
+        "the picked number is the left operand and the answer is ready to type");
       ShapeInput shapeKeys = Field<ShapeInput>(shapes, "_input");
       FormulaEditing shapeEditing = Field<ShapeNumbers>(shapes, "_numbers").Editing;
       Assert(shapeKeys.Key(KeyDown(KeyCode.Alpha7, '7')) && shapeEditing.Depth == 1 && shapeEditing.Working.Count == 1 && shapeEditing.Working[0].Text == "7",
@@ -1405,11 +1421,11 @@ namespace Element.Editor
       SaveFrame(camera, texture, canvases, name + "-text-values");
       Press(DockChip(dock, "Value combo"));
       document = TextDocumentOf(text).Document;
-      Assert(document.Count == 10 && document[9].Value == "combo" && Field<int>(TextDocumentOf(text), "_caretIndex") == 10 && Field<int>(TextDocumentOf(text), "_anchor") == 10,
-        "a clicked value lands at the caret, and typing goes on after it");
+      Assert(document.Count == 10 && document[9].Value == "combo" && TextDocumentOf(text).SelectedValue(out int insertedCombo) && insertedCombo == 9 && dock.Owner == "value:9",
+        "a clicked value lands at the caret and is immediately selected");
       Press(DockChip(dock, "Value miss"));
       document = TextDocumentOf(text).Document;
-      Assert(document.Count == 11 && document[9].Value == "combo" && document[10].Value == "miss", "a second value follows the first");
+      Assert(document.Count == 11 && document[9].Value == "combo" && document[10].Value == "miss" && dock.Owner == "value:10", "a second value follows the first and is selected");
       TextDocumentOf(text).Undo();
       TextFormulasOf(text).OpenChip(9);
       FormulaEditing editing = TextFormulasOf(text).Editing;
@@ -1808,7 +1824,7 @@ namespace Element.Editor
       Assert(textFont.Value.StartsWith("American") && textFont.Active, "the row takes the selection's font, lit while the list is open: " + textFont.Value);
       Assert(DockOf(text).Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts
         && DockOf(text).Vm.Line.Name == L("폰트", "Font") && DockOf(text).Vm.Line.Whose == "“FPS” ›"
-        && DockListed(DockOf(text), "Value make-condition") && DockListed(DockOf(text), "Value make-steps")
+        && DockListed(DockOf(text), "Value make-condition") && !DockListed(DockOf(text), "Value make-steps")
         && DockListed(DockOf(text), "Value default-font") && !DockListed(DockOf(text), "Value custom-color"),
         "the line holds the font, and the list offers the default font and the functions that give fonts: " + DockOf(text).Vm.Line.Whose);
       SaveFrame(camera, texture, canvases, name + "-text-font");

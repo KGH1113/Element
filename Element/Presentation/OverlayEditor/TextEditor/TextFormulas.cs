@@ -12,7 +12,6 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Place;
-using Element.Presentation.OverlayEditor.Parts.Storage;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
 
@@ -85,15 +84,10 @@ internal sealed class TextFormulas
   /// <summary>The element's 이동 and 보이기, which open in the dock like the column's other fields.</summary>
   public void UsePlace(ElementPlace place) => _place = place;
 
-  /// <summary>The element's storages, whose fields open here too.</summary>
-  public void UseStorages(ElementStorages storages) => _storages = storages;
-
   /// <summary>The whole text's shadow, whose numbers open here too.</summary>
   public void UseShadow(TextShadow shadow) => _shadow = shadow;
 
   private TextShadow _shadow;
-
-  private ElementStorages _storages;
 
   private ElementPlace _place;
 
@@ -125,8 +119,6 @@ internal sealed class TextFormulas
       return _grow.Slot;
     if (_place?.Slot(_fieldSlot) is { } placed)
       return placed;
-    if (_storages?.Slot(_fieldSlot) is { } stored)
-      return stored;
     if (ChipOpen(out int index))
       return ChipSlot(index);
     // With nothing else open, the open color picker's color is what the dock types.
@@ -240,19 +232,12 @@ internal sealed class TextFormulas
         : TextShadow.Owns(_fieldSlot) ? TextShadow.Name(_fieldSlot)
         : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")
         : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
-        : ElementStorages.Owns(_fieldSlot) ? _storages.Name(_fieldSlot)
         : owner == ColorCases.Key ? _color.OwnTitle
         : L("고른 값", "Picked value")
       );
     // A look is somebody's: the whole text's, the selected letters' or the picked value's. The grow point is the element's.
     bool look =
-      (
-        _fieldSlot != null
-        && _fieldSlot != GrowFrom.Key
-        && !ElementPlace.Owns(_fieldSlot)
-        && !ElementStorages.Owns(_fieldSlot)
-      )
-      || owner == ColorCases.Key;
+      (_fieldSlot != null && _fieldSlot != GrowFrom.Key && !ElementPlace.Owns(_fieldSlot)) || owner == ColorCases.Key;
     // The shadow is the whole text's, whatever is selected.
     bool whole = TextShadow.Owns(_fieldSlot) || (owner == ColorCases.Key && _color.ForShadow);
     dock.Show(owner, name, DockResult(), look ? (whole ? L("글 전체", "Whole text") : LookOwner()) + " ›" : null);
@@ -300,8 +285,6 @@ internal sealed class TextFormulas
       return _place.Result(_fieldSlot, formula, _values.WithSamples);
     if (TextShadow.Owns(_fieldSlot))
       return _shadow.Result(_fieldSlot, formula);
-    if (ElementStorages.Owns(_fieldSlot))
-      return _storages.Result(_fieldSlot, formula, _values);
     if (_fieldSlot == null)
     {
       // One number or some words typed by hand read the same as their result.
@@ -442,8 +425,7 @@ internal sealed class TextFormulas
   }
 
   /// <summary>
-  /// A value picked in the dock joins or replaces the formula being typed;
-  /// with none, it is added at the caret and typing goes on after it.
+  /// Fill a formula slot or select a new run at the caret or after the selected value.
   /// </summary>
   public void PickValue(OverlayValueDefinition value)
   {
@@ -472,30 +454,31 @@ internal sealed class TextFormulas
       _editor.Refuse();
       return;
     }
-    if (_editing.Active)
+    bool beside = _editing.Active ? _editing.InsertsBeside(value) && ChipOpen(out _) : _text.SelectedValue(out _);
+    if (_editing.Active && !beside)
     {
       if (_editing.Drop(_editing.Slot, value) == FormulaDropResult.Refused)
         Refuse(value);
+      _editor.Render();
+      return;
     }
-    else if (value.IsMaker)
-      InsertMade(value);
-    else
+    if (_editing.Active && beside && _editing.Problem != null)
     {
-      _text.InsertValue(value, Mathf.Min(_text.Anchor, _text.Caret), Mathf.Max(_text.Anchor, _text.Caret));
-      _text.Anchor = _text.Caret;
+      _editing.FaceProblem();
+      _editor.Refuse();
+      return;
     }
-    _editor.Render();
-  }
 
-  // Something made on the spot goes in at the caret and opens in the dock to
-  // be filled: a number, words, true or false, a condition or a group.
-  private void InsertMade(OverlayValueDefinition value)
-  {
-    OverlayPiece piece = FormulaEditing.Made(value, OverlayValueType.Any);
-    int start = Mathf.Min(_text.Anchor, _text.Caret);
-    _text.InsertFormula(new OverlayVariable(piece).Serialize(), start, Mathf.Max(_text.Anchor, _text.Caret));
+    int end = Mathf.Max(_text.Anchor, _text.Caret);
+    int start = beside ? end : Mathf.Min(_text.Anchor, _text.Caret);
+    if (value.IsMaker)
+    {
+      OverlayPiece piece = FormulaEditing.Made(value, OverlayValueType.Any);
+      _text.InsertFormula(new OverlayVariable(piece).Serialize(), start, end);
+    }
+    else
+      _text.InsertValue(value, start, end);
     OpenChip(start);
-    Sync();
   }
 
   /// <summary><paramref name="value"/> can't go where it was put.</summary>

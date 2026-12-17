@@ -66,7 +66,7 @@ internal static class OverlayValueCatalog
     Judgment(OverlayValueId.VeryEarly, "very-early", "Very Early", 0),
     Judgment(OverlayValueId.EarlyPerfect, "early-perfect", "Early Perfect", 2),
     Judgment(OverlayValueId.PerfectEarly, "perfect-early", "Perfect −", 4),
-    Judgment(OverlayValueId.PurePerfect, "pure-perfect", "Pure Perfect", 120),
+    Judgment(OverlayValueId.XPerfect, "pure-perfect", "XPerfect", 120),
     Judgment(OverlayValueId.PerfectLate, "perfect-late", "Perfect +", 4),
     Judgment(OverlayValueId.LatePerfect, "late-perfect", "Late Perfect", 2),
     Judgment(OverlayValueId.VeryLate, "very-late", "Very Late", 0),
@@ -206,22 +206,33 @@ internal static class OverlayValueCatalog
     Colored(OverlayValueId.MakeImage, "make-image", OverlayValueKind.Image, "이미지", "Image"),
     Maker(OverlayValueId.MakeNumber, "make-number", OverlayValueKind.Number, "숫자", "Number"),
     Maker(OverlayValueId.MakeText, "make-text", OverlayValueKind.Text, "글자", "Text"),
-    new(OverlayValueId.MakeBool, "make-bool", OverlayValueCategory.Logic, OverlayValueKind.Bool, "참", "True", string.Empty, double.NaN),
-    // A comparison's sign is edited inside the comparison, and ( ) on the keypad make a group: neither is offered.
-    Maker(OverlayValueId.MakeCompare, "make-compare", OverlayValueKind.Compare, "비교 기호", "Comparison"),
+    new(
+      OverlayValueId.MakeBool,
+      "make-bool",
+      OverlayValueCategory.Logic,
+      OverlayValueKind.Bool,
+      "참",
+      "True",
+      string.Empty,
+      double.NaN
+    ),
     Maker(OverlayValueId.MakePoint, "make-point", OverlayValueKind.Point, "자리", "Point"),
     Function(OverlayValueId.MakeCondition, "make-condition", OverlayValueKind.Any, "조건", "Condition"),
     Maker(OverlayValueId.MakeGroup, "make-group", OverlayValueKind.Any, "묶음", "Group"),
-    new(OverlayValueId.MakeFalse, "make-false", OverlayValueCategory.Logic, OverlayValueKind.Bool, "거짓", "False", string.Empty, double.NaN),
-    // A comparison list works out true or false from its rows: a function, listed with the others.
-    Function(OverlayValueId.MakeList, "make-list", OverlayValueKind.Bool, "비교 목록", "Comparisons"),
-    Function(OverlayValueId.MakeMap, "make-map", OverlayValueKind.Number, "범위 바꾸기", "Map range"),
+    new(
+      OverlayValueId.MakeFalse,
+      "make-false",
+      OverlayValueCategory.Logic,
+      OverlayValueKind.Bool,
+      "거짓",
+      "False",
+      string.Empty,
+      double.NaN
+    ),
     Function(OverlayValueId.MakeRound, "make-round", OverlayValueKind.Number, "자릿수", "Digits"),
-    Function(OverlayValueId.MakeMod, "make-mod", OverlayValueKind.Number, "나머지", "Remainder"),
     Function(OverlayValueId.MakeMix, "make-mix", OverlayValueKind.Color, "섞기", "Mix"),
     Function(OverlayValueId.MakeTone, "make-tone", OverlayValueKind.Color, "색 조절", "Adjust color"),
     Function(OverlayValueId.MakeCut, "make-cut", OverlayValueKind.Text, "글자 자르기", "Shorten"),
-    Function(OverlayValueId.MakeSteps, "make-steps", OverlayValueKind.Any, "범위에 따라", "By range"),
     // Never saved as a value: put in, it becomes a font that follows the overlay's default font.
     new(
       OverlayValueId.MakeDefaultFont,
@@ -255,7 +266,7 @@ internal static class OverlayValueCatalog
       double.NaN
     ),
     Number(OverlayValueId.HitCount, "hit-count", OverlayValueCategory.Judgement, "판정 횟수", "Judgments", 132),
-    Text(OverlayValueId.LastHit, "last-hit", OverlayValueCategory.Judgement, "방금 판정", "Last judgment", "Pure Perfect"),
+    Text(OverlayValueId.LastHit, "last-hit", OverlayValueCategory.Judgement, "방금 판정", "Last judgment", "XPerfect"),
     // Never saved as a value: put in, it becomes a key registered by pressing it.
     new(
       OverlayValueId.MakeKey,
@@ -270,10 +281,8 @@ internal static class OverlayValueCatalog
     Maker(OverlayValueId.MakeTime, "make-time", OverlayValueKind.Time, "시각", "Time"),
     // Not offered: a list typed out by hand is only read from formulas saved with one.
     Function(OverlayValueId.MakeItems, "make-items", OverlayValueKind.List, "리스트", "List"),
-    Function(OverlayValueId.MakeTimeText, "make-time-text", OverlayValueKind.Text, "시각 쓰기", "Write time"),
     Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool, "포함", "Includes"),
     Function(OverlayValueId.MakeChanged, "make-changed", OverlayValueKind.Bool, "방금 바뀜", "Just changed"),
-    Function(OverlayValueId.MakeStorageRef, "make-storage-ref", OverlayValueKind.Any, "다른 저장공간", "Pick storage"),
     Function(OverlayValueId.MakeCount, "make-count", OverlayValueKind.Number, "개수", "Count"),
   };
 
@@ -315,8 +324,7 @@ internal static class OverlayValueCatalog
   }
 
   /// <summary>
-  /// The key a storage is read by in formulas: <c>@element|storage</c>, the
-  /// element's id (which may hold a slash) and the storage's own key.
+  /// New keys use the global namespace. Legacy keys keep their original element id.
   /// </summary>
   public static string StorageKey(string element, string storage) => "@" + element + "|" + storage;
 
@@ -326,23 +334,12 @@ internal static class OverlayValueCatalog
     if (string.IsNullOrEmpty(key) || key.Length < 4 || key[0] != '@')
       return false;
     int bar = key.LastIndexOf('|');
-    return bar > 1 && bar < key.Length - 1 && key.IndexOf('}') < 0 && key.IndexOf(':') < 0;
+    return bar > 1 && bar < key.Length - 1 && key.IndexOf('}') < 0 && key.IndexOf(':', bar) < 0;
   }
 
-  /// <summary>
-  /// Adds an element's storage, or renames it or changes its type: a formula
-  /// already reading the key keeps reading it. The element is its group, so
-  /// the dock can name whose it is. Null when the catalog is full.
-  /// </summary>
-  public static OverlayValueDefinition RegisterStorage(
-    string element,
-    string elementName,
-    string storage,
-    string name,
-    OverlayValueKind kind
-  )
+  /// <summary>Publish or update a profile storage by its stable key.</summary>
+  public static OverlayValueDefinition RegisterStorage(string key, string name, OverlayValueKind kind)
   {
-    string key = StorageKey(element, storage);
     OverlayValueId id;
     if (ByKey.TryGetValue(key, out OverlayValueDefinition existing))
       id = existing.Id;
@@ -350,7 +347,6 @@ internal static class OverlayValueCatalog
       id = NextId();
     else
       return null;
-    OverlayValueGroup owner = new(element, elementName, elementName, elementName);
     OverlayValueDefinition definition = new(
       id,
       key,
@@ -359,16 +355,9 @@ internal static class OverlayValueCatalog
       name,
       name,
       string.Empty,
-      double.NaN,
-      owner
+      double.NaN
     );
-    if (
-      existing != null
-      && existing.Available
-      && existing.Kind == kind
-      && existing.KoreanName == name
-      && existing.Group?.SourceName == owner.SourceName
-    )
+    if (existing != null && existing.Available && existing.Kind == kind && existing.KoreanName == name)
       return existing;
     if (existing != null)
       Replace(definition);
@@ -377,10 +366,14 @@ internal static class OverlayValueCatalog
     return definition;
   }
 
-  /// <summary>A storage was deleted, or its element was: formulas reading it keep its name and show nothing.</summary>
+  /// <summary>Retire an inactive key while keeping its id stable for undo and profile switches.</summary>
   public static void WithdrawStorage(string key)
   {
-    if (!TryGet(key, out OverlayValueDefinition value) || value.Category != OverlayValueCategory.Storage || !value.Available)
+    if (
+      !TryGet(key, out OverlayValueDefinition value)
+      || value.Category != OverlayValueCategory.Storage
+      || !value.Available
+    )
       return;
     Replace(MissingStorage(value.Id, key, value.Group, value.KoreanName, value.Kind));
   }
@@ -449,12 +442,6 @@ internal static class OverlayValueCatalog
   /// The dock's headings in order: the built-in categories, then each added
   /// group in the order it arrived. Only values that can be added are listed.
   /// </summary>
-  private static int FunctionPlace(OverlayValueId id) =>
-    id == OverlayValueId.MakeCondition ? 0
-    : id == OverlayValueId.MakeList ? 1
-    : Functions.OverlayFunctions.OrderOf(id) is var order and >= 0 ? 2 + order
-    : int.MaxValue;
-
   public static List<OverlayValueSection> Sections()
   {
     List<OverlayValueSection> sections = new();
@@ -462,15 +449,19 @@ internal static class OverlayValueCatalog
     {
       List<OverlayValueDefinition> values = new();
       foreach (OverlayValueDefinition value in BuiltInDefinitions)
-        if (value.Category == category && value.Id != OverlayValueId.MakeItems)
+        if (
+          value.Category == category
+          && value.Id != OverlayValueId.MakeItems
+          && (category != OverlayValueCategory.Make || value.Id == OverlayValueId.MakeText)
+        )
           values.Add(value);
-      // Functions stand in the order the functions have, not the order their ids were added in: a condition and a
-      // comparison list first, what is used most.
       if (category == OverlayValueCategory.Function)
-        values.Sort((a, b) => FunctionPlace(a.Id).CompareTo(FunctionPlace(b.Id)));
+        values.Sort(
+          (a, b) => Functions.OverlayFunctions.OrderOf(a.Id).CompareTo(Functions.OverlayFunctions.OrderOf(b.Id))
+        );
       sections.Add(new OverlayValueSection(category, null, values));
     }
-    // Storages stand in one place of their own; the dock lists the ones of the element being edited.
+    // Every storage in this profile is available to all elements.
     List<OverlayValueDefinition> storages = new();
     for (int i = BuiltInCount; i < Definitions.Count; i++)
       if (Definitions[i].Category == OverlayValueCategory.Storage && Definitions[i].Available)
@@ -654,18 +645,7 @@ internal static class OverlayValueCatalog
     string name,
     OverlayValueKind kind = OverlayValueKind.Any
   ) =>
-    new(
-      id,
-      key,
-      OverlayValueCategory.Storage,
-      kind,
-      name ?? key,
-      name ?? key,
-      string.Empty,
-      double.NaN,
-      owner,
-      false
-    );
+    new(id, key, OverlayValueCategory.Storage, kind, name ?? key, name ?? key, string.Empty, double.NaN, owner, false);
 
   private static string ClockText(double seconds)
   {

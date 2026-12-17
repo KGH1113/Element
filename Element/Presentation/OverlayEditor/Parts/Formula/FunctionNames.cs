@@ -9,8 +9,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Formula;
 internal static class FunctionNames
 {
   /// <summary>A function's name: "범위 제한".</summary>
-  public static string Name(OverlayFunction function) =>
-    function == null ? "" : L(function.Korean, function.English);
+  public static string Name(OverlayFunction function) => function == null ? "" : L(function.Korean, function.English);
 
   /// <summary>
   /// What a function is called where it stands: digits by that name, as on
@@ -23,7 +22,7 @@ internal static class FunctionNames
       return "";
     if (function.Family == OverlayFunctions.Round)
     {
-      OverlayValueDefinition maker = OverlayValueCatalog.Get(function.Maker);
+      OverlayValueDefinition maker = OverlayValueCatalog.Get(OverlayValueId.MakeRound);
       return L(maker.KoreanName, maker.EnglishName);
     }
     return Name(function);
@@ -47,7 +46,10 @@ internal static class FunctionNames
         && !first.Slots[OverlayFunctions.Left].IsEmpty
         && !first.Slots[OverlayFunctions.Right].IsEmpty;
       if (!filled)
-        return L("비교 " + piece.Slots.Length + "개", piece.Slots.Length + (piece.Slots.Length == 1 ? " comparison" : " comparisons"));
+        return L(
+          "비교 " + piece.Slots.Length + "개",
+          piece.Slots.Length + (piece.Slots.Length == 1 ? " comparison" : " comparisons")
+        );
       string more = piece.Slots.Length > 1 ? L(" 외 " + (piece.Slots.Length - 1), " +" + (piece.Slots.Length - 1)) : "";
       return Comparison(first) + more;
     }

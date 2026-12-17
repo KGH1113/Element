@@ -138,7 +138,6 @@ internal sealed class ShapeInput
       || _gradient.Handles.Contains(screen)
       || _context.Frame.ToFrame(screen).y < EditorFramePanel.TopBar
       || InColumn(_context.Frame.ToFrame(screen))
-      || _context.Frame.ToFrame(screen).x <= Parts.Storage.StoragePanel.RightEdge
     )
       return true;
     _fields.Collect();

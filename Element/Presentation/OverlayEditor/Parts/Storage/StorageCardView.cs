@@ -27,7 +27,10 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
         Head(),
         If(
           () => VM.TypeMenuOpen.Value,
-          () => StorageTypeMenu.Of("Storage " + VM.Key + " types", type => VM.PickType(type)).Padding(new Insets(0, 0, 4, 0))
+          () =>
+            StorageTypeMenu
+              .Of("Storage " + VM.Key + " types", type => VM.PickType(type))
+              .Padding(new Insets(0, 0, 4, 0))
         ),
         HStack(
           spacing: 6,
@@ -73,9 +76,16 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
           .Font(Font.Body.Sized(15).Bolded())
           .Foreground(UiPalette.SoftAccent)
           .LineLimit(1)
+          .Frame(maxWidth: 136, alignment: Alignment.Trailing)
           .Named("Storage " + VM.Key + " now"),
-        Button(Image(ElementIcons.Of(UiIconKind.Close), 11).Foreground(UiPalette.Muted), () => VM.Remove, ButtonStyle.Plain)
-          .ButtonStyle(new ButtonSurfaceStyle(StorageLook.Raised, StorageLook.Remove / 2, hovered: StorageLook.MenuEdge))
+        Button(
+            Image(ElementIcons.Of(UiIconKind.Close), 11).Foreground(UiPalette.Muted),
+            () => VM.Remove,
+            ButtonStyle.Plain
+          )
+          .ButtonStyle(
+            new ButtonSurfaceStyle(StorageLook.Raised, StorageLook.Remove / 2, hovered: StorageLook.MenuEdge)
+          )
           .Named("Storage " + VM.Key + " remove")
           .Frame(width: StorageLook.Remove, height: StorageLook.Remove)
           // Its place is kept, so what the head holds doesn't move when it shows.

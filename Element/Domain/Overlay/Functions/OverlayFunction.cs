@@ -16,7 +16,7 @@ internal sealed class OverlayFunction
 {
   public OverlayFunction(
     string key,
-    OverlayValueId maker,
+    OverlayValueId? maker,
     string korean,
     string english,
     OverlayValueType gives,
@@ -44,8 +44,8 @@ internal sealed class OverlayFunction
   /// <summary>How it is saved: <c>map(…)</c>.</summary>
   public readonly string Key;
 
-  /// <summary>The value in the dock that makes one.</summary>
-  public readonly OverlayValueId Maker;
+  /// <summary>The dock entry, or null for a saved formula with no standalone button.</summary>
+  public readonly OverlayValueId? Maker;
 
   public readonly string Korean;
 
@@ -93,7 +93,8 @@ internal sealed class OverlayFunction
   public bool CanGrow(int count) => Repeat.Length > 0 && count + Repeat.Length <= Head.Length + Repeat.Length * Most;
 
   /// <summary>Whether a repeating group can still be taken out.</summary>
-  public bool CanShrink(int count) => Repeat.Length > 0 && count - Repeat.Length >= Head.Length + Repeat.Length * Fewest;
+  public bool CanShrink(int count) =>
+    Repeat.Length > 0 && count - Repeat.Length >= Head.Length + Repeat.Length * Fewest;
 
   /// <summary>What slot <paramref name="index"/> is.</summary>
   public OverlayFunctionSlot SlotAt(int index) =>
@@ -106,5 +107,7 @@ internal sealed class OverlayFunction
 
   /// <summary>Where the repeating group that slot <paramref name="index"/> is in starts; -1 in the head.</summary>
   public int GroupStart(int index) =>
-    index < Head.Length || Repeat.Length == 0 ? -1 : Head.Length + (index - Head.Length) / Repeat.Length * Repeat.Length;
+    index < Head.Length || Repeat.Length == 0
+      ? -1
+      : Head.Length + (index - Head.Length) / Repeat.Length * Repeat.Length;
 }

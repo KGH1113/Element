@@ -3,12 +3,8 @@ using System.Collections.Generic;
 
 namespace Element.Configuration.Overlay;
 
-// One storage of an element: a value the element keeps. It starts at
-// Initial when a level starts, and each frame and after each game event
-// every rule whose When gives true puts its Value in, top to bottom. All
-// three are formulas in the variable syntax; Key is how formulas read it,
-// together with the element's id. Type is what it holds ("number", "text",
-// "bool", "color", "time", "key" or "list"); empty, its first value says.
+// A profile-wide storage. Key is its stable formula reference. Initial
+// seeds a new storage, and Current keeps the last result across sessions.
 [Serializable]
 [CopiedInPlace]
 public sealed class OverlayStorageSettings
@@ -17,6 +13,7 @@ public sealed class OverlayStorageSettings
   public string Name = string.Empty;
   public string Type = string.Empty;
   public string Initial = string.Empty;
+  public OverlayStoredValue Current;
   public List<OverlayStorageRule> Rules = new();
 
   public OverlayStorageSettings Clone()
@@ -27,6 +24,7 @@ public sealed class OverlayStorageSettings
       Name = Name ?? string.Empty,
       Type = Type ?? string.Empty,
       Initial = Initial ?? string.Empty,
+      Current = Current?.Clone(),
     };
     if (Rules != null)
       foreach (OverlayStorageRule rule in Rules)
@@ -35,12 +33,15 @@ public sealed class OverlayStorageSettings
     return copy;
   }
 
-  public bool SameAs(OverlayStorageSettings other)
+  // History follows edits, not live changes caused by playing a level.
+  public bool SameAs(OverlayStorageSettings other) =>
+    SameDefinition(other) && (Name ?? string.Empty) == (other.Name ?? string.Empty);
+
+  internal bool SameDefinition(OverlayStorageSettings other)
   {
     if (
       other == null
       || (Key ?? string.Empty) != (other.Key ?? string.Empty)
-      || (Name ?? string.Empty) != (other.Name ?? string.Empty)
       || (Type ?? string.Empty) != (other.Type ?? string.Empty)
       || (Initial ?? string.Empty) != (other.Initial ?? string.Empty)
     )

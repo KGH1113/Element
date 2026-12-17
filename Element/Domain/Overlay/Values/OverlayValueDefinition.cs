@@ -85,7 +85,7 @@ internal sealed class OverlayValueDefinition
     || Id == OverlayValueId.MakeDefaultFont
     || Id == OverlayValueId.MakeKey;
 
-  /// <summary>An element's storage: kept by that element, changed by its conditions.</summary>
+  /// <summary>A shared storage in the active profile.</summary>
   public bool IsStorage => Category == OverlayValueCategory.Storage;
 
   /// <summary>It makes a function: put in a variable, it becomes a function piece with slots.</summary>

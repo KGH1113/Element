@@ -56,6 +56,7 @@ internal sealed class InputDockViewModel : ViewModel
     bool caret = false
   )
   {
+    Nesting = new FunctionNesting(Shapes);
     _editing = editing;
     _actions = actions;
     _reduceMotion = reduceMotion;
@@ -69,7 +70,13 @@ internal sealed class InputDockViewModel : ViewModel
     Line = Own(new LineViewModel(actions));
     Form = Own(
       new FunctionFormViewModel(
-        actions.Enter,
+        slot =>
+        {
+          if (!StaysInFunction(editing))
+            actions.Enter(slot);
+          else if (slot != editing.InsideSlot)
+            actions.HopInside(slot);
+        },
         null,
         actions.SetFunction,
         actions.Grow,
@@ -162,9 +169,7 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>The words' field took the keys, or let go of them.</summary>
   public void FocusWords(bool focused) => WordsFocused.Value = focused;
 
-  // The words last picked, so picking others brings the caret to them; an empty place for words, likewise.
   private OverlayPiece _wordsPicked;
-  private bool _emptyWords;
 
   /// <summary>The picked words, which the keyboard input method types.</summary>
   public string Words
@@ -190,11 +195,12 @@ internal sealed class InputDockViewModel : ViewModel
       return SignSet.Numbers;
     System.Collections.Generic.IReadOnlyList<FormulaFrame> path = editing.Path;
     OverlayPiece owner = path.Count > 0 ? path[path.Count - 1].Owner : null;
-    if (!OverlayFunctions.Is(owner, OverlayFunctions.Comparison))
+    if (!OverlayFunctions.Is(owner, OverlayFunctions.Comparison) && !OverlayFunctions.Is(owner, OverlayFunctions.If))
       return SignSet.Numbers;
-    return OverlayVariableTypes.TypeOf(owner.Slots[OverlayFunctions.Left]) switch
+    return OverlayVariableTypes.ComparisonType(owner) switch
     {
-      OverlayValueType.Number or OverlayValueType.Any or OverlayValueType.Comparable => SignSet.Numbers,
+      OverlayValueType.Number or OverlayValueType.Time or OverlayValueType.Any or OverlayValueType.Comparable =>
+        SignSet.Numbers,
       OverlayValueType.Text => SignSet.Words,
       _ => SignSet.Equal,
     };
@@ -214,11 +220,6 @@ internal sealed class InputDockViewModel : ViewModel
   /// <summary>How the key picked shows ("K", ";"); empty while it waits for one to be pressed.</summary>
   public readonly State<string> KeyShown = new("");
 
-  /// <summary>Every other element that keeps storages, each with them, for picking one.</summary>
-  public readonly State<StorageGroup[]> StorageGroups = new(System.Array.Empty<StorageGroup>());
-
-  public void PickStorage(OverlayValueDefinition storage) => _actions.PickStorage(storage);
-
   /// <summary>The values that fit where values go now.</summary>
   public readonly ValueBrowserViewModel Values;
 
@@ -230,7 +231,7 @@ internal sealed class InputDockViewModel : ViewModel
 
   /// <summary>
   /// The function around the variable the line holds, folded into a strip
-  /// over the input method; it shows the last one while <see cref="Folded"/> is false.
+  /// over the input method. Between two whole forms it holds the one being left.
   /// </summary>
   public readonly FunctionFormViewModel Fold;
 
@@ -248,7 +249,6 @@ internal sealed class InputDockViewModel : ViewModel
 
   /// <summary>The picked point among the nine, or Auto.</summary>
   public readonly GrowPickerViewModel Points;
-
 
   /// <summary>An image's input method: the pictures it can be and how it looks; null in an editor without images.</summary>
   public ImageLibraryViewModel Images { get; private set; }
@@ -298,18 +298,10 @@ internal sealed class InputDockViewModel : ViewModel
     Line.Alarmed = Alarmed.Value;
     Line.Show(owner != null ? _editing : null, name, result, whose);
     OverlayPiece picked = _editing.Active ? _editing.SelectedPiece : null;
-    // Words picked, or an empty place for words: the caret goes into their field, so the keyboard types at once.
-    OverlayPiece words = picked != null && picked.Kind == OverlayPieceKind.Text ? picked : null;
-    bool emptyWords =
-      owner != null
-      && _editing.Active
-      && picked == null
-      && _editing.Working.IsEmpty
-      && (_editing.Kind == OverlayValueType.Text || _editing.Kind == OverlayValueType.Any);
-    if ((words != null && words != _wordsPicked) || (emptyWords && !_emptyWords))
+    OverlayPiece words = picked?.Kind == OverlayPieceKind.Text ? picked : null;
+    if (words != null && words != _wordsPicked)
       WordsFocus.Value++;
     _wordsPicked = words;
-    _emptyWords = emptyWords;
     if (picked != null && picked.Kind == OverlayPieceKind.Function)
       Form.Show(
         picked,
@@ -323,17 +315,23 @@ internal sealed class InputDockViewModel : ViewModel
         // A function that gives a number can be calculated with: × after it, as the keyboard's * does.
         _editing.CanPress('*')
       );
-    // In a function's true-or-false slot that function stays as it is, whole, the slot outlined: true and false
-    // are picked from the values, and only a function put there brings an input method of its own.
+    // Keep the parent visible while choosing a Boolean or waiting for a Text value.
     bool stays = owner != null && StaysInFunction(_editing);
     if (stays)
-      Form.Show(_editing.Inside, _editing.InsideGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
+      Form.Show(
+        _editing.Inside,
+        _editing.InsideGives,
+        _editing.Problem,
+        Alarmed.Value,
+        _samples,
+        _highlight(),
+        false,
+        false
+      );
     Form.Pick(stays ? _editing.InsideSlot : -1);
     if (picked != null && picked.Kind == OverlayPieceKind.Point)
       Points.Show(picked.Point, Anchor9.Center);
     KeyShown.Value = picked is { Kind: OverlayPieceKind.Key } ? Overlay.Values.OverlayKeyLabels.Label(picked.Text) : "";
-    if (picked is { Kind: OverlayPieceKind.Value } && picked.Value == OverlayValueId.MakeStorageRef)
-      StorageGroups.Value = StorageGroup.Others(_editing.ElementId, _values);
     bool images = picked != null && picked.Kind == OverlayPieceKind.Image && Images != null;
     if (images)
       Images.Show(picked.Text, !_imagesShown);
@@ -348,29 +346,23 @@ internal sealed class InputDockViewModel : ViewModel
     bool morphing = inside != null && Morphs(Method.Value);
     if (morphing)
       Inner.Show(inside, _editing.InsideGives, _editing.Problem, Alarmed.Value, _samples, _highlight(), false, false);
-    // Which shape the function the dock is in has (whole, opened up around a slot, folded) changes within one
-    // animation: its slots move from one shape into the other and the rest cross-fades. Out of it, the opened-up
-    // function keeps the slot it was opened at, so it fades out as it was.
-    UI.WithAnimation(
-      _reduceMotion ? null : ShapeMotion,
-      () =>
-      {
-        if (morphing)
-        {
-          Inner.In.Value = _editing.InsideSlot;
-          Inner.Opening.Value = (int)Method.Value;
-        }
-        Morphing.Value = morphing;
-        Fold.In.Value = slot;
-        Folded.Value = around != null;
-      }
-    );
+    // Change the layout in one update. Only the moving frames animate. Cascading
+    // opacity transitions on nested switches would dim even the unchanged controls.
+    if (morphing)
+    {
+      Inner.In.Value = _editing.InsideSlot;
+      int method = (int)Method.Value;
+      if (Inner.Opening.Value != method && Morphing.Value && !_reduceMotion && owner == _shownOwner)
+        UI.WithAnimation(ElementUI.Motion.EaseInOut(.11f), () => Inner.Opening.Value = method);
+      else
+        Inner.Opening.Value = method;
+    }
+    Morphing.Value = morphing;
+    Fold.In.Value = slot;
+    Folded.Value = around != null;
     Arrive(owner, around != null, slot, owner != null && _editing.Active ? _editing.Depth : 0, Where());
     Runtime.Probe();
   }
-
-  // How a function turns from one shape into another: as long and as soft as the dock's arrival.
-  private static readonly ElementUI.Motion ShapeMotion = ElementUI.Motion.CriticallyDamped(.34f, 7 / .34f);
 
   /// <summary>
   /// Inside a function's slot, whether the function opens up around the slot's
@@ -386,7 +378,10 @@ internal sealed class InputDockViewModel : ViewModel
 
   // Where the dock was when last shown: going in, across or back out from there glides.
   private string _shownOwner;
+  private OverlayPiece _shownFunction;
+  private OverlayValueType _shownGives;
   private bool _shownFolded;
+  private DockMethod _shownMethod;
   private int _shownShape,
     _shownInner = -1;
   private int _shownSlot = -1,
@@ -408,53 +403,55 @@ internal sealed class InputDockViewModel : ViewModel
   private float _fromX,
     _fromY,
     _fromScale = 1;
-  private bool _folding;
 
   /// <summary>Carries the input method into place when the dock goes into a slot, across to another, or back out.</summary>
   public readonly EditorArrival Arrival = new();
 
   /// <summary>Where a function's slots are matched across its shapes (whole, opened up around a slot, folded).</summary>
-  public readonly ElementUI.Namespace Shapes = new();
+  public readonly FunctionMotion Shapes = new();
+
+  // The nested editor follows the exact same clock as the cards folding above it.
+  private bool _shapeArrival;
+  public readonly FunctionNesting Nesting;
+  private float BodyProgress
+  {
+    [Pure]
+    get => _shapeArrival ? Shapes.Progress.Value : Arrival.Progress;
+  }
 
   public float BodyScale
   {
     [Pure]
-    get => Mathf.LerpUnclamped(_fromScale, 1, Arrival.Progress);
+    get => Nesting.Entering ? Nesting.Scale : Mathf.LerpUnclamped(_fromScale, 1, BodyProgress);
   }
 
   public float BodyX
   {
     [Pure]
-    get => _fromX * (1 - Arrival.Progress);
+    get => Nesting.Entering ? Nesting.X : _fromX * (1 - BodyProgress);
   }
 
   public float BodyY
   {
     [Pure]
-    get => _fromY * (1 - Arrival.Progress);
+    get => Nesting.Entering ? Nesting.Y : _fromY * (1 - BodyProgress);
   }
 
   public float BodyOpacity
   {
     [Pure]
-    get => _bodyFades ? Mathf.Clamp01(Arrival.Progress * 2) : 1;
+    get =>
+      Nesting.Entering ? Nesting.ChildOpacity
+      : Nesting.Leaving ? Nesting.ParentOpacity
+      : _bodyFades ? Mathf.Clamp01(BodyProgress * 2)
+      : 1;
   }
 
-  // While a function turns from one shape into another, the shapes cross-fade themselves: the body doesn't fade too.
+  // A shared frame keeps its ink at full strength throughout the move.
   private bool _bodyFades = true;
 
-  /// <summary>The strip settles into place from a little lower as its condition folds.</summary>
-  public float StripY
-  {
-    [Pure]
-    get => _folding ? 10 * (1 - Arrival.Progress) : 0;
-  }
-
-  public float StripOpacity
-  {
-    [Pure]
-    get => _folding ? Mathf.Clamp01(Arrival.Progress * 2) : 1;
-  }
+  public bool Rescaling =>
+    (Nesting.Entering || Nesting.Leaving || _fromScale != 1) && (_shapeArrival ? Shapes.Running : Arrival.Running);
 
   // Which shape the input method has: the function opened up around a slot (2), folded into a strip (1), anything else (0).
   private int Shape(bool folded) =>
@@ -468,39 +465,84 @@ internal sealed class InputDockViewModel : ViewModel
   private void Arrive(string owner, bool folded, int slot, int depth, int where)
   {
     int line = owner != null && _editing.Active ? _editing.LineStep : 0;
+    int shape = Shape(folded);
+    bool sameField = owner != null && owner == _shownOwner;
+    bool reshaped =
+      shape != _shownShape || (shape == 2 && (Inner.In.Value != _shownInner || Method.Value != _shownMethod));
+    OverlayPiece function =
+      shape == 2 ? _editing.Inside
+      : Method.Value == DockMethod.Function ? Form.Slot(0).Identity.Value.Function
+      : folded ? _editing.Around
+      : null;
+    bool changed = !ReferenceEquals(_shownFunction, function);
+    bool whole =
+      sameField
+      && shape == 0
+      && _shownShape == 0
+      && Method.Value == DockMethod.Function
+      && _shownMethod == DockMethod.Function;
+    bool deeper = depth > _shownDepth;
+    // A Boolean or empty Text slot keeps the same form. Only its rows can move.
+    bool transition = reshaped || (whole && depth != _shownDepth);
     bool moved =
-      owner != null
-      && owner == _shownOwner
-      && (folded != _shownFolded || slot != _shownSlot || depth != _shownDepth || where != _shownWhere);
+      sameField
+      && (reshaped || folded != _shownFolded || slot != _shownSlot || depth != _shownDepth || where != _shownWhere);
+    // A nested function fills the tool. The strip is unused here, so its
+    // model can draw the previous form without retaining a second editor.
+    if (transition || changed || owner != _shownOwner)
+    {
+      bool nested =
+        whole
+        && changed
+        && depth != _shownDepth
+        && !_reduceMotion
+        && Nesting.Start(deeper, deeper ? _editing.Inside : function, _editing.InsideSlot);
+      if (nested)
+        Fold.Show(
+          _shownFunction,
+          _shownGives,
+          null,
+          false,
+          _samples,
+          _highlight(),
+          false,
+          false,
+          Shapes.HasOperatorRow.Value
+        );
+      else
+        Nesting.Stop(owner != _shownOwner || depth == 0);
+      Shapes.Begin(
+        animate: transition && sameField && !_reduceMotion && (shape != 0 || Method.Value == DockMethod.Function),
+        across: depth == _shownDepth,
+        opening: shape == 2,
+        closing: _shownShape == 2 && shape == 0
+      );
+    }
+    // While open, remember whether there is an operator row to move from or back to.
+    if (!Morphing.Value)
+      Shapes.HasOperatorRow.Value = Method.Value == DockMethod.Function && Form.Calculates.Value;
     if (moved)
     {
-      bool deeper = depth > _shownDepth;
       bool across = depth == _shownDepth;
       // Out of its place on the strip, while the function is folded into one; opened up, it grows where it is.
       bool strip = folded && slot >= 0 && (deeper || across) && !Morphing.Value;
-      bool marked = Fold.Key.Value == OverlayFunctions.If && slot != OverlayFunctions.Test;
+      bool marked = Fold.Key.Value == OverlayFunctions.If && slot >= OverlayFunctions.Then;
       _fromX = strip ? FunctionStripView.CenterOf(slot, Fold.Slots.Value.Length, marked) - KeypadView.Width / 2 : 0;
       _fromY = strip ? -(FunctionStripView.Height / 2 + FunctionStripView.Gap + InputMethodView.FoldedHeight / 2) : 0;
       _fromScale =
         strip ? .2f
         : deeper || across ? .92f
         : 1.08f;
-      _folding = folded && !_shownFolded;
-      // The function the dock is in turning into another of its shapes (whole, opened up around a slot, folded):
-      // its slots move from one into the other and the shapes cross-fade, so the body neither grows nor fades by itself.
-      int shape = Shape(folded);
-      bool reshaped = !_reduceMotion && (shape != _shownShape || (shape == 2 && Inner.In.Value != _shownInner));
-      _bodyFades = !reshaped;
-      if (reshaped)
+      // A shared card already has its own moving frame. Never apply a
+      // second zoom to its parent, including a return to the full form.
+      _shapeArrival = transition;
+      _bodyFades = !transition || strip;
+      if (transition && !strip)
       {
-        _folding = false;
-        if (shape == 0)
-        {
-          _fromX = _fromY = 0;
-          _fromScale = 1;
-        }
+        _fromX = _fromY = 0;
+        _fromScale = 1;
       }
-      Arrival.Play(across ? .26f : .34f, _reduceMotion);
+      Arrival.Play(across ? .26f : .34f, _reduceMotion || _shapeArrival);
       if (line != _shownLine)
       {
         Line.SlideFrom = line > _shownLine ? 10 : -10;
@@ -508,8 +550,11 @@ internal sealed class InputDockViewModel : ViewModel
       }
     }
     _shownOwner = owner;
+    _shownFunction = function;
+    _shownGives = Form.Gives.Value;
     _shownFolded = folded;
-    _shownShape = Shape(folded);
+    _shownShape = shape;
+    _shownMethod = Method.Value;
     _shownInner = Inner.In.Value;
     _shownSlot = slot;
     _shownDepth = depth;
@@ -534,7 +579,11 @@ internal sealed class InputDockViewModel : ViewModel
     Fold.In.Value = -1;
     Morphing.Value = false;
     Inner.In.Value = -1;
+    Nesting.Stop(forget: true);
+    Shapes.Begin(animate: false, across: false, opening: false, closing: false);
+    _shownShape = 0;
     _shownOwner = null;
+    _shownFunction = null;
     _wordsPicked = null;
     Line.ShowChoice(whose, name, glyph, label);
     Runtime.Probe();
@@ -553,7 +602,11 @@ internal sealed class InputDockViewModel : ViewModel
     Fold.Shake.Play(_reduceMotion);
   }
 
-  protected override void OnDisposed() => Arrival.Dispose();
+  protected override void OnDisposed()
+  {
+    Shapes.Dispose();
+    Arrival.Dispose();
+  }
 
   /// <summary>
   /// The dock is in a function's true-or-false slot holding nothing, or true or
@@ -563,8 +616,10 @@ internal sealed class InputDockViewModel : ViewModel
   [Pure]
   public static bool StaysInFunction(FormulaEditing editing) =>
     editing.Active
-    && editing.Kind == OverlayValueType.Bool
-    && editing.SelectedPiece is null or { Kind: OverlayPieceKind.Bool }
+    && (
+      (editing.Kind == OverlayValueType.Bool && editing.SelectedPiece is null or { Kind: OverlayPieceKind.Bool })
+      || (editing.Kind == OverlayValueType.Text && editing.SelectedPiece == null && editing.Working.IsEmpty)
+    )
     && editing.Inside != null;
 
   // What the picked piece is edited with; an empty variable has its type's.
@@ -577,8 +632,6 @@ internal sealed class InputDockViewModel : ViewModel
     if (!editing.Active)
       return DockMethod.Rest;
     OverlayPiece piece = editing.SelectedPiece;
-    if (piece is { Kind: OverlayPieceKind.Value } && piece.Value == OverlayValueId.MakeStorageRef)
-      return DockMethod.Storages;
     if (StaysInFunction(editing))
       return DockMethod.Function;
     if (piece == null)
@@ -587,8 +640,7 @@ internal sealed class InputDockViewModel : ViewModel
         OverlayValueType.Color or OverlayValueType.Paint => DockMethod.Color,
         OverlayValueType.Image => DockMethod.Images,
         OverlayValueType.Bool => DockMethod.Switch,
-        // Words, or a text's words or numbers: the keyboard writes them.
-        OverlayValueType.Text or OverlayValueType.Any => DockMethod.Words,
+        OverlayValueType.Text => DockMethod.Rest,
         OverlayValueType.Compare => DockMethod.Compare,
         OverlayValueType.Point => DockMethod.Points,
         OverlayValueType.Font => DockMethod.Fonts,

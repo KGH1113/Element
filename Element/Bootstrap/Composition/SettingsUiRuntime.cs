@@ -125,6 +125,7 @@ internal sealed class SettingsUiRuntime : IDisposable
     try
     {
       _main.Settings.Save(_main.ModEntry);
+      _canvas.Storages.MarkSaved();
       return true;
     }
     catch (Exception exception)

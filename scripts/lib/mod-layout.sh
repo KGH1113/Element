@@ -28,11 +28,11 @@ mod_runtime_dir() {
   printf '%s/Runtime/versions/%s\n' "$1" "$(mod_version)"
 }
 
-# stage_mod <mod folder> <payload target> [font platform] [development]
+# stage_mod <mod folder> <payload target> [asset platform] [development]
 # Writes the version folder, its launcher, the root Info.json and a fresh Runtime/state.json. User settings at the root stay.
 # "development" marks the version so it never replaces itself with a release.
 stage_mod() {
-  local destination="$1" target="$2" fonts="${3:-}" development="${4:-}"
+  local destination="$1" target="$2" platform="${3:-}" development="${4:-}"
   local version runtime
   require_command node
   version="$(mod_version)"
@@ -42,7 +42,7 @@ stage_mod() {
   # version left (a library that moved to another mod) must not stay behind.
   [ -d "$runtime" ] && safe_remove_tree "$runtime" "$destination"
   copy_core_payload "$runtime" "$target"
-  copy_assets "$runtime" "$fonts"
+  copy_assets "$runtime" "$platform"
   rm -f "$runtime/.update.json"
   if [ "$development" = "development" ]; then
     : > "$runtime/.development"

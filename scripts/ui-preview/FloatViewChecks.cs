@@ -20,7 +20,7 @@ namespace Element.Editor
       var visible = new[] { "progress-bar", "progress-bar-track", "progress-bar-fill", "fps", "combo", "tile-bpm" };
       foreach (var target in session.Host.LayoutTargets)
         target.SetEnabled(visible.Contains(target.Id));
-      session.History.Reset(session.Host.LayoutSettings);
+      session.History.Reset(session.Host.LayoutSettings, storages: session.Host.Storages.Settings);
       // A small game-camera fixture distinguishes the tilted world from the editor's unmoved chrome.
       var course = new GameObject("Preview course");
       var tile = new Material(Shader.Find("Unlit/Color")) { color = new Color(.25f, .30f, .39f) };
@@ -117,7 +117,7 @@ namespace Element.Editor
       Settle();
       original.Restore(session.Host.LayoutSettings);
       Call(editor, "RefreshLayouts");
-      session.History.Reset(session.Host.LayoutSettings);
+      session.History.Reset(session.Host.LayoutSettings, storages: session.Host.Storages.Settings);
       Object.DestroyImmediate(course);
       Object.DestroyImmediate(gameCamera.gameObject);
       Object.DestroyImmediate(tile);

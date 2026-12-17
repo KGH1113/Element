@@ -118,7 +118,7 @@ internal sealed class InputDockPanel
   // is there; drawn only once, small, they would keep an edge that wide and read as blurred.
   private void FollowArrival()
   {
-    bool arriving = _vm.Arrival.Running;
+    bool arriving = _vm.Rescaling;
     if (!arriving && !_arriving)
       return;
     _arriving = arriving;

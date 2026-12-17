@@ -29,10 +29,10 @@ internal sealed class RoundView : View<FunctionFormViewModel>
     // What a place is beyond what is written: there, but plainly not taken.
     FaintPlace = .28f;
 
-
   private readonly float Height,
     _number,
     _size;
+
   // In the language shown when it is drawn.
   private readonly string[] _ways = Names();
   private static readonly UiColor Ink = UiPalette.Foreground;
@@ -80,6 +80,7 @@ internal sealed class RoundView : View<FunctionFormViewModel>
         // Laid out at its size, then drawn smaller when more places than fit are offered.
         HStack(spacing: 0, places).FixedSize().ScaleEffect(() => vm.PlacesScale.Value)
       )
+      .MovingPart(vm, FunctionMotion.Preview)
       .Frame(width: Width, height: height, alignment: Alignment.Center);
   }
 

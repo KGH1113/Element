@@ -45,55 +45,24 @@ internal static class FunctionMorphBands
       _ => Every(vm),
     };
 
-  // ---- 조건: 만약 [test] over its fork over 이면 · 아니면 ----
+  // ---- 조건: [left] [sign] [right] over its fork over 이면 · 아니면 ----
 
   private static MorphBand[] Condition(FunctionFormViewModel vm) =>
     new[]
     {
-      new MorphBand(
-        40,
-        HStack(
-            spacing: 6,
-            Text(FormulaWords.Current.ConditionStart)
-              .Font(Font.Caption.Sized(12))
-              .Foreground(Muted)
-              .LineLimit(1)
-              .Frame(width: 40, alignment: Alignment.Center),
-            Slot(vm, OverlayFunctions.Test, 40, Width - 46)
-          )
-          .Frame(width: Width, height: 40),
-        OverlayFunctions.Test
-      ),
-      new MorphBand(16, Fork()),
+      Comparison(vm)[0],
+      new MorphBand(ConditionView.FlatFork, ConditionView.Fork(vm, ConditionView.FlatFork)),
       new MorphBand(
         50,
-        HStack(spacing: Gap, Named(vm, OverlayFunctions.Then, 50, (Width - Gap) / 2), Named(vm, OverlayFunctions.Otherwise, 50, (Width - Gap) / 2)),
+        HStack(
+          spacing: Gap,
+          Named(vm, OverlayFunctions.Then, 50, (Width - Gap) / 2),
+          Named(vm, OverlayFunctions.Otherwise, 50, (Width - Gap) / 2)
+        ),
         OverlayFunctions.Then,
         OverlayFunctions.Otherwise
       ),
     };
-
-  // The fork, low: ✓ over the answer taken while it holds, ✕ over the other, joined by their bend.
-  private static View Fork()
-  {
-    const float Mark = 16;
-    float half = (Width - Gap) / 2;
-    return ZStack(
-        Alignment.Top,
-        Rectangle().Fill(FunctionParts.Line).Frame(width: half + Gap, height: 1.5f).Offset(y: Mark / 2),
-        HStack(spacing: Gap, Marked(UiIconKind.Check, "Condition mark true", half), Marked(UiIconKind.Close, "Condition mark false", half))
-      )
-      .Frame(width: Width, height: Mark);
-
-    View Marked(UiIconKind icon, string name, float width) =>
-      Image(ElementIcons.Of(icon), 8)
-        .Foreground(Colors.Foreground)
-        .Frame(width: Mark, height: Mark)
-        .Background(FieldLook.Chip, Mark / 2)
-        .Overlay(Circle().Stroke(FunctionParts.Line, FieldLook.Edge))
-        .Named(name)
-        .Frame(width: width, height: Mark);
-  }
 
   // ---- 모두 맞을 때 / 하나라도 맞을 때: its two keys over a row for each comparison ----
 
@@ -129,6 +98,7 @@ internal static class FunctionMorphBands
         )
         .ButtonStyle(new ButtonSurfaceStyle(FieldLook.Chip, Sign / 2))
         .Named("Function slot 1")
+        .Matched(sign)
         .Frame(width: Sign, height: Sign),
       OverlayFunctions.Sign,
       Sign / 2
@@ -138,7 +108,12 @@ internal static class FunctionMorphBands
     {
       new MorphBand(
         50,
-        HStack(spacing: Gap, Named(vm, OverlayFunctions.Left, 50, side), key, Named(vm, OverlayFunctions.Right, 50, side)),
+        HStack(
+          spacing: Gap,
+          Named(vm, OverlayFunctions.Left, 50, side),
+          key,
+          Named(vm, OverlayFunctions.Right, 50, side)
+        ),
         OverlayFunctions.Left,
         OverlayFunctions.Sign,
         OverlayFunctions.Right
@@ -155,10 +130,37 @@ internal static class FunctionMorphBands
     UiColor lifted = UiPalette.Wash(UiPalette.EditorDim, .24f);
     return new[]
     {
-      new MorphBand(30, HStack(spacing: Gap, SmallBox(vm, 1, BoxWidth), Bar(bar, vm.Knob, Track), SmallBox(vm, 2, BoxWidth)), 1, 2),
-      new MorphBand(30, Ringed(vm, Pill(vm.Slot(0), 200, 30), 0, 11), 0),
-      new MorphBand(12, Text("↓").Font(Font.Caption.Sized(12)).Foreground(Muted).Frame(height: 12)),
-      new MorphBand(30, HStack(spacing: Gap, SmallBox(vm, 3, BoxWidth), Bar(bar, vm.Knob, lifted), SmallBox(vm, 4, BoxWidth)), 3, 4),
+      new MorphBand(
+        30,
+        HStack(
+          spacing: Gap,
+          SmallBox(vm, 1, BoxWidth),
+          Bar(bar, vm.Knob, Track).MovingPart(vm, FunctionMotion.Bar(1)),
+          SmallBox(vm, 2, BoxWidth)
+        ),
+        1,
+        2
+      ),
+      new MorphBand(30, Pill(vm.Slot(0), 200, 30), 0),
+      new MorphBand(
+        12,
+        Text("↓")
+          .Font(Font.Caption.Sized(12))
+          .Foreground(Muted)
+          .Frame(height: 12)
+          .MovingPart(vm, FunctionMotion.Direction)
+      ),
+      new MorphBand(
+        30,
+        HStack(
+          spacing: Gap,
+          SmallBox(vm, 3, BoxWidth),
+          Bar(bar, vm.Knob, lifted).MovingPart(vm, FunctionMotion.Bar(3)),
+          SmallBox(vm, 4, BoxWidth)
+        ),
+        3,
+        4
+      ),
     };
   }
 
@@ -188,7 +190,10 @@ internal static class FunctionMorphBands
         0,
         1
       ),
-      new MorphBand(48, Switch(() => vm.Ring.Value, count => ModView.Ring(count).ScaleEffect(.5f).Frame(width: 48, height: 48))),
+      new MorphBand(
+        48,
+        Switch(() => vm.Ring.Value, count => ModView.Ring(count).ScaleEffect(.5f).Frame(width: 48, height: 48))
+      ),
     };
 
   // ---- 섞기: its colors over the bar, the amount between 0 and 100 ----
@@ -204,7 +209,12 @@ internal static class FunctionMorphBands
       new MorphBand(MixView.ColorsHeight, MixView.Colors(vm, count), colors),
       new MorphBand(
         30,
-        HStack(spacing: Gap, End("0", 36, 28), Ringed(vm, Pill(vm.Slot(0), 180, 30), 0, 11).Frame(maxWidth: Width - 2 * 36 - 2 * Gap), End("100", 36, 28)),
+        HStack(
+          spacing: Gap,
+          End("0", 36, 28).MovingPart(vm, FunctionMotion.Label(0)),
+          Pill(vm.Slot(0), 180, 30).Frame(maxWidth: Width - 2 * 36 - 2 * Gap),
+          End("100", 36, 28).MovingPart(vm, FunctionMotion.Label(1))
+        ),
         0
       ),
     };
@@ -224,8 +234,13 @@ internal static class FunctionMorphBands
         HStack(
           spacing: 12,
           Ringed(vm, Card(vm.Slot(0), 40, 150, false, 140, swatch: 18), 0, Radius),
-          Text("→").Font(Font.Body.Sized(14)).Foreground(Muted),
-          RoundedRectangle(9).Fill(() => vm.To.Value).Frame(width: 40, height: 40).Overlay(RoundedRectangle(9).Stroke(SwatchEdge, FieldLook.Edge))
+          Text("→").Font(Font.Body.Sized(14)).Foreground(Muted).MovingPart(vm, FunctionMotion.Direction),
+          RoundedRectangle(9)
+            .Fill(() => vm.To.Value)
+            .Overlay(RoundedRectangle(9).Stroke(SwatchEdge, FieldLook.Edge))
+            .Named("Function result")
+            .MovingPart(vm, FunctionMotion.Result)
+            .Frame(width: 40, height: 40)
         ),
         0
       ),
@@ -240,8 +255,13 @@ internal static class FunctionMorphBands
     FunctionSlotViewModel row = vm.Slot(slot);
     return HStack(
       spacing: Gap,
-      Text(() => row.Name.Value).Font(Font.Caption.Sized(11)).Foreground(Muted).LineLimit(1).Frame(width: name, alignment: Alignment.Leading),
-      bar,
+      Text(() => row.Name.Value)
+        .Font(Font.Caption.Sized(11))
+        .Foreground(Muted)
+        .LineLimit(1)
+        .Frame(width: name, alignment: Alignment.Leading)
+        .MovingPart(vm, FunctionMotion.Label(slot)),
+      bar.MovingPart(vm, FunctionMotion.Bar(slot)),
       SmallBox(vm, slot, box, 24)
     );
   }
@@ -262,13 +282,9 @@ internal static class FunctionMorphBands
           .Padding(new Insets(0, 12, 0, 12))
           .Frame(width: Width, height: 34)
           .Background(UiPalette.Wash(UiPalette.EditorDim, .04f), Radius)
+          .MovingPart(vm, FunctionMotion.Preview)
       ),
-      new MorphBand(
-        46,
-        HStack(spacing: Gap, Named(vm, 0, 46, Width - 96 - Gap), Named(vm, 1, 46, 96)),
-        0,
-        1
-      ),
+      new MorphBand(46, HStack(spacing: Gap, Named(vm, 0, 46, Width - 96 - Gap), Named(vm, 1, 46, 96)), 0, 1),
     };
 
   // ---- 범위에 따라: the value, then the answers over their track with its bounds ----
@@ -281,7 +297,7 @@ internal static class FunctionMorphBands
       steps[i] = i + 1;
     return new[]
     {
-      new MorphBand(30, Ringed(vm, Pill(vm.Slot(0), 200, 30), 0, 11), 0),
+      new MorphBand(30, Pill(vm.Slot(0), 200, 30), 0),
       new MorphBand(StepsView.StepsHeight(40), StepsView.Steps(vm, count, 40), steps),
     };
   }
@@ -296,7 +312,14 @@ internal static class FunctionMorphBands
       new MorphBand(42, Named(vm, 0, 42, Width), 0),
       new MorphBand(
         40,
-        HStack(spacing: 2, ClockPart(vm, 0, L("시", "h"), box), Colon(), ClockPart(vm, 1, L("분", "m"), box), Colon(), ClockPart(vm, 2, L("초", "s"), box))
+        HStack(
+          spacing: 2,
+          ClockPart(vm, 0, L("시", "h"), box),
+          Colon(),
+          ClockPart(vm, 1, L("분", "m"), box),
+          Colon(),
+          ClockPart(vm, 2, L("초", "s"), box)
+        )
       ),
     };
 
@@ -320,19 +343,26 @@ internal static class FunctionMorphBands
     return new[]
     {
       new MorphBand(40, Named(vm, 0, 40, Width), 0),
-      new MorphBand(38, ListParts.Strip(vm, false)),
+      new MorphBand(38, ListParts.Strip(vm, false).MovingPart(vm, FunctionMotion.Preview)),
       new MorphBand(
         42,
         HStack(
           spacing: 12,
           Named(vm, 1, 42, Width - Answer - 12),
           ZStack(
-              If(() => vm.Holds.Value == 1, () => Image(ElementIcons.Of(UiIconKind.Check), 18).Foreground(UiPalette.Foreground)),
-              If(() => vm.Holds.Value == 0, () => Image(ElementIcons.Of(UiIconKind.Close), 15).Foreground(UiPalette.Foreground))
+              If(
+                () => vm.Holds.Value == 1,
+                () => Image(ElementIcons.Of(UiIconKind.Check), 18).Foreground(UiPalette.Foreground)
+              ),
+              If(
+                () => vm.Holds.Value == 0,
+                () => Image(ElementIcons.Of(UiIconKind.Close), 15).Foreground(UiPalette.Foreground)
+              )
             )
             .Frame(width: Answer, height: Answer)
             .Background(Circle().Fill(() => vm.Holds.Value == 1 ? Lit : FieldLook.Chip).Named("Holds answer"))
             .Overlay(Circle().Stroke(FunctionParts.Line, FieldLook.Edge).AllowsHitTesting(false))
+            .MovingPart(vm, FunctionMotion.Result)
         ),
         1
       ),
@@ -345,14 +375,18 @@ internal static class FunctionMorphBands
     new[]
     {
       new MorphBand(40, Named(vm, 0, 40, Width), 0),
-      new MorphBand(38, ListParts.Strip(vm, true)),
+      new MorphBand(38, ListParts.Strip(vm, true).MovingPart(vm, FunctionMotion.Preview)),
       new MorphBand(
         28,
         HStack(
-          spacing: 4,
-          Text(() => vm.Solid.Value.Length > 0 ? vm.Solid.Value : "-").Font(Font.Body.Sized(22).Bolded()).LineLimit(1).Named("Count result"),
-          Text(L("개", "items")).Font(Font.Caption.Sized(12)).Foreground(Muted).LineLimit(1)
-        )
+            spacing: 4,
+            Text(() => vm.Solid.Value.Length > 0 ? vm.Solid.Value : "-")
+              .Font(Font.Body.Sized(22).Bolded())
+              .LineLimit(1)
+              .Named("Count result"),
+            Text(L("개", "items")).Font(Font.Caption.Sized(12)).Foreground(Muted).LineLimit(1)
+          )
+          .MovingPart(vm, FunctionMotion.Result)
       ),
     };
 
@@ -382,9 +416,18 @@ internal static class FunctionMorphBands
           spacing: 14,
           Spacer()
             .Frame(width: Lamp, height: Lamp)
-            .Background(Circle().Fill(() => ChangedView.Seen(vm.Still.Value ? 0 : vm.Moments.Tick, 0) ? on : FieldLook.Chip).Named("Changed lamp"))
-            .Overlay(Circle().Stroke(() => ChangedView.Seen(vm.Still.Value ? 0 : vm.Moments.Tick, 0) ? accent : ring, 2).AllowsHitTesting(false)),
-          HStack(spacing: 3, cells)
+            .Background(
+              Circle()
+                .Fill(() => ChangedView.Seen(vm.Still.Value ? 0 : vm.Moments.Tick, 0) ? on : FieldLook.Chip)
+                .Named("Changed lamp")
+            )
+            .Overlay(
+              Circle()
+                .Stroke(() => ChangedView.Seen(vm.Still.Value ? 0 : vm.Moments.Tick, 0) ? accent : ring, 2)
+                .AllowsHitTesting(false)
+            )
+            .MovingPart(vm, FunctionMotion.Result),
+          HStack(spacing: 3, cells).MovingPart(vm, FunctionMotion.Preview)
         )
       ),
     };
@@ -410,7 +453,12 @@ internal static class FunctionMorphBands
     {
       new MorphBand(
         height,
-        HStack(spacing: 6, ListParts.Bracket("[").Named("List open"), Flow(8, items).Frame(maxWidth: Width - 56), ListParts.Bracket("]")),
+        HStack(
+          spacing: 6,
+          ListParts.Bracket("[").Named("List open"),
+          Flow(8, items).Frame(maxWidth: Width - 56),
+          ListParts.Bracket("]")
+        ),
         slots
       ),
     };

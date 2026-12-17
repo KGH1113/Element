@@ -15,8 +15,7 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// The dock's values, under a sidebar by where they come from: the game's (a
 /// section per built-in category, then one per mod, each a jump away in the
 /// sidebar) and functions, each a card of its own input method filled with
-/// the example it comes in with. Fixed values aren't listed: the input method
-/// of the place's type writes them. Values that can't go where the dock puts
+/// the example it comes in with. Values that can't go where the dock puts
 /// values now are dimmed and can't be pressed; each entry says how many of
 /// its own fit; where nothing can go at all, the list is clear. The game's values show what they read
 /// now, a few times a second. A value clicked goes up as the dock's
@@ -81,8 +80,6 @@ internal sealed class ValueBrowserViewModel : ViewModel
   private void Add(ValueFolderViewModel folder)
   {
     _folders.Add(folder);
-    if (folder.IsFixed)
-      return;
     if (folder.Tab == ValueTab.Game)
     {
       _game.Add(folder);
@@ -90,7 +87,7 @@ internal sealed class ValueBrowserViewModel : ViewModel
     }
     _functions.AddRange(folder.Chips);
     foreach (ValueChipViewModel chip in folder.Chips)
-      _cards.Add(Own(new FunctionCardViewModel(chip, _samples, () => StorageGroup.Others(_editing?.ElementId, _values), _reduceMotion)));
+      _cards.Add(Own(new FunctionCardViewModel(chip, _samples, _reduceMotion)));
   }
 
   /// <summary>A field picked from a list of its own (a font) is open: no values are listed for it.</summary>
@@ -146,7 +143,6 @@ internal sealed class ValueBrowserViewModel : ViewModel
     [Pure]
     get => _foldSign;
   }
-
 
   /// <summary>Every section of every tab, in order.</summary>
   public IReadOnlyList<ValueFolderViewModel> Sections => _folders;

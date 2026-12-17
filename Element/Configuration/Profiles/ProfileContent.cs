@@ -24,6 +24,10 @@ public sealed class ProfileContent
   public GameplayTweaksSettings Gameplay = new();
   public EffectSettings Effects = new();
   public List<OverlayLayoutSettings> OverlayLayouts = new();
+  public List<OverlayStorageSettings> OverlayStorages = new();
+
+  public bool ShouldSerializeOverlayStorages() => OverlayStorages?.Count > 0;
+
   public KeyViewerSettings KeyViewers = new();
 
   /// <summary>A copy of the profile values in <paramref name="settings"/>.</summary>
@@ -38,6 +42,7 @@ public sealed class ProfileContent
         Gameplay = settings.Gameplay,
         Effects = settings.Effects,
         OverlayLayouts = settings.OverlayLayouts,
+        OverlayStorages = settings.OverlayStorages,
         KeyViewers = settings.KeyViewers,
       }
     );
@@ -62,6 +67,7 @@ public sealed class ProfileContent
       Gameplay = copy.Gameplay ?? new(),
       Effects = copy.Effects ?? new(),
       OverlayLayouts = copy.OverlayLayouts ?? new(),
+      OverlayStorages = copy.OverlayStorages ?? new(),
       KeyViewers = copy.KeyViewers ?? new(),
     };
     settings.OverlayLayouts.RemoveAll(layout => layout == null);
@@ -84,6 +90,8 @@ public sealed class ProfileContent
     foreach (EffectPreset preset in live.Effects.Presets)
       if (preset.UsesShortcut(live.SettingsShortcutKey, live.SettingsShortcutModifier))
         preset.ClearShortcut();
+    live.OverlayStorages.Clear();
+    live.OverlayStorages.AddRange(prepared.OverlayStorages);
     live.OverlayLayouts.Clear();
     live.OverlayLayouts.AddRange(prepared.OverlayLayouts);
     SettingsCopy.Into(live.KeyViewers, prepared.KeyViewers);

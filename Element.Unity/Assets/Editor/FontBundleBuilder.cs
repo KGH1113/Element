@@ -13,28 +13,34 @@ namespace Element.Editor
     public static void BuildAll()
     {
       FontAssetGenerator.GenerateAll();
+      BuildPlatforms("Font", BundleName, FontAssetGenerator.PrimaryAssetPath, FontAssetGenerator.KoreanAssetPath);
+    }
 
+    [MenuItem("Element/Build Key Viewer Rain Bundles")]
+    public static void BuildRain()
+    {
+      BuildPlatforms("Rain", "elementrain", "Assets/KeyViewerRain.shader");
+    }
+
+    private static void BuildPlatforms(string folder, string bundleName, params string[] assets)
+    {
       string projectRoot =
         Directory.GetParent(UnityEngine.Application.dataPath)?.FullName
         ?? throw new InvalidOperationException("Unity project root could not be resolved.");
       string repositoryRoot =
         Directory.GetParent(projectRoot)?.FullName
         ?? throw new InvalidOperationException("Repository root could not be resolved.");
-      string runtimeRoot = Path.Combine(repositoryRoot, "Element", "Assets", "Font");
-      string scratchRoot = Path.Combine(projectRoot, "Library", "ElementFontBundles");
+      string runtimeRoot = Path.Combine(repositoryRoot, "Element", "Assets", folder);
+      string scratchRoot = Path.Combine(projectRoot, "Library", "Element" + folder + "Bundles");
 
-      AssetBundleBuild definition = new()
-      {
-        assetBundleName = BundleName,
-        assetNames = new[] { FontAssetGenerator.PrimaryAssetPath, FontAssetGenerator.KoreanAssetPath },
-      };
+      AssetBundleBuild definition = new() { assetBundleName = bundleName, assetNames = assets };
 
       BuildOne(definition, scratchRoot, runtimeRoot, "Windows", BuildTarget.StandaloneWindows64);
       BuildOne(definition, scratchRoot, runtimeRoot, "Linux", BuildTarget.StandaloneLinux64);
       BuildOne(definition, scratchRoot, runtimeRoot, "Mac", BuildTarget.StandaloneOSX);
 
       AssetDatabase.Refresh();
-      Debug.Log("Element font bundles were built at " + runtimeRoot);
+      Debug.Log("Element " + folder + " bundles were built at " + runtimeRoot);
     }
 
     private static void BuildOne(
@@ -57,13 +63,13 @@ namespace Element.Editor
       if (manifest == null)
         throw new InvalidOperationException("AssetBundle build failed for " + target);
 
-      string source = Path.Combine(scratchDirectory, BundleName);
+      string source = Path.Combine(scratchDirectory, definition.assetBundleName);
       if (!File.Exists(source))
         throw new FileNotFoundException("Built AssetBundle was not found.", source);
 
       string destinationDirectory = Path.Combine(runtimeRoot, platformDirectory);
       Directory.CreateDirectory(destinationDirectory);
-      File.Copy(source, Path.Combine(destinationDirectory, BundleName), true);
+      File.Copy(source, Path.Combine(destinationDirectory, definition.assetBundleName), true);
     }
   }
 }

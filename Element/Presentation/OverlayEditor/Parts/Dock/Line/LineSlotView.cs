@@ -65,7 +65,9 @@ internal sealed class LineSlotView : View<LineSlotViewModel>
             )
             .ButtonStyle(SurfaceHover.Of(Radius))
             .Named("Empty slot " + VM.Key),
-        () => HStack(spacing: 5, ForEach(() => VM.Pieces, piece => piece.Key, slot => new LinePieceView(slot, _line, _small)))
+        // A new expression can reuse the same route while the old view still holds its slots.
+        () =>
+          HStack(spacing: 5, ForEach(() => VM.Pieces, piece => piece, slot => new LinePieceView(slot, _line, _small)))
       )
       .Padding(() => VM.Pieces.Length == 0 || VM.Root ? new Insets(0, 0, 0, 0) : Around)
       // The field's own pieces stand on the line; a slot inside a value is a thin outline.

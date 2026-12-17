@@ -17,6 +17,10 @@ internal sealed class ViewerDrawingCover
   private readonly ShapeCover _shapes = new();
   private readonly ViewerCoverRuns _spots = new();
   private readonly ViewerCoverRuns _notes = new();
+  private readonly KeyViewerRainCover _rain = new();
+  private KeyViewerRainMesh _rainMesh;
+  private Matrix4x4 _rainMatrix;
+  private LayoutBounds _rainBounds;
   private readonly ViewerCoverRuns _graphs = new();
   private int _spotStamp = int.MinValue;
   private int _noteStamp = int.MinValue;
@@ -37,10 +41,24 @@ internal sealed class ViewerDrawingCover
     if (_noteStamp != notes || width != _notes.Right || height != _notes.Bottom)
     {
       _notes.Reset(0, 0, width, height);
-      // Notes past the viewer's one-mesh size spread over several meshes.
+      _rainMesh = null;
+      _rainBounds = default;
       var graphics = drawing.NotesGraphics;
       for (int i = 0; i < graphics.Count; i++)
-        Trace(graphics[i].Notes, graphics[i].rectTransform.localToWorldMatrix, height, _notes);
+      {
+        KeyViewerNotesGraphic graphic = graphics[i];
+        if (graphic.Drawn == 0)
+          continue;
+        Matrix4x4 matrix = graphic.rectTransform.localToWorldMatrix;
+        if (graphic.Rain != null)
+        {
+          _rainMesh = graphic.Rain;
+          _rainMatrix = matrix;
+          _rainBounds = _rainMesh.Bounds(matrix, width, height);
+        }
+        else
+          Trace(graphic.Notes, matrix, height, _notes);
+      }
       _noteStamp = notes;
     }
     int graphStamp = drawing.GraphsCoverVersion + placement;
@@ -59,6 +77,14 @@ internal sealed class ViewerDrawingCover
     bool any = _spots.TryGetArea(out int x, out int y, out int right, out int bottom);
     any = Join(_notes, any, ref x, ref y, ref right, ref bottom);
     any = Join(_graphs, any, ref x, ref y, ref right, ref bottom);
+    if (_rainBounds.Width > 0)
+    {
+      x = Mathf.Min(x, (int)_rainBounds.X);
+      y = Mathf.Min(y, (int)_rainBounds.Y);
+      right = Mathf.Max(right, (int)_rainBounds.Right);
+      bottom = Mathf.Max(bottom, (int)_rainBounds.Bottom);
+      any = true;
+    }
     bounds = any ? new LayoutBounds(x, y, right - x, bottom - y) : default;
     return any;
   }
@@ -79,6 +105,14 @@ internal sealed class ViewerDrawingCover
     Copy(_spots, runs);
     Copy(_notes, runs);
     Copy(_graphs, runs);
+    if (
+      _rainMesh != null
+      && ViewerCoverRule.Overlap(
+        _rainBounds,
+        new LayoutBounds(runs.Left, runs.Top, runs.Right - runs.Left, runs.Bottom - runs.Top)
+      )
+    )
+      _rainMesh.Trace(_rain, _rainMatrix, _notes.Bottom, runs);
   }
 
   private static void Copy(ViewerCoverRuns source, ViewerCoverRuns runs)
@@ -90,7 +124,7 @@ internal sealed class ViewerDrawingCover
     }
   }
 
-  private static void Trace(KeyViewerNoteMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target) =>
+  internal static void Trace(KeyViewerNoteMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target) =>
     Trace(mesh.Positions, mesh.Colors, mesh.Triangles, matrix, height, target);
 
   internal static void Trace(KeyViewerGraphMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target) =>

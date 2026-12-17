@@ -54,6 +54,7 @@ internal sealed class ToolbarViewModel : ViewModel
     Delete = Command(() => canvas.Delete(), canExecute: selected);
     Add = Command(() => canvas.Add());
     Layers = Command(() => canvas.Layers());
+    Storage = Command(() => canvas.Storage());
     EndFloatView = Command(() => canvas.CloseFloatView());
     Color = Command(() => canvas.Color());
     Font = Command(() => canvas.Font(), canExecute: Computed(() => HasFonts));
@@ -133,6 +134,8 @@ internal sealed class ToolbarViewModel : ViewModel
 
   /// <summary>Opens or closes the layers panel.</summary>
   public Command Layers { get; }
+  public Command Storage { get; }
+  public readonly State<bool> StorageOpen = new(false);
 
   /// <summary>Whether the layers panel is open: its button stays lit.</summary>
   public readonly State<bool> LayersOpen = new(false);

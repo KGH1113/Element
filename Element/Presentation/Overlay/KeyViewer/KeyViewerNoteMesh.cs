@@ -6,11 +6,10 @@ using UnityEngine;
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// Builds every note of a viewer into one mesh. Each note is a rounded box with a one-pixel soft edge, its color and opacity
+/// CPU fallback for platforms without the rain shader. Each note is a rounded box with a one-pixel soft edge, its color and opacity
 /// running from the far end of the track to the key, a border on the chosen
 /// sides, a glow fading with the square of the distance and scaled by the
-/// note's own opacity, and fades at the track's ends. UGUI has no per-pixel
-/// shader here, so the shader is worked out at the corners of a grid laid on
+/// note's own opacity, and fades at the track's ends. The colors are worked out at the corners of a grid laid on
 /// each note where its look changes (its edges, its border, the glow's reach
 /// and the fades' ends) and blended in between.
 /// Positions are in the viewer's rect: x right, y up from its top left.

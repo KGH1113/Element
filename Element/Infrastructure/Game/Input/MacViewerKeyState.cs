@@ -10,9 +10,9 @@ namespace Element.Infrastructure.Game.Input;
 /// </summary>
 /// <remarks>
 /// Carbon key positions come from Events.h. For left/right modifiers use the
-/// NX_DEVICE* masks in IOLLEvent.h. Leave toggles and layout-dependent keys
-/// (Caps Lock, backslash, backquote, Print Screen, Scroll Lock and Pause)
-/// to the input events, since a negative sample could release the wrong key.
+/// NX_DEVICE* masks in IOLLEvent.h. The backslash position depends on the HID
+/// usage that started the press. Leave toggles and ambiguous keys such as
+/// backquote to the input events.
 /// </remarks>
 internal static class MacViewerKeyState
 {
@@ -35,14 +35,14 @@ internal static class MacViewerKeyState
   /// Whether <paramref name="key"/> is held on the Mac's keyboard. False, with <paramref name="held"/> false,
   /// when it cannot be known: another platform, a key left out (see the type's remarks), or Quartz not answering.
   /// </summary>
-  public static bool TryRead(KeyCode key, out bool held)
+  public static bool TryRead(KeyCode key, out bool held, ushort usage = 0)
   {
     held = false;
     if (!Supported)
       return false;
     try
     {
-      return TryRead(key, QuartzKey, QuartzFlags, out held);
+      return TryRead(key, QuartzKey, QuartzFlags, out held, usage);
     }
     catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
     {
@@ -54,7 +54,13 @@ internal static class MacViewerKeyState
   }
 
   /// <summary>The same with the system's answers given (a key code's state and the device flags), for checking without a Mac.</summary>
-  internal static bool TryRead(KeyCode key, Func<ushort, bool> keyState, Func<ulong> flagsState, out bool held)
+  internal static bool TryRead(
+    KeyCode key,
+    Func<ushort, bool> keyState,
+    Func<ulong> flagsState,
+    out bool held,
+    ushort usage = 0
+  )
   {
     held = false;
     int index = (int)key;
@@ -67,7 +73,17 @@ internal static class MacViewerKeyState
     }
     if (Codes[index] == 0)
       return false;
-    held = keyState((ushort)(Codes[index] - 1));
+    ushort position = (ushort)(Codes[index] - 1);
+    // SkyHook uses USB usages. macOS uses different virtual key codes.
+    // Only check a regional alternate when that position sent the press.
+    if (key == KeyCode.Backslash)
+      position = usage switch
+      {
+        0x64 => 0x0A, // kVK_ISO_Section
+        0x89 => 0x5D, // kVK_JIS_Yen
+        _ => position,
+      };
+    held = keyState(position);
     return true;
   }
 
@@ -149,6 +165,7 @@ internal static class MacViewerKeyState
     Set(KeyCode.LeftBracket, 0x21);
     Set(KeyCode.Quote, 0x27);
     Set(KeyCode.Semicolon, 0x29);
+    Set(KeyCode.Backslash, 0x2A); // kVK_ANSI_Backslash
     Set(KeyCode.Comma, 0x2B);
     Set(KeyCode.Slash, 0x2C);
     Set(KeyCode.Period, 0x2F);

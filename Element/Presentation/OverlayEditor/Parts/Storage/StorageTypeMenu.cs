@@ -41,9 +41,9 @@ internal static class StorageTypeMenu
         .Named(name + " " + OverlayStorageTypes.Name(type));
     }
     // The stack draws nothing: its fill carries the name.
-    return VStack(spacing: 0, rows)
+    return Grid(2, 2, rows)
       .Padding(new Insets(5, 5, 5, 5))
-      .Frame(width: StorageLook.MenuWidth)
+      .Frame(width: StorageLook.MenuWidth, height: ((rows.Length + 1) / 2) * (StorageLook.MenuRow + 2) + 8)
       .Background(RoundedRectangle(12).Fill(StorageLook.Menu).Named(name))
       .Overlay(RoundedRectangle(12).Stroke(() => StorageLook.MenuEdge, 1).AllowsHitTesting(false));
   }

@@ -1,34 +1,68 @@
+using Element.Configuration.KeyViewer;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// Every note of one key viewer as one mesh, behind its keys. The mesh is
-/// built by <see cref="KeyViewerNoteMesh"/> and handed straight to the
-/// renderer, without going through a vertex helper.
+/// Hands a viewer's notes straight to the canvas, behind its keys.
+/// Only the CPU fallback can require more than one graphic per viewer.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
 internal sealed class KeyViewerNotesGraphic : MaskableGraphic
 {
-  public KeyViewerNoteMesh Notes { get; } = new();
+  private KeyViewerNoteMesh _notes;
+  public KeyViewerNoteMesh Notes => _notes ??= new();
+  public KeyViewerRainMesh Rain { get; private set; }
+  public override Texture mainTexture => Rain?.Styles ?? base.mainTexture;
+  public int Drawn => Rain?.Drawn ?? _notes?.Drawn ?? 0;
+
+  public void Configure(Shader shader, KeyViewerNotePaint[] paints, KeyViewerNoteSettings settings, float feather)
+  {
+    if (shader == null || paints.Length == 0 || paints.Length > SystemInfo.maxTextureSize)
+    {
+      if (Rain != null)
+      {
+        material = null;
+        Rain.Dispose();
+        Rain = null;
+      }
+      return;
+    }
+    Rain ??= new KeyViewerRainMesh(shader);
+    Rain.Configure(paints, settings, feather);
+    material = Rain.Material;
+    SetMaterialDirty();
+  }
 
   /// <summary>Counts up each time the mesh goes to the renderer.</summary>
   public int DrawnVersion { get; private set; }
 
-  /// <summary>Draws what <see cref="Notes"/> holds now.</summary>
+  /// <summary>Queues one upload for the current frame.</summary>
   public void Commit() => SetVerticesDirty();
 
   protected override void UpdateGeometry()
   {
     Mesh mesh = workerMesh;
-    mesh.Clear();
-    mesh.SetVertices(Notes.Positions);
-    mesh.SetColors(Notes.Colors);
-    mesh.SetTriangles(Notes.Triangles, 0);
+    mesh.Clear(false);
+    if (Rain != null)
+      Rain.Upload(mesh);
+    else if (_notes != null)
+    {
+      mesh.SetVertices(_notes.Positions);
+      mesh.SetColors(_notes.Colors);
+      mesh.SetTriangles(_notes.Triangles, 0);
+    }
     canvasRenderer.SetMesh(mesh);
     DrawnVersion++;
   }
 
   protected override void OnPopulateMesh(VertexHelper mesh) => mesh.Clear();
+
+  protected override void OnDestroy()
+  {
+    base.OnDestroy();
+    Rain?.Dispose();
+    Rain = null;
+  }
 }

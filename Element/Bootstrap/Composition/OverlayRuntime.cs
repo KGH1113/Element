@@ -32,6 +32,7 @@ namespace Element.Bootstrap.Composition;
 internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 {
   private FontBundleLoader _fontLoader;
+  private readonly KeyViewerRainBundle _rain = new();
   private OverlayMaterialFactory _materials;
   private OverlayFonts _fonts;
   private OverlayCoordinator _coordinator;
@@ -55,6 +56,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
         ViewerSettings = () => main.Settings.KeyViewers,
         ViewerCounts = viewerCounts,
         ViewerAxes = new KeyViewerAxes(),
+        ViewerRainShader = _rain.Load(main.RuntimePath, main.LogWarning),
         KeyBinding = KeyNames.Binding,
       };
       // While a video renders, the clock moves a game frame of it at a time.
@@ -84,7 +86,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       {
         _fontLoader.Dispose();
         _fontLoader = null;
-        Canvas.ConfigureLayouts(main.Settings.OverlayLayouts);
+        Canvas.ConfigureLayouts(main.Settings.OverlayLayouts, main.Settings.OverlayStorages);
         return;
       }
 
@@ -100,7 +102,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       _fonts = new OverlayFonts(font, _materials.Material, catalog, catalog);
       _fonts.SetDefault(main.Settings.OverlayFont);
       Canvas.SetFonts(_fonts);
-      Canvas.ConfigureLayouts(main.Settings.OverlayLayouts);
+      Canvas.ConfigureLayouts(main.Settings.OverlayLayouts, main.Settings.OverlayStorages);
       OverlayValues values = Canvas.Values;
       _coordinator = new OverlayCoordinator(
         new JudgementFeature(_judgements, new JudgementValues(values)),
@@ -209,6 +211,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
     _timeTicker = null;
     Canvas?.Dispose();
     Canvas = null;
+    _rain.Dispose();
     _fonts?.Dispose();
     _fonts = null;
     _materials?.Dispose();

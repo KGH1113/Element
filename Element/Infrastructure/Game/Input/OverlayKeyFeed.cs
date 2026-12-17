@@ -50,7 +50,8 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
       MacViewerKeyState.Supported ? ReadMacKey : null
     ) { }
 
-  private static bool? ReadMacKey(KeyCode key) => MacViewerKeyState.TryRead(key, out bool held) ? held : null;
+  private static bool? ReadMacKey(KeyCode key, ushort usage) =>
+    MacViewerKeyState.TryRead(key, out bool held, usage) ? held : null;
 
   internal OverlayKeyFeed(
     Func<bool> rendering,
@@ -58,7 +59,7 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
     Func<long> ticks,
     Func<KeyCode, bool> down,
     Func<KeyCode, bool> up,
-    Func<KeyCode, bool?> physical = null
+    Func<KeyCode, ushort, bool?> physical = null
   )
   {
     // Prepare the name tables before the player hits the first key.
@@ -196,23 +197,26 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
       return;
     }
 
+    long ticks = count > 0 ? _ticks() : 0;
     if (count > 0)
-    {
-      long ticks = _ticks();
       Sort(_snapshot, count);
-      if (reset)
-        pump.ReleaseAll(HookTime(now, ticks, _snapshot[0].Ticks));
-      for (int i = 0; i < count; i++)
-      {
-        var (key, down, occurred) = _snapshot[i];
-        var code = KeyNames.FromHook(key.Label, key.Native);
-        _recovery?.Edge(code, down, now);
-        Send(pump, code, down, HookTime(now, ticks, occurred));
-      }
-    }
-    else if (reset)
-      pump.ReleaseAll(now);
+    if (reset)
+      pump.ReleaseAll(count > 0 ? HookTime(now, ticks, _snapshot[0].Ticks) : now);
     _recovery?.FollowBindings(pump, Keyboard, now);
+    int? lastBackslashPress = null;
+    for (int i = 0; i < count; i++)
+    {
+      var (key, down, occurred) = _snapshot[i];
+      var code = KeyNames.FromHook(key.Label, key.Native);
+      if (_recovery != null)
+      {
+        bool pressedAgain =
+          !down && code == KeyCode.Backslash && (lastBackslashPress ??= LastBackslashPress(count)) > i;
+        if (!_recovery.AcceptEdge(code, down, now, key.Native, pressedAgain))
+          continue;
+      }
+      Send(pump, code, down, HookTime(now, ticks, occurred));
+    }
     if (polling)
       foreach (KeyCode code in Keyboard)
       {
@@ -221,18 +225,25 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
         if (!down && !up)
           continue;
         KeyCode key = _recovery?.PollKey(code, down, up) ?? code;
-        if (down)
-        {
-          _recovery?.Edge(key, true, now);
+        if (down && _recovery?.AcceptEdge(key, true, now) != false)
           Send(pump, key, true, now);
-        }
-        if (up)
-        {
-          _recovery?.Edge(key, false, now);
+        if (up && _recovery?.AcceptEdge(key, false, now) != false)
           Send(pump, key, false, now);
-        }
       }
     _recovery?.Reconcile(pump, now);
+  }
+
+  // A physical snapshot describes the end of the frame. Preserve earlier
+  // releases when the player actually tapped the key more than once.
+  private int LastBackslashPress(int count)
+  {
+    for (int i = count - 1; i >= 0; i--)
+    {
+      var (key, down, _) = _snapshot[i];
+      if (down && KeyNames.FromHook(key.Label, key.Native) == KeyCode.Backslash)
+        return i;
+    }
+    return -1;
   }
 
   private static double HookTime(double now, long ticks, long occurred) =>

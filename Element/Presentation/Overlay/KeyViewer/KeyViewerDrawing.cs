@@ -34,7 +34,10 @@ internal sealed class KeyViewerDrawing : IDisposable
   private readonly RectTransform _root;
   private readonly UnityEngine.Canvas _canvas;
 
-  // Notes spread over as many meshes as they need, kept for the next frame.
+  private readonly Shader _rainShader;
+  private bool _rainStylesChanged;
+
+  // A single mesh for rain. The CPU fallback can spill into extra meshes.
   private readonly List<KeyViewerNotesGraphic> _noteGraphics = new();
   private int _noteGraphicsUsed;
 
@@ -63,8 +66,9 @@ internal sealed class KeyViewerDrawing : IDisposable
   private int _fontsVersion = -1,
     _imagesVersion = -1;
 
-  public KeyViewerDrawing(RectTransform parent, OverlayFonts fonts, OverlayImages images)
+  public KeyViewerDrawing(RectTransform parent, OverlayFonts fonts, OverlayImages images, Shader rainShader = null)
   {
+    _rainShader = rainShader;
     _fonts = fonts;
     _images = images;
     GameObject root = new("Key Viewer", typeof(RectTransform));
@@ -96,7 +100,7 @@ internal sealed class KeyViewerDrawing : IDisposable
     {
       int drawn = 0;
       for (int i = 0; i < _noteGraphics.Count; i++)
-        drawn += _noteGraphics[i].Notes.Drawn;
+        drawn += _noteGraphics[i].Drawn;
       return drawn;
     }
   }
@@ -175,6 +179,7 @@ internal sealed class KeyViewerDrawing : IDisposable
       _stats[i].SetHidden(stat.Hidden);
     }
     _materials.FinishLayout();
+    _rainStylesChanged = true;
     _pixelsPerUnit = 0;
     _revision = int.MinValue;
     _notesShown = true;
@@ -194,6 +199,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   internal void Reposition()
   {
     Measure();
+    _noteGraphics[0].Rain?.Invalidate();
     for (int i = 0; i < _tab.Keys.Count; i++)
     {
       var key = _tab.Keys[i];
@@ -404,10 +410,39 @@ internal sealed class KeyViewerDrawing : IDisposable
     int count = live.NoteCount;
     if (count == 0 && !_notesShown)
       return;
+    float feather = 1f / Mathf.Max(.01f, _pixelsPerUnit);
+    KeyViewerNotesGraphic first = _noteGraphics[0];
+    if (_rainStylesChanged)
+    {
+      first.Configure(_rainShader, _paints, _noteSettings, feather);
+      _rainStylesChanged = false;
+    }
+
+    int used = 1;
+    if (first.Rain != null)
+    {
+      if (first.Rain.Update(live, _tab, _tracks))
+        first.Commit();
+    }
+    else
+      used = DrawOnCpu(live, feather);
+
+    // Meshes that held notes last frame and none now are emptied once.
+    for (int i = used; i < _noteGraphicsUsed; i++)
+    {
+      _noteGraphics[i].Notes.Clear();
+      _noteGraphics[i].Commit();
+    }
+    _noteGraphicsUsed = used;
+    _notesShown = count > 0;
+  }
+
+  private int DrawOnCpu(IKeyViewerLive live, float feather)
+  {
+    int count = live.NoteCount;
     int used = 0;
     KeyViewerNoteMesh mesh = _noteGraphics[0].Notes;
     mesh.Clear();
-    float feather = 1f / Mathf.Max(.01f, _pixelsPerUnit);
     float length = _noteSettings.TrackHeight;
     float fadeTop = Mathf.Min(_noteSettings.ActiveFadeTop, length),
       fadeBottom = Mathf.Min(_noteSettings.ActiveFadeBottom, length);
@@ -432,14 +467,7 @@ internal sealed class KeyViewerDrawing : IDisposable
       mesh.Add(track, paint, note.Near, note.Far, reverse, fadeTop, fadeBottom, feather);
     }
     _noteGraphics[used].Commit();
-    // Meshes that held notes last frame and none now are emptied once.
-    for (int i = used + 1; i < _noteGraphicsUsed; i++)
-    {
-      _noteGraphics[i].Notes.Clear();
-      _noteGraphics[i].Commit();
-    }
-    _noteGraphicsUsed = used + 1;
-    _notesShown = count > 0;
+    return used + 1;
   }
 
   // A mesh for notes, behind the keys and after the meshes before it.
@@ -467,6 +495,7 @@ internal sealed class KeyViewerDrawing : IDisposable
       return;
     _spotsVersion++;
     _pixelsPerUnit = pixelsPerUnit;
+    _rainStylesChanged = true;
     SetPixelsPerUnit(_keys, pixelsPerUnit);
     SetPixelsPerUnit(_ghosts, pixelsPerUnit);
     SetPixelsPerUnit(_stats, pixelsPerUnit);
@@ -498,6 +527,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   private void RefreshHighlight()
   {
     _themeVersion = UiTheme.Version;
+    _rainStylesChanged = true;
     for (int i = 0; i < _tab.Keys.Count; i++)
     {
       var key = _tab.Keys[i];

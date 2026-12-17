@@ -44,17 +44,17 @@ A value is something the game knows, kept live. It behaves as one character: the
 | Category | Values |
 | --- | --- |
 | Progress | Start, current |
-| Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, Pure Perfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale, Judgments (all of them counted), Last judgment |
+| Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, XPerfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale, Judgments (all of them counted), Last judgment |
 | Time | Elapsed, total, map time, map length, Clock |
 | Speed | Tile BPM, current BPM, keys per second |
 | Keys | Keys held, Key |
-| Storage | The edited element's own storages (see [Storage](#storage)) |
+| Storage | Saved values shared by all elements in the active preset (see [Storage](#storage)) |
 | Song | Song title, attempts, full attempts |
 | System | FPS |
 
 - **Clock.** The clock (현재 시각) is the time of day to the microsecond, counting on past midnight rather than jumping back. How long ago something happened is the clock minus a time kept in a [storage](#storage). While OrbitRender renders a video, the clock follows the video's in-game frames (the in-game FPS the render was set to), not the slower screen; FPS reads that frame rate too.
 - **Keys held** (눌린 키) is a list of the keys down now, in the order they went down, as the game sees them (after the chatter blocker; the game's own input while async input is off; a rendered replay's recorded keys while it renders). In a text it shows their names, "D K". **Key** (키) is a key of your own: put in, its input method waits for a key, and the next key pressed on the keyboard is it (Shift, Enter and Backspace too; Esc closes without one). Pressing another changes it.
-- **Judgments and the last judgment.** Judgments (판정 횟수) counts every judgment of this attempt, so it moves with each hit; the last judgment (방금 판정) is the judgment just made, by its name ("Pure Perfect", "Perfect −", "Miss"), for a comparison with words.
+- **Judgments and the last judgment.** Judgments (판정 횟수) counts every judgment of this attempt, so it moves with each hit; the last judgment (방금 판정) is the judgment just made, by its name ("XPerfect", "Perfect −", "Miss"), for a comparison with words.
 - **Units are words you type.** Values carry no units, so write `%` after progress or accuracy yourself.
 - **Composite values are built from parts.** Values that combined others are gone. The old progress `0%-48%` is now start, `%-`, current and `%`. The old time `1:27~3:48` is elapsed, `~` and total.
 - **Speed is the tile you are on.** Tile BPM, current BPM and KPS change together the moment you land on a tile. In custom levels from 200 BPM, a pseudo chord (keys so close together they are pressed as one) reads as one beat: current BPM is the chord's, KPS counts its keys, and both stay until the chord is played. A stream of equally short tiles keeps its first reading the same way. Tiles are grouped the way JipperResourcePack groups them.
@@ -62,9 +62,9 @@ A value is something the game knows, kept live. It behaves as one character: the
   - **Values** (값): one section per category, then one per mod that adds values. Each value is a one-line row with its type's mark, its name and what it reads now, as the overlay would show it (its example while the game reads nothing), as many to a line as fit. The **Colors** section holds the highlight color, a custom color, a gradient and a picture (for a fill); **Fonts** holds the default font. While Values is open, its categories unfold under it in the sidebar: pressing one glides the list there, and the one at the top of the list is lit.
   - **Functions** (함수): each a card of its own input method, small and empty, as it comes in where values go now.
 
-  In a text, clicking a value adds it at the caret; while a field or a piece is picked, it goes there. Values are only picked, never dragged.
+   Click a value to insert and select it at the caret. With a value selected in the text, the next value appears immediately to its right. A function slot takes the value you choose for it.
 - **What fits.** A value or function that can't go where the dock is now stays in its place, dimmed, and can't be pressed. Each entry of the sidebar says how many of its own fit. The entry last pressed opens again while it has anything that fits; otherwise the first that has does. Where nothing can go (a shape with nothing picked) the list is clear.
-- **Typed values** (a number, words, a point) aren't listed: an empty place opens its type's input method, and what it writes goes in. The keypad types a number, the keyboard words, the nine points a point. **True** and **false** are values, listed under **True or false** (참·거짓) wherever one goes. In a function's true-or-false slot that function's input method stays as it is, the slot outlined; only a function put there brings its own. A field that is true or false itself still has its two keys. A color is picked as a value (custom, highlight, gradient), then the picker edits a custom one; a font from the font list, or the default font as a value.
+- **Text** (글자) in **Values** adds a literal. Choose it to open the keyboard field even inside a function. You can also type plain letters at the text caret. **True** and **False** are under **True or false** (참·거짓). Use the keypad for a number, the nine points for an anchor and the color picker for a custom color.
 - **Hovering.** Pointing at a value in the text names it, including its calculation.
 
 ## Calculating
@@ -79,8 +79,8 @@ The text and shape editors are two rows with one line across between them: above
 - The picked piece on the line shows a small **×** that takes it out: a number takes its operator with it, an operator the number after it. A comparison or a point has none: it is swapped for another. In the shape editor it is its own undo step.
 - **Enter** finishes what is open, from however deep inside it; **Esc** steps back out of a condition's slot, then closes. A click elsewhere closes too. Everything typed is already in the element as it fits, so there is nothing to apply.
 
-- **Order.** × and ÷ come before + and −.
-- **Combining values.** An operator brings the number after it, picked (× makes × 0), so a calculation is never left hanging; type over it or pick a value for it. Without an operator, a value replaces what was there.
+- **Order.** Powers come first. Multiplication, division and remainder (`%`) follow from left to right, then addition and subtraction.
+- **Combining values.** An operator selects a new operand. For example, pressing × creates × 0. Type a number or pick a value to replace that zero. A second value picked without an operator starts a separate text run.
 - See [Variables](#variables) for conditions, words and colors.
 - **Display.** The text shows the result as the game will: up to two decimals, or m:ss when the result is a time. Total − elapsed shows the time left. A time divided by a time is a plain number.
 - **Missing data.** A result needs every value it uses. Until the game has them, the overlay shows nothing there, and the editor uses each value's example.
@@ -119,13 +119,13 @@ A **function** is a value too: put values into its slots and one new value comes
 
 - **The line is made of pieces.** Each value, number or word is a piece, shown as a pill; clicking one picks it. A function is laid out: a cursive f with the mark of what it gives (f#, fT, f●) and its name, then its slots in a row. An empty slot says what it is ("최대", "이면"); clicking a slot goes into it, clicking the name picks the function. A function inside a function's slot is one pill.
   - A field that holds one value (a number holds one calculation) swaps it for the one picked.
-  - A text's value holds pieces side by side, shown one after another.
-  - Numbers join with + − × ÷ and ^.
-- **Making values.** **Functions** lists the condition and the comparison list first. A function comes in alone, picked with its input method, its slots empty: a condition's test too (a comparison list goes in there like any value). While a value open in the text isn't whole yet (a slot it needs is empty), the preview shows its place empty; the text keeps what it had. Only settings that change nothing are set (digits: 0 decimals, no commas; tone: as it is), and a comparison list has its one empty row. Until every slot it needs is filled, the field keeps what it had, and Enter is refused with a shake, the empty slots outlined. A text needs no **Text** at its caret: typing makes words.
+  - Each text value holds a single expression. Pick another value to display it alongside the selected expression.
+  - Numbers join with + − × ÷ % and ^.
+- **Making values.** Choose a function to select it and open its inputs. A field keeps its previous value until the required inputs are filled. Enter highlights any missing inputs. To type a literal in a slot, choose **Text** in **Values**.
 - **Wrapping a value.** With a game value, words or a function picked, picking a function puts the picked one into the function's first slot it fits, in its place: X-Accuracy picked, **Digits** makes digits of X-Accuracy; the function's other slots stay empty to fill. Functions with no slot for it are dimmed meanwhile.
 - **Calculating with a function.** Under a function that gives a number, its input method has the keypad's ÷ × − + in a small row; one goes after the function and the keypad takes over. The keyboard's operators do the same.
-- **The keypad** has a short row over its grid: **(** opens a group and goes into it (around the picked number, value or function, which stays picked inside), **)** closes it, **xʸ** raises to a power. A power comes before × and ÷, and powers go from the right: 2^3^2 is 2^9.
-- **Inside a function.** Click any slot to go into it, on the line or in the function's input method. The function stays laid out on the line with that slot ringed, and its input method stays too, opened up: its own layout drawn low and in its order (a condition's question, fork and answers; a range's two bars round its value), parted under the row that holds the slot, and the slot's input method, laid out as on its own, in the room between. True or false, words, a key and the signs take only their own height. The slot is outlined there; a click on another slot of it goes straight there; the round key at its top goes back out to the function. Going in, across or back out, the function's slots move from where they stood into their new places, growing or shrinking on the way (a condition's answer tiles become its low cards), while the rest of the two layouts cross-fades (the old one clearing first); the slot's input method itself moves to its new room, growing or shrinking into another kind; the same goes for a function folding into a strip. With reduced motion the new layout is there at once.
+- **The keypad** has four keys above the digits. Parentheses open and close a group, **xʸ** raises a number to a power, and **%** calculates a remainder. For example, `17 % 5` gives 2. A positive divisor always gives a nonnegative remainder. The keyboard accepts the same operators.
+- **Inside a function.** Click an input on the line or on the function itself. The function opens around that input. Click another slot to switch or use the back button to return to the function.
   - A color, a gradient or a font has its tool over the whole place; a function picked inside a slot has its own input method whole. Then the function around stays on top of the input method folded into a strip of its slots with that slot lit; a click on another slot of the strip goes straight there, and its round key goes back out.
   - **Esc** steps one level back out, the function picked again.
   - **Enter** finishes the field, from however deep inside it.
@@ -134,56 +134,37 @@ A **function** is a value too: put values into its slots and one new value comes
   - The dock goes to the function that lacks something, and the slot in the way is outlined.
   - A value that can't go where it was put is refused the same way.
   - Values that can't go where the dock is now are not listed at all.
-- **Keyboard.** Digits, the point, ( ) and + − × ÷ ^ go to the keypad. Backspace, the keyboard's or the keypad's, takes back one step: a digit, a letter, an operator or a value. On a comparison's sign, < > = type signs: > then = makes ≥, < then = makes ≤, and ! makes ≠.
+- **Keyboard.** Digits, the point, ( ) and + − × ÷ % ^ go to the keypad. Backspace, the keyboard's or the keypad's, takes back one step: a digit, a letter, an operator or a value. On a comparison's sign, < > = type signs: > then = makes ≥, < then = makes ≤, and ! makes ≠.
 
 ### True or false and conditions
 
-- **True or false** is **true**, **false**, or a **comparison list**, a function in **Functions**. On top, the list holds when **all** of its comparisons hold or when **any** one does. Under that, each row compares two values: what is compared, its sign in a round key, what it is compared with. A row can also be one true-or-false value alone. ＋ adds a row. To mix all and any, put a comparison list in a row.
-- **Signs follow what is compared:**
-  - numbers: < ≤ = ≠ ≥ >
-  - words: = ≠ and **contains**, ignoring case and spaces at their ends
-  - colors, images, true or false, points and fonts: = and ≠
-
-  What a row compares with takes the type of what it compares. A new row compares by =.
-- **A condition** is a function with three slots: on top **if** and beside it a bar with its true or false, under it the two answers side by side, **then** and **otherwise**.
-  - Its answers are whatever the place takes.
-  - An answer that is one color shows as that color, one number as that number, large.
-  - A round mark on each way says which is which: ✓ leads to the answer for when it holds, ✕ to the other. Both ways always look the same, whatever the values are now; a folded strip marks its answers ✓ and ✕ too.
-  - The otherwise also shows while what it tests has no data (before a level starts).
-  - In a text's value the answers may stay empty, which shows nothing.
-- **Earlier conditions.** A condition saved before functions (`if(left;sign;right;result;default)`) reads as a condition whose test is a list of that one comparison.
-- Numbers the same to six decimals count as the same.
+- **Condition** compares two values across the top. Click the center sign to change it. The two answers below are **Then** (✓) and **Otherwise** (✕).
+- Numeric and time inputs support <, ≤, =, ≠, ≥ and >. Text also offers a contains check alongside equality and inequality. When either side is a Boolean, only = and ≠ are available.
+- To test a Boolean function, put it on the left and pick **True** or **False** on the right. For example, compare **Includes(Keys held, K)** with **True** to show a different color while K is held.
+- The answer follows the type of the field. In a text value, either answer may be empty to show nothing. If the comparison has no data yet, the condition shows **Otherwise**.
+- Older conditions with a single comparison open directly in these slots. A saved Boolean test is compared with **True**. Existing compound tests still evaluate.
 
 ### Functions
 
 | Function | Slots | Gives |
 | --- | --- | --- |
-| **Condition** (조건) | true or false, then, otherwise | what the place takes |
-| **Comparisons** (비교 목록) | one or more comparisons; two keys turn all into any | true or false |
-| **Map range** (범위 바꾸기) | a value, the range it moves through, the range it is brought to | a number, kept inside the new range |
+| **Condition** (조건) | left value, sign, right value, then, otherwise | what the place takes |
 | **Mix** (섞기) | an amount from 0 to 100, two or more colors evenly spaced | a color, mixed as eyes see colors (Oklab) |
-| **By range** (범위에 따라) | a value, then an answer for each range with a bound between each two | what the place takes: the answer of the range the value has reached |
 | **Digits** (자릿수) | a value, its decimals (0–4), how many whole digits it is padded to, commas or not; rounded, down or up | a number; written in a text with exactly those decimals, zeros in front and commas |
 | **Shorten** (글자 자르기) | words, how many letters stay | words, with … after a cut |
 | **Adjust color** (색 조절) | a color, a hue turn in degrees, saturation and brightness in percent | a color |
-| **Remainder** (나머지) | a value, what it is divided by | a number, never negative for a positive divisor |
-| **Write time** (시각 쓰기) | a time; its hours, minutes and seconds in three boxes | words: the time of day as HH:MM:SS |
 | **Count** (개수) | a list, its items shown numbered | a number: how many items it holds |
 | **Includes** (포함) | a list, its items shown with the ones that are the value lit; a value to look for | true or false (✓ or ✕): whether an item is that value, compared as a comparison compares |
-| **Just changed** (방금 바뀜) | a value, a calculation or a comparison; a lamp lit only for a moment of change, over a strip of moments | true or false: true at the moment it changes. Offered only in a storage's conditions |
-| **Pick storage** (다른 저장공간) | picked from a list like the order panel's: each element that keeps storages, its storages under it with what they hold now | what that storage holds |
+| **Just changed** (방금 바뀜) | a value or calculation | true on the frame its result changes, including in a text value, a condition or a storage rule |
 
 - **Times.** A time is a number of seconds, so it goes into calculations and number places (the clock minus a time is how many seconds ago it was), and a number goes where a time does. A time typed by hand uses the time keypad: the number keys and a colon, "14:30:00", "1:27.5".
 - **Their input methods:**
-  - a range is two bars with knobs where the value stands
   - a mix is the gradient tool's color bar
-  - by range shows its answers over a track with the bounds between
   - digits show their value on top and under it the number they write, place by place: a faint zero in front pads the number to it, a decimal keeps the number to it, the point writes it whole; then round, down or up, and the commas
   - shorten shows what it writes, what it drops faint
   - an adjusted color is the color, an arrow and what comes out, over three bars
-  - a remainder shows a ring of the remainders it goes round
 - **Decimals in a text.** Only digits choose them (and a value's own decimals saved by an earlier version). Any other result is written up to two decimals, trailing zeros dropped.
-- **Missing data.** While a value a function needs has no data: a condition gives its otherwise, by range its first answer, and anything else nothing.
+- **Missing data.** A condition uses its otherwise answer when the comparison has no data.
 
 ## Text
 
@@ -199,16 +180,14 @@ A **function** is a value too: put values into its slots and one new value comes
 
 ## Storage
 
-A **storage** (저장공간) is a value an element keeps: it remembers what happened, which no game value does (the Pure Perfects in a row, the time a value last changed, the best combo).
+Open **Storage** (저장공간) on the overlay layout toolbar. Drag the header to move the panel. Each card shows a name, a type and the current value. All text and shape elements in the preset can read the same value from **Values → Storage**.
 
-- **Where.** Both editors have the storage panel left of the preview, as wide as the property column on the right. Its head says **Storage** (저장공간) with **+**, which lists what a storage can hold: number, text, true or false, color, time, key, list. Picking one adds a card and opens its first value in the dock. Each storage is one card:
-  - **The head**: the type's mark, the name and what it holds now (as it runs while the editor is open). A press on the name makes it a field to type the new one in (Enter keeps it, Esc doesn't); a press on the mark lists the types to change to (the first value starts over from that type's, and a → that no longer fits is edged in red). Pointed at, the head shows **✕**, which takes the storage away.
-  - **First** (처음): what it holds when a level starts or starts again: 0, no words, false, white, 00:00:00, a key still to press, or nothing for a list, until changed. A value or a function goes in too ("the clock").
-  - **Conditions**, numbered in the order they run: **If** (만약), a true-or-false field, over **→**, the value the storage takes while it is true. Pointed at, a condition shows its ✕; its number carries it to another place. **+ Condition** (+ 조건) adds one.
-- **How it runs.** At every moment (once a frame, and once after each hit and each key pressed or let go, so two hits in one frame are two moments) every condition is checked, storages and conditions top to bottom, each seeing what the ones before it did. While a condition holds, the storage takes its value. A level starting puts every storage back to its first value; that is no change.
-- **Just changed.** A condition needs "the moment this happened" more than "while this is so": **Just changed** (방금 바뀜) is true only at the moment what it watches changes (a value, a calculation, a comparison). "Pure Perfects in a row": first 0; if just changed(Judgments) → if(last judgment = Pure Perfect, the storage + 1, 0).
-- **Reading it.** An element's storages are listed in the values under **Storage**, like any value; another element's is picked with **Pick storage**. A text or shape using one redraws when it changes. Saved as `{@element|key}`.
-- A condition with nothing in it is not kept when the editor closes. Cancel puts the element's storages back as they were.
+- Use **+** to choose a number, text, Boolean, color, time, key or list. Edit **First** (처음) to set the starting value. Click a name to rename it or its type mark to change the type.
+- **Add condition** (조건 추가) opens an **If** (만약) input. Choose a Boolean value or function and set the value after **→**. Rules run in order, once per frame and after input or judgment events. Drag the rule number to change the order. The last matching rule determines the final value.
+- For an XPerfect streak, start a number at 0. Use **Just changed(Judgments)** as the trigger. In the result, compare **Last judgment** to **Text** containing `XPerfect`. Add one to the stored number on a match and write 0 otherwise.
+- A restart keeps the last value. Element saves changed values when leaving a scene with the editor closed, when saving settings and on normal exit. Exported presets include both the current value and its rules. Each preset has its own copy.
+- To remove a storage, use the card’s **×**. If an element or another storage reads it, the panel names those users. Remove the references first.
+
 
 ## Colors
 
@@ -309,9 +288,10 @@ The viewer follows the [drawing order](#order-and-groups) and can be grouped wit
 
 ## Settings from earlier versions
 
+- **Shared storage (settings version 15)** moves existing element storages into the active preset and preserves their formula keys. Old formulas using range mapping, range branches, remainder, time formatting or comparison lists still evaluate. New formulas use the keypad for remainder and the Condition inputs for comparisons.
 - **Animate on change (settings version 12):** a value that grew when it changed keeps growing. Its element gets a storage, "… 바뀐 때", whose first value is 0:00 and which takes the clock whenever the value just changed; the value's size grows by about a third from that moment and settles back over half a second, exactly its old size once settled. One that grew only under a condition grows only while it holds. The built-in combo comes this way.
 - **Before layers (settings version 11):** elements drew by kind, shapes behind other mods' elements, those behind texts, key viewers over everything. The first load puts the saved list in that order, so everything looks as before, and starts the progress bar and the combo as groups.
 
 - **Before 1.1:** the fixed overlays are converted on the first load into texts with the same values, colors and places. A moved overlay keeps its anchor, offset and size. The combo becomes two texts, "Perfect" and the number, placed where the old combo was. Values that used to fade toward the highlight color (progress, accuracy, BPM) now use the highlight color directly. The labels in front of them ("Progress |", "Music Time |") keep following the game's language until the text is edited; editing turns them into plain words.
 - **Color by value (up to 1.5.0):** a text color that followed a value becomes a color condition: from the highest stop ("the value ≥ this stop's number → its color"), each next stop in the default, down to the lowest stop's color. A color that changed smoothly between its stops now changes at each stop, and every stop takes the lowest stop's opacity.
-- **1.1.0:** texts are rewritten once so they read the same. Progress, time and the judgment row become their parts, and values that lost their `%` get it back as text. The judgment row's Pure Perfect takes a fixed green instead of following the game's hit color.
+- **1.1.0:** texts are rewritten once so they read the same. Progress, time and the judgment row become their parts, and values that lost their `%` get it back as text. The judgment row's XPerfect takes a fixed green instead of following the game's hit color.

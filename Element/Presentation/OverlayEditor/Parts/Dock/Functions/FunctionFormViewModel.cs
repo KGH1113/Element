@@ -77,7 +77,7 @@ internal sealed class FunctionFormViewModel : ViewModel
   /// shapes (whole, opened up around a slot, folded into a strip), so each
   /// moves from one into the other; null where nothing moves, as on a card in the list.
   /// </summary>
-  public Namespace Shapes { get; set; }
+  public FunctionMotion Shapes { get; set; }
 
   private readonly Dictionary<string, Command> _become = new();
 
@@ -96,7 +96,10 @@ internal sealed class FunctionFormViewModel : ViewModel
   public readonly State<FunctionSlotViewModel[]> Slots = new(Array.Empty<FunctionSlotViewModel>());
 
   /// <summary>Slot <paramref name="slot"/>; one that isn't there yet reads empty.</summary>
-  public FunctionSlotViewModel Slot(int slot) => _all[Math.Max(0, Math.Min(MostSlots - 1, slot))];
+  public FunctionSlotViewModel Slot(int slot) => _all[Index(slot)];
+
+  [Pure]
+  internal static int Index(int slot) => Math.Max(0, Math.Min(MostSlots - 1, slot));
 
   /// <summary>What it gives where it sits.</summary>
   public readonly State<OverlayValueType> Gives = new(OverlayValueType.Any);
@@ -280,8 +283,7 @@ internal sealed class FunctionFormViewModel : ViewModel
       row.Lead.Value = held.IsEmpty || row.Nested.Value ? type : OverlayVariableTypes.TypeOf(held[0]);
       row.Sign.Value = only?.Kind == OverlayPieceKind.Compare ? only.Op : '\0';
       row.Removable.Value = canShrink && definition.GroupStart(slot) >= 0;
-      row.Number.Value =
-        samples != null && held.TryNumber(samples, out double number, out _) ? number : double.NaN;
+      row.Number.Value = samples != null && held.TryNumber(samples, out double number, out _) ? number : double.NaN;
       // Digits' commas are a place a value goes, drawn as its pill like the value above.
       if (definition.Family == OverlayFunctions.Round && slot == OverlayFunctions.DigitsCommas)
         ShowPills(row, held, type, 2);
@@ -310,7 +312,12 @@ internal sealed class FunctionFormViewModel : ViewModel
   }
 
   // What the values read now: where knobs stand, what colors come out, what words are written.
-  private void ShowLive(OverlayFunction definition, OverlayPiece function, IOverlayNumberSource samples, Color highlight)
+  private void ShowLive(
+    OverlayFunction definition,
+    OverlayPiece function,
+    IOverlayNumberSource samples,
+    Color highlight
+  )
   {
     OverlayRgba light = new(highlight.r, highlight.g, highlight.b, 1);
     double Number(int slot) => slot < function.Slots.Length ? _all[slot].Number.Value : double.NaN;
@@ -371,7 +378,12 @@ internal sealed class FunctionFormViewModel : ViewModel
         ShowListed(function, samples, true);
         break;
       case OverlayFunctions.Count:
-        Solid.Value = OverlayVariableEvaluator.TryNumber(new OverlayVariable(function), samples, out double count, out _)
+        Solid.Value = OverlayVariableEvaluator.TryNumber(
+          new OverlayVariable(function),
+          samples,
+          out double count,
+          out _
+        )
           ? OverlayVariable.NumberText(count)
           : "";
         ShowListed(function, samples, false);
@@ -394,12 +406,17 @@ internal sealed class FunctionFormViewModel : ViewModel
   {
     OverlayDatum list = new(),
       sought = new();
-    if (function.Slots.Length == 0 || !OverlayVariableEvaluator.TryDatum(function.Slots[0], samples, list) || list.Type != OverlayValueType.List)
+    if (
+      function.Slots.Length == 0
+      || !OverlayVariableEvaluator.TryDatum(function.Slots[0], samples, list)
+      || list.Type != OverlayValueType.List
+    )
     {
       Listed.Value = Array.Empty<ListedItem>();
       return;
     }
-    bool looks = find && function.Slots.Length > 1 && OverlayVariableEvaluator.TryDatum(function.Slots[1], samples, sought);
+    bool looks =
+      find && function.Slots.Length > 1 && OverlayVariableEvaluator.TryDatum(function.Slots[1], samples, sought);
     ListedItem[] items = new ListedItem[list.Count];
     for (int i = 0; i < items.Length; i++)
     {
@@ -433,7 +450,11 @@ internal sealed class FunctionFormViewModel : ViewModel
       int from = Math.Min(colors.Length - 2, (int)Math.Floor(at));
       Color a = colors[from].Literal,
         b = colors[from + 1].Literal;
-      OverlayRgba mixed = OverlayOklab.Mix(new OverlayRgba(a.r, a.g, a.b, 1), new OverlayRgba(b.r, b.g, b.b, 1), at - from);
+      OverlayRgba mixed = OverlayOklab.Mix(
+        new OverlayRgba(a.r, a.g, a.b, 1),
+        new OverlayRgba(b.r, b.g, b.b, 1),
+        at - from
+      );
       pieces[i] = new MixPiece(i, new Color(mixed.R, mixed.G, mixed.B, 1));
     }
     return pieces;
@@ -499,7 +520,14 @@ internal sealed class FunctionFormViewModel : ViewModel
       if (negative && place == length)
         text = "−" + text;
       // A digit of its own pads nothing; a zero in front pads to its place.
-      Place(Whole[place - 1], text, solid, place <= offered, OverlayFunctions.DigitsWhole, place <= natural ? 0 : place);
+      Place(
+        Whole[place - 1],
+        text,
+        solid,
+        place <= offered,
+        OverlayFunctions.DigitsWhole,
+        place <= natural ? 0 : place
+      );
     }
     Place(Point, ".", decimals > 0, true, OverlayFunctions.DigitsDecimals, 0);
     // The places offered: as many whole as offered, the point and every decimal; drawn smaller if they don't fit.
@@ -547,7 +575,9 @@ internal sealed class FunctionFormViewModel : ViewModel
       if (OverlayVariableEvaluator.TryAppendText(_words, whole, samples))
       {
         string all = _words.ToString();
-        string kept = written.EndsWith("…", StringComparison.Ordinal) ? written.Substring(0, written.Length - 1) : written;
+        string kept = written.EndsWith("…", StringComparison.Ordinal)
+          ? written.Substring(0, written.Length - 1)
+          : written;
         Solid.Value = kept;
         Faint.Value = all.Length > kept.Length ? all.Substring(kept.Length) : "";
         return;

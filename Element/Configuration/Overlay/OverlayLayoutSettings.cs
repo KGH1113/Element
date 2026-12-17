@@ -49,8 +49,10 @@ public sealed class OverlayLayoutSettings
   public bool Visible = true;
   public string VisibleFormula = string.Empty;
 
-  // The element's storages: values it keeps, changed by their own conditions.
+  // Staging for pre-v15 layouts and built-in defaults. Collected into the profile before use.
   public List<OverlayStorageSettings> Storages = new();
+
+  public bool ShouldSerializeStorages() => Storages?.Count > 0;
 
   // A text converted from a built-in overlay sits where that overlay did until
   // it is moved. Empty for elements added in the editor.
@@ -112,7 +114,7 @@ public sealed class OverlayLayoutSettings
     return copy;
   }
 
-  private static bool SameStorages(List<OverlayStorageSettings> a, List<OverlayStorageSettings> b)
+  internal static bool SameStorages(List<OverlayStorageSettings> a, List<OverlayStorageSettings> b)
   {
     int count = a?.Count ?? 0;
     if (count != (b?.Count ?? 0))

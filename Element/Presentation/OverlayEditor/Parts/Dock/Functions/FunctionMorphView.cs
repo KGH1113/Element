@@ -29,21 +29,18 @@ internal sealed class FunctionMorphView : View<FunctionFormViewModel>
     Spacing = 6;
 
   private readonly Func<float, View> _opening;
-  private readonly Func<float> _natural;
   private readonly UiColor _keyHover = UiPalette.Wash(UiPalette.EditorDim, .21f);
 
   /// <param name="opening">The slot's input method, given the height it has.</param>
-  /// <param name="natural">How tall that input method is on its own; infinity for one that fills what it has.</param>
-  public FunctionMorphView(FunctionFormViewModel vm, Func<float, View> opening, Func<float> natural)
+  public FunctionMorphView(FunctionFormViewModel vm, Func<float, View> opening)
     : base(vm)
   {
     _opening = opening;
-    _natural = natural;
   }
 
   public override View Body =>
-    // Made again only when the function, the slot it is in, how many slots it has or the slot's input method change.
-    Switch(() => VM.Key.Value + "|" + VM.In.Value + "|" + VM.Slots.Value.Length + "|" + VM.Opening.Value, _ => Layout())
+    // Focus changes reuse the same controls, including across different rows.
+    Switch(() => VM.Key.Value + "|" + VM.Slots.Value.Length, _ => Layout())
       // "No" is a shake, not a sentence.
       .Offset(x: () => VM.Shake.X)
       .Frame(width: Width, height: KeypadView.MethodHeight, alignment: Alignment.Top)
@@ -52,41 +49,76 @@ internal sealed class FunctionMorphView : View<FunctionFormViewModel>
   private View Layout()
   {
     MorphBand[] bands = FunctionMorphBands.Of(VM);
-    int open = VM.In.Value;
-    // The input method opens under the row that holds the slot; under the last when none does.
-    int under = bands.Length - 1;
-    for (int i = 0; i < bands.Length; i++)
-      if (bands[i].Holds(open))
-      {
-        under = i;
-        break;
-      }
     float taken = HeadHeight;
-    foreach (MorphBand band in bands)
-      taken += Spacing + band.Height;
-    // As much room as the input method takes on its own; one that fills its place has all there is. What is left
-    // stays under the function's last row.
-    float room = Math.Min(_natural(), Math.Max(120, KeypadView.MethodHeight - taken - Spacing));
-    View[] rows = new View[bands.Length + 2];
-    rows[0] = Head();
-    int at = 1;
+    float[] tops = new float[FunctionFormViewModel.MostSlots];
+    int[] under = new int[tops.Length];
     for (int i = 0; i < bands.Length; i++)
     {
-      rows[at++] = bands[i].View.Frame(width: Width, height: bands[i].Height);
-      if (i == under)
-        rows[at++] = _opening(room).Frame(width: Width, height: room, alignment: Alignment.Top);
+      taken += Spacing + bands[i].Height;
+      foreach (int slot in bands[i].Slots)
+      {
+        if (slot < 0 || slot >= tops.Length)
+          continue;
+        tops[slot] = taken + Spacing;
+        under[slot] = i;
+      }
     }
-    return VStack(spacing: Spacing, HAlignment.Center, rows).Frame(width: Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
+    for (int i = 0; i < tops.Length; i++)
+      if (tops[i] == 0)
+      {
+        tops[i] = taken + Spacing;
+        under[i] = bands.Length - 1;
+      }
+
+    float room = Math.Max(120, KeypadView.MethodHeight - taken - Spacing);
+    View[] rows = new View[bands.Length + 1];
+    rows[0] = FunctionMotionView.Reveal(Head(), VM, FunctionMotion.Heading);
+    for (int i = 0; i < bands.Length; i++)
+    {
+      int row = i;
+      rows[i + 1] = bands[i]
+        .View.Frame(width: Width, height: bands[i].Height)
+        .Padding(() =>
+          new Insets(
+            0,
+            0,
+            under[FunctionFormViewModel.Index(VM.In.Value)] == row
+              ? Spacing + InputMethodView.OpenHeight(VM.Opening.Value, room)
+              : 0,
+            0
+          )
+        )
+        .WithoutAnimation()
+        .Hidden(() => VM.Shapes.Closing.Value);
+    }
+
+    // Lay out the tool behind the cards so keys never paint over the field
+    // being edited. Only a change of tool replaces the input controls.
+    View input = Switch(
+        () => VM.Opening.Value,
+        method =>
+        {
+          float height = InputMethodView.OpenHeight(method, room);
+          return _opening(height).Frame(width: Width, height: height, alignment: Alignment.Top);
+        }
+      )
+      .Padding(() => new Insets(tops[FunctionFormViewModel.Index(VM.In.Value)], 0, 0, 0));
+    return ZStack(Alignment.Top, input, VStack(spacing: Spacing, HAlignment.Center, rows))
+      .Frame(width: Width, height: KeypadView.MethodHeight, alignment: Alignment.Top);
   }
 
   // Back out to the whole function, and what it is.
   private View Head()
   {
-    string name = OverlayFunctions.TryGet(VM.Key.Value, out OverlayFunction function) ? FunctionNames.Name(function) : "";
+    string name = OverlayFunctions.TryGet(VM.Key.Value, out OverlayFunction function)
+      ? FunctionNames.Name(function)
+      : "";
     return HStack(
         spacing: 8,
         Button(
-            Image(ElementIcons.Of(UiIconKind.Back), 12).Foreground(Colors.Foreground).Frame(width: HeadHeight, height: HeadHeight),
+            Image(ElementIcons.Of(UiIconKind.Back), 12)
+              .Foreground(Colors.Foreground)
+              .Frame(width: HeadHeight, height: HeadHeight),
             () => VM.Leave,
             ButtonStyle.Plain
           )

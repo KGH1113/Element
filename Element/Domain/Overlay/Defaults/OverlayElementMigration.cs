@@ -99,6 +99,34 @@ internal static class OverlayElementMigration
       ConvertAnimation(layout);
   }
 
+  // Keep the full old key so every reference (including cross-element reads)
+  // continues to work. Defaults added after migration use this same path.
+  public static void CollectStorages(List<OverlayLayoutSettings> layouts, List<OverlayStorageSettings> global)
+  {
+    global.RemoveAll(item => item == null || string.IsNullOrEmpty(item.Key));
+    foreach (OverlayLayoutSettings layout in layouts)
+    {
+      if (layout?.Storages == null || layout.Storages.Count == 0 || string.IsNullOrEmpty(layout.Id))
+        continue;
+      foreach (OverlayStorageSettings storage in layout.Storages)
+      {
+        if (storage == null || string.IsNullOrEmpty(storage.Key))
+          continue;
+        string key = OverlayValueCatalog.StorageKey(layout.Id, storage.Key);
+        if (global.Exists(item => item.Key == key))
+          continue;
+        storage.Key = key;
+        global.Add(storage);
+      }
+      layout.Storages.Clear();
+    }
+    foreach (OverlayStorageSettings storage in global)
+    {
+      storage.Rules ??= new();
+      storage.Rules.RemoveAll(rule => rule == null);
+    }
+  }
+
   /// <summary><see cref="ConvertAnimations"/> for one element.</summary>
   public static void ConvertAnimation(OverlayLayoutSettings layout)
   {
@@ -128,7 +156,10 @@ internal static class OverlayElementMigration
           Name = NameOf(value) + " 바뀐 때",
           Type = OverlayStorageTypes.Name(OverlayValueType.Time),
           Initial = "time(\"0:00\")",
-          Rules = { new OverlayStorageRule { When = "changed(" + value.Serialize() + ")", Value = "{clock}" } },
+          Rules =
+          {
+            new OverlayStorageRule { When = "changed(" + value.Serialize() + ")", Value = "{clock}" },
+          },
         }
       );
       string since = "({clock}-{" + OverlayValueCatalog.StorageKey(layout.Id, key) + "})";
@@ -136,8 +167,9 @@ internal static class OverlayElementMigration
         ? Number((run.Size > 0 ? run.Size : OverlayElementDefaults.TextSize) * ScaleOf(layout))
         : "(" + run.SizeFormula + ")";
       // 1 + 30/78 × 2^(−10 × the half second gone by), brought to exactly 1 as the half second ends.
-      string grown =
-        size + "*(1+0.3846*2^(-20*map(" + since + ";0;0.5;0;0.5))*map(" + since + ";0;0.5;1;0))";
+      // A stored clock from yesterday may be ahead of today's. Skip the pulse until the next change.
+      string pulse = "0.3846*2^(-20*" + since + ")*(1-2*" + since + ")";
+      string grown = size + "*(1+if(all(" + since + ">=0);if(all(" + since + "<0.5);" + pulse + ";0);0))";
       run.SizeFormula = string.IsNullOrEmpty(condition) ? grown : "if(" + condition + ";" + grown + ";" + size + ")";
     }
   }
@@ -146,7 +178,9 @@ internal static class OverlayElementMigration
   // from before 1.1 is fitted on its first layout to its old scale times the built-in's.
   private static float ScaleOf(OverlayLayoutSettings layout)
   {
-    float builtIn = OverlayElementDefaults.TryGet(layout.DefaultPlacement, out OverlayDefaultElement built) ? built.BaseScale : 1;
+    float builtIn = OverlayElementDefaults.TryGet(layout.DefaultPlacement, out OverlayDefaultElement built)
+      ? built.BaseScale
+      : 1;
     if (!layout.Customized)
       return builtIn;
     if (!string.IsNullOrEmpty(layout.PendingGroup))

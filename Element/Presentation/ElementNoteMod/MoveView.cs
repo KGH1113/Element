@@ -1,5 +1,6 @@
-using Element.Application.ElementNoteMod;
+using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
+using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
@@ -9,8 +10,9 @@ using Font = ElementUI.Font;
 namespace Element.Presentation.ElementNoteMod;
 
 /// <summary>
-/// The move window's card: the badge, the title, one line, then the buttons on
-/// the right; while installing, a bar and the bytes instead of the line and buttons.
+/// The move window's card: the badge, the title, the three rows of what the
+/// install does, then the buttons on the right. Every step and every failure
+/// is the same card; only what its parts say changes.
 /// </summary>
 internal sealed class MoveView : View<MoveViewModel>
 {
@@ -21,108 +23,91 @@ internal sealed class MoveView : View<MoveViewModel>
   // The other button's fill: the mock-up's row color on the card.
   private static readonly Color OtherFill = new(.137f, .137f, .149f);
 
-  // The failure badge, in the mock-up's red-brown and its pink "!".
-  private static readonly Color FailureFill = new(.353f, .165f, .165f),
-    FailureMark = new(1, .706f, .659f);
+  // The main button while GitHub's wait counts down, and its words.
+  private static readonly Color WaitingFill = new(.357f, .235f, .125f),
+    WaitingWords = new(.847f, .769f, .698f);
 
   public MoveView(MoveViewModel vm)
     : base(vm) { }
 
   public override View Body =>
-    If(
-        () => VM.Step == ElementNoteModStep.Installing,
-        Installing,
-        () =>
-          If(
-            () => VM.Step == ElementNoteModStep.Installed,
-            Installed,
-            () => If(() => VM.Step == ElementNoteModStep.Failed, Failed, Ask)
+    VStack(
+        spacing: 0,
+        If(() => VM.Installed, MoveBadge.Done, () => MoveBadge.Letter("N")),
+        Text(() => VM.Title)
+          .Font(Font.Title.Sized(21))
+          .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading)
+          .Padding(new Insets(16, 0, 0, 0)),
+        VStack(
+            spacing: 0,
+            new MoveRowView(VM, MoveLook.Download),
+            HairLine.Across(() => MovePalette.RowLine),
+            new MoveRowView(VM, MoveLook.Viewers),
+            HairLine.Across(() => MovePalette.RowLine),
+            new MoveRowView(VM, MoveLook.Restart)
           )
+          .Background((UiColor)MovePalette.Rows, 10, (UiColor)MovePalette.RowLine)
+          .Padding(new Insets(18, 0, 0, 0)),
+        Buttons().Padding(new Insets(22, 0, 0, 0))
       )
       .Padding(new Insets(24, Inset, 24, Inset))
       .Frame(width: Width, alignment: Alignment.Leading);
 
-  private View Ask() =>
-    Card(
-      MoveBadge.Letter("N"),
-      MoveWords.AskTitle,
-      MoveWords.AskBody,
-      Buttons(MoveWords.Later, "Later", MoveWords.Install, "Install", () => VM.Install)
-    );
-
-  private View Installing() =>
-    VStack(
-      spacing: 0,
-      MoveBadge.Letter("N"),
-      Title(MoveWords.InstallingTitle).Padding(new Insets(16, 0, 0, 0)),
-      new MoveProgressBar(() => VM.Fraction).Padding(new Insets(18, 0, 0, 0)),
-      Text(() => MoveWords.Bytes(VM.Received, VM.Total))
-        .Font(Font.Callout)
-        .Foreground(Colors.Muted)
-        .Frame(height: 22, alignment: Alignment.Leading)
-        .Padding(new Insets(8, 0, 0, 0))
-    );
-
-  private View Installed() =>
-    Card(
-      MoveBadge.Done(),
-      MoveWords.InstalledTitle,
-      MoveWords.InstalledBody,
-      Buttons(MoveWords.Later, "Later", MoveWords.Quit, "Quit", () => VM.Quit)
-    );
-
-  private View Failed() =>
-    Card(
-      MoveBadge.Plain("!", FailureFill, FailureMark),
-      MoveWords.FailedTitle,
-      MoveWords.FailedBody,
-      Buttons(MoveWords.Close, "Close", MoveWords.Retry, "Retry", () => VM.Install)
-    );
-
-  private static View Card(View badge, string title, string body, View buttons) =>
-    VStack(
-      spacing: 0,
-      badge,
-      Title(title).Padding(new Insets(16, 0, 0, 0)),
-      Text(body).Font(Font.Callout).Foreground(Colors.Muted).Padding(new Insets(8, 0, 0, 0)),
-      buttons.Padding(new Insets(24, 0, 0, 0))
-    );
-
-  private static View Title(string title) =>
-    Text(title).Font(Font.Title.Sized(21)).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading);
-
-  // The step's other button on a dark fill, then its main one in the highlight
-  // color with white words, both rounded squares as the mock-up draws them.
-  private View Buttons(
-    string other,
-    string otherName,
-    string main,
-    string mainName,
-    System.Linq.Expressions.Expression<System.Func<Command>> command
-  ) =>
+  // The copy button on the left when the error can only be copied; the other button, then the main one on the right.
+  private View Buttons() =>
     HStack(
-      spacing: 10,
-      Spacer(),
-      Button(Text(other).LineLimit(1).Padding(0, 18).Frame(height: 40), () => VM.Close, ButtonStyle.Plain)
-        .ButtonStyle(Surface(OtherFill))
-        .Named(otherName)
-        .Frame(height: 40),
-      Button(
-          Text(main).Foreground(Color.white).LineLimit(1).Padding(0, 18).Frame(height: 40),
-          command,
-          ButtonStyle.Plain
+        spacing: 10,
+        If(() => VM.Copies, Copy),
+        Spacer(),
+        If(
+          () => VM.OtherAction != MoveAction.None,
+          () =>
+            Button(Text(() => VM.OtherLabel).LineLimit(1).Padding(0, 18).Frame(height: 40), () => VM.Other, ButtonStyle.Plain)
+              .ButtonStyle(Surface(OtherFill))
+              .Named("Other")
+              .Frame(height: 40)
+        ),
+        If(
+          () => VM.MainAction != MoveAction.None,
+          () =>
+            Button(
+                Text(() => VM.MainLabel)
+                  .Foreground(() => VM.MainEnabled ? (UiColor)Color.white : (UiColor)WaitingWords)
+                  .LineLimit(1)
+                  .Padding(0, 18)
+                  .Frame(height: 40),
+                () => VM.Main,
+                ButtonStyle.Plain
+              )
+              .ButtonStyle(Surface(UiPalette.Accent, WaitingFill))
+              .Named("Main")
+              .Frame(height: 40)
         )
-        .ButtonStyle(Surface(UiPalette.Accent))
-        .Named(mainName)
-        .Frame(height: 40)
-    );
+      )
+      .Frame(height: 40);
 
-  private static ButtonSurfaceStyle Surface(Color fill) =>
+  private View Copy() =>
+    Button(
+        If(
+            () => VM.Copied,
+            () => Image(ElementIcons.Of(UiIconKind.Check), 17),
+            () => Image(ElementIcons.Of(UiIconKind.Duplicate), 17)
+          )
+          .Frame(width: 40, height: 40),
+        () => VM.Copy,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(Surface(OtherFill))
+      .Hint(MoveWords.CopyError)
+      .Named("Copy")
+      .Frame(width: 40, height: 40);
+
+  private static ButtonSurfaceStyle Surface(Color fill, Color? disabled = null) =>
     new(
       fill,
       ButtonRadius,
       hovered: Color.Lerp(fill, Color.white, .1f),
       pressed: Color.Lerp(fill, Color.black, .15f),
-      disabled: fill
+      disabled: disabled ?? fill
     );
 }

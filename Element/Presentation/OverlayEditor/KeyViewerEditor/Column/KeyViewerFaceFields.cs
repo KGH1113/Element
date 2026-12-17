@@ -69,24 +69,85 @@ internal static class KeyViewerFaceFields
     (face, v) => face.Stat.Kind = v
   );
 
+  public static readonly KeyViewerFaceField<float> Rotation = Place(
+    "Rotation",
+    k => k.Rotation,
+    (k, v) => k.Rotation = v,
+    s => s.Rotation,
+    (s, v) => s.Rotation = v
+  );
+  public static readonly KeyViewerFaceField<string> Layer = Place(
+    "Layer",
+    k => k.LayerName,
+    (k, v) => k.LayerName = v ?? "",
+    s => s.LayerName,
+    (s, v) => s.LayerName = v ?? ""
+  );
+  public static readonly KeyViewerFaceField<bool> GraphAnimated = Panel<bool>(
+    "GraphAnimated",
+    s => s.Graph.Animated,
+    (s, v) => s.Graph.Animated = v
+  );
+  public static readonly KeyViewerFaceField<bool> Bars = Panel<bool>(
+    "Bars",
+    s => s.Graph.Bars,
+    (s, v) => s.Graph.Bars = v
+  );
+  public static readonly KeyViewerFaceField<float> GraphSpeed = Panel<float>(
+    "GraphSpeed",
+    s => s.Graph.Speed,
+    (s, v) => s.Graph.Speed = KeyViewerGraph.NormalizeSpeed(v)
+  );
+  public static readonly KeyViewerFaceField<KeyViewerColor> GraphColor = Panel<KeyViewerColor>(
+    "GraphColor",
+    s => s.Graph.Color,
+    (s, v) => s.Graph.Color = v
+  );
+  public static readonly KeyViewerFaceField<bool> GraphAverage = Panel<bool>(
+    "GraphAverage",
+    s => s.Graph.ShowAverage,
+    (s, v) => s.Graph.ShowAverage = v
+  );
+  public static readonly KeyViewerFaceField<string> Axis = Panel<string>(
+    "Axis",
+    s => s.Visual.AxisId,
+    (s, v) => s.Visual.AxisId = v
+  );
+  public static readonly KeyViewerFaceField<float> Sensitivity = Panel<float>(
+    "Sensitivity",
+    s => s.Visual.Sensitivity,
+    (s, v) => s.Visual.Sensitivity = Mathf.Clamp(v, .01f, 100)
+  );
+  public static readonly KeyViewerFaceField<bool> Reverse = Panel<bool>(
+    "Reverse",
+    s => s.Visual.Reverse,
+    (s, v) => s.Visual.Reverse = v
+  );
+
+  private static KeyViewerFaceField<T> Panel<T>(
+    string name,
+    Func<KeyViewerStat, T> get,
+    Action<KeyViewerStat, T> set
+  ) => new(name, f => f.Stat != null, f => get(f.Stat), (f, v) => set(f.Stat, v));
+
   // ---- Look ----
 
-  public static readonly KeyViewerFaceField<Color> IdleBackground = Style(
+  public static readonly KeyViewerFaceField<KeyViewerColor> IdleBackground = Style(
     "IdleBackground",
     s => s.IdleBackground,
     (s, v) => s.IdleBackground = v
   );
-  public static readonly KeyViewerFaceField<Color> ActiveBackground = Style(
+  public static readonly KeyViewerFaceField<KeyViewerColor> ActiveBackground = Style(
     "ActiveBackground",
     s => s.ActiveBackground,
     (s, v) => s.ActiveBackground = v
   );
-  public static readonly KeyViewerFaceField<Color> IdleBorder = Style(
+  public static readonly KeyViewerFaceField<KeyViewerColor> IdleBorder = Style(
     "IdleBorder",
     s => s.IdleBorder,
     (s, v) => s.IdleBorder = v
   );
-  public static readonly KeyViewerFaceField<Color> ActiveBorder = Style(
+  public static readonly KeyViewerFaceField<KeyViewerColor> ActiveBorder = Style(
     "ActiveBorder",
     s => s.ActiveBorder,
     (s, v) => s.ActiveBorder = v
@@ -136,12 +197,12 @@ internal static class KeyViewerFaceFields
     s => s.FontSize,
     (s, v) => s.FontSize = v
   );
-  public static readonly KeyViewerFaceField<Color> IdleText = Style(
+  public static readonly KeyViewerFaceField<KeyViewerColor> IdleText = Style(
     "IdleText",
     s => s.IdleText,
     (s, v) => s.IdleText = v
   );
-  public static readonly KeyViewerFaceField<Color> ActiveText = Style(
+  public static readonly KeyViewerFaceField<KeyViewerColor> ActiveText = Style(
     "ActiveText",
     s => s.ActiveText,
     (s, v) => s.ActiveText = v
@@ -167,13 +228,17 @@ internal static class KeyViewerFaceFields
     n => n.Gradient,
     (n, v) => n.Gradient = v
   );
-  public static readonly KeyViewerFaceField<Color> NoteColor = Note("NoteColor", n => n.Color, (n, v) => n.Color = v);
-  public static readonly KeyViewerFaceField<Color> NoteTop = Note(
+  public static readonly KeyViewerFaceField<KeyViewerColor> NoteColor = Note(
+    "NoteColor",
+    n => n.Color,
+    (n, v) => n.Color = v
+  );
+  public static readonly KeyViewerFaceField<KeyViewerColor> NoteTop = Note(
     "NoteTop",
     n => n.GradientTop,
     (n, v) => n.GradientTop = v
   );
-  public static readonly KeyViewerFaceField<Color> NoteBottom = Note(
+  public static readonly KeyViewerFaceField<KeyViewerColor> NoteBottom = Note(
     "NoteBottom",
     n => n.GradientBottom,
     (n, v) => n.GradientBottom = v
@@ -213,7 +278,7 @@ internal static class KeyViewerFaceFields
     n => n.OffsetY,
     (n, v) => n.OffsetY = v
   );
-  public static readonly KeyViewerFaceField<Color> NoteBorderColor = Note(
+  public static readonly KeyViewerFaceField<KeyViewerColor> NoteBorderColor = Note(
     "NoteBorderColor",
     n => n.BorderColor,
     (n, v) => n.BorderColor = v
@@ -229,7 +294,7 @@ internal static class KeyViewerFaceFields
     (n, v) => n.BorderWidth = Mathf.Max(0, v)
   );
   public static readonly KeyViewerFaceField<bool> GlowOn = Note("GlowOn", n => n.Glow, (n, v) => n.Glow = v);
-  public static readonly KeyViewerFaceField<Color> GlowColor = Note(
+  public static readonly KeyViewerFaceField<KeyViewerColor> GlowColor = Note(
     "GlowColor",
     n => n.GlowColor,
     (n, v) =>
@@ -267,22 +332,22 @@ internal static class KeyViewerFaceFields
     (c, v) => c.Arrangement = v
   );
   public static readonly KeyViewerFaceField<float> CounterGap = Counter("CounterGap", c => c.Gap, (c, v) => c.Gap = v);
-  public static readonly KeyViewerFaceField<Color> CounterIdleFill = Counter(
+  public static readonly KeyViewerFaceField<KeyViewerColor> CounterIdleFill = Counter(
     "CounterIdleFill",
     c => c.IdleFill,
     (c, v) => c.IdleFill = v
   );
-  public static readonly KeyViewerFaceField<Color> CounterActiveFill = Counter(
+  public static readonly KeyViewerFaceField<KeyViewerColor> CounterActiveFill = Counter(
     "CounterActiveFill",
     c => c.ActiveFill,
     (c, v) => c.ActiveFill = v
   );
-  public static readonly KeyViewerFaceField<Color> CounterIdleStroke = Counter(
+  public static readonly KeyViewerFaceField<KeyViewerColor> CounterIdleStroke = Counter(
     "CounterIdleStroke",
     c => c.IdleStroke,
     (c, v) => c.IdleStroke = v
   );
-  public static readonly KeyViewerFaceField<Color> CounterActiveStroke = Counter(
+  public static readonly KeyViewerFaceField<KeyViewerColor> CounterActiveStroke = Counter(
     "CounterActiveStroke",
     c => c.ActiveStroke,
     (c, v) => c.ActiveStroke = v

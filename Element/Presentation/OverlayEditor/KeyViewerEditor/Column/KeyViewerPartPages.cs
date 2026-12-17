@@ -2,6 +2,7 @@ using Element.Configuration.KeyViewer;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
+using Element.Presentation.Ui.Theme;
 using ElementUI;
 using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
@@ -93,7 +94,7 @@ internal static class KeyViewerPartPages
         (KeyViewerCounterSide.Right, UiIconKind.Forward)
       ),
       Picker(
-        L("배치", "Layout"),
+        L("정렬", "Alignment"),
         new[] { L("가운데", "Center"), L("양끝", "Spread") },
         parts.Choice(F.CounterArrangement, ghost)
       ),
@@ -121,8 +122,8 @@ internal static class KeyViewerPartPages
         )
         .Disabled(() => !edit.Get(F.CounterAnimated, ghost))
     );
-    // A ghost's presses are its key's: the count is typed on the key's page.
-    if (!ghost)
+    // A statistic's value comes from live input, not a saved press count.
+    if (!ghost && edit.StatCount == 0)
       rows = Stack.Stack(rows, NumberField(L("누른 횟수", "Presses"), Count(parts), 0, 99999999));
     return rows.Disabled(() => !edit.Get(F.CounterOn, ghost));
   }
@@ -134,17 +135,10 @@ internal static class KeyViewerPartPages
   {
     KeyViewerColumnEdit edit = parts.VM.Edit;
     return Stack.Stack(
-      Row.Heading(L("키뷰어 전체", "Whole viewer")),
-      parts.PageRow(
-        Page.ViewerNotes,
-        false,
-        UiIconKind.Up,
-        KeyViewerPageNames.Name(Page.ViewerNotes),
-        KeyViewerColumnParts.Value(() => SpeedText(edit.Notes(N.Speed), edit.Notes(N.TrackHeight))),
-        "Viewer notes"
-      ),
+      Row.Heading(L("키뷰어 설정", "Key viewer settings")),
       NumberField(L("여백", "Padding"), Binding.Create(() => edit.Padding, value => edit.Padding = value), 0, 300),
-      parts.PageRow(Page.Add, false, UiIconKind.Plus, KeyViewerPageNames.Name(Page.Add), null, "Add")
+      Row.Heading(L("레이닝", "Notes")),
+      ViewerNotes(parts)
     );
   }
 
@@ -193,42 +187,46 @@ internal static class KeyViewerPartPages
       .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
       .Named("Same as every viewer");
 
-  /// <summary>A key, or a stat of each kind, to add; the canvas picks what was added.</summary>
+  /// <summary>Five one-click insert tools on the main inspector, also available with a selection.</summary>
   public static View Add(KeyViewerColumnParts parts)
   {
     KeyViewerColumnViewModel vm = parts.VM;
-    return Stack.Stack(
-      AddRow(L("키", "Key"), UiIconKind.KeyViewer, () => vm.AddKey(), "Add key"),
-      AddRow("KPS", UiIconKind.Plus, () => vm.AddStat(KeyViewerStatKind.Kps), "Add KPS"),
-      AddRow(
-        Stack.StatName(KeyViewerStatKind.KpsAverage),
-        UiIconKind.Plus,
-        () => vm.AddStat(KeyViewerStatKind.KpsAverage),
-        "Add average"
-      ),
-      AddRow(
-        Stack.StatName(KeyViewerStatKind.KpsMax),
-        UiIconKind.Plus,
-        () => vm.AddStat(KeyViewerStatKind.KpsMax),
-        "Add max"
-      ),
-      AddRow(
-        Stack.StatName(KeyViewerStatKind.Total),
-        UiIconKind.Plus,
-        () => vm.AddStat(KeyViewerStatKind.Total),
-        "Add total"
+    return VStack(
+      10,
+      HAlignment.Leading,
+      Row.Heading(L("요소 추가", "Add an element")),
+      HStack(
+        6,
+        AddRow(L("키", "Key"), UiIconKind.KeyCap, vm.AddKey, "Add key"),
+        AddRow(L("통계", "Stat"), UiIconKind.Stat, () => vm.AddStat(KeyViewerStatKind.Kps), "Add stat"),
+        AddRow(L("그래프", "Graph"), UiIconKind.Graph, vm.AddGraph, "Add graph"),
+        AddRow(L("노브", "Knob"), UiIconKind.Knob, () => vm.AddVisual(KeyViewerVisualKind.Knob), "Add knob"),
+        AddRow(L("이미지", "Image"), UiIconKind.Image, () => vm.AddVisual(KeyViewerVisualKind.Image), "Add image")
       )
     );
   }
 
   private static View AddRow(string title, UiIconKind icon, System.Action add, string name) =>
     Button(
-        Row.Of(Row.Icon(icon, () => Colors.Foreground), Row.Name(title, () => Colors.Foreground), false),
+        VStack(
+            7,
+            HAlignment.Center,
+            ZStack(
+                Alignment.TopLeading,
+                Image(ElementIcons.Of(icon), 18).Offset(0, 4),
+                Image(ElementIcons.Of(UiIconKind.Plus), 12).Offset(15, 0)
+              )
+              .Frame(width: 27, height: 22),
+            Text(title).Font(Font.Caption.Sized(12)).LineLimit(1).TextAlignment(TextAlign.Center)
+          )
+          .Foreground(UiPalette.Foreground)
+          .Frame(width: 64, height: 66),
         add,
         ButtonStyle.Plain
       )
-      .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
-      .Named(name);
+      .ButtonStyle(new ButtonSurfaceStyle((UnityEngine.Color)new UnityEngine.Color32(34, 34, 37, 255), 11))
+      .Named(name)
+      .Frame(width: 64, height: 66);
 
   private static Binding<int> Gradient(KeyViewerColumnParts parts, bool ghost)
   {

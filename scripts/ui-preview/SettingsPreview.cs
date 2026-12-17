@@ -115,9 +115,16 @@ namespace Element.Editor
       // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
       ElementUI.Runtime.CheckPlacement = true;
       ElementUI.Runtime.ErrorReported += RecordUiError;
-      // UI_PREVIEW_ONLY=keyviewer-column checks only the key viewer editor's column, in both languages.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-play")
+      {
+        Assert(UnityEngine.Application.isPlaying, "check TMP's own caret renderer in Play Mode");
+        _playFrames = PlayViewerFrames().GetEnumerator();
+        return;
+      }
+      // UI_PREVIEW_ONLY=keyviewer-column checks the picker and the key viewer inspector in both languages.
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-column")
       {
+        CheckKeyViewerEditor();
         RenderKeyViewerColumns();
         ElementUI.Runtime.ErrorReported -= RecordUiError;
         ElementUI.Runtime.CheckPlacement = false;
@@ -1241,7 +1248,23 @@ namespace Element.Editor
       toolbar.Move(new Vector2(previous.x, 10));
       toolbar.Dragging = false;
       Call(editor, "UpdateFrames");
+      var canvas = Session(editor).Host;
+      var previousPoints = canvas.WindowPoints;
+      canvas.WindowPoints = () => new Vector2(Screen.width, Screen.height) /
+        (.75f * OverlayLayoutPosition.ScreenScale(Screen.width, Screen.height));
       var hand = AddViewer();
+      canvas.WindowPoints = previousPoints;
+      Assert(Mathf.Abs(hand.EffectiveScale - .75f) < .001f && ScaleField(editor).text == "100",
+        "a new viewer matches ElementNote's screen size at 100%");
+      float initialWidth = hand.Bounds.width;
+      Assert(ToolbarModel(editor).CommitScale("50"), "a viewer accepts a relative scale");
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(Mathf.Abs(hand.Bounds.width * 2 - initialWidth) < .1f && Mathf.Abs(hand.Settings.Scale - .375f) < .001f
+        && ScaleField(editor).text == "50", "the toolbar scales relative to the viewer's desktop point");
+      Call(editor, "Undo");
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(Mathf.Abs(hand.Bounds.width - initialWidth) < .1f && ScaleField(editor).text == "100",
+        "undo restores the calibrated viewer");
       Assert(hand.TabId == "hand-16k" && Shown(ScaleField(editor)), "new viewers show the first hand tab with scale controls");
       Assert(hand.Bounds.x < 2 && hand.Bounds.width > 0, "new viewers start at the left edge: " + hand.Bounds);
       SaveFrame(camera, texture, canvases, name + "-viewer");
@@ -1249,7 +1272,8 @@ namespace Element.Editor
       Assert(menu != null && PopoverInside(editor, menu, Screen.width, Screen.height), "the viewer chooser fits");
       SaveFrame(camera, texture, canvases, name + "-viewer-menu");
       Press(ByName<Pressable>(menu, "Choose hand-4k"));
-      Assert(hand.TabId == "hand-4k", "picking another viewer changes this element");
+      Assert(hand.TabId == "hand-4k" && Mathf.Abs(hand.ReferenceScale - .75f) < .001f,
+        "picking another viewer preserves this element's reference size");
       Call(editor, "Undo");
       Call(editor, "UpdateFrames");
       Assert(hand.TabId == "hand-16k", "one undo restores the tab");
@@ -1266,7 +1290,9 @@ namespace Element.Editor
       Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
       CheckPlacedViewerEditor(editor, foot, copy, camera, texture, canvases, name);
       Call(editor, "Undo");
-      Assert(copy.TabId == "hand-16k" && foot.Label.EndsWith("Practice"), "layout undo changes the placement and keeps the shared name");
+      Assert(copy.TabId == "foot-4k" && foot.Label == "4K", "undoing the shared edit keeps its placement");
+      Call(editor, "Undo");
+      Assert(copy.TabId == "hand-16k" && foot.Label == "4K", "one more undo changes the placement");
       Call(editor, "Undo");
       Call(editor, "Undo");
       Call(editor, "Undo");
@@ -2254,7 +2280,7 @@ namespace Element.Editor
         Canvas.ForceUpdateCanvases(); input.textComponent.ForceMeshUpdate();
         TMP_Text text = input.textComponent;
         Assert(text.textInfo.characterCount >= sample.Length + 1 && !text.isTextTruncated,
-          "editable characters and the terminal caret position survive rendering: " + context);
+          "editable characters and the terminal caret position survive rendering: " + context + " / “" + sample + "” / " + text.textInfo.characterCount + " characters, truncated=" + text.isTextTruncated + ", viewport=" + input.textViewport.rect);
         int end = text.textInfo.characterCount - 1;
         foreach (int position in new[] { 0, end / 2, end }.Distinct())
         {
@@ -2267,7 +2293,9 @@ namespace Element.Editor
           Vector3 upper = input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(new Vector3(0, top)));
           Assert(lower.y >= input.textViewport.rect.yMin - .1f && upper.y <= input.textViewport.rect.yMax + .1f
             && top - bottom >= text.fontSize * .5f,
-            "the complete caret stays inside the viewport instead of clipping above the text: " + context);
+            "the complete caret stays inside the viewport: " + context + " / " + sample + " at " + position
+            + ", y=" + lower.y + ".." + upper.y + " inside " + input.textViewport.rect
+            + ", font=" + text.fontSize + ", text rect=" + text.rectTransform.rect + ", caret=" + (top - bottom));
           float left = caret.Min(vertex => input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(vertex.position)).x);
           float right = caret.Max(vertex => input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(vertex.position)).x);
           Assert(left >= input.textViewport.rect.xMin - .1f && right <= input.textViewport.rect.xMax + .1f,

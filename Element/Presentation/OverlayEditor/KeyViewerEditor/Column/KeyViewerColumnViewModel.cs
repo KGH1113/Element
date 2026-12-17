@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
 using ElementUI;
+using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -19,17 +21,25 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
 
   /// <summary><see cref="Recording"/> while no key is being recorded.</summary>
   public const int NotRecording = -1;
+  public const int AxisRecording = 2;
+  public IKeyViewerAxes Axes { get; }
 
   private readonly IKeyViewerColumnActions _actions;
   private readonly List<int> _under = new();
   private readonly List<int> _pressed = new();
 
-  public KeyViewerColumnViewModel(IKeyViewerColumnContext context, IKeyViewerColumnActions actions)
+  public KeyViewerColumnViewModel(
+    IKeyViewerColumnContext context,
+    IKeyViewerColumnActions actions,
+    IKeyViewerAxes axes = null
+  )
   {
+    Axes = axes;
     _actions = actions;
     Edit = new KeyViewerColumnEdit(context, actions);
     Back = Command(() => Close());
     Edit.Load();
+    UpdateAxisName();
   }
 
   /// <summary>What the rows read and change.</summary>
@@ -63,6 +73,7 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     Pressing(false);
     StopRecording();
     Edit.Load();
+    UpdateAxisName();
     // Up to the nearest page that applies to the new pick.
     while (!Fits(Page.Value) && _under.Count > 0)
       Close();
@@ -105,10 +116,11 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     {
       KeyViewerColumnPage.Rows => true,
       KeyViewerColumnPage.Place => !nothing && !ghost,
-      KeyViewerColumnPage.Look or KeyViewerColumnPage.Images or KeyViewerColumnPage.Words => !nothing,
-      KeyViewerColumnPage.Notes or KeyViewerColumnPage.Counter => keys > 0 && stats == 0,
+      KeyViewerColumnPage.Look => !nothing,
+      KeyViewerColumnPage.Words or KeyViewerColumnPage.Counter => Edit.HasText,
+      KeyViewerColumnPage.Notes or KeyViewerColumnPage.Images => keys > 0 && stats == 0,
       KeyViewerColumnPage.Ghost => oneKey && !ghost,
-      KeyViewerColumnPage.ViewerNotes or KeyViewerColumnPage.Add => nothing,
+      KeyViewerColumnPage.ViewerNotes => nothing,
       _ => false,
     };
   }
@@ -118,7 +130,7 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
   /// <summary>The next key or mouse button pressed binds the picked key (<paramref name="ghost"/>: its ghost).</summary>
   public void Record(bool ghost)
   {
-    if (Edit.KeyCount != 1)
+    if (Edit.KeyCount != 1 || Edit.StatCount != 0)
       return;
     Recording.Value = ghost ? 1 : 0;
   }
@@ -141,6 +153,34 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     Recording.Value = NotRecording;
     bool ghost = recording == 1;
     Edit.Bind(ghost, binding, label, Edit.Binding(ghost));
+  }
+
+  public void ToggleAxis()
+  {
+    if (!StopRecording() && Axes != null)
+      Recording.Value = AxisRecording;
+  }
+
+  public void RecordAxis(string axis)
+  {
+    if (Recording.Value != AxisRecording || string.IsNullOrEmpty(axis))
+      return;
+    StopRecording();
+    Edit.Set(KeyViewerFaceFields.Axis, false, axis);
+    UpdateAxisName();
+  }
+
+  public readonly State<string> AxisName = new("");
+
+  private void UpdateAxisName()
+  {
+    if (Edit.StatCount != 1)
+      return;
+    string id = Edit.Get(KeyViewerFaceFields.Axis, false);
+    AxisName.Value =
+      string.IsNullOrEmpty(id) ? L("지정 안 됨", "Unassigned")
+      : id == KeyViewerVisual.Wheel ? L("마우스 휠", "Mouse wheel")
+      : Axes?.Label(id) ?? id;
   }
 
   // ---- Showing pressed colors ----
@@ -176,6 +216,16 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     int stat = Edit.AddStat(kind);
     if (stat >= 0)
       _actions.Added(KeyViewerColumnSelection.OfStats(stat));
+  }
+
+  public void AddGraph() => AddedPanel(Edit.AddGraph());
+
+  public void AddVisual(KeyViewerVisualKind kind) => AddedPanel(Edit.AddVisual(kind));
+
+  private void AddedPanel(int index)
+  {
+    if (index >= 0)
+      _actions.Added(KeyViewerColumnSelection.OfStats(index));
   }
 
   protected override void OnDisposed() => Pressing(false);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Element.Configuration.KeyViewer;
 
 namespace Element.Domain.KeyViewer;
 
@@ -10,6 +11,15 @@ namespace Element.Domain.KeyViewer;
 /// </summary>
 internal static class KeyViewerKeyNames
 {
+  public static string Stat(KeyViewerStatKind kind) =>
+    kind switch
+    {
+      KeyViewerStatKind.KpsAverage => "AVG",
+      KeyViewerStatKind.KpsMax => "MAX",
+      KeyViewerStatKind.Total => "Total",
+      _ => "KPS",
+    };
+
   private static readonly Dictionary<string, string> Short = new()
   {
     ["LEFT SHIFT"] = "LShift",

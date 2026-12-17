@@ -16,6 +16,20 @@ static bool overflow;
 static std::mutex gate;
 static std::deque<TrackpadEvent> events;
 
+// Queried once on the game thread when placing a viewer. AppKit returns
+// logical points here, independently of the backing store's Retina scale.
+extern "C" __attribute__((visibility("default"))) int irp_window_points(double *width, double *height) {
+  if (![NSThread isMainThread] || !width || !height) return 0;
+  NSWindow *window = NSApp.mainWindow ?: NSApp.keyWindow;
+  NSView *view = window.contentView;
+  if (!view || !window.visible) return 0;
+  NSSize size = view.bounds.size;
+  if (size.width <= 0 || size.height <= 0) return 0;
+  *width = size.width;
+  *height = size.height;
+  return 1;
+}
+
 extern "C" __attribute__((visibility("default"))) void irp_trackpad_enable(int value) {
   std::lock_guard<std::mutex> lock(gate);
   if (enabled != value) {

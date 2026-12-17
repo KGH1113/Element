@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
+using Element.Domain.KeyViewer;
+using Element.Domain.Layout;
 using ElementUI;
 using UnityEngine;
 
@@ -14,8 +16,7 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 /// </summary>
 internal sealed class KeyViewerColumnEdit : Observable
 {
-  public const float NewSize = 60,
-    NewGap = 10;
+  private const float NewSize = 60;
 
   private readonly IKeyViewerColumnContext _context;
   private readonly IKeyViewerColumnActions _actions;
@@ -48,14 +49,20 @@ internal sealed class KeyViewerColumnEdit : Observable
         if (stat >= 0 && stat < (_tab.Stats?.Count ?? 0) && _tab.Stats[stat] != null && !_stats.Contains(stat))
           _stats.Add(stat);
     }
+    _shownCount = _keys.Count > 0 ? _context.CountOf(_keys[0]) : 0;
     Changed();
   }
 
   /// <summary>Once a frame: a count that changed (a key pressed on the canvas) shows.</summary>
   public void Poll()
   {
-    if (_keys.Count > 0 && _context.CountOf(_keys[0]) != _shownCount)
-      Changed();
+    if (_keys.Count == 0)
+      return;
+    int count = _context.CountOf(_keys[0]);
+    if (count == _shownCount)
+      return;
+    _shownCount = count;
+    Changed();
   }
 
   public KeyViewerTab Tab
@@ -82,6 +89,19 @@ internal sealed class KeyViewerColumnEdit : Observable
     {
       Reading();
       return _stats.Count;
+    }
+  }
+
+  /// <summary>Words and counters apply only when every selected box has text.</summary>
+  public bool HasText
+  {
+    get
+    {
+      Reading();
+      foreach (int index in _stats)
+        if ((_tab.Stats[index].Visual?.Kind ?? KeyViewerVisualKind.Statistic) != KeyViewerVisualKind.Statistic)
+          return false;
+      return _keys.Count + _stats.Count != 0;
     }
   }
 
@@ -215,7 +235,6 @@ internal sealed class KeyViewerColumnEdit : Observable
     get
     {
       Reading();
-      _shownCount = _keys.Count > 0 ? _context.CountOf(_keys[0]) : 0;
       return _shownCount;
     }
   }
@@ -227,7 +246,7 @@ internal sealed class KeyViewerColumnEdit : Observable
     // The screen reads the pick again after each count it takes.
     foreach (int key in _keys.ToArray())
       _actions.SetCount(key, count);
-    Changed();
+    Poll();
   }
 
   // ---- The viewer ----
@@ -299,15 +318,24 @@ internal sealed class KeyViewerColumnEdit : Observable
     }
   }
 
+  public void Arrange(LayoutAlignment? alignment, bool horizontal = false)
+  {
+    if (_tab == null || !KeyViewerLayoutEdit.Arrange(_tab, _keys, _stats, alignment, horizontal))
+      return;
+    Changed();
+    _actions.Edited(null);
+  }
+
   // ---- Adding ----
 
-  /// <summary>A new key right of everything on the viewer; its place in the tab.</summary>
+  /// <summary>Add a key in the visible canvas and return its index.</summary>
   public int AddKey()
   {
     if (_tab == null)
       return -1;
     _tab.Keys ??= new();
-    Vector2 at = NextPlace();
+    Vector2 at = _context.PlaceNew(NewSize, NewSize);
+    KeyViewerOrder.BeforeAddingKeys(_tab);
     _tab.Keys.Add(
       new KeyViewerKey
       {
@@ -323,48 +351,47 @@ internal sealed class KeyViewerColumnEdit : Observable
     return _tab.Keys.Count - 1;
   }
 
-  /// <summary>A new stat box right of everything on the viewer; its place in the tab.</summary>
-  public int AddStat(KeyViewerStatKind kind)
+  public int AddStat(KeyViewerStatKind kind) => AddPanel(new KeyViewerStat { Kind = kind });
+
+  public int AddGraph()
+  {
+    var graph = new KeyViewerStat { Width = 120, Height = 60 };
+    graph.Visual.Kind = KeyViewerVisualKind.Graph;
+    graph.Counter.Enabled = false;
+    graph.Style.FontSize = 12;
+    return AddPanel(graph);
+  }
+
+  public int AddVisual(KeyViewerVisualKind kind)
+  {
+    float side = kind == KeyViewerVisualKind.Knob ? NewSize : 200;
+    var item = new KeyViewerStat { Width = side, Height = side };
+    item.Visual.Kind = kind;
+    item.Counter.Enabled = false;
+    if (kind == KeyViewerVisualKind.Knob)
+      item.Visual.AxisId = string.Empty;
+    else
+    {
+      item.Style.BorderWidth = 0;
+      item.Style.Radius = 0;
+      item.Style.IdleBackground = Color.clear;
+    }
+    return AddPanel(item);
+  }
+
+  private int AddPanel(KeyViewerStat item)
   {
     if (_tab == null)
       return -1;
     _tab.Stats ??= new();
-    Vector2 at = NextPlace();
-    _tab.Stats.Add(
-      new KeyViewerStat
-      {
-        Id = NewId(_tab.Id + "-s"),
-        Kind = kind,
-        X = at.x,
-        Y = at.y,
-        Width = NewSize,
-        Height = NewSize,
-      }
-    );
+    Vector2 at = _context.PlaceNew(item.Width, item.Height);
+    item.Id = NewId(_tab.Id + "-s");
+    item.X = at.x;
+    item.Y = at.y;
+    _tab.Stats.Add(item);
     Changed();
     _actions.Edited(null);
     return _tab.Stats.Count - 1;
-  }
-
-  // Past the right end of the keys and stats, on the top line; at 0, 0 on an empty viewer.
-  private Vector2 NextPlace()
-  {
-    bool any = false;
-    float right = 0,
-      top = 0;
-    void Take(float x, float y, float width)
-    {
-      right = any ? Mathf.Max(right, x + width) : x + width;
-      top = any ? Mathf.Min(top, y) : y;
-      any = true;
-    }
-    foreach (KeyViewerKey key in _tab.Keys)
-      if (key != null)
-        Take(key.X, key.Y, key.Width);
-    foreach (KeyViewerStat stat in _tab.Stats ?? new())
-      if (stat != null)
-        Take(stat.X, stat.Y, stat.Width);
-    return any ? new Vector2(right + NewGap, top) : Vector2.zero;
   }
 
   private string NewId(string prefix)

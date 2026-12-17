@@ -1,5 +1,6 @@
 using System;
 using System.Linq.Expressions;
+using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.OverlayEditor.ModEditor;
@@ -164,10 +165,10 @@ internal sealed class KeyViewerColumnParts
   public static View Value(Expression<Func<string>> text) => Row.Value(text, () => Colors.Muted);
 
   /// <summary>A color as a small round swatch, for a row's right side.</summary>
-  public View Dot(KeyViewerFaceField<Color> color, bool ghost)
+  public View Dot(KeyViewerFaceField<KeyViewerColor> color, bool ghost)
   {
     KeyViewerColumnEdit edit = _vm.Edit;
-    return new SwatchDot(() => edit.Get(color, ghost), () => NoGradient()).Padding(new Insets(0, 4, 0, 0));
+    return new SwatchDot(() => Paint(edit.Get(color, ghost)), () => NoGradient()).Padding(new Insets(0, 4, 0, 0));
   }
 
   /// <summary>Back to the page under this one, naming this one.</summary>
@@ -185,13 +186,14 @@ internal sealed class KeyViewerColumnParts
   /// </summary>
   public View ColorPair(
     string title,
-    KeyViewerFaceField<Color> idle,
-    KeyViewerFaceField<Color> active,
+    KeyViewerFaceField<KeyViewerColor> idle,
+    KeyViewerFaceField<KeyViewerColor> active,
     bool ghost,
     string name
   )
   {
-    KeyViewerColumnEdit edit = _vm.Edit;
+    if (!ghost && _vm.Edit.StatCount > 0)
+      return ColorRow(title, idle, false, name);
     return HStack(
         0,
         Row.Name(title, () => Colors.Foreground).Padding(new Insets(0, 12 + Row.LeadWidth + 8, 0, 0)),
@@ -208,17 +210,17 @@ internal sealed class KeyViewerColumnParts
   }
 
   /// <summary>One color, its swatch and HEX, opening the picker.</summary>
-  public View ColorRow(string title, KeyViewerFaceField<Color> color, bool ghost, string name)
+  public View ColorRow(string title, KeyViewerFaceField<KeyViewerColor> color, bool ghost, string name)
   {
     KeyViewerColumnEdit edit = _vm.Edit;
-    Binding<Color> binding = Bind(color, ghost);
+    Binding<KeyViewerColor> binding = Bind(color, ghost);
     return EnvironmentReader(environment =>
       Button(
           Row.Of(
-            new SwatchDot(() => Opaque(edit.Get(color, ghost)), () => NoGradient()),
+            new SwatchDot(() => Paint(edit.Get(color, ghost)), () => NoGradient()),
             Row.Name(title, () => Ink(environment.IsEnabled)),
             false,
-            Row.Value(() => Hex(edit.Get(color, ghost)), () => Ink(environment.IsEnabled)),
+            Row.Value(() => ColorName(edit.Get(color, ghost)), () => Ink(environment.IsEnabled)),
             Row.Chevron()
           ),
           () => OpenColor(title, binding, false),
@@ -232,14 +234,14 @@ internal sealed class KeyViewerColumnParts
   private View Swatch(
     string state,
     string title,
-    KeyViewerFaceField<Color> color,
+    KeyViewerFaceField<KeyViewerColor> color,
     bool ghost,
     bool pressed,
     string name
   )
   {
     KeyViewerColumnEdit edit = _vm.Edit;
-    Binding<Color> binding = Bind(color, ghost);
+    Binding<KeyViewerColor> binding = Bind(color, ghost);
     string tool = title + " · " + state;
     return EnvironmentReader(environment =>
       Button(
@@ -249,7 +251,7 @@ internal sealed class KeyViewerColumnParts
                 .Font(Font.Caption.Sized(12))
                 .Foreground(() => MutedInk(environment.IsEnabled))
                 .LineLimit(1),
-              new SwatchDot(() => edit.Get(color, ghost), () => NoGradient())
+              new SwatchDot(() => Paint(edit.Get(color, ghost)), () => NoGradient())
             )
             .Padding(new Insets(0, 8, 0, 6))
             .Frame(height: SwatchButtonHeight),
@@ -261,17 +263,21 @@ internal sealed class KeyViewerColumnParts
     );
   }
 
-  private void OpenColor(string title, Binding<Color> color, bool pressed)
+  private void OpenColor(string title, Binding<KeyViewerColor> color, bool pressed)
   {
     if (_pickers.Column == null)
       return;
     _vm.Pressing(false);
+    KeyViewerColor initial = color.Value;
+    OverlayColorSettings source = initial.Highlight
+      ? OverlayColorSettings.HighlightColor(initial.a)
+      : OverlayColorSettings.Custom("#" + ColorUtility.ToHtmlStringRGB(initial.Custom), initial.a);
     _pickers.Column.Open(
       title,
       _ =>
-        new ModColorToolView(title, color, true).Frame(
+        new ModColorToolView(title, source, (value, linked) => color.Value = new KeyViewerColor(value, linked)).Frame(
           maxWidth: float.PositiveInfinity,
-          alignment: Alignment.TopTrailing
+          alignment: Alignment.Top
         )
     );
     if (pressed)
@@ -467,7 +473,7 @@ internal sealed class KeyViewerColumnParts
   private static UiColor MutedInk(bool on) => on ? Colors.Muted : (UiColor)UiPalette.Disabled;
 
   [ElementUI.Pure]
-  private static Color Opaque(Color color) => new(color.r, color.g, color.b, 1);
+  private static Color Paint(KeyViewerColor color) => color.Resolve(UiTheme.Accent);
 
   [ElementUI.Pure]
   private static OverlayResolvedGradient NoGradient() => null;
@@ -477,8 +483,9 @@ internal sealed class KeyViewerColumnParts
     where T : Enum => Convert.ToInt32(value) == code;
 
   [ElementUI.Pure]
-  public static string Hex(Color color) =>
-    "#" + ColorUtility.ToHtmlStringRGB(color) + (color.a < .995f ? "  " + Mathf.RoundToInt(color.a * 100) + "%" : "");
+  private static string ColorName(KeyViewerColor color) =>
+    (color.Highlight ? L("하이라이트", "Highlight") : "#" + ColorUtility.ToHtmlStringRGB(color.Custom))
+    + (color.a < .995f ? "  " + Mathf.RoundToInt(color.a * 100) + "%" : "");
 
   [ElementUI.Pure]
   private static string Cap(bool recording, string waiting, string binding) =>

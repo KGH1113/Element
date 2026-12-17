@@ -24,12 +24,63 @@ internal static class KeyViewerCanvasEditTests
     ResizeSnaps();
     ResizeKeepsShape();
     GroupResize();
+    MixedArrange();
     PasteAndDelete();
     Ordering();
     NudgesMerge();
   }
 
   private static readonly List<LayoutBounds> Others = new() { new(100, 100, 60, 60), new(200, 100, 60, 60) };
+
+  private static void MixedArrange()
+  {
+    var tab = new KeyViewerTab();
+    tab.Keys.Add(
+      new KeyViewerKey
+      {
+        X = 100,
+        Y = 60,
+        Width = 20,
+        Height = 30,
+      }
+    );
+    tab.Keys.Add(
+      new KeyViewerKey
+      {
+        X = 0,
+        Y = 0,
+        Width = 10,
+        Height = 20,
+      }
+    );
+    tab.Keys.Add(new KeyViewerKey { X = 1, Y = 2 });
+    tab.Stats.Add(
+      new KeyViewerStat
+      {
+        X = 31,
+        Y = 50,
+        Width = 30,
+        Height = 15,
+      }
+    );
+    var keys = new[] { 0, 1 };
+    var stats = new[] { 0 };
+    bool Arrange(LayoutAlignment? a, bool horizontal = false) =>
+      KeyViewerLayoutEdit.Arrange(tab, keys, stats, a, horizontal);
+    Check(Arrange(null, true), "equal gaps across keys and a stat in selection-independent order");
+    Equal(40f, tab.Stats[0].X);
+    Equal(50f, tab.Stats[0].Y);
+    Check(Arrange(null), "distribute vertically");
+    Equal(32.5f, tab.Stats[0].Y);
+    Check(Arrange(LayoutAlignment.Middle), "align centers");
+    Equal(37.5f, tab.Stats[0].Y);
+    Check(Arrange(LayoutAlignment.Right), "align right");
+    Equal(90f, tab.Stats[0].X);
+    Equal(110f, tab.Keys[1].X);
+    Check(!Arrange(LayoutAlignment.Right), "no step for an unchanged arrangement");
+    Equal(1f, tab.Keys[2].X);
+    Equal(2f, tab.Keys[2].Y);
+  }
 
   private static void MoveSnaps()
   {
@@ -222,16 +273,18 @@ internal static class KeyViewerCanvasEditTests
   private static void Ordering()
   {
     KeyViewerTab tab = KeyViewerFirstRun.Tabs()[4];
+    tab.Stats.Clear();
     List<int> moved = new();
-    Check(KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 0 }, true, moved), "] steps forward");
+    Check(KeyViewerOrder.Move(tab, new List<int> { 0 }, null, true, moved, new()), "] steps forward");
     Check(tab.Keys[1].Binding == "2" && moved.SequenceEqual(new[] { 1 }), "the key and its pick move up one");
     Check(
-      KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 1 }, false, moved) && tab.Keys[0].Binding == "2",
+      KeyViewerOrder.Move(tab, new List<int> { 1 }, null, false, moved, new()) && tab.Keys[0].Binding == "2",
       "[ steps back"
     );
-    Check(!KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 0 }, false, moved), "nothing goes behind the back");
+    Check(!KeyViewerOrder.Move(tab, new List<int> { 0 }, null, false, moved, new()), "nothing goes behind the back");
     Check(
-      !KeyViewerLayoutEdit.Order(tab.Keys, new List<int> { 2, 3 }, true, moved) && moved.SequenceEqual(new[] { 2, 3 }),
+      !KeyViewerOrder.Move(tab, new List<int> { 2, 3 }, null, true, moved, new())
+        && moved.SequenceEqual(new[] { 2, 3 }),
       "nor past the front"
     );
   }

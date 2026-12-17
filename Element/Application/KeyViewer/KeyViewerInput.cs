@@ -6,7 +6,7 @@ using Element.Domain.KeyViewer;
 namespace Element.Application.KeyViewer;
 
 /// <summary>Shares the overlay's key timing across the viewers currently shown.</summary>
-internal sealed class KeyViewerInput : IOverlayKeySubscriber, IDisposable
+internal sealed class KeyViewerInput : IOverlayKeySubscriber, IOverlayKeyBindings, IDisposable
 {
   private readonly OverlayKeyPump _pump;
   private readonly List<KeyViewerPlay> _plays = new();
@@ -19,11 +19,26 @@ internal sealed class KeyViewerInput : IOverlayKeySubscriber, IDisposable
 
   public void Add(KeyViewerPlay play)
   {
-    if (!_plays.Contains(play))
-      _plays.Add(play);
+    if (_plays.Contains(play))
+      return;
+    var held = _pump.Held;
+    for (int i = 0; i < held.Count; i++)
+      play.StartHeld(held[i].Binding);
+    _plays.Add(play);
+    _pump.BindingsChanged();
   }
 
-  public void Remove(KeyViewerPlay play) => _plays.Remove(play);
+  public void Remove(KeyViewerPlay play)
+  {
+    if (_plays.Remove(play))
+      _pump.BindingsChanged();
+  }
+
+  public void CollectBindings(ISet<string> target)
+  {
+    for (int i = 0; i < _plays.Count; i++)
+      _plays[i].CollectBindings(target);
+  }
 
   public void OnKey(in OverlayKeyEvent key)
   {

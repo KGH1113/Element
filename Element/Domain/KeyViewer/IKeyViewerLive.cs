@@ -38,7 +38,7 @@ internal interface IKeyViewerLive
   /// <summary>The value a stat shows: presses in the last second, their average or peak, or the viewer's total.</summary>
   double Stat(int stat);
 
-  /// <summary>Notes on screen now, oldest first.</summary>
+  /// <summary>Notes on screen now, back to front by key layer and oldest first within a layer.</summary>
   int NoteCount { get; }
 
   KeyViewerNote Note(int index);

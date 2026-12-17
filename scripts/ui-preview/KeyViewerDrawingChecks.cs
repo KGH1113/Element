@@ -121,6 +121,7 @@ namespace Element.Editor
         footView.Root.gameObject.SetActive(false);
         Features(overlay, host, camera, target);
         PaintOrder(overlay, host, camera, target);
+        RainOrder(overlay, host, camera, target);
         Allocations(overlay, host, hand, settings);
         GhostGivesTheBoxBack(overlay, host);
         NoteGlowAddsOverItsBody();
@@ -561,6 +562,91 @@ namespace Element.Editor
       Assert(styled.History.Max > 1f, "true input draws again");
     }
 
+    // Two overlapping lanes, identical input, opposite layer orders. Sample the overlap
+    // on the rendered canvas so this also checks the order of triangles in the mesh.
+    private static void RainOrder(RectTransform overlay, OverlayCanvasHost host, Camera camera, RenderTexture target)
+    {
+      KeyViewerKey Key(string binding, float x, float offset, Color color)
+      {
+        var key = new KeyViewerKey { Id = binding, Binding = binding, X = x, Width = 84, Height = 84 };
+        key.Counter.Enabled = false;
+        key.Style.ActiveBackground = Color.Lerp(color, Color.black, .48f);
+        key.Style.BorderWidth = 0;
+        key.Style.FontSize = 28;
+        key.Note.Color = color;
+        key.Note.Opacity = 100;
+        key.Note.OffsetX = offset;
+        key.Note.Radius = 0;
+        key.Note.OffsetY = 3;
+        return key;
+      }
+      var tab = new KeyViewerTab { Id = "rain" };
+      tab.Keys.Add(Key("A", 0, 26, new Color32(244, 127, 40, 255)));
+      tab.Keys.Add(Key("D", 96, -26, new Color32(32, 172, 235, 255)));
+      var moved = tab.Clone();
+      Assert(KeyViewerOrder.Move(moved, new[] { 0 }, null, true, new List<int>(), new List<int>()),
+        "moving A forward crosses D");
+      using var left = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      using var right = new KeyViewerDrawing(overlay, host.Fonts, host.Images);
+      var notes = new KeyViewerNoteSettings { Speed = 360, TrackHeight = 234, FadeTop = 0, ReverseFadeBottom = 0 };
+
+      void Show(KeyViewerDrawing view, KeyViewerTab layout, int x, string first, string last)
+      {
+        view.Show(layout, notes, 0);
+        view.Root.localScale = Vector3.one * 2.5f;
+        view.Root.anchoredPosition = new Vector2(x, -140);
+        var play = new KeyViewerPlay(layout, notes);
+        play.Press(first, 0);
+        play.Press(last, .1);
+        play.Advance(.55);
+        view.Tick(play);
+      }
+
+      void Check(string first, string last)
+      {
+        Show(left, tab, 360, first, last);
+        Show(right, moved, 1110, first, last);
+        Color frontD = ViewerPaint(left, camera, target, 90, -117);
+        Color frontA = ViewerPaint(right, camera, target, 90, -117);
+        Assert(frontD.b > frontD.r && frontA.r > frontA.b,
+          "overlapping rain follows the layer list for " + first + " then " + last + ": " + frontD + " / " + frontA);
+      }
+      Check("D", "A");
+      Frame(camera, target, "keyviewer-rain-order");
+      Check("A", "D");
+      // The back layer contributes to a translucent front note in both orders.
+      foreach (var layout in new[] { tab, moved })
+        foreach (var key in layout.Keys)
+          key.Note.Opacity = 70;
+      Check("D", "A");
+      Color blueOverOrange = ViewerPaint(left, camera, target, 90, -117);
+      Color orangeOverBlue = ViewerPaint(right, camera, target, 90, -117);
+      Assert(blueOverOrange.r > .18f && orangeOverBlue.b > .18f,
+        "both partially covered lanes still contribute their color");
+      notes.Reverse = true;
+      Check("D", "A");
+      moved.Keys[1].Hidden = true;
+      Show(right, moved, 1110, "D", "A");
+      Color visible = ViewerPaint(right, camera, target, 90, -117);
+      Assert(right.NotesDrawn == 1 && visible.b > visible.r, "a hidden front key reveals the rain behind it");
+    }
+
+    // A point of the tab, in its own coordinates.
+    private static Color ViewerPaint(KeyViewerDrawing view, Camera camera, RenderTexture target, float x, float y)
+    {
+      Vector2 at = view.Tracks.Bounds.Place(x, y);
+      Vector3 screen = camera.WorldToScreenPoint(view.Root.TransformPoint(new Vector3(at.x, -at.y, 0)));
+      Canvas.ForceUpdateCanvases();
+      camera.Render();
+      RenderTexture.active = target;
+      Texture2D pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
+      pixel.ReadPixels(new Rect(Mathf.Round(screen.x), Mathf.Round(screen.y), 1, 1), 0, 0);
+      Color color = pixel.GetPixel(0, 0);
+      RenderTexture.active = null;
+      Object.DestroyImmediate(pixel);
+      return color;
+    }
+
     // Keys, their ghosts and stat boxes draw in the tab's one order: opaque colored boxes that overlap show which is on top,
     // before and after a stat crosses a key, with a ghost held, and with the stat hidden and shown again.
     private static void PaintOrder(RectTransform overlay, OverlayCanvasHost host, Camera camera, RenderTexture target)
@@ -602,21 +688,7 @@ namespace Element.Editor
       view.Show(tab, notes, 0);
       view.Root.anchoredPosition = new Vector2(40, -40);
 
-      // The color drawn at a place of the tab, away from the labels in the middle of each box.
-      Color Paint(float x, float y)
-      {
-        Vector2 at = view.Tracks.Bounds.Place(x, y);
-        Vector3 screen = camera.WorldToScreenPoint(view.Root.TransformPoint(new Vector3(at.x, -at.y, 0)));
-        Canvas.ForceUpdateCanvases();
-        camera.Render();
-        RenderTexture.active = target;
-        Texture2D pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
-        pixel.ReadPixels(new Rect(Mathf.Round(screen.x), Mathf.Round(screen.y), 1, 1), 0, 0);
-        Color color = pixel.GetPixel(0, 0);
-        RenderTexture.active = null;
-        Object.DestroyImmediate(pixel);
-        return color;
-      }
+      Color Paint(float x, float y) => ViewerPaint(view, camera, target, x, y);
       bool Is(Color color, Color expected) =>
         Mathf.Abs(color.r - expected.r) < .2f && Mathf.Abs(color.g - expected.g) < .2f && Mathf.Abs(color.b - expected.b) < .2f;
       string Names(string parent) => string.Join(",", view.Root.Find(parent).Cast<Transform>().Select(child => child.name));
@@ -770,6 +842,11 @@ namespace Element.Editor
       long moved = Measure(60, moving);
       Assert(view.NotesDrawn >= 2000, "every note is drawn: " + view.NotesDrawn + " of " + play.NoteCount);
       Assert(view.NoteMeshes > 1, "the notes need more than one mesh: " + view.NoteMeshes);
+      for (int i = 1; i < play.NoteCount; i++)
+        Assert(play.Note(i - 1).Key <= play.Note(i).Key, "the full set of notes stays in layer order");
+      for (int i = 1; i < view.NoteMeshes; i++)
+        Assert(view.NotesGraphics[i - 1].transform.GetSiblingIndex() < view.NotesGraphics[i].transform.GetSiblingIndex(),
+          "a full mesh draws before the mesh continuing the same stack");
       Assert(moved == 0, "2,048 moving notes allocate nothing: " + moved + " bytes");
       _checks += 4;
       view.Dispose();

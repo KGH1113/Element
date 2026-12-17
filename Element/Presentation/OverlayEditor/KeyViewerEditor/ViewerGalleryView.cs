@@ -18,7 +18,7 @@ namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 /// The layout picker: a compact dark list under the chooser. Each row is one
 /// button over its whole width (a miniature of the layout, its name, a check on
 /// the one being edited) with a separate ellipsis at its end; a fixed footer
-/// makes a new layout. The list scrolls; nothing is paged.
+/// creates or imports layouts. The list scrolls; nothing is paged.
 /// </summary>
 internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
 {
@@ -123,26 +123,23 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
       .Frame(width: RowWidth, height: ViewerGalleryViewModel.RowHeight);
   }
 
-  // The one fixed action under the list.
+  private const float ActionWidth = (RowWidth - 8) / 2;
+
   private View Foot() =>
     VStack(
         spacing: 0,
         Spacer().Frame(width: ViewerGalleryViewModel.Width, height: 1).Background(Divider),
-        Button(
-            HStack(
-                spacing: 8,
-                VAlignment.Center,
-                Image(ElementIcons.Of(UiIconKind.Plus), 16).Foreground(UiPalette.Foreground),
-                Text(L("새 배치", "New layout")).Font(Font.Body.Sized(14)).Foreground(UiPalette.Foreground).LineLimit(1)
+        HStack(
+            spacing: 8,
+            FooterButton(UiIconKind.Plus, L("새 배치", "New layout"), "New viewer", VM.Add),
+            FooterButton(UiIconKind.Folder, L("JSON 가져오기", "Import JSON"), "Import viewer", VM.Import)
+              .Hint(
+                L(
+                  "DM Note 또는 ElementNote에서 저장한 배치를 가져와요",
+                  "Import layouts saved by DM Note or ElementNote"
+                )
               )
-              .Padding(0, 12)
-              .Frame(width: RowWidth, height: 36, alignment: Alignment.Leading),
-            VM.Add,
-            ButtonStyle.Plain
           )
-          .ButtonStyle(SurfaceHover.Of(8))
-          .Named("New viewer")
-          .Frame(width: RowWidth, height: 36)
           .Frame(
             width: ViewerGalleryViewModel.Width,
             height: ViewerGalleryViewModel.FootHeight - 1,
@@ -151,6 +148,22 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
       )
       .Frame(width: ViewerGalleryViewModel.Width, height: ViewerGalleryViewModel.FootHeight);
 
+  private static View FooterButton(UiIconKind icon, string title, string name, Action action) =>
+    Button(
+        HStack(
+            spacing: 8,
+            VAlignment.Center,
+            Image(ElementIcons.Of(icon), 16).Foreground(UiPalette.Foreground),
+            Text(title).Font(Font.Body.Sized(14)).Foreground(UiPalette.Foreground).LineLimit(1)
+          )
+          .Frame(width: ActionWidth, height: 36),
+        action,
+        ButtonStyle.Plain
+      )
+      .ButtonStyle(SurfaceHover.Of(8))
+      .Named(name)
+      .Frame(width: ActionWidth, height: 36);
+
   private static View Dots()
   {
     View Dot() => RoundedRectangle(2).Fill(UiPalette.Foreground).Frame(width: 4, height: 4);
@@ -158,7 +171,7 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
   }
 
   // The layout's real miniature in a quiet tile.
-  private static View Thumb(KeyViewerTab tab) =>
+  internal static View Thumb(KeyViewerTab tab) =>
     Preview(tab).Frame(width: ThumbWidth, height: ThumbHeight, alignment: Alignment.Center).Background(Tile, 6);
 
   private static View Preview(KeyViewerTab tab)

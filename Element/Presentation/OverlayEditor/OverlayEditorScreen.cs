@@ -107,7 +107,10 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
         ),
       countOf: Viewers.Count,
       setCount: Viewers.SetCount
-    );
+    )
+    {
+      Import = host.ViewerImport,
+    };
     _kinds.Add(new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root) { ViewerEditor = viewers });
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));

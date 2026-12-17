@@ -13,6 +13,10 @@ internal static class KeyNames
 
   public static string Binding(KeyCode key) => Bindings.TryGetValue(key, out string name) ? name : UnityName(key);
 
+  // Presets may spell a physical key using any of the same aliases as the limiter.
+  internal static string CanonicalBinding(string name) =>
+    NamedKeys.TryGetValue(Normalize(name), out KeyCode key) ? Binding(key) : null;
+
   private static readonly Dictionary<KeyCode, string> UnityNames = CreateUnityNames();
 
   public static string UnityName(KeyCode key) => UnityNames.TryGetValue(key, out string name) ? name : string.Empty;

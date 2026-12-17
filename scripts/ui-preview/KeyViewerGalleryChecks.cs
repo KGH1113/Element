@@ -33,6 +33,7 @@ namespace Element.Editor
       var current = ByName<Pressable>(gallery.Root, "Choose hand-16k");
       var more = ByName<Pressable>(gallery.Root, "More hand-12k");
       var add = ByName<Pressable>(gallery.Root, "New viewer");
+      var import = ByName<Pressable>(gallery.Root, "Import viewer");
       Rect Area(Pressable button) => ViewerPixels((RectTransform)button.transform, camera);
       Rect box = Area(row);
       Rect popup = ViewerPixels(gallery.Root, camera);
@@ -61,6 +62,8 @@ namespace Element.Editor
         Over(row, .93f, .88f);
         Over(more, .5f, .5f);
         Over(add, .5f, .5f);
+        Over(import, .5f, .5f);
+        Assert(Area(import).xMin > Area(add).xMax, name + ": file import and new layout have separate hit areas");
         Over(row, .8f, .5f);
         row.OnPointerEnter(pointer);
         Settle();

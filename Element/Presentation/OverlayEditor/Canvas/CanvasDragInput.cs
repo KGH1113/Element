@@ -99,7 +99,7 @@ internal sealed class CanvasDragInput
     _pointerStart = mouse;
     _pressPosition = mouse;
     _pressMoved = false;
-    _scale = CanvasSession.ValidScale(target.EffectiveScale);
+    _scale = CanvasSession.EditScale(target);
     return false;
   }
 

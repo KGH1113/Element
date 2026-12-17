@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using Element.Infrastructure.Game.Editor;
+using UnityEngine;
 
 namespace Element.Infrastructure.Platform;
 
@@ -19,6 +20,9 @@ internal sealed class MacTrackpadNative : IDisposable
   [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
   private delegate int Drain([Out] TrackpadEvent[] output, int capacity);
 
+  [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+  private delegate int WindowSize(out double width, out double height);
+
   [DllImport("/usr/lib/libSystem.B.dylib")]
   private static extern IntPtr dlopen(string path, int mode);
 
@@ -32,6 +36,7 @@ internal sealed class MacTrackpadNative : IDisposable
   private Stop _stop;
   private Enable _enable;
   private Drain _drain;
+  private readonly WindowSize _windowSize;
 
   public MacTrackpadNative(string modPath)
   {
@@ -46,6 +51,9 @@ internal sealed class MacTrackpadNative : IDisposable
       _stop = Symbol<Stop>("irp_trackpad_stop");
       _enable = Symbol<Enable>("irp_trackpad_enable");
       _drain = Symbol<Drain>("irp_trackpad_drain");
+      IntPtr size = dlsym(_library, "irp_window_points");
+      if (size != IntPtr.Zero)
+        _windowSize = Marshal.GetDelegateForFunctionPointer<WindowSize>(size);
       if (Symbol<Start>("irp_trackpad_start")() == 0)
         throw new InvalidOperationException("Cannot register macOS trackpad event monitor on this thread");
     }
@@ -68,6 +76,11 @@ internal sealed class MacTrackpadNative : IDisposable
   public void SetEnabled(bool enabled, bool rotation = false) => _enable(enabled ? (rotation ? 2 : 1) : 0);
 
   public int Read(TrackpadEvent[] output) => _drain(output, output.Length);
+
+  public Vector2 WindowPoints() =>
+    _library != IntPtr.Zero && _windowSize != null && _windowSize(out double width, out double height) != 0
+      ? new Vector2((float)width, (float)height)
+      : default;
 
   public void Dispose()
   {

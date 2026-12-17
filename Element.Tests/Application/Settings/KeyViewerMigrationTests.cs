@@ -51,7 +51,10 @@ internal static class KeyViewerMigrationTests
     string before = Xml(settings);
 
     SettingsMigrator.Migrate(settings);
-    Check(settings.SettingsVersion == 13, "the settings are brought to version 13");
+    Check(
+      settings.SettingsVersion == ElementSettings.CurrentSettingsVersion,
+      "the settings are brought to the current version"
+    );
     Check(settings.KeyViewers.Tabs.Count == 10, "the ten first viewers arrive: " + settings.KeyViewers.Tabs.Count);
     Check(settings.KeyViewers.SameAs(KeyViewerFirstRun.Settings()), "they are the default viewers");
 

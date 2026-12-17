@@ -170,6 +170,7 @@ internal enum UiIconKind
 
   /// <summary>An eye struck through: not shown.</summary>
   Hidden,
+  Eye,
 
   /// <summary>The mouse's arrow: something here is clicked.</summary>
   Pointer,
@@ -179,4 +180,9 @@ internal enum UiIconKind
 
   /// <summary>Three rows with a dot before each: a list.</summary>
   List,
+  PreviewPlay,
+  Stat,
+  Graph,
+  Knob,
+  KeyCap,
 }

@@ -1,12 +1,12 @@
 using System;
-using UnityEngine;
+using Paint = UnityEngine.Color;
 
 namespace Element.Configuration.KeyViewer;
 
 /// <summary>
 /// How a key's notes look: the viewer's note settings for one key, with its
-/// defaults. Opacities are percent (0–100); the colors'
-/// own alpha stays 1. Lengths are in 1080p pixels.
+/// defaults. Opacity percentages multiply each color's
+/// own alpha. Lengths are in 1080p pixels.
 /// </summary>
 [Serializable]
 [CopiedInPlace]
@@ -18,12 +18,12 @@ public sealed class KeyViewerNoteStyle
   /// <summary>Whether holding the key draws notes.</summary>
   public bool Enabled = true;
 
-  public Color Color = Color.white;
+  public KeyViewerColor Color = Paint.white;
 
   /// <summary>Notes fade from <see cref="GradientTop"/> to <see cref="GradientBottom"/> instead of one color.</summary>
   public bool Gradient;
-  public Color GradientTop = Color.white;
-  public Color GradientBottom = Color.white;
+  public KeyViewerColor GradientTop = Paint.white;
+  public KeyViewerColor GradientBottom = Paint.white;
 
   public int Opacity = 90;
 
@@ -37,7 +37,7 @@ public sealed class KeyViewerNoteStyle
   public float Radius = 2;
 
   public float BorderWidth;
-  public Color BorderColor = Color.white;
+  public KeyViewerColor BorderColor = Paint.white;
   public int BorderOpacity = 100;
   public KeyViewerNoteBorderSide BorderSide = KeyViewerNoteBorderSide.All;
 
@@ -49,10 +49,10 @@ public sealed class KeyViewerNoteStyle
 
   /// <summary>The glow has its own color; otherwise it takes the note's color or gradient.</summary>
   public bool GlowOwnColor;
-  public Color GlowColor = Color.white;
+  public KeyViewerColor GlowColor = Paint.white;
   public bool GlowGradient;
-  public Color GlowGradientTop = Color.white;
-  public Color GlowGradientBottom = Color.white;
+  public KeyViewerColor GlowGradientTop = Paint.white;
+  public KeyViewerColor GlowGradientBottom = Paint.white;
 
   /// <summary>Moves the notes up by the key's border so they start at the key's edge.</summary>
   public bool AutoYCorrection = true;

@@ -40,8 +40,23 @@ internal sealed class KeyViewerNotes
   {
     if (_count == Capacity)
       return;
-    _notes[_count] = (slot, time, double.PositiveInfinity);
-    _active[slot] = ++_count;
+    // The tab stores keys back to front. Insert on press so every frame can
+    // stream notes straight into the mesh in that order. A key and its ghost
+    // share a layer, so a new note goes after both of their earlier notes.
+    int key = slot / 2;
+    int at = _count;
+    while (at > 0 && _notes[at - 1].Slot / 2 > key)
+    {
+      var moved = _notes[at - 1];
+      _notes[at] = moved;
+      // A release can arrive before Advance rebuilds the held-note indices.
+      if (double.IsPositiveInfinity(moved.End))
+        _active[moved.Slot] = at + 1;
+      at--;
+    }
+    _notes[at] = (slot, time, double.PositiveInfinity);
+    _active[slot] = at + 1;
+    _count++;
   }
 
   public void Release(int slot, double time)

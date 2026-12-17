@@ -62,19 +62,30 @@ internal static class OverlayImageUse
   /// <summary>Names <paramref name="to"/> wherever <paramref name="layouts"/> name <paramref name="from"/>.</summary>
   public static void Rename(IEnumerable<OverlayLayoutSettings> layouts, string from, string to)
   {
-    if (layouts == null || string.IsNullOrEmpty(from) || from == to)
+    if (string.IsNullOrEmpty(from) || from == to)
+      return;
+    Rename(layouts, new Dictionary<string, string>(StringComparer.Ordinal) { [from] = to });
+  }
+
+  /// <summary>
+  /// Gives every image <paramref name="layouts"/> name the new name <paramref name="renames"/> holds for it.
+  /// Each name is looked up once as it was, so a rename never lands on a name another rename is about to change.
+  /// </summary>
+  public static void Rename(IEnumerable<OverlayLayoutSettings> layouts, IReadOnlyDictionary<string, string> renames)
+  {
+    if (layouts == null || renames == null || renames.Count == 0)
       return;
     foreach (OverlayLayoutSettings layout in layouts)
     {
       OverlayColorSettings fill = layout?.Shape?.Fill;
       if (fill == null)
         continue;
-      if (string.Equals(fill.Image, from, StringComparison.Ordinal))
-        fill.Image = to;
+      if (!string.IsNullOrEmpty(fill.Image) && renames.TryGetValue(fill.Image, out string renamed))
+        fill.Image = renamed;
       if (string.IsNullOrEmpty(fill.Formula))
         continue;
       OverlayVariable cases = OverlayVariable.Parse(fill.Formula);
-      if (Rename(cases, from, to, 0))
+      if (Rename(cases, renames, 0))
         fill.Formula = cases.Serialize();
     }
   }
@@ -93,22 +104,26 @@ internal static class OverlayImageUse
     }
   }
 
-  private static bool Rename(OverlayVariable variable, string from, string to, int depth)
+  private static bool Rename(OverlayVariable variable, IReadOnlyDictionary<string, string> renames, int depth)
   {
     if (variable == null || depth > 16)
       return false;
-    bool renamed = false;
+    bool changed = false;
     for (int i = 0; i < variable.Count; i++)
     {
       OverlayPiece piece = variable[i];
-      if (piece.Kind == OverlayPieceKind.Image && string.Equals(piece.Text, from, StringComparison.Ordinal))
+      if (
+        piece.Kind == OverlayPieceKind.Image
+        && !string.IsNullOrEmpty(piece.Text)
+        && renames.TryGetValue(piece.Text, out string renamed)
+      )
       {
-        piece.Text = to;
-        renamed = true;
+        piece.Text = renamed;
+        changed = true;
       }
       foreach (OverlayVariable slot in piece.Slots)
-        renamed |= Rename(slot, from, to, depth + 1);
+        changed |= Rename(slot, renames, depth + 1);
     }
-    return renamed;
+    return changed;
   }
 }

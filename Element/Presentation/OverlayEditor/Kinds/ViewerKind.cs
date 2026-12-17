@@ -21,7 +21,7 @@ internal sealed class ViewerKind : IElementKind
   private readonly ICanvasActions _actions;
   private readonly PopoverStack _stack;
   private readonly Func<RectTransform> _bar;
-  private readonly ListMenu _menu = new("Viewer chooser", 364, UiPalette.Menu);
+  private readonly ListMenu _menu = new("Viewer chooser", 288, UiPalette.Menu);
   private CanvasSession Session => _context.Session;
   private KeyViewerSettings Viewers => Session.Preferences.KeyViewers;
 
@@ -66,7 +66,7 @@ internal sealed class ViewerKind : IElementKind
     var tab = KeyViewerLayout.Resolve(Viewers, null);
     if (tab == null)
       return;
-    var element = Session.Host.Add(ViewerElementKind.NewSettings(tab));
+    var element = Session.Host.Add(ViewerElementKind.NewSettings(tab, Session.Host.ViewerReferenceScale()));
     element.SetPreview(true);
     _actions.PlaceNew(element, true);
   }
@@ -82,11 +82,15 @@ internal sealed class ViewerKind : IElementKind
     }
     ViewerEditor.Open(
       element.TabId,
-      committed =>
+      chosen =>
       {
-        // Done changes shared tabs. Only choosing a different tab for this placement belongs to layout undo.
-        if (committed)
+        if (chosen != null)
+        {
+          if (element.TabId != chosen.Id)
+            element.Settings.KeyViewer = KeyViewerLayout.Select(chosen, element.ReferenceScale);
+          Session.CommitViewer();
           _actions.RefreshLayouts();
+        }
         _actions.UpdateFrames();
       }
     );
@@ -137,7 +141,7 @@ internal sealed class ViewerKind : IElementKind
     _menu.Hide();
     if (target.TabId == tab.Id)
       return;
-    target.Settings.KeyViewer = KeyViewerLayout.Select(tab);
+    target.Settings.KeyViewer = KeyViewerLayout.Select(tab, target.ReferenceScale);
     Session.Commit();
     _actions.RefreshLayouts();
     _actions.UpdateFrames();

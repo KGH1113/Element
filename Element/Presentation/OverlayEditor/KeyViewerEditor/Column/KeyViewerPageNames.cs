@@ -22,7 +22,6 @@ internal static class KeyViewerPageNames
       KeyViewerColumnPage.Counter => L("횟수", "Count"),
       KeyViewerColumnPage.Ghost => L("고스트 키", "Ghost key"),
       KeyViewerColumnPage.ViewerNotes => L("레이닝", "Notes"),
-      KeyViewerColumnPage.Add => L("요소 추가", "Add"),
       _ => "",
     };
 }

@@ -24,6 +24,7 @@ internal sealed class KeyViewerColumn : IKeyViewerColumn, IKeyViewerColumnContex
   private IKeyViewerEditorContext _context;
   private IKeyViewerEditorActions _actions;
   private KeyViewerColumnPanel _panel;
+  private CanvasGroup _group;
   private KeyViewerSettings _alone;
   private KeyViewerTab _shownTab;
 
@@ -42,7 +43,17 @@ internal sealed class KeyViewerColumn : IKeyViewerColumn, IKeyViewerColumnContex
       fill.enabled = false;
     Rect place = PlaceIn(frame.Frame, area);
     Remember();
-    _panel = new KeyViewerColumnPanel(frame.Frame, place, frame.NewBackend, text => Measure(frame, text), this, this);
+    _panel = new KeyViewerColumnPanel(
+      frame.Frame,
+      place,
+      frame.NewBackend,
+      text => Measure(frame, text),
+      this,
+      this,
+      _services.Axes
+    );
+    if (!_panel.Root.TryGetComponent(out _group))
+      _group = _panel.Root.gameObject.AddComponent<CanvasGroup>();
   }
 
   public void Refresh(bool restored)
@@ -56,6 +67,15 @@ internal sealed class KeyViewerColumn : IKeyViewerColumn, IKeyViewerColumnContex
     }
     else
       _panel.ViewModel.Edit.Load();
+  }
+
+  public void SetTesting(bool active)
+  {
+    if (active)
+      _panel.Refresh();
+    _group.interactable = !active;
+    _group.blocksRaycasts = !active;
+    _group.alpha = active ? .45f : 1;
   }
 
   public void Tick() => _panel?.Tick();
@@ -122,6 +142,8 @@ internal sealed class KeyViewerColumn : IKeyViewerColumn, IKeyViewerColumnContex
 
   KeyViewerTab IKeyViewerColumnContext.Tab => _context.Tab;
 
+  Vector2 IKeyViewerColumnContext.PlaceNew(float width, float height) => _context.PlaceNew(width, height);
+
   KeyViewerSettings IKeyViewerColumnContext.Viewers =>
     _services.Viewers?.Invoke() ?? (_alone ??= new KeyViewerSettings { Notes = _context.Notes });
 
@@ -146,6 +168,5 @@ internal sealed class KeyViewerColumn : IKeyViewerColumn, IKeyViewerColumnContex
 
   void IKeyViewerColumnActions.SetCount(int key, int count) => _services.SetCount?.Invoke(key, count);
 
-  void IKeyViewerColumnActions.Added(KeyViewerColumnSelection added) =>
-    _actions.Select(added.Keys.Count > 0 ? added.Keys : null, added.Keys.Count > 0 ? null : added.Stats);
+  void IKeyViewerColumnActions.Added(KeyViewerColumnSelection added) => _actions.Select(added.Keys, added.Stats);
 }

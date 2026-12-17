@@ -6,7 +6,9 @@ using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Fonts;
+using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.Overlay.Text;
+using Element.Presentation.OverlayEditor.KeyViewerEditor;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
@@ -37,6 +39,7 @@ internal sealed class CanvasSession
     Host = host;
     Font = font;
     Preferences = preferences;
+    ViewerDraft = new(preferences, host?.ViewerCounts);
     ReduceMotion = () => Preferences.ReduceUiMotion;
   }
 
@@ -48,6 +51,8 @@ internal sealed class CanvasSession
   public ElementSettings Preferences { get; }
 
   public Func<bool> ReduceMotion { get; }
+
+  public KeyViewerLayoutDraft ViewerDraft { get; }
 
   public LayoutHistory History { get; } = new();
 
@@ -98,6 +103,8 @@ internal sealed class CanvasSession
 
   /// <summary>One undo step for what changed since the last.</summary>
   public void Commit() => History.Commit(Host.LayoutSettings);
+
+  public void CommitViewer() => History.Commit(Host.LayoutSettings, ViewerDraft.Capture());
 
   public CanvasFrame AddFrame(IOverlayLayoutTarget target)
   {
@@ -214,6 +221,13 @@ internal sealed class CanvasSession
   public static Rect ToRect(LayoutBounds bounds) => new(bounds.X, bounds.Y, bounds.Width, bounds.Height);
 
   public static float ValidScale(float value) => OverlayLayoutGeometry.Finite(value) && value > 0 ? value : 1;
+
+  // Keep layout bounds, offsets and stored transforms in their original units.
+  // The toolbar and drag limits use the viewer's calibrated 100% size.
+  public static float EditScale(IOverlayLayoutTarget target) =>
+    ValidScale(
+      target is ViewerOverlayElement viewer ? target.EffectiveScale / viewer.ReferenceScale : target.EffectiveScale
+    );
 
   /// <summary>The pointer in screen pixels from the top left.</summary>
   public static Vector2 Mouse => new(Input.mousePosition.x, Screen.height - Input.mousePosition.y);

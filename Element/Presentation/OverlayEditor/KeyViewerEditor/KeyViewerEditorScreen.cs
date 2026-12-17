@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Element.Application.Input;
+using Element.Application.KeyViewer;
 using Element.Application.Layout;
 using Element.Configuration;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
+using Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
@@ -29,14 +32,16 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   private readonly Action<string, string, int> _setCount;
   private readonly Event _event = new();
   private KeyViewerSession _session;
-  private Action<bool> _closed;
+  private Action<bool, KeyViewerTab> _closed;
   private ViewerChooserViewModel _bar;
   private ViewerGalleryPanel _gallery;
   private IKeyViewerCanvas _canvas;
   private IKeyViewerColumn _column;
   private RectTransform _canvasArea,
     _columnArea;
-  private KeyViewerLimb _limb;
+  private KeyViewerLayersPanel _layers;
+  private bool _testing;
+  internal bool Testing => _testing;
   private readonly List<int> _keys = new(),
     _stats = new();
 
@@ -75,9 +80,15 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   }
 
   internal Vector2Int? Viewport { get; set; }
+  internal KeyViewerImport Import { get; set; }
   public EditorFramePanel Frame { get; private set; }
   public bool IsOpen => Frame != null;
+  public bool CanNavigate =>
+    IsOpen && !Frame.Asking && !_gallery.Visible && !_gallery.Asking && (_testing || _column?.Typing != true);
   public KeyViewerTab Tab => _session?.Tab;
+
+  public Vector2 PlaceNew(float width, float height) => _canvas?.PlaceNew(width, height) ?? Vector2.zero;
+
   public KeyViewerNoteSettings Notes => _session.Working.Notes;
   public IReadOnlyList<int> Keys => _keys;
   public IReadOnlyList<int> Stats => _stats;
@@ -103,17 +114,22 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   {
     if (target?.TemplateId != OverlayElementKinds.KeyViewer)
       return false;
-    return Open(_settings.OverlayLayouts.Find(layout => layout.Id == target.Id)?.KeyViewer?.TabId, closed);
+    var layout = _settings.OverlayLayouts.Find(item => item.Id == target.Id);
+    return Open(KeyViewerLayout.Resolve(_settings.KeyViewers, layout?.KeyViewer)?.Id, closed);
   }
 
-  void IViewerEditor.Open(string tabId, Action<bool> closed) => Open(tabId, closed);
+  void IViewerEditor.Open(string tabId, Action<KeyViewerTab> closed) =>
+    OpenSession(tabId, (commit, selected) => closed?.Invoke(commit ? selected : null));
 
-  internal bool Open(string tabId, Action<bool> closed)
+  internal bool Open(string tabId, Action<bool> closed) => OpenSession(tabId, (commit, _) => closed?.Invoke(commit));
+
+  private bool OpenSession(string tabId, Action<bool, KeyViewerTab> closed)
   {
     Close(false, false);
     _closed = closed;
     _session = new(_settings, tabId, _resetCounts, _countOf, _setCount);
-    _limb = Tab?.Limb ?? KeyViewerLimb.Hand;
+    if (Tab == null)
+      _session.Add(KeyViewerLimb.Hand, ViewerGalleryView.NewTitle);
     Build();
     return true;
   }
@@ -121,7 +137,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   private void Build()
   {
     TearDown();
-    _bar = new(ChangeLimb, ToggleGallery);
+    _bar = new(ToggleGallery, History, () => SetTesting(!_testing));
     UpdateBar();
     Frame = new EditorFramePanel(
       "Key viewer editor",
@@ -136,27 +152,36 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
       new ViewerChooserView(_bar),
       Viewport
     );
-    float top = EditorFramePanel.TopBar + InspectorPanel.Gap;
-    float left = Frame.ContentLeft + Frame.ContentWidth - KeypadView.Width;
-    float height = Frame.Height - top - 16;
+    float top = EditorFramePanel.TopBar;
+    float height = Frame.Height - top;
+    float width = KeypadView.Width;
+    float right = Frame.Width - width - 32;
+    Color chrome = new Color32(20, 20, 22, 255);
+    Color divider = new Color32(42, 42, 45, 255);
+    Frame.Ui.Panel("Viewer header", Frame.Frame, 0, 0, Frame.Width, top, chrome, false).transform.SetAsFirstSibling();
+    Frame.Ui.Panel("Header divider", Frame.Frame, 0, top - 1, Frame.Width, 1, divider, false);
+    float left = KeyViewerLayersPanel.Width;
+    var layersArea = Frame.Ui.Rect("Viewer layers", Frame.Frame, 0, top, left, height);
+    _layers = new KeyViewerLayersPanel(layersArea, this, this);
+    Frame.Ui.Panel("Layers divider", Frame.Frame, left, top, 1, height, divider, false);
     _canvasArea = Frame
       .Ui.Panel(
         "Viewer canvas",
         Frame.Frame,
-        Frame.ContentLeft,
+        left + 1,
         top,
-        left - Frame.ContentLeft - 16,
+        right - left - 1,
         height,
-        UiPalette.EditorControlOff
+        new Color32(28, 28, 30, 255),
+        false
       )
       .rectTransform;
-    _columnArea = Frame
-      .Ui.Panel("Viewer column", Frame.Frame, left, top, KeypadView.Width, height, UiPalette.EditorControl)
-      .rectTransform;
-    _gallery = new ViewerGalleryPanel(Frame, _session, Changed, UpdateBar);
+    Frame.Ui.Panel("Inspector backdrop", Frame.Frame, right, top, width + 32, height, chrome, false);
+    Frame.Ui.Panel("Inspector divider", Frame.Frame, right, top, 1, height, divider, false);
+    _columnArea = Frame.Ui.Rect("Viewer column", Frame.Frame, right + 16, top + 16, width, height - 32);
+    _gallery = new ViewerGalleryPanel(Frame, _session, Changed, UpdateBar, Import);
     MountParts();
-    if (Tab == null)
-      _gallery.Show(_limb);
+    ApplyTesting();
   }
 
   private void MountParts()
@@ -167,25 +192,47 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     _column = _makeColumn?.Invoke();
     _canvas?.Build(_canvasArea, this, this);
     _column?.Build(_columnArea, this, this);
+    if (_canvas != null)
+      InputGate.TrackpadViewport = _canvas;
   }
 
   private void UpdateBar()
   {
-    _bar.Limb.Value = _limb;
-    _bar.Name.Value = Tab?.Limb == _limb ? Tab.Name : L("키뷰어", "Viewers");
+    _bar.Name.Value = Tab?.Name ?? L("키뷰어", "Key viewer");
+    _bar.Placements.Value = _session.PlacementCount;
+    _bar.CanUndo.Value = _session.CanUndo;
+    _bar.CanRedo.Value = _session.CanRedo;
+    _bar.Testing.Value = _testing;
   }
 
-  private void ChangeLimb(KeyViewerLimb limb)
+  private void History(bool redo)
   {
-    _gallery.Hide();
-    if (Tab?.Limb == limb)
+    if (_testing || _gallery.Asking)
       return;
-    _limb = limb;
-    KeyViewerTab tab = _session.First(limb);
-    _session.Choose(tab);
-    Changed();
-    if (tab == null)
-      _gallery.Show(limb);
+    _gallery.Hide();
+    if (_session.Move(redo))
+      Changed();
+  }
+
+  private void SetTesting(bool testing)
+  {
+    if (_testing == testing || Frame.Asking || _gallery.Asking)
+      return;
+    _gallery.Hide();
+    if (testing)
+    {
+      UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+    }
+    _testing = testing;
+    ApplyTesting();
+    UpdateBar();
+  }
+
+  private void ApplyTesting()
+  {
+    _canvas?.SetTesting(_testing);
+    _layers?.SetTesting(_testing);
+    _column?.SetTesting(_testing);
   }
 
   private void ToggleGallery()
@@ -193,34 +240,33 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     if (_gallery.Visible)
       _gallery.Hide();
     else
-      _gallery.Show(_limb);
+      _gallery.Show();
   }
 
   private void Changed()
   {
     _keys.Clear();
     _stats.Clear();
-    if (Tab != null)
-      _limb = Tab.Limb;
     UpdateBar();
-    if (Tab == null)
-      DisposeParts();
-    else if (_canvas == null && _column == null)
-      MountParts();
-    else
-      Refresh(true);
+    Refresh(true);
   }
 
   public void Select(IReadOnlyList<int> keys = null, IReadOnlyList<int> stats = null)
   {
-    if (Tab == null || ReferenceEquals(keys, _keys) || ReferenceEquals(stats, _stats))
+    if (Tab == null)
       return;
-    _keys.Clear();
-    _stats.Clear();
-    if (keys != null)
-      Copy(keys, _keys, Tab.Keys.Count);
-    if (_keys.Count == 0 && stats != null)
-      Copy(stats, _stats, Tab.Stats.Count);
+    if (!ReferenceEquals(keys, _keys))
+    {
+      _keys.Clear();
+      if (keys != null)
+        Copy(keys, _keys, Tab.Keys.Count);
+    }
+    if (!ReferenceEquals(stats, _stats))
+    {
+      _stats.Clear();
+      if (stats != null)
+        Copy(stats, _stats, Tab.Stats.Count);
+    }
     Refresh(false);
   }
 
@@ -248,6 +294,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   {
     _canvas?.Refresh(restored);
     _column?.Refresh(restored);
+    _layers?.Refresh(restored);
   }
 
   public void ShowPressed(int key, bool pressed) => _canvas?.ShowPressed(key, pressed);
@@ -263,12 +310,35 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     bool typing = _gallery.Typing || _column?.Typing == true;
     Frame.Tick();
     if (Frame.Asking)
+    {
+      if (_testing)
+      {
+        _testing = false;
+        ApplyTesting();
+        UpdateBar();
+      }
       return;
+    }
+    if (_testing)
+    {
+      if (!UnityEngine.Application.isFocused && !Viewport.HasValue)
+        SetTesting(false);
+      else
+      {
+        _canvas?.Tick();
+        // Consume the entire frame, including shortcuts such as Backspace and Cmd+Z.
+        while (EditorKeys.NextKeyDown(_event))
+          if (_event.keyCode == KeyCode.Escape)
+            SetTesting(false);
+      }
+      return;
+    }
     _gallery.Tick();
     if (_gallery.Asking)
       return;
     if (!_gallery.Visible)
     {
+      _layers?.Tick();
       _column?.Tick();
       if (!typing && _column?.Typing != true)
         _canvas?.Tick();
@@ -291,9 +361,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
         }
         if (_event.keyCode == KeyCode.Z || _event.keyCode == KeyCode.Y)
         {
-          _gallery.Hide();
-          if (_session.Move(_event.shift || _event.keyCode == KeyCode.Y))
-            Changed();
+          History(_event.shift || _event.keyCode == KeyCode.Y);
           continue;
         }
       }
@@ -304,6 +372,11 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
 
   public void Escape()
   {
+    if (_testing)
+    {
+      SetTesting(false);
+      return;
+    }
     if (!IsOpen || Frame.Asking || _gallery.Escape() || _column?.Escape() == true || _canvas?.Escape() == true)
       return;
     Close(true, true);
@@ -313,25 +386,31 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
   {
     if (!IsOpen)
       return;
-    Action<bool> closed = _closed;
+    var closed = _closed;
     _gallery.Hide();
+    string selected = Tab?.Id;
     _session.Finish(commit);
     TearDown();
     _keys.Clear();
     _stats.Clear();
     _closed = null;
     _session = null;
+    _testing = false;
     InputGate.SetTextEditing(false);
     if (notify)
-      closed?.Invoke(commit);
+      closed?.Invoke(commit, commit ? _settings.KeyViewers.Find(selected) : null);
   }
 
   private void DisposeParts()
   {
+    if (InputGate.TrackpadViewport == _canvas)
+      InputGate.TrackpadViewport = null;
     _canvas?.Dispose();
     _column?.Dispose();
     _canvas = null;
     _column = null;
+    _layers?.Dispose();
+    _layers = null;
   }
 
   private void TearDown()

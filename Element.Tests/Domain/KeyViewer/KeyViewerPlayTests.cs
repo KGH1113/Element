@@ -90,6 +90,57 @@ internal static class KeyViewerPlayTests
     Equal(1, play.Count(0));
   }
 
+  [Suite("mirrored bindings light every key and ghost but contribute once to KPS and totals")]
+  public static void Mirrors()
+  {
+    var tab = Tab();
+    tab.Keys.Add(
+      new KeyViewerKey
+      {
+        Id = "mirror",
+        Binding = "a + B",
+        Ghost = new KeyViewerGhost { Enabled = true, Binding = "C|D" },
+      }
+    );
+    tab.Keys.Add(new KeyViewerKey { Id = "independent", Binding = "C" });
+    var play = new KeyViewerPlay(tab, new());
+    play.Advance(0);
+    play.Press("A", .01);
+    play.Press("B", .01);
+    play.Press("C", .01);
+    play.Press("D", .02);
+    play.Advance(.05);
+    Check(play.IsDown(0) && play.IsDown(2) && play.GhostDown(0) && play.GhostDown(2), "each copy lights up");
+    // A+B, C|D, C. The second alternative adds to total but keeps the same held C|D.
+    Equal(3d, play.Stat(0));
+    Equal(3d, play.Stat(2));
+    Equal(4d, play.Stat(3));
+    Equal(1, play.Count(0));
+    Equal(1, play.Count(2));
+    Equal(2, play.GhostCount(0));
+    Equal(2, play.GhostCount(2));
+    var saved = play.SnapshotCounts();
+    saved["one"] = (19, 12);
+    saved["mirror"] = (5, 21);
+    foreach (bool reverse in new[] { false, true })
+    {
+      if (reverse)
+        tab.Keys.Reverse();
+      var restored = new KeyViewerPlay(tab, new());
+      restored.RestoreCounts(saved);
+      Equal(41d, restored.Stat(3)); // 19 + 21 + the separate C
+      Equal((5, 21), restored.SnapshotCounts()["mirror"]);
+      Equal((19, 12), restored.SnapshotCounts()["one"]);
+      restored.Press("A", 1);
+      restored.Press("B", 1);
+      Equal(42d, restored.Stat(3));
+      restored.RestoreCounts(restored.SnapshotCounts());
+      Equal(42d, restored.Stat(3));
+      restored.RestoreCounts(null);
+      Equal(0d, restored.Stat(3));
+    }
+  }
+
   [Suite("viewer stats sample the past second every 50 ms and ignore idle samples")]
   public static void Stats()
   {

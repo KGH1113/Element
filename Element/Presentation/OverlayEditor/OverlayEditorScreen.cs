@@ -40,6 +40,7 @@ namespace Element.Presentation.OverlayEditor;
 internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDisposable
 {
   private readonly CanvasSession _session;
+  private KeyViewerLayoutDraft Viewers => _session.ViewerDraft;
   private readonly Action<bool> _onClosed;
   private readonly CanvasCursors _cursors = new();
   private readonly CanvasStatusLine _status = new();
@@ -87,14 +88,16 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       () => _session.Root.transform,
       font,
       preferences,
-      host.ViewerCounts.ClearTab,
-      makeCanvas: () => new KeyViewerCanvasPanel(host.Fonts, host.Images, host.Keys, () => host.Clock.Now),
+      Viewers.Reset,
+      makeCanvas: () =>
+        new KeyViewerCanvasPanel(host.Fonts, host.Images, host.Keys, () => host.Clock.Now) { Axes = host.ViewerAxes },
       makeColumn: () =>
         new KeyViewerColumn(
           new KeyViewerColumnServices
           {
             Fonts = () => host.Fonts,
             Images = host.Images,
+            Axes = host.ViewerAxes,
             BindingOf = host.KeyBinding,
             Viewers = () => viewers.Working,
             CountOf = key => viewers.CountOf(key),
@@ -102,9 +105,12 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
             ReduceMotion = () => preferences.ReduceUiMotion,
           }
         ),
-      countOf: (tab, key) => host.ViewerCounts.Count(tab, key),
-      setCount: (tab, key, count) => host.ViewerCounts.SetCount(tab, key, count)
-    );
+      countOf: Viewers.Count,
+      setCount: Viewers.SetCount
+    )
+    {
+      Import = host.ViewerImport,
+    };
     _kinds.Add(new ViewerKind(this, this, _popovers.Stack, () => _elementBar.Root) { ViewerEditor = viewers });
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));
@@ -142,6 +148,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     RebuildFrames();
     OverlayCanvasHost host = _session.Host;
     _openingLayout = new LayoutSnapshot(host.LayoutSettings);
+    Viewers.Open();
     _openingColor = _session.Preferences.HighlightColor;
     _openingFont = _session.Preferences.OverlayFont;
     _previousCursorVisible = Cursor.visible;
@@ -155,7 +162,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     foreach (CanvasFrame frame in _session.Frames)
       frame.Target.SetPreview(true);
     _session.Root.SetActive(true);
-    _session.History.Reset(host.LayoutSettings);
+    _session.History.Reset(host.LayoutSettings, Viewers.Capture());
     _selection.Clear();
     _drag.Cancel();
     _marquee.End();
@@ -194,6 +201,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _layers.EndPreview();
     _layers.Peek(null);
     _layersPanel.Close();
+    Viewers.Close(save);
     if (!save)
     {
       _openingLayout.Restore(_session.Host.LayoutSettings);
@@ -245,8 +253,14 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     if (editor != null)
     {
       InputGate.SetTextEditing(true);
+      // A running test consumes this frame's key transitions before drawing.
+      // Other editors publish their changes before the host renders its preview.
+      bool testing = editor is KeyViewerEditorScreen { Testing: true };
+      if (testing)
+        host.TickLayoutPreview();
       editor.Tick();
-      host.TickLayoutPreview();
+      if (!testing)
+        host.TickLayoutPreview();
       UpdateFrames();
       _cursors.Set(LayoutHandle.None);
       return;
@@ -576,7 +590,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   {
     FinishDrag();
     _elementBar.MarkStale();
-    _session.History.Undo(_session.Host.LayoutSettings);
+    Viewers.Restore(_session.History.Undo(_session.Host.LayoutSettings));
     RefreshLayouts();
   }
 
@@ -584,7 +598,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   {
     FinishDrag();
     _elementBar.MarkStale();
-    _session.History.Redo(_session.Host.LayoutSettings);
+    Viewers.Restore(_session.History.Redo(_session.Host.LayoutSettings));
     RefreshLayouts();
   }
 
@@ -876,6 +890,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   // The elements, their order and groups, the highlight color or the default font differ from when the editor opened.
   private bool Edited =>
     !new LayoutSnapshot(_session.Host.LayoutSettings).Matches(_openingLayout)
+    || Viewers.Edited
     || _session.Preferences.HighlightColor != _openingColor
     || _session.Preferences.OverlayFont != _openingFont;
 
@@ -943,6 +958,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     // Torn down while open (the mod turned off), it keeps what was edited,
     // an open full-screen edit included; only Cancel throws edits away.
     _kinds.Dispose();
+    Viewers.Close(true);
     if (IsOpen)
     {
       FinishDrag();

@@ -27,5 +27,11 @@ internal static class KeyViewerLayout
     return first;
   }
 
-  public static OverlayKeyViewerSettings Select(KeyViewerTab tab) => new() { TabId = tab.Id, Limb = tab.Limb };
+  public static OverlayKeyViewerSettings Select(KeyViewerTab tab, float referenceScale = 0) =>
+    new()
+    {
+      TabId = tab.Id,
+      Limb = tab.Limb,
+      ReferenceScale = referenceScale,
+    };
 }

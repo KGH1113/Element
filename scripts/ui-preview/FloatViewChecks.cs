@@ -74,8 +74,8 @@ namespace Element.Editor
       var chrome = editor.ToolbarBounds.center;
       Assert(!scene.Accepts(new Vector2(chrome.x/session.ViewWidth, 1-chrome.y/session.ViewHeight))
         && scene.Accepts(new Vector2(.15f,.6f)), "native gestures start on the canvas and leave toolbar controls alone");
-      scene.Orbit(new Vector2(0, 4));
-      for (int i = 0; i < 20; i++) scene.Magnify(.2f);
+      scene.Scroll(new Vector2(0, 4));
+      for (int i = 0; i < 20; i++) scene.Magnify(.2f, new Vector2(.5f, .5f));
       Assert(orbit.Pitch > 75 && orbit.Pitch < 84 && orbit.Zoom > 1.9f && orbit.Zoom < 2.14f,
         "pitch and pinch resist movement beyond their normal range");
       float beforeTwist = orbit.Yaw;

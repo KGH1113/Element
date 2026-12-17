@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
 
-namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
+namespace Element.Domain.KeyViewer;
 
 /// <summary>A step remembers every viewer. Unchanged viewers share their last saved copy during a drag.</summary>
 internal sealed class KeyViewerSnapshot
@@ -11,7 +11,7 @@ internal sealed class KeyViewerSnapshot
 
   /// <summary>Counts the player typed, by viewer and key id, waiting for Done.</summary>
   public readonly Dictionary<string, Dictionary<string, int>> Counts;
-  public string Id;
+  public readonly string Id;
 
   public KeyViewerSnapshot(
     KeyViewerSettings working,

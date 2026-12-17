@@ -23,9 +23,15 @@ internal static class KeyViewerFirstRunTests
     );
     Check(
       tabs.Take(5)
-        .All(t => t.Limb == KeyViewerLimb.Hand && t.Stats.Count == 1 && t.Stats[0].Kind == KeyViewerStatKind.Kps),
-      "each hand viewer has a KPS box"
+        .All(t =>
+          t.Limb == KeyViewerLimb.Hand
+          && t.Stats.Count == 2
+          && t.Stats.Count(s => s.Visual.Kind == KeyViewerVisualKind.Statistic && s.Kind == KeyViewerStatKind.Kps) == 1
+          && t.Stats.Count(s => s.Visual.Kind == KeyViewerVisualKind.Graph) == 1
+        ),
+      "each hand viewer has a KPS box and a graph box"
     );
+    Check(tabs.Take(5).All(t => Stat(t).Id == t.Id + "-s0" && Graph(t).Id == t.Id + "-g1"), "their ids are stable");
     Check(tabs.Skip(5).All(t => t.Limb == KeyViewerLimb.Foot && t.Stats.Count == 0), "foot viewers have no stats");
 
     KeyViewerKey tab = tabs[0].Keys[0];
@@ -56,4 +62,71 @@ internal static class KeyViewerFirstRunTests
     Check(tabs.Skip(5).All(t => t.Keys.All(k => !k.Ghost.Enabled)), "foot keys have no ghosts");
     Check(string.Join(",", tabs[9].Keys.Select(k => k.Binding)) == "F8,F7,F6,F5,F4,F3,F2,F1", "foot 8K runs F8 to F1");
   }
+
+  [Suite("the first hand viewers carry ElementNote's graph boxes: place, size, color, 5000 ms line, no average")]
+  public static void Graphs()
+  {
+    List<KeyViewerTab> tabs = KeyViewerFirstRun.Tabs();
+    (string id, float x, float y, float width, float height, float alpha, bool behind)[] stock =
+    {
+      ("hand-16k", 259, 211, 561, 35, .25f, true),
+      ("hand-12k", 706, 161, 136, 65, .5f, true),
+      ("hand-10k", 686, 141, 136, 65, .5f, true),
+      ("hand-8k", 300, 182, 560, 35, .25f, true),
+      ("hand-4k", 706, 163, 136, 65, .5f, false),
+    };
+    foreach (var want in stock)
+    {
+      KeyViewerTab tab = tabs.First(t => t.Id == want.id);
+      KeyViewerStat graph = Graph(tab);
+      var order = new List<KeyViewerLayer>();
+      KeyViewerOrder.Read(tab, order);
+      int first = want.id is "hand-16k" or "hand-12k" or "hand-10k" ? 0 : tab.Keys.Count;
+      Check(order[first].Stat && order[first + 1].Stat && order.Count == tab.Keys.Count + 2, want.id + " layer order");
+      Check(
+        graph.X == want.x && graph.Y == want.y && graph.Width == want.width && graph.Height == want.height,
+        want.id + " graph place and size"
+      );
+      Check(
+        graph.Kind == KeyViewerStatKind.Kps
+          && graph.Graph.Speed == 5000
+          && !graph.Graph.ShowAverage
+          && graph.Graph.Animated
+          && !graph.Graph.Bars
+          && KeyViewerCopy.Same(graph.Graph.Color, new Color(186 / 255f, 113 / 255f, 43 / 255f, .9f)),
+        want.id + " graph line"
+      );
+      Check(
+        KeyViewerCopy.Same(graph.Style.IdleBackground, new Color(186 / 255f, 113 / 255f, 43 / 255f, want.alpha))
+          && graph.Style.BorderWidth == 1
+          && graph.Style.Radius == 10
+          && !graph.Counter.Enabled
+          && graph.Label.Length == 0,
+        want.id + " graph box"
+      );
+      Check(
+        tab.Stats.IndexOf(graph) < tab.Stats.IndexOf(Stat(tab)) == want.behind,
+        want.id + " graph and readout have their original stacking order"
+      );
+      if (want.id is not ("hand-16k" or "hand-8k"))
+        Check(
+          graph.X >= Stat(tab).X + Stat(tab).Width
+            && !tab.Keys.Any(k =>
+              k.X < graph.X + graph.Width
+              && graph.X < k.X + k.Width
+              && k.Y < graph.Y + graph.Height
+              && graph.Y < k.Y + k.Height
+            ),
+          want.id + " graph stands right of the KPS box and covers no key"
+        );
+    }
+    Check(tabs.Skip(5).All(t => t.Stats.Count == 0), "foot viewers have no boxes");
+    Check(tabs.Take(5).SelectMany(t => t.Stats).Select(s => s.Id).Distinct().Count() == 10, "every box has its own id");
+  }
+
+  private static KeyViewerStat Stat(KeyViewerTab tab) =>
+    tab.Stats.First(s => s.Visual.Kind == KeyViewerVisualKind.Statistic);
+
+  private static KeyViewerStat Graph(KeyViewerTab tab) =>
+    tab.Stats.First(s => s.Visual.Kind == KeyViewerVisualKind.Graph);
 }

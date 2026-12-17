@@ -15,14 +15,17 @@ internal sealed class KeyViewerColumnView : View<KeyViewerColumnViewModel>
   public KeyViewerColumnView(KeyViewerColumnViewModel vm, KeyViewerColumnParts parts)
     : base(vm) => _parts = parts;
 
-  public override View Body => Switch(() => VM.Page.Value, Page);
+  // A key has two appearance states. A stat or graph has one. If the
+  // selection changes while a page is open, rebuild its state-specific rows.
+  public override View Body =>
+    Switch(() => VM.Page.Value, code => Switch(() => VM.Edit.StatCount == 0, _ => Page(code)));
 
   private View Page(int code)
   {
     KeyViewerColumnPage page = KeyViewerColumnViewModel.PageOf(code);
     bool ghost = KeyViewerColumnViewModel.IsGhost(code);
     if (page == KeyViewerColumnPage.Rows)
-      return KeyViewerKeyPages.Rows(_parts);
+      return VStack(16, HAlignment.Leading, KeyViewerPartPages.Add(_parts), KeyViewerKeyPages.Rows(_parts));
     return VStack(
       spacing: Row.Gap,
       HAlignment.Leading,
@@ -37,7 +40,7 @@ internal sealed class KeyViewerColumnView : View<KeyViewerColumnViewModel>
         KeyViewerColumnPage.Notes => KeyViewerPartPages.Notes(_parts, ghost),
         KeyViewerColumnPage.Counter => KeyViewerPartPages.Counter(_parts, ghost),
         KeyViewerColumnPage.ViewerNotes => KeyViewerPartPages.ViewerNotes(_parts),
-        _ => KeyViewerPartPages.Add(_parts),
+        _ => KeyViewerKeyPages.Rows(_parts),
       }
     );
   }

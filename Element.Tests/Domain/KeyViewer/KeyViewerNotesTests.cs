@@ -1,3 +1,4 @@
+using System;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
 using Element.Tests.Support;
@@ -88,6 +89,77 @@ internal static class KeyViewerNotesTests
     play.Press("A", 1);
     play.Release("A", 1.01);
     Span(play, 1.15, 30, 120);
+  }
+
+  [Suite("overlapping rain follows the key stack, with the ghost and owner in press order on their shared layer")]
+  public static void LayerOrder()
+  {
+    var tab = Tab();
+    tab.Keys.Add(new KeyViewerKey { Binding = "C" });
+    tab.Keys.Add(new KeyViewerKey { Binding = "D" });
+    var play = new KeyViewerPlay(tab, new() { Speed = 100, TrackHeight = 100 });
+    // The front key is pressed first. Presses and releases can all arrive before the next frame.
+    play.Press("D", 0);
+    play.Press("C", .02);
+    play.Release("C", .05);
+    play.Press("B", .1);
+    play.Press("A", .15);
+    play.Press("C", .2);
+    play.Release("D", .25);
+    play.Release("B", .3);
+    play.Advance(.4);
+    Equal(5, play.NoteCount);
+    Note(0, 0, true, 10, 30);
+    Note(1, 0, false, 0, 25);
+    Note(2, 1, false, 35, 38);
+    Note(3, 1, false, 0, 20);
+    Note(4, 2, false, 15, 40);
+
+    // Expiring the first C note must leave the second one bound to its release.
+    play.Advance(1.11);
+    Equal(4, play.NoteCount);
+    play.Release("C", 1.2);
+    play.Press("B", 1.21);
+    play.Advance(1.4);
+    Equal(3, play.NoteCount);
+    Note(0, 0, false, 0, 100);
+    Note(1, 0, true, 0, 19);
+    Note(2, 1, false, 20, 100);
+
+    void Note(int i, int key, bool ghost, float near, float far)
+    {
+      var note = play.Note(i);
+      Equal(key, note.Key);
+      Equal(ghost, note.Ghost);
+      Equal(near, note.Near, .001f, "each release stays with its press");
+      Equal(far, note.Far, .001f, "each press retains its time");
+    }
+  }
+
+  [Suite("sixteen simultaneous lanes in reverse stack order allocate nothing and release independently")]
+  public static void Chords()
+  {
+    var rain = new KeyViewerNotes(new() { Speed = 100, TrackHeight = 100 }, 32);
+    void Chord(double now)
+    {
+      for (int key = 15; key >= 0; key--)
+        rain.Press(2 * key, now);
+      for (int key = 0; key < 16; key++)
+        rain.Release(2 * key, now + key * .01);
+      rain.Advance(now + .2);
+    }
+    for (int i = 0; i < 100; i++)
+      Chord(i * 2);
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    for (int i = 100; i < 1100; i++)
+      Chord(i * 2);
+    Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+    Equal(16, rain.Count);
+    for (int i = 0; i < 16; i++)
+    {
+      Equal(i, rain.Note(i).Key);
+      Equal(20 - i, rain.Note(i).Near, .001f, "each key released at its own time");
+    }
   }
 
   [Suite("a full viewer keeps its oldest 2048 notes and still counts the next press")]

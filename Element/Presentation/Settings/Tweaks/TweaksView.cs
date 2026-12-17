@@ -59,8 +59,8 @@ internal sealed class TweaksView : View<TweaksViewModel>
       SwitchCard(
         L("macOS 트랙패드", "macOS Trackpad"),
         L(
-          "에디터에서 두 손가락으로 이동하고 핀치로 확대 · 축소합니다.",
-          "In the editor, pan with two fingers and pinch to zoom."
+          "레벨·키뷰어 편집기에서 두 손가락으로 이동하고 핀치로 확대·축소합니다.",
+          "Pan with two fingers and pinch to zoom in the level and key viewer editors."
         ),
         Bind(() => VM.Settings.NativeEditorTrackpad)
       ),

@@ -1,3 +1,4 @@
+using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
@@ -6,6 +7,8 @@ using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Overlay.Text;
+using Element.Presentation.Ui.Graphics;
+using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using TMPro;
 using UnityEngine;
@@ -33,12 +36,19 @@ internal sealed class KeyViewerSpot
   private readonly ShapeGraphic _picture;
   private readonly RectTransform _pictureRect;
   private readonly RectTransform _content;
+  private readonly RectMask2D _textClip;
+  private Mask _turnedClip;
+  private Image _turnedShape;
   private readonly TextMeshProUGUI _label;
   private readonly TextMeshProUGUI _count;
   private readonly TextMeshProUGUI _outside;
   private readonly OverlayShapeSettings _boxShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
   private readonly OverlayShapeSettings _pictureShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
 
+  private readonly KeyViewerFontMaterials _materials;
+  private Material _plainCounter,
+    _idleCounter,
+    _heldCounter;
   private OverlayFonts _fonts;
   private OverlayImages _images;
   private KeyViewerKeyStyle _style;
@@ -55,9 +65,14 @@ internal sealed class KeyViewerSpot
   private float _countLine;
   private float _labelWidth;
   private bool _imageReady;
+  private KeyViewerGraphGraphic _graph;
+  private UiIcon _placeholder;
+  private string _visualId;
+  private float _rotation;
 
-  public KeyViewerSpot(Transform boxes, Transform counts, string name)
+  public KeyViewerSpot(Transform boxes, Transform counts, string name, KeyViewerFontMaterials materials = null)
   {
+    _materials = materials;
     _object = new GameObject(name, typeof(RectTransform));
     _root = (RectTransform)_object.transform;
     _root.SetParent(boxes, false);
@@ -73,7 +88,7 @@ internal sealed class KeyViewerSpot
     _picture.FitsRect = true;
     // The box hides what spills past its border.
     _content = Stretched("Content", _root);
-    _content.gameObject.AddComponent<RectMask2D>();
+    _textClip = _content.gameObject.AddComponent<RectMask2D>();
     _label = Text("Label", _content);
     _count = Text("Count", _content);
     _count.rectTransform.pivot = new Vector2(.5f, 0);
@@ -85,6 +100,9 @@ internal sealed class KeyViewerSpot
   }
 
   public GameObject Object => _object;
+
+  /// <summary>Its count outside the box, in the viewer's layer for those.</summary>
+  public GameObject CountObject => _outside.gameObject;
 
   public void Destroy()
   {
@@ -120,6 +138,8 @@ internal sealed class KeyViewerSpot
     _root.anchoredPosition = new Vector2(rect.center.x, -rect.center.y);
     _root.sizeDelta = rect.size;
     _root.localEulerAngles = new Vector3(0, 0, -rotation);
+    _rotation = rotation;
+    ClipText(countShown, rotation);
 
     float border = Mathf.Clamp(_style.BorderWidth, 0, Mathf.Min(rect.width, rect.height) * .5f);
     _boxShape.StrokeWidth = border;
@@ -146,27 +166,125 @@ internal sealed class KeyViewerSpot
     Material countMaterial = labelMaterial;
     if (!string.IsNullOrEmpty(_counter.Font))
       countFont = Font(_counter.Font, out countMaterial);
-    foreach (TextMeshProUGUI text in new[] { _count, _outside })
-    {
+    _plainCounter = countMaterial;
+    CounterMaterials();
+    DressCount(_count);
+    DressCount(_outside);
+    _countLine = LineHeight(countFont, _counter.FontSize);
+    _countValue = int.MinValue;
+    _drawn = false;
+    Apply(_active, true);
+
+    void DressCount(TextMeshProUGUI text) =>
       Dress(
         text,
         countFont,
-        countMaterial,
+        _active ? _heldCounter : _idleCounter,
         _counter.FontSize,
         _counter.Bold,
         _counter.Italic,
         _counter.Underline,
         _counter.Strikethrough
       );
-      // Stroke a count one pixel wide when its outline color shows at all.
-      bool stroked = _counter.IdleStroke.a > 0 || _counter.ActiveStroke.a > 0;
-      if (stroked)
-        text.outlineWidth = Mathf.Clamp01(1.6f / Mathf.Max(1, _counter.FontSize));
+  }
+
+  internal void MoveTo(Vector2 position)
+  {
+    if (_rect.position.Equals(position))
+      return;
+    _rect.position = position;
+    _root.anchoredPosition = new Vector2(_rect.center.x, -_rect.center.y);
+    if (_outside.gameObject.activeSelf)
+      PlaceOutside(_outside.rectTransform.sizeDelta);
+  }
+
+  // RectMask2D assumes its corners stay axis-aligned. A wide rotated key can
+  // otherwise lose its label and count altogether. Only turned text needs a
+  // stencil. Graphs and pictures already clip their own meshes.
+  private void ClipText(bool text, float angle)
+  {
+    bool rotated = text && angle % 360 != 0;
+    _textClip.enabled = text && !rotated;
+    if (rotated && _turnedClip == null)
+    {
+      _turnedShape = _content.gameObject.AddComponent<Image>();
+      _turnedShape.raycastTarget = false;
+      _turnedClip = _content.gameObject.AddComponent<Mask>();
+      _turnedClip.showMaskGraphic = false;
     }
-    _countLine = LineHeight(countFont, _counter.FontSize);
-    _countValue = int.MinValue;
-    _drawn = false;
-    Apply(_active, true);
+    if (_turnedClip == null)
+      return;
+    _turnedShape.enabled = rotated;
+    _turnedClip.enabled = rotated;
+  }
+
+  public void ConfigureVisual(KeyViewerStat stat, bool previewGraph = false)
+  {
+    KeyViewerVisualKind kind = stat.Visual?.Kind ?? KeyViewerVisualKind.Statistic;
+    if (_visualId != stat.Id)
+      ResetHistory();
+    _visualId = stat.Id;
+    // A graph box draws its graph and no words; a statistic is only ever its number.
+    if (kind == KeyViewerVisualKind.Graph && stat.Graph != null)
+    {
+      if (_graph == null)
+      {
+        _graph = Stretched("Graph", _content).gameObject.AddComponent<KeyViewerGraphGraphic>();
+        _graph.transform.SetAsFirstSibling();
+      }
+      _graph.Configure(stat);
+      _graph.SetPreview(previewGraph);
+    }
+    else if (_graph != null)
+    {
+      _graph.Configure(null);
+      _graph.ResetHistory();
+    }
+
+    bool icon = (kind is KeyViewerVisualKind.Image or KeyViewerVisualKind.Knob) && !_picture.gameObject.activeSelf;
+    if (icon)
+    {
+      if (_placeholder == null)
+      {
+        _placeholder = Stretched("Symbol", _content).gameObject.AddComponent<UiIcon>();
+        _placeholder.raycastTarget = false;
+      }
+      _placeholder.Kind = kind == KeyViewerVisualKind.Knob ? UiIconKind.Knob : UiIconKind.Image;
+      _placeholder.rectTransform.localScale = Vector3.one * (kind == KeyViewerVisualKind.Knob ? .9f : .54f);
+      _placeholder.color = _style.IdleText.Resolve(UiTheme.Accent);
+      _placeholder.SetVerticesDirty();
+    }
+    if (_placeholder != null)
+      _placeholder.gameObject.SetActive(icon);
+  }
+
+  public void ResetHistory() => _graph?.ResetHistory();
+
+  /// <summary>Shows or ends the fixed styling graph of the private canvas; nothing for a box without a graph.</summary>
+  public void SetGraphPreview(bool preview) => _graph?.SetPreview(preview);
+
+  /// <summary>Its graph while that is drawn: on, and the spot shown. Null otherwise.</summary>
+  internal KeyViewerGraphGraphic DrawnGraph => _graph != null && _graph.isActiveAndEnabled ? _graph : null;
+
+  /// <summary>Counts up each time its graph's mesh goes to the renderer; 0 without a graph.</summary>
+  internal int GraphDrawnVersion => _graph != null ? _graph.DrawnVersion : 0;
+
+  public bool TickVisual(KeyViewerStat stat, double now, double value, IKeyViewerAxes axes)
+  {
+    if (stat.Visual?.Kind != KeyViewerVisualKind.Knob)
+    {
+      _graph?.Tick(now, value);
+      return false;
+    }
+    KeyViewerVisual visual = stat.Visual;
+    if (axes == null || !axes.TryRead(visual.AxisId, out float turns))
+      return false;
+    float angle = stat.Rotation + turns * 360 * Mathf.Clamp(visual.Sensitivity, .01f, 100) * (visual.Reverse ? -1 : 1);
+    if (float.IsNaN(angle) || float.IsInfinity(angle) || Mathf.Approximately(angle, _rotation))
+      return false;
+    _rotation = angle;
+    _root.localEulerAngles = new Vector3(0, 0, -angle);
+    return true;
   }
 
   /// <summary>Shows or hides the whole spot: a hidden key, or an owner while its ghost shows.</summary>
@@ -182,16 +300,15 @@ internal sealed class KeyViewerSpot
   public void SetState(bool active, int count, double countedAt, double now)
   {
     _countedAt = countedAt;
-    if (count != _countValue)
+    if (_countShown && count != _countValue)
     {
       _countValue = count;
       _count.SetText(CountFormat, count);
       _outside.SetText(CountFormat, count);
-      if (_countShown)
-        Layout();
+      Layout();
     }
     Apply(active, false);
-    Bouncing = KeyViewerBounce.Bouncing(_counter, now, _countedAt);
+    Bouncing = !_hidden && _countShown && KeyViewerBounce.Bouncing(_counter, now, _countedAt);
     if (Bouncing)
       Animate(now);
     else
@@ -201,7 +318,7 @@ internal sealed class KeyViewerSpot
   /// <summary>Moves the count's bounce on to <paramref name="now"/>.</summary>
   public void Animate(double now)
   {
-    Bouncing = KeyViewerBounce.Bouncing(_counter, now, _countedAt);
+    Bouncing = !_hidden && _countShown && KeyViewerBounce.Bouncing(_counter, now, _countedAt);
     SetScale(Bouncing ? KeyViewerBounce.Scale(_counter, now, _countedAt) : 1);
   }
 
@@ -212,12 +329,35 @@ internal sealed class KeyViewerSpot
     _picture.SetPixelsPerUnit(pixelsPerUnit);
   }
 
-  /// <summary>Draws again after a picture finished reading, or another font came in.</summary>
-  public void Refresh()
+  private void CounterMaterials()
   {
-    if (_style == null)
+    _idleCounter = _heldCounter = _plainCounter;
+    if (_materials == null || !_countShown)
       return;
-    Apply(_active, true);
+    _idleCounter = _materials.Counter(_plainCounter, _counter.IdleStroke.Resolve(UiTheme.Accent), _counter.FontSize);
+    _heldCounter = _materials.Counter(_plainCounter, _counter.ActiveStroke.Resolve(UiTheme.Accent), _counter.FontSize);
+  }
+
+  /// <summary>Refreshes linked paints without disturbing the count or the graph's history.</summary>
+  public void RefreshHighlight(KeyViewerStat stat = null)
+  {
+    // All live counter materials need to be retained, including fixed-color ones.
+    CounterMaterials();
+    if (stat?.Visual?.Kind == KeyViewerVisualKind.Graph && stat.Graph?.Color.Highlight == true)
+      _graph?.Configure(stat);
+    if (
+      (_active ? _style.ActiveText : _style.IdleText).Highlight
+      || (_active ? _style.ActiveBorder : _style.IdleBorder).Highlight
+      || (_active ? _style.ActiveBackground : _style.IdleBackground).Highlight
+      || (
+        _countShown
+        && (
+          (_active ? _counter.ActiveFill : _counter.IdleFill).Highlight
+          || (_active ? _counter.ActiveStroke : _counter.IdleStroke).Highlight
+        )
+      )
+    )
+      Apply(_active, true);
   }
 
   private void Apply(bool active, bool force)
@@ -244,15 +384,18 @@ internal sealed class KeyViewerSpot
     // A picture takes the place of the box's color and the label.
     OverlayImage picture = active && held != null ? held : idle;
     bool pictured = picture != null;
-    Color background = active ? _style.ActiveBackground : _style.IdleBackground;
+    Color accent = UiTheme.Accent;
+    KeyViewerColor paint = active ? _style.ActiveBackground : _style.IdleBackground;
+    Color background = paint.Resolve(accent);
     if (
       pictured
+      && !paint.Highlight
       && (
         background == KeyViewerKeyStyle.DefaultIdleBackground || background == KeyViewerKeyStyle.DefaultActiveBackground
       )
     )
       background = Color.clear;
-    Color border = active ? _style.ActiveBorder : _style.IdleBorder;
+    Color border = (active ? _style.ActiveBorder : _style.IdleBorder).Resolve(accent);
     _box.SetShape(_boxShape, background, border);
     if (_picture.gameObject.activeSelf != pictured)
       _picture.gameObject.SetActive(pictured);
@@ -265,17 +408,17 @@ internal sealed class KeyViewerSpot
     }
 
     bool insideCount = _countShown && _counter.Placement == KeyViewerCounterPlacement.Inside && !pictured;
-    bool labelShown = !pictured;
+    bool labelShown = !pictured && !string.IsNullOrEmpty(_label.text);
     if (_label.gameObject.activeSelf != labelShown)
       _label.gameObject.SetActive(labelShown);
     if (_count.gameObject.activeSelf != insideCount)
       _count.gameObject.SetActive(insideCount);
-    _label.color = active ? _style.ActiveText : _style.IdleText;
-    Color fill = active ? _counter.ActiveFill : _counter.IdleFill;
-    Color stroke = active ? _counter.ActiveStroke : _counter.IdleStroke;
+    _label.color = (active ? _style.ActiveText : _style.IdleText).Resolve(accent);
+    Color fill = (active ? _counter.ActiveFill : _counter.IdleFill).Resolve(accent);
     _count.color = _outside.color = fill;
-    if (stroke.a > 0 || _counter.IdleStroke.a > 0 || _counter.ActiveStroke.a > 0)
-      _count.outlineColor = _outside.outlineColor = stroke;
+    Material counter = active ? _heldCounter : _idleCounter;
+    if (counter != null && _count.fontSharedMaterial != counter)
+      _count.fontSharedMaterial = _outside.fontSharedMaterial = counter;
     Layout();
   }
 
@@ -305,12 +448,15 @@ internal sealed class KeyViewerSpot
     else
       Place(_label.rectTransform, content);
     if (_outside.gameObject.activeSelf)
-    {
-      Rect outside = KeyViewerCounterLayout.Outside(_rect, _counter.Side, Mathf.Max(0, _counter.Gap), count);
-      RectTransform rect = _outside.rectTransform;
-      rect.anchoredPosition = new Vector2(outside.center.x, -outside.yMax);
-      rect.sizeDelta = outside.size;
-    }
+      PlaceOutside(count);
+  }
+
+  private void PlaceOutside(Vector2 count)
+  {
+    Rect outside = KeyViewerCounterLayout.Outside(_rect, _counter.Side, Mathf.Max(0, _counter.Gap), count);
+    RectTransform rect = _outside.rectTransform;
+    rect.anchoredPosition = new Vector2(outside.center.x, -outside.yMax);
+    rect.sizeDelta = outside.size;
   }
 
   // A rect in the box (top left, y down) on a child anchored to the box's top left.
@@ -343,10 +489,16 @@ internal sealed class KeyViewerSpot
       material = null;
       return null;
     }
-    if (_fonts.TryFont(key, out TMP_FontAsset asset, out material))
-      return asset;
-    material = _fonts.DefaultMaterial;
-    return _fonts.DefaultAsset;
+    TMP_FontAsset asset;
+    if (!_fonts.TryFont(key, out asset, out material))
+    {
+      asset = _fonts.DefaultAsset;
+      material = _fonts.DefaultMaterial;
+    }
+    // The fonts' own materials draw a shadow; the words of a key viewer have none.
+    if (_materials != null)
+      material = _materials.Plain(material);
+    return asset;
   }
 
   private static float LineHeight(TMP_FontAsset font, float size)
@@ -373,6 +525,8 @@ internal sealed class KeyViewerSpot
     if (material != null && text.fontSharedMaterial != material)
       text.fontSharedMaterial = material;
     text.fontSize = Mathf.Max(1, size);
+    // Bold letters keep the advance of the face, as in a browser.
+    text.characterSpacing = KeyViewerTypography.Tracking(text.font, bold, italic);
     FontStyles style = FontStyles.Normal;
     if (bold)
       style |= FontStyles.Bold;

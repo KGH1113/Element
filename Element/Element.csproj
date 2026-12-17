@@ -25,6 +25,8 @@
   <!-- Ships next to Element.dll in each version folder; other mods bind to it. -->
   <ItemGroup>
     <ProjectReference Include="../ElementKit/ElementKit.csproj" />
+    <ProjectReference Include="../scripts/SettingsGenerator/SettingsGenerator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="OutputPath" />
   </ItemGroup>
 
   <!-- ElementUI, the UI library Element's screens are built with (vendor/elementui).

@@ -2,14 +2,34 @@
 
 ## Public API
 
-Every public type is in the `ElementKit` namespace. Folders only organize the files; they add no namespaces.
+Applied settings live in `ElementKit.Settings`, values in `ElementKit.Values` and the rest of the public API in `ElementKit`.
 
 ```csharp
 namespace ElementKit
 {
     public static class Kit
     {
-        public const int ApiVersion = 1;
+        public const int ApiVersion = 2;
+        public static CurrentElement Current { get; }
+        public static event Action Changed;
+    }
+
+    public sealed class CurrentElement
+    {
+        public CurrentProfile Profile { get; }
+        public Settings.ElementSettings Settings { get; }
+        public KeyLimiterState KeyLimiter { get; }
+    }
+
+    public sealed class CurrentProfile
+    {
+        public string Id { get; }
+        public string Name { get; }
+    }
+
+    public readonly struct KeyLimiterState
+    {
+        public bool Active { get; }
     }
 
     [AttributeUsage(AttributeTargets.Class)]
@@ -209,6 +229,34 @@ Messages from ElementKit start with `[ElementKit]`, and messages about a stopped
 [MyMod] Its "Streak bar" element stopped while laying out its editing screen in its editing screen (InvalidOperationException: EditorParts.EditButton() belongs in a toolbar: use it inside OverlayElement<T>.Toolbar, not on the editing screen.). Element paused it; the rest of the overlay keeps going.
 [MyMod] Its "Streak bar" element stopped while reading its mod for its toolbar (NullReferenceException: …). Element paused it; the rest of the overlay keeps going.
 ```
+
+## Applied settings in ApiVersion 2
+
+Read `Kit.Current` for the settings in effect in the game. It is `null` before Element starts and after it stops. `Profile.Id` and `Profile.Name` identify the current profile. `Settings` includes the active profile and shared preferences such as General, highlight color, `Tweaks` (an alias for `Gameplay`), `Effects`, `OverlayLayouts`, `KeyViewers` and `AutomaticUpdates`. It omits inactive profiles.
+
+You can retain a snapshot and its read-only lists. Subscribe to `Kit.Changed` and read `Kit.Current` again on the game thread after applied changes, including profile switches, committed layouts and shutdown. Uncommitted layout edits stay private to the editor. Unsubscribe when your mod stops.
+
+```csharp
+using ElementKit;
+
+static void Start()
+{
+    Kit.Changed += Refresh;
+    Refresh();
+}
+
+static void Refresh()
+{
+    var current = Kit.Current;
+    bool elementHasPriority = current?.Settings.KeyViewerOnlyInput == true;
+    bool elementFiltersKeys = current?.KeyLimiter.Active == true;
+    bool fineRotation = current?.Settings.Tweaks.Editor.FineRotation == true;
+}
+
+static void Stop() => Kit.Changed -= Refresh;
+```
+
+Use `KeyViewerOnlyInput` to decide when to pause another limiter. Element has priority whenever the option is on. If no keys resolve, the game uses its own settings and `KeyLimiter.Active` is false.
 
 ## ApiVersion 1
 

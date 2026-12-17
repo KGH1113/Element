@@ -149,6 +149,7 @@ internal static class SavedFormatTests
         && field.FieldType != typeof(OverlayStoredValue)
         && field.FieldType != typeof(KeyViewerGraph)
         && field.FieldType != typeof(KeyViewerVisual)
+        && field.Name != nameof(ElementSettings.KeyViewerOnlyInput)
         && !(target is KeyViewerStat && field.Name == nameof(KeyViewerStat.KeysBelow))
         && !(target is OverlayKeyViewerSettings && field.Name == nameof(OverlayKeyViewerSettings.ReferenceScale))
       )

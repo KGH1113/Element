@@ -230,13 +230,32 @@ namespace Element.Editor
         Assert(layers.Rows.Length == 20 && screen.Stats.Count == 1 && screen.Keys.Count == 1, name + ": the list picks only the copies");
         Hit("Layers delete");
         Assert(layers.Rows.Length == 18 && !layers.HasSelection, name + ": delete removes the copies");
-        string front = screen.Tab.Keys.Last().Id;
+        var backKey = screen.Tab.Keys.First();
+        var frontKey = screen.Tab.Keys.Last();
+        string front = frontKey.Id;
+        void CheckRainOrder(string expectedFront)
+        {
+          Hit("Test keys");
+          clock += 1;
+          keys.Accept(new OverlayKeyEvent(frontKey.Binding, frontKey.Binding, true, clock));
+          keys.Accept(new OverlayKeyEvent(backKey.Binding, backKey.Binding, true, clock));
+          clock += .1;
+          screen.Tick();
+          Assert(viewer.Play.NoteCount == 2 && viewer.Drawing.NotesDrawn == 2
+            && screen.Tab.Keys[viewer.Play.Note(1).Key].Id == expectedFront,
+            name + ": the same chord follows the layer order in key test after drag and undo");
+          keys.ReleaseAll(clock);
+          screen.Escape();
+          Settle();
+        }
         var dragged = layers.DragOf(layers.Rows[0]);
         layers.Over(dragged, layers.Rows.Length);
         layers.Drop(dragged, layers.Rows.Length);
         Assert(screen.Tab.Keys.First().Id == front, name + ": drag the front key behind all keys");
+        CheckRainOrder(backKey.Id);
         Hit("Viewer undo");
         Assert(screen.Tab.Keys.Last().Id == front, name + ": undo restores the layer order");
+        CheckRainOrder(front);
         // The same list and canvas order apply across kinds, even for a mixed group.
         layers.Pick(layers.Rows[0], false);
         layers.Pick(layers.Rows[16], true);

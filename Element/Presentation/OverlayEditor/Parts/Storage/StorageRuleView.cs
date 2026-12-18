@@ -5,7 +5,6 @@ using Element.Presentation.Ui.Theme;
 using ElementUI;
 using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
-using Font = ElementUI.Font;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -39,7 +38,7 @@ internal sealed class StorageRuleView : View<StorageRuleViewModel>
       )
       .Padding(new Insets(3, 2, 3, 3))
       .Background(
-        RoundedRectangle(11)
+        RoundedRectangle(StorageLook.FieldRadius + 2)
           .Fill(() => VM.Hovered.Value || VM.Targeted.Value ? StorageLook.RuleHover : StorageLook.Clear)
           .Named("Storage rule " + VM.Id)
       )
@@ -51,22 +50,22 @@ internal sealed class StorageRuleView : View<StorageRuleViewModel>
       );
 
   private static View Label(string text) =>
-    Text(text).Font(Font.Caption.Sized(13)).Foreground(UiPalette.Muted).LineLimit(1);
+    Text(text).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1);
 
   // The order it runs in; carried, it takes the condition to another place.
   private View Number() =>
     Text(VM.Number)
-      .Font(Font.Caption.Sized(11).Bolded())
+      .Font(StorageLook.Number)
       .Foreground(() => VM.Hovered.Value ? StorageLook.Ink : UiPalette.Muted)
       .TextAlignment(TextAlign.Center)
-      .Frame(width: 18, height: 18)
+      .Frame(width: 20, height: 20)
       .Background(
         Circle().Fill(() => VM.Hovered.Value ? (UiColor)UiPalette.Foreground : StorageLook.Raised).Named("Storage rule " + VM.Id + " number")
       )
       .Draggable(() => VM.Drag(), Carried);
 
   private View Remove() =>
-    Button(Image(ElementIcons.Of(UiIconKind.Close), 11).Foreground(UiPalette.Muted), () => VM.Remove, ButtonStyle.Plain)
+    Button(Image(ElementIcons.Of(UiIconKind.Close), 12).Foreground(UiPalette.Muted), () => VM.Remove, ButtonStyle.Plain)
       .ButtonStyle(new ButtonSurfaceStyle(StorageLook.Raised, StorageLook.Remove / 2, hovered: StorageLook.MenuEdge))
       .Named("Storage rule " + VM.Id + " remove")
       .Frame(width: StorageLook.Remove, height: StorageLook.Remove)
@@ -76,10 +75,10 @@ internal sealed class StorageRuleView : View<StorageRuleViewModel>
   // The carried condition beside the pointer: its number on an opaque pill.
   private static View Carried(StorageRuleDrag drag) =>
     Text(L("만약", "If") + " " + (drag.Rule + 1))
-      .Font(Font.Body.Sized(14))
+      .Font(StorageLook.Row)
       .Foreground(UiPalette.Foreground)
       .LineLimit(1)
-      .Padding(new Insets(0, 14, 0, 14))
-      .Frame(height: 32)
+      .Padding(new Insets(0, 16, 0, 16))
+      .Frame(height: 36)
       .Background(UiPalette.Wash(UiPalette.EditorDim, .16f), 10, UiPalette.Accent);
 }

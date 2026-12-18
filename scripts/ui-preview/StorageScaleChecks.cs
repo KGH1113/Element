@@ -1,0 +1,128 @@
+using System;
+using System.Linq;
+using Element.Application.Settings;
+using Element.Configuration;
+using Element.Infrastructure.Storage;
+using Element.Presentation.Overlay.Canvas;
+using Element.Presentation.Overlay.Fonts;
+using Element.Presentation.OverlayEditor;
+using Element.Presentation.OverlayEditor.Canvas;
+using Element.Presentation.OverlayEditor.Canvas.Layers;
+using Element.Presentation.OverlayEditor.Canvas.Storage;
+using Element.Presentation.OverlayEditor.Parts.Storage;
+using Element.Presentation.Ui.Theme;
+using ElementUI.Ugui;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace Element.Editor
+{
+  // The storage panel as a player at 1920×1080 sees it: beside the order panel,
+  // over the toolbar, its words as big as theirs.
+  public static partial class SettingsPreview
+  {
+    private static void RenderStorageScale(SystemLanguage language, string name)
+    {
+      const int width = 1920, height = 1080;
+      RDString.language = language;
+      TMP_FontAsset font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset");
+      var settings = new ElementSettings { ReduceUiMotion = true };
+      SettingsMigrator.Migrate(settings);
+      UiTheme.SetHighlight(settings.HighlightColor);
+      var host = new OverlayCanvasHost();
+      var catalog = new OverlayFontCatalog(_fonts, new PreviewFontPicker(VerdanaFile), Debug.LogWarning,
+        (action, exception) => Debug.LogException(exception));
+      host.SetFonts(new OverlayFonts(font, font.material, catalog, catalog));
+      UseImages(host);
+      host.ConfigureLayouts(settings.OverlayLayouts);
+      var editor = new OverlayEditorScreen(host, font, _ => {}, settings);
+      var eventsRoot = new GameObject("Fixture events", typeof(EventSystem));
+      Call(eventsRoot.GetComponent<EventSystem>(), "OnEnable");
+      editor.Open();
+      GameObject root = Session(editor).Root; root.SetActive(true);
+      var cameraRoot = new GameObject("Storage scale camera", typeof(Camera));
+      Camera camera = cameraRoot.GetComponent<Camera>();
+      camera.orthographic = true; camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.04f, .05f, .07f);
+      var texture = new RenderTexture(width, height, 24); camera.targetTexture = texture;
+      var canvases = new[] { host.Root.GetComponent<Canvas>(), root.GetComponent<Canvas>() };
+      Action previous = _refresh;
+      _refresh = () =>
+      {
+        Call(editor, "UpdateFrames");
+        Settle();
+      };
+      try
+      {
+        editor.Resize(width, height);
+        Canvas.ForceUpdateCanvases();
+        ICanvasActions canvas = editor;
+        canvas.Layers();
+        canvas.Storage();
+        Settle();
+        StoragePanel storage = Field<StoragePanel>(editor, "_storage");
+        LayersPanel layers = Field<LayersPanel>(editor, "_layersPanel");
+        StoragePanelViewModel panel = Field<StoragePanelViewModel>(storage, "_model");
+        StorageFormulaEditor field = storage.Editor;
+        Transform frame = storage.Root;
+        Assert(storage.Visible && layers.Visible, "at 1920×1080 the storage and order panels open side by side");
+        void Done()
+        {
+          field.Close(true);
+          canvas.UpdateFrames();
+          Settle();
+        }
+        DockProbe Probe()
+        {
+          canvas.UpdateFrames();
+          Settle();
+          return DockOf(field);
+        }
+
+        // + lists the types over the empty panel, as a player first sees it.
+        int before = panel.Cards.Value.Length;
+        Press(ByName<Pressable>(frame, "Storage add"));
+        Settle();
+        Assert(before == 0 && panel.AddMenuOpen.Value, "+ lists the types over the empty panel at 1080p: " + before);
+        SaveFrame(camera, texture, canvases, name + "-storage-types-1080");
+
+        // A number from 0 that turns 5 under a condition, as a player makes one.
+        Press(ByName<Pressable>(frame, "Storage types number"));
+        Probe();
+        Done();
+        string key = panel.Cards.Value[before].Key;
+        Press(ByName<Pressable>(frame, "Storage " + key + " add rule"));
+        DockProbe dock = Probe();
+        Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(part => part.name == "Switch true"));
+        Done();
+        Press(ByName<Pressable>(frame, "Storage storage:" + key + ";value;0"));
+        dock = Probe();
+        Press(DockKey(dock, "Key 5"));
+        Done();
+        Assert(panel.Cards.Value.Length == before + 1 && panel.Cards.Value[before].Rules.Length == 1,
+          "a number storage with one condition stands in the panel");
+
+        // Both panels are drawn at the canvas's scale, so the same size of words reads the same on screen.
+        Assert(Mathf.Abs(storage.Root.localScale.x - layers.Root.localScale.x) < .001f,
+          "the storage and order panels are drawn at one scale: " + storage.Root.localScale.x + " / " + layers.Root.localScale.x);
+        TextMeshProUGUI storageTitle = frame.GetComponentsInChildren<TextMeshProUGUI>(false)
+          .Single(text => text.text == L("저장공간", "Storage"));
+        TextMeshProUGUI orderTitle = ByName<TextMeshProUGUI>(layers.Root, "Title");
+        Assert(orderTitle != null && Mathf.Abs(storageTitle.fontSize - orderTitle.fontSize) < .01f,
+          "the storage panel's name is as big as the order panel's: " + storageTitle.fontSize + " / " + orderTitle?.fontSize);
+        // Words, not marks: a type's letter on its tile and a condition's number on its round mark are drawn smaller.
+        TextMeshProUGUI small = frame.GetComponentsInChildren<TextMeshProUGUI>(false)
+          .Where(text => text.text.Length >= 2 && !text.text.All(char.IsDigit))
+          .FirstOrDefault(text => text.fontSize < 14);
+        Assert(small == null, "the storage panel has no words under 14: " + small?.text + " " + small?.fontSize);
+        SaveFrame(camera, texture, canvases, name + "-storage-1080");
+      }
+      finally
+      {
+        _refresh = previous;
+        Cleanup(editor, root, eventsRoot, cameraRoot, texture, host);
+      }
+    }
+  }
+}

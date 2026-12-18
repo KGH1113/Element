@@ -7,7 +7,6 @@ using ElementUI;
 using UnityEngine.UI;
 using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
-using Font = ElementUI.Font;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -19,7 +18,8 @@ namespace Element.Presentation.OverlayEditor.Parts.Storage;
 /// </summary>
 internal sealed class StoragePanelView : View<StoragePanelViewModel>
 {
-  public const float HeadHeight = 30,
+  // As tall as the order panel's head.
+  public const float HeadHeight = 36,
     HeadGap = 8;
 
   private readonly float _most;
@@ -41,7 +41,7 @@ internal sealed class StoragePanelView : View<StoragePanelViewModel>
                   () => VM.Notice.Value.Length > 0,
                   () =>
                     Text(() => VM.Notice.Value)
-                      .Font(Font.Body.Sized(14))
+                      .Font(StorageLook.Row)
                       .Foreground(UiPalette.Foreground)
                       .Padding(10)
                       .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading)
@@ -52,7 +52,7 @@ internal sealed class StoragePanelView : View<StoragePanelViewModel>
                   () => VM.Cards.Value.Length == 0 && !VM.AddMenuOpen.Value,
                   () =>
                     Text(L("+ 버튼으로 여러 요소에서 쓸 값을 추가하세요.", "Press + to add a value for all elements."))
-                      .Font(Font.Body.Sized(14))
+                      .Font(StorageLook.Row)
                       .Foreground(UiPalette.Muted)
                       .Frame(maxWidth: float.PositiveInfinity, minHeight: 72, alignment: Alignment.Center)
                 ),
@@ -83,10 +83,10 @@ internal sealed class StoragePanelView : View<StoragePanelViewModel>
     HStack(
         spacing: 8,
         EditorControls.Grip("Drag storage panel"),
-        Text(L("저장공간", "Storage")).Font(Font.Body.Sized(15).Bolded()).Foreground(UiPalette.Foreground).LineLimit(1),
+        Text(L("저장공간", "Storage")).Font(StorageLook.Title).Foreground(UiPalette.Foreground).LineLimit(1),
         Spacer(),
         Button(
-            Image(ElementIcons.Of(UiIconKind.Add), 16).Foreground(UiPalette.Foreground),
+            Image(ElementIcons.Of(UiIconKind.Add), 18).Foreground(UiPalette.Foreground),
             () => VM.ToggleAdd,
             ButtonStyle.Plain
           )
@@ -100,7 +100,7 @@ internal sealed class StoragePanelView : View<StoragePanelViewModel>
           .Named("Storage add")
           .Frame(width: HeadHeight, height: HeadHeight),
         Button(
-            Image(ElementIcons.Of(UiIconKind.Close), 13).Foreground(UiPalette.Muted),
+            Image(ElementIcons.Of(UiIconKind.Close), 14).Foreground(UiPalette.Muted),
             () => VM.Close,
             ButtonStyle.Plain
           )

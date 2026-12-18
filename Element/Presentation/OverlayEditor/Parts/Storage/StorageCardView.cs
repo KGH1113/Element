@@ -6,7 +6,6 @@ using Element.Presentation.Ui.Theme;
 using ElementUI;
 using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
-using Font = ElementUI.Font;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -50,10 +49,10 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
   private View Head() =>
     HStack(
         spacing: 8,
-        Button(TypeMarks.Mark(() => VM.Type, 22), () => VM.ToggleTypes, ButtonStyle.Plain)
-          .ButtonStyle(new ButtonSurfaceStyle(StorageLook.Clear, 7, hovered: StorageLook.Raised))
+        Button(TypeMarks.Mark(() => VM.Type, 24), () => VM.ToggleTypes, ButtonStyle.Plain)
+          .ButtonStyle(new ButtonSurfaceStyle(StorageLook.Clear, 8, hovered: StorageLook.Raised))
           .Named("Storage " + VM.Key + " type")
-          .Frame(width: 26, height: 26),
+          .Frame(width: 28, height: 28),
         If(
           () => VM.Renaming.Value,
           () =>
@@ -62,10 +61,10 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
               .OnEditEnded((_, cancelled) => VM.EndRename(cancelled))
               .FocusOn(() => VM.Renaming.Value ? 1 : 0)
               .Named("Storage " + VM.Key + " rename")
-              .Frame(maxWidth: float.PositiveInfinity, height: 30),
+              .Frame(maxWidth: float.PositiveInfinity, height: StorageLook.HeaderHeight),
           () =>
             Button(
-                Text(() => VM.Name).Font(Font.Body.Sized(15).Bolded()).Foreground(UiPalette.Foreground).LineLimit(1),
+                Text(() => VM.Name).Font(StorageLook.Name).Foreground(UiPalette.Foreground).LineLimit(1),
                 () => VM.StartRename,
                 ButtonStyle.Plain
               )
@@ -73,13 +72,13 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
               .Frame(maxWidth: float.PositiveInfinity, height: StorageLook.HeaderHeight, alignment: Alignment.Leading)
         ),
         Text(() => VM.Now.Value)
-          .Font(Font.Body.Sized(15).Bolded())
+          .Font(StorageLook.Name)
           .Foreground(UiPalette.SoftAccent)
           .LineLimit(1)
           .Frame(maxWidth: 136, alignment: Alignment.Trailing)
           .Named("Storage " + VM.Key + " now"),
         Button(
-            Image(ElementIcons.Of(UiIconKind.Close), 11).Foreground(UiPalette.Muted),
+            Image(ElementIcons.Of(UiIconKind.Close), 12).Foreground(UiPalette.Muted),
             () => VM.Remove,
             ButtonStyle.Plain
           )
@@ -98,11 +97,11 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
     Button(
         HStack(
             spacing: 6,
-            Image(ElementIcons.Of(UiIconKind.Add), 13).Foreground(UiPalette.Muted),
-            Text(L("조건", "Condition")).Font(Font.Caption.Sized(13)).Foreground(UiPalette.Muted).LineLimit(1)
+            Image(ElementIcons.Of(UiIconKind.Add), 14).Foreground(UiPalette.Muted),
+            Text(L("조건", "Condition")).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1)
           )
-          .Padding(new Insets(0, 8, 0, 10))
-          .Frame(height: 28),
+          .Padding(new Insets(0, 9, 0, 12))
+          .Frame(height: 32),
         () => VM.AddRule,
         ButtonStyle.Plain
       )
@@ -111,5 +110,5 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
       .Padding(new Insets(0, StorageLook.LabelWidth + 4, 0, 0));
 
   private static View Label(string text) =>
-    Text(text).Font(Font.Caption.Sized(13)).Foreground(UiPalette.Muted).LineLimit(1);
+    Text(text).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1);
 }

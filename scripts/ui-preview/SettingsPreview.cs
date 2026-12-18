@@ -195,6 +195,8 @@ namespace Element.Editor
       RenderLayout(Screen.width, Screen.height, SystemLanguage.Korean, "layout-ko");
       RenderLayout(Screen.width, Screen.height, SystemLanguage.English, "layout-en");
       RenderLayout(760, 720, SystemLanguage.English, "layout-en-narrow");
+      RenderStorageScale(SystemLanguage.Korean, "layout-ko");
+      RenderStorageScale(SystemLanguage.English, "layout-en");
       RenderValueDocks();
       RenderKeyViewerColumns();
       RenderShapeMotion();

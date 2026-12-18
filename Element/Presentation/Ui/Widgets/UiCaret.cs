@@ -15,19 +15,7 @@ internal static class UiCaret
   {
     if (field == null)
       return;
-    // ElementUI attaches TMP_InputField before wiring the text and viewport.
-    // TMP creates its caret renderer only in OnEnable with both already set.
-    if (
-      field.isActiveAndEnabled
-      && !field.isFocused
-      && field.textComponent != null
-      && field.textViewport != null
-      && field.textViewport.GetComponentInChildren<TMP_SelectionCaret>(true) == null
-    )
-    {
-      field.enabled = false;
-      field.enabled = true;
-    }
+    // Every ElementUI field has its caret; this only paints it.
     Color accent = UiPalette.SoftAccent;
     field.customCaretColor = true;
     field.caretColor = accent;

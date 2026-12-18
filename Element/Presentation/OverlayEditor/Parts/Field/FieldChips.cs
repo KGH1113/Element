@@ -121,7 +121,7 @@ internal static class FieldChips
         return new FieldChip(key, piece.Text, OverlayValueType.Time) { Blank = piece.Text.Length == 0 };
       case OverlayPieceKind.Key:
         return new FieldChip(key, LineViewModel.Label(piece), OverlayValueType.Key) { Blank = piece.Text.Length == 0 };
-      case OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).IsColor && !OverlayValueCatalog.Get(piece.Value).IsStorage:
+      case OverlayPieceKind.Value when piece.IsHighlightColor:
         return new FieldChip(key, LineViewModel.Label(piece), OverlayValueType.Color)
         {
           HasSwatch = true,

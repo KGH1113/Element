@@ -5,6 +5,8 @@ using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Elements;
+using Element.Presentation.Overlay.Mods;
+using ElementUI;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
 
@@ -12,6 +14,9 @@ namespace Element.Presentation.Overlay.KeyViewer;
 
 internal sealed class ViewerOverlayElement : OverlayElementTarget
 {
+  // A viewer that draws nothing, with no key or count shown, keeps this size: a box in the editor to pick and move.
+  private static readonly Vector2 EmptySize = new(240, 80);
+
   private readonly OverlayCanvasHost _host;
   private KeyViewerTab _tab;
   private KeyViewerNoteSettings _notes;
@@ -23,6 +28,8 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   private int _advanced = -1;
   private Vector2 _size;
   private string _label;
+  private ModBodyPanel _placeholder;
+  private string _placeholderLine;
 
   public ViewerOverlayElement(Transform parent, OverlayCanvasHost host)
     : base(parent, "Key viewer")
@@ -57,6 +64,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   {
     base.SetPreview(preview);
     _preview = preview;
+    ShowPlaceholder();
   }
 
   private void Restart()
@@ -75,7 +83,8 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
       Stop();
       _tab = null;
       _label = null;
-      _size = new Vector2(160, 80);
+      _size = EmptySize;
+      ShowPlaceholder();
       return;
     }
     var notes = tab.NotesOr(viewers.Notes);
@@ -92,12 +101,56 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
       Axes = _host.ViewerAxes,
     };
     _drawing.Show(_tab, _notes, _padding);
-    _size = _drawing.Size;
+    _size = Shows(_tab) ? _drawing.Size : EmptySize;
     _host.ViewerInput.Add(_play);
     _drawing.Tick(_play);
     _advanced = -1;
+    ShowPlaceholder();
     CoverChanged();
   }
+
+  private static bool Shows(KeyViewerTab tab)
+  {
+    foreach (KeyViewerKey key in tab.Keys)
+      if (key != null && !key.Hidden)
+        return true;
+    foreach (KeyViewerStat stat in tab.Stats)
+      if (stat != null && !stat.Hidden)
+        return true;
+    return false;
+  }
+
+  // In the editor only: a viewer that draws nothing shows a labeled box, so it can still be found.
+  private void ShowPlaceholder()
+  {
+    string line =
+      !_preview || !Enabled || Settings == null ? null
+      : _tab == null ? L("키뷰어 없음", "No key viewer")
+      : Shows(_tab) ? null
+      : L(_label + " · 키 없음", _label + " · No keys");
+    if (line == null)
+    {
+      _placeholderLine = null;
+      _placeholder?.Clear();
+      return;
+    }
+    _placeholder ??= new ModBodyPanel(Rect, "Placeholder", _host.Fonts);
+    _placeholder.SetFonts(_host.Fonts);
+    if (line == _placeholderLine && _placeholder.Shown)
+      return;
+    _placeholderLine = line;
+    _placeholder.Show(() => Placeholder(line));
+  }
+
+  private static View Placeholder(string line) =>
+    UI.Text(line)
+      .Font(ElementUI.Font.Body.Sized(24))
+      .Foreground(new Color(1, 1, 1, .6f))
+      .TextAlignment(TextAlign.Center)
+      .LineLimit(1)
+      .Frame(maxWidth: EmptySize.x - 24)
+      .Frame(width: EmptySize.x, height: EmptySize.y)
+      .Background(new Color(1, 1, 1, .08f), 10);
 
   public override void Refresh(OverlayValueMask changes, bool settle)
   {
@@ -150,6 +203,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   public override void Dispose()
   {
     _host.ViewerCounts.Reset -= Restart;
+    _placeholder?.Dispose();
     Stop();
     base.Dispose();
   }

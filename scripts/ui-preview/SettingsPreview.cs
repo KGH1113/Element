@@ -1,3 +1,4 @@
+using Element.Configuration.KeyViewer;
 using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
@@ -1304,6 +1305,7 @@ namespace Element.Editor
       Frames(() => Call(editor, "UpdateFrames"), 3);
       Assert(foot.TabId == "foot-4k" && hand.TabId == "hand-16k", "hand and foot are independent");
       SaveFrame(camera, texture, canvases, name + "-viewer-pair");
+      CheckEmptyViewer(editor, AddViewer, Choose, camera, texture, canvases, name);
       var copy = AddViewer();
       Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
       CheckPlacedViewerEditor(editor, foot, copy, camera, texture, canvases, name);
@@ -1321,6 +1323,34 @@ namespace Element.Editor
       toolbar.Move(previous);
       toolbar.Dragging = false;
       Call(editor, "UpdateFrames");
+    }
+
+    // A viewer with no keys draws nothing, so the editor shows a labeled box to pick and move.
+    private static void CheckEmptyViewer(OverlayEditorScreen editor, Func<ViewerOverlayElement> addViewer, Func<RectTransform> choose,
+      Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    {
+      var viewers = Session(editor).Preferences.KeyViewers;
+      var empty = new KeyViewerTab { Id = "empty-check", Name = "Empty" };
+      viewers.Tabs.Add(empty);
+      var element = addViewer();
+      Press(ByName<Pressable>(choose(), "Choose empty-check"));
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      RectTransform box = ByName<RectTransform>(element.Rect, "Placeholder");
+      Assert(element.TabId == "empty-check" && box != null && box.gameObject.activeInHierarchy,
+        "a viewer with no keys shows a box in the editor");
+      Assert(box.GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text == L("Empty · 키 없음", "Empty · No keys")),
+        "the box names the viewer and says it has no keys");
+      Assert(element.Bounds.height > 20 && Mathf.Abs(element.Bounds.width / element.Bounds.height - 3) < .05f,
+        "the empty viewer takes the box's size, to pick and move: " + element.Bounds);
+      SaveFrame(camera, texture, canvases, name + "-viewer-empty");
+      element.SetPreview(false);
+      Assert(element.Rect.Find("Placeholder") == null, "the box is the editor's only: the game shows nothing");
+      element.SetPreview(true);
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "UpdateFrames");
+      Assert(!element.Enabled, "undo removes the empty viewer");
+      viewers.Tabs.Remove(empty);
     }
 
     private static void CheckTextEditor(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,

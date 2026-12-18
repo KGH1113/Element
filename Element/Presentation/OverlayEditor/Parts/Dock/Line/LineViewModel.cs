@@ -247,7 +247,7 @@ internal sealed class LineViewModel : ViewModel
       vm.HasSwatch = true;
       vm.Swatch = OverlayTextComposer.ParseHex(piece.Text);
     }
-    else if (piece.Kind == OverlayPieceKind.Value && OverlayValueCatalog.Get(piece.Value).IsColor)
+    else if (piece.IsHighlightColor)
     {
       vm.HasSwatch = true;
       vm.Swatch = UiPalette.Accent;

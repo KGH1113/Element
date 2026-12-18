@@ -90,15 +90,15 @@ internal sealed class ColorCases
       return;
     OverlayPiece piece = editing.SelectedPiece;
     int depth = editing.Path.Count;
-    bool whole = depth == 1 && (editing.Root.Count == 0 || (editing.Root.Count == 1 && IsColor(editing.Root[0])));
+    bool whole = depth == 1 && (editing.Root.Count == 0 || (editing.Root.Count == 1 && editing.Root[0].IsOwnColor));
     // The highlight color follows the overlay's setting: there is nothing to edit, so the picker keeps out of the way.
-    if (whole && editing.Root.Count == 1 && IsHighlight(editing.Root[0]))
+    if (whole && editing.Root.Count == 1 && editing.Root[0].IsHighlightColor)
     {
       if (!_resting)
         Rest();
       return;
     }
-    if (!whole && piece != null && IsHighlight(piece))
+    if (!whole && piece != null && piece.IsHighlightColor)
     {
       if (_shown != null || !_onCase)
         ShowWaiting();
@@ -113,7 +113,7 @@ internal sealed class ColorCases
       }
       return;
     }
-    if (piece != null && IsColor(piece))
+    if (piece != null && piece.IsOwnColor)
     {
       if (!_onCase || _shown == null || !_shown.SameAs(piece) || _shownDepth != depth)
         ShowPiece(editing, piece, depth);
@@ -131,9 +131,6 @@ internal sealed class ColorCases
     _shownDepth = -1;
     _picker.Picker.Resting = true;
   }
-
-  private static bool IsHighlight(OverlayPiece piece) =>
-    piece.Kind == OverlayPieceKind.Value && piece.Value == OverlayValueId.HighlightColor;
 
   // The picker on one color piece: highlight or custom, solid, with the color's own opacity.
   private void ShowPiece(FormulaEditing editing, OverlayPiece piece, int depth)
@@ -218,12 +215,12 @@ internal sealed class ColorCases
     )
       return;
     OverlayColorSettings color = (_color() ?? new OverlayColorSettings()).Clone();
-    if (variable.Count == 1 && IsColor(variable[0]))
+    if (variable.Count == 1 && variable[0].IsOwnColor)
     {
       color.Formula = string.Empty;
       color.Gradient = null;
       color.Image = string.Empty;
-      color.Highlight = variable[0].Kind == OverlayPieceKind.Value;
+      color.Highlight = variable[0].IsHighlightColor;
       if (!color.Highlight)
         color.Hex = variable[0].Text;
     }
@@ -238,8 +235,4 @@ internal sealed class ColorCases
       color.Formula = variable.Serialize();
     _write(color);
   }
-
-  private static bool IsColor(OverlayPiece piece) =>
-    piece.Kind == OverlayPieceKind.Color
-    || (piece.Kind == OverlayPieceKind.Value && OverlayValueCatalog.Get(piece.Value).IsColor);
 }

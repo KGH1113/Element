@@ -2,14 +2,21 @@ using System;
 using System.Linq;
 using Element.Application.Settings;
 using Element.Configuration;
+using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Values;
+using Element.Domain.Overlay.Variables;
 using Element.Infrastructure.Storage;
 using Element.Presentation.Overlay.Canvas;
+using Element.Presentation.Overlay.Text;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.Layers;
 using Element.Presentation.OverlayEditor.Canvas.Storage;
+using Element.Presentation.OverlayEditor.Kinds;
+using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.Storage;
+using Element.Presentation.OverlayEditor.ShapeEditor;
 using Element.Presentation.Ui.Theme;
 using ElementUI.Ugui;
 using TMPro;
@@ -117,6 +124,29 @@ namespace Element.Editor
           .FirstOrDefault(text => text.fontSize < 14);
         Assert(small == null, "the storage panel has no words under 14: " + small?.text + " " + small?.fontSize);
         SaveFrame(camera, texture, canvases, name + "-storage-1080");
+
+        // A color storage picked for a square's fill is that storage, not the highlight color.
+        Press(ByName<Pressable>(frame, "Storage add"));
+        Settle();
+        Press(ByName<Pressable>(frame, "Storage types color"));
+        Probe();
+        Done();
+        string colorKey = panel.Cards.Value.Last().Key;
+        Kind<ShapeKind>(editor).Add(OverlayShapeKind.Square);
+        ShapeEditorScreen shapes = (ShapeEditorScreen)Kind<ShapeKind>(editor).Editor;
+        OverlayShapeSettings working = Field<OverlayShapeSettings>(shapes, "_shape");
+        PressBar(shapes, ShapeColorsOf(shapes).FillButton);
+        DockProbe fill = DockOf(shapes);
+        Assert(fill.Owner == "color" && DockListed(fill, "Value " + colorKey), "the fill lists the color storage among its values");
+        Press(DockChip(fill, "Value " + colorKey));
+        Settle();
+        Call(shapes, "Render");
+        Settle();
+        OverlayVariable picked = OverlayFormulaText.Compile(working.Fill.Formula);
+        Assert(picked != null && picked.Count == 1 && picked[0].Kind == OverlayPieceKind.Value
+          && OverlayValueCatalog.Get(picked[0].Value).Key == colorKey,
+          "a color storage picked for the fill is kept as that storage: " + working.Fill.Highlight + " / " + working.Fill.Formula);
+        SaveFrame(camera, texture, canvases, name + "-storage-fill");
       }
       finally
       {

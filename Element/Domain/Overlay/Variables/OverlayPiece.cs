@@ -113,6 +113,12 @@ internal sealed class OverlayPiece
   /// <summary>Something worked out: everything but an operator.</summary>
   public bool IsOperand => Kind != OverlayPieceKind.Operator;
 
+  /// <summary>The highlight color itself: not a storage or another value that gives a color.</summary>
+  public bool IsHighlightColor => Kind == OverlayPieceKind.Value && Value == OverlayValueId.HighlightColor;
+
+  /// <summary>A color a color setting holds by itself: one picked by hand, or the highlight color.</summary>
+  public bool IsOwnColor => Kind == OverlayPieceKind.Color || IsHighlightColor;
+
   /// <summary>A number typed so far that counts: not empty, a lone "-" or ".".</summary>
   public bool HasNumber => Kind == OverlayPieceKind.Number && TryNumber(Text, out _);
 

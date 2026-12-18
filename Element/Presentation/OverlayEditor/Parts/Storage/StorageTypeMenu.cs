@@ -7,7 +7,6 @@ using Element.Presentation.Ui.Theme;
 using ElementUI;
 using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
-using Font = ElementUI.Font;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -27,12 +26,12 @@ internal static class StorageTypeMenu
       OverlayValueType type = OverlayStorageTypes.Offered[i];
       rows[i] = Button(
           HStack(
-              spacing: 9,
-              TypeMarks.Mark(type, 18),
-              Text(Label(type)).Font(Font.Body.Sized(14)).Foreground(UiPalette.Foreground).LineLimit(1),
+              spacing: 10,
+              TypeMarks.Mark(type, 20),
+              Text(Label(type)).Font(StorageLook.Row).Foreground(UiPalette.Foreground).LineLimit(1),
               Spacer()
             )
-            .Padding(new Insets(0, 8, 0, 8))
+            .Padding(new Insets(0, 9, 0, 9))
             .Frame(maxWidth: float.PositiveInfinity, height: StorageLook.MenuRow),
           () => pick(type),
           ButtonStyle.Plain

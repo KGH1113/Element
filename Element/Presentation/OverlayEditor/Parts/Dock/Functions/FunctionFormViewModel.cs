@@ -596,7 +596,7 @@ internal sealed class FunctionFormViewModel : ViewModel
       case OverlayPieceKind.Color:
         ShowColor(row, OverlayTextComposer.ParseHex(only.Text), only.Text);
         return;
-      case OverlayPieceKind.Value when OverlayValueCatalog.Get(only.Value).IsColor:
+      case OverlayPieceKind.Value when only.IsHighlightColor:
         ShowColor(row, UiPalette.Accent, LineViewModel.Label(only));
         return;
       case OverlayPieceKind.Number:

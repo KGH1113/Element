@@ -1001,7 +1001,7 @@ internal sealed class FormulaEditing : Observable
     if (PutWhereEmpty(color, OverlayValueType.Color, OverlayValueType.Paint))
       return;
     OverlayPiece piece = SelectedPiece;
-    if (piece == null || !IsColor(piece) || piece.SameAs(color))
+    if (piece == null || !piece.IsOwnColor || piece.SameAs(color))
       return;
     Working.Set(_selected, color);
     Commit();
@@ -1405,10 +1405,6 @@ internal sealed class FormulaEditing : Observable
     OverlayValueType type = OverlayVariableTypes.TypeOf(piece);
     return type == OverlayValueType.Number || (type == OverlayValueType.Any && piece.Kind != OverlayPieceKind.Text);
   }
-
-  private static bool IsColor(OverlayPiece piece) =>
-    piece.Kind == OverlayPieceKind.Color
-    || (piece.Kind == OverlayPieceKind.Value && OverlayValueCatalog.Get(piece.Value).IsColor);
 
   private static bool IsCompare(char key) => key is '<' or '≤' or '=' or '≠' or '≥' or '>' or '~';
 

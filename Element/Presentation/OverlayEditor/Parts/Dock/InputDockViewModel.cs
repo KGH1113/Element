@@ -663,7 +663,9 @@ internal sealed class InputDockViewModel : ViewModel
       OverlayPieceKind.Key => DockMethod.Key,
       OverlayPieceKind.Value when piece.Value == OverlayValueId.MakeGradient => DockMethod.Gradient,
       OverlayPieceKind.Color => DockMethod.Color,
-      OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).IsColor => DockMethod.Color,
+      OverlayPieceKind.Value when piece.IsHighlightColor => DockMethod.Color,
+      // A color read from elsewhere, a storage's: nothing to pick by hand, the values stay.
+      OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).IsColor => DockMethod.Rest,
       _ => DockMethod.Keypad,
     };
   }

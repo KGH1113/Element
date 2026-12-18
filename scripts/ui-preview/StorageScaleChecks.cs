@@ -147,6 +147,27 @@ namespace Element.Editor
           && OverlayValueCatalog.Get(picked[0].Value).Key == colorKey,
           "a color storage picked for the fill is kept as that storage: " + working.Fill.Highlight + " / " + working.Fill.Formula);
         SaveFrame(camera, texture, canvases, name + "-storage-fill");
+
+        // A color storage picked in another storage's color: it stays, the color picker doesn't write over it.
+        shapes.Close(true, false);
+        Settle();
+        Press(ByName<Pressable>(frame, "Storage add"));
+        Settle();
+        Press(ByName<Pressable>(frame, "Storage types color"));
+        Probe();
+        Done();
+        string otherKey = panel.Cards.Value.Last().Key;
+        Press(ByName<Pressable>(frame, "Storage storage:" + otherKey + ";initial"));
+        dock = Probe();
+        Press(DockChip(dock, "Value " + colorKey));
+        dock = Probe();
+        Assert(dock.Vm.Method.Value != DockMethod.Color, "a picked storage opens no color picker: " + dock.Vm.Method.Value);
+        Done();
+        OverlayVariable first = OverlayFormulaText.Compile(host.Storages.Settings.Single(item => item.Key == otherKey).Initial);
+        Assert(first != null && first.Count == 1 && first[0].Kind == OverlayPieceKind.Value
+          && OverlayValueCatalog.Get(first[0].Value).Key == colorKey,
+          "a color storage picked for another's first color stays that storage: "
+          + host.Storages.Settings.Single(item => item.Key == otherKey).Initial);
       }
       finally
       {

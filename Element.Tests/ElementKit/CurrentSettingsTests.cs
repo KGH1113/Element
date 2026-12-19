@@ -111,34 +111,115 @@ internal static class CurrentSettingsTests
     Check(!new ProfileContent().ToSettings().KeyViewerOnlyInput, "legacy opt-out");
   }
 
-  [Suite("ElementKit publishes only real changes and isolates third-party callbacks")]
-  public static void Publish()
+  [Suite("a watch hears its part now, each time it changes, and when Element stops")]
+  public static void Watch()
   {
-    int calls = 0,
-      errors = 0;
-    CurrentElement observed = null;
-    void Bad() => throw new InvalidOperationException();
-    void Good()
-    {
-      calls++;
-      observed = Kit.Current;
-    }
-    Kit.Changed += Bad;
-    Kit.Changed += Good;
+    Kit.Publish(null, null);
+    ElementSettings live = new();
+    var library = new ProfileLibrary(live, "First");
+    string first = live.ActiveProfileId;
+    var profiles = new List<string>();
+    int effects = 0,
+      tweaks = 0,
+      late = 0;
+    CurrentElement seen = null;
+    IDisposable profile = Kit.Watch(
+      e => e.Profile.Id,
+      (before, after) =>
+      {
+        profiles.Add((before ?? "-") + ">" + (after ?? "-"));
+        seen = Kit.Current;
+      }
+    );
+    IDisposable effect = Kit.Watch(e => e.Settings.Effects, (_, _) => effects++);
+    IDisposable tweak = Kit.Watch(e => e.Settings.Tweaks, (_, _) => tweaks++);
+    IDisposable later = null;
     try
     {
-      var state = SettingsSnapshot.Capture(new ElementSettings(), false, false, null);
-      Kit.Publish(state, (_, _) => errors++);
-      Kit.Publish(state, (_, _) => errors++);
-      Check(calls == 1 && errors == 1 && state == observed, "event after publication");
-      Kit.Publish(null, (_, _) => errors++);
-      Check(calls == 2 && errors == 2 && observed == null, "disable");
+      Check(profiles.Count == 0 && effects == 0, "nothing before Element is ready");
+      var state = SettingsSnapshot.Capture(live, false, false, null);
+      Kit.Publish(state, null);
+      Check(Same(profiles, "->" + first) && seen == state, "first snapshot, after it is current");
+      Check(effects == 1 && tweaks == 1, "every watch hears the first snapshot");
+
+      live.Gameplay.Editor.FineRotation = !live.Gameplay.Editor.FineRotation;
+      state = SettingsSnapshot.Capture(live, false, false, state);
+      Kit.Publish(state, null);
+      Check(tweaks == 2 && effects == 1 && profiles.Count == 1, "only the changed part");
+
+      Check(library.TryCreate("Second", out _, out _), "second profile");
+      string second = live.ActiveProfileId;
+      state = SettingsSnapshot.Capture(live, false, false, state);
+      Kit.Publish(state, null);
+      Check(Same(profiles, "->" + first, first + ">" + second), "a profile switch");
+
+      later = Kit.Watch(e => e.Profile.Name, (before, after) => late += before == null && after == "Second" ? 1 : 100);
+      Check(late == 1, "a watch after Element is ready hears it at once");
+
+      profile.Dispose();
+      int effectsBefore = effects,
+        tweaksBefore = tweaks;
+      Kit.Publish(null, null);
+      Check(profiles.Count == 2, "no calls after Dispose");
+      Check(effects == effectsBefore + 1 && tweaks == tweaksBefore + 1 && late == 101, "Element stopping");
+      Kit.Publish(SettingsSnapshot.Capture(live, false, false, null), null);
+      Check(effects == effectsBefore + 2 && late == 102, "Element starting again is a first snapshot again");
     }
     finally
     {
-      Kit.Changed -= Bad;
-      Kit.Changed -= Good;
+      profile.Dispose();
+      effect.Dispose();
+      tweak.Dispose();
+      later?.Dispose();
       Kit.Publish(null, null);
     }
+  }
+
+  [Suite("a mod that fails while reading or told doesn't stop the others")]
+  public static void WatchErrors()
+  {
+    Kit.Publish(null, null);
+    var errors = new List<string>();
+    int good = 0,
+      once = 0;
+    IDisposable self = null;
+    IDisposable read = Kit.Watch<string>(_ => throw new InvalidOperationException(), (_, _) => { });
+    IDisposable told = Kit.Watch(e => e.Profile, (_, _) => throw new InvalidOperationException());
+    IDisposable fine = Kit.Watch(e => e.Profile, (_, _) => good++);
+    self = Kit.Watch(
+      e => e.KeyLimiter,
+      (_, _) =>
+      {
+        once++;
+        self.Dispose();
+      }
+    );
+    try
+    {
+      Kit.Publish(SettingsSnapshot.Capture(new ElementSettings(), false, false, null), (what, _) => errors.Add(what));
+      Check(good == 1 && once == 1, "the others still hear it");
+      Check(errors.Count == 2 && errors[0].StartsWith("Read") && errors[1].StartsWith("Tell"), "both logged");
+      Check(errors[1].Contains("Element.Tests"), "names the mod");
+      Kit.Publish(SettingsSnapshot.Capture(new ElementSettings(), false, true, null), (what, _) => errors.Add(what));
+      Check(once == 1, "a watch can stop itself while told");
+      Throws<ArgumentNullException>(() => Kit.Watch<int>(null, (_, _) => { }), "needs a part");
+    }
+    finally
+    {
+      read.Dispose();
+      told.Dispose();
+      fine.Dispose();
+      Kit.Publish(null, null);
+    }
+  }
+
+  private static bool Same(List<string> seen, params string[] expected)
+  {
+    if (seen.Count != expected.Length)
+      return false;
+    for (int i = 0; i < expected.Length; i++)
+      if (seen[i] != expected[i])
+        return false;
+    return true;
   }
 }

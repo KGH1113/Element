@@ -34,7 +34,7 @@ Your mod still turns on as usual without Element. There is one rule: **the rest 
 
 ## Version
 
-`Kit.ApiVersion` is 2. It goes up only when something is added, and never goes down.
+`Kit.ApiVersion` is 3. It goes up only when something is added, and never goes down.
 
 `[Element]` and `[ValueGroup]` record the `ApiVersion` your mod was built with on their own. If your mod was built with a newer ElementKit than Element has, Element doesn't offer those elements and values. It writes that to the log instead, and shows "Update Element to see this element." where a placed element would be. Your mod has nothing to check.
 

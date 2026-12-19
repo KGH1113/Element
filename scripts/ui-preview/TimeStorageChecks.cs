@@ -131,6 +131,19 @@ namespace Element.Editor
         "개수 shows the list numbered and how many: " + dock.Vm.Form.Key.Value);
       SaveFrame(camera, texture, canvases, name + "-storage-fn-count");
       Done(false);
+      // 이전 값 in the same →: what the watched value was before it changed.
+      Press(ByName<Pressable>(frame, "Storage storage:" + first + ";value;1"));
+      dock = Probe();
+      Press(DockChip(dock, "Value make-previous"));
+      Settle();
+      Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Previous
+        && ByName<TextMeshProUGUI>(dock.MethodRoot, "Previous result") != null,
+        "이전 값 shows what it watches and what it gives: " + dock.Vm.Form.Key.Value);
+      Press(ForkSlot(dock, 0));
+      Press(DockChip(dock, "Value combo"));
+      SaveFrame(camera, texture, canvases, name + "-storage-fn-previous");
+      Done();
+      Assert(draft()[0].Rules[1].Value == "prev({combo})", "이전 값 puts what the value was: " + draft()[0].Rules[1].Value);
       Press(ByName<Pressable>(frame, "Storage " + first + " add rule"));
       dock = Probe();
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(part => part.name == "Switch false"));

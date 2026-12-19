@@ -485,6 +485,9 @@ internal static class OverlayVariableEvaluator
       return null;
     switch (function.Text)
     {
+      // Without a source that watches it, it is what its input is now.
+      case OverlayFunctions.Previous when slots.Length == 1:
+        return source is IOverlayChangeSource changes ? changes.Previous(function) : slots[0];
       case OverlayFunctions.If when slots.Length == 5:
         return Compare(slots, source, depth, out bool holds) && holds
           ? slots[OverlayFunctions.Then]

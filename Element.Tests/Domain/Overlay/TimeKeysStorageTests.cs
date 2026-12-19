@@ -31,6 +31,8 @@ internal static class TimeKeysStorageTests
     SharedStorageHistoryAndUsage();
     StoredTypesSurviveReload();
     ChangedOutsideStorage();
+    PreviousValues();
+    PreviousInStorage();
     RemainderOnTheKeypad();
   }
 
@@ -445,6 +447,76 @@ internal static class TimeKeysStorageTests
     values.Set(OverlayValueId.Combo, new StringBuilder("0"), 0);
     values.TakeChanges();
     Read(false, false);
+  }
+
+  private static void PreviousValues()
+  {
+    OverlayValues values = new();
+    OverlayVariable previous = OverlayVariable.Parse("prev({combo})");
+    OverlayVariable fell = OverlayVariable.Parse("if(all({combo}<prev({combo}));1;0)");
+    Check(previous.Serialize() == "prev({combo})", "이전 값 saves as read: " + previous.Serialize());
+    Check(OverlayVariableTypes.TypeOf(previous) == OverlayValueType.Number, "이전 값 gives what its input gives");
+    double Read()
+    {
+      Check(previous.TryNumber(values, out double number, out _), "이전 값 reads a number");
+      // Each formula keeps its own: this one is read as often.
+      fell.TryNumber(values, out _, out _);
+      return number;
+    }
+    Check(!previous.TryNumber(values, out _, out _), "with no data yet it reads nothing");
+    values.Set(OverlayValueId.Combo, new StringBuilder("10"), 10);
+    values.TakeChanges();
+    Check(Read() == 10, "until it first changes it is what it is now");
+    values.Set(OverlayValueId.Combo, new StringBuilder("11"), 11);
+    values.TakeChanges();
+    Check(Read() == 10 && Read() == 10, "after a change it is what came before, read after read");
+    values.Set(OverlayValueId.Combo, new StringBuilder("11"), 11);
+    values.TakeChanges();
+    Check(Read() == 10, "the same value again changes nothing");
+    values.Set(OverlayValueId.Combo, new StringBuilder("0"), 0);
+    values.TakeChanges();
+    Check(Read() == 11 && fell.TryNumber(values, out double down, out _) && down == 1, "a fall reads below what it was");
+    values.Settle();
+    values.Set(OverlayValueId.Combo, new StringBuilder("3"), 3);
+    values.TakeChanges();
+    Check(Read() == 3, "a fresh start begins from what it is");
+    OverlayVariable words = OverlayVariable.Parse("prev({last-hit})");
+    StringBuilder text = new();
+    values.Set(OverlayValueId.LastHit, "Perfect");
+    OverlayVariableEvaluator.TryAppendText(text, words, values);
+    values.Set(OverlayValueId.LastHit, "Early");
+    Check(OverlayVariableEvaluator.TryAppendText(text.Clear(), words, values) && text.ToString() == "Perfect", "words too: " + text);
+  }
+
+  private static void PreviousInStorage()
+  {
+    OverlayValues values = new();
+    OverlayStorages storages = new(values);
+    OverlayLayoutSettings layout = new() { Id = "trend" };
+    layout.Storages.Add(
+      new OverlayStorageSettings
+      {
+        Key = "before",
+        Name = "Before",
+        Initial = "0",
+        Rules = { new OverlayStorageRule { When = "all(changed({combo}))", Value = "prev({combo})" } },
+      }
+    );
+    List<OverlayStorageSettings> entries = new();
+    OverlayElementMigration.CollectStorages(new() { layout }, entries);
+    storages.Configure(entries);
+    Check(OverlayValueCatalog.TryGet("@trend|before", out OverlayValueDefinition before), "the storage is a value");
+    void Combo(int combo)
+    {
+      values.Set(OverlayValueId.Combo, new StringBuilder(combo.ToString()), combo);
+      storages.Step();
+      values.TakeChanges();
+    }
+    Combo(5);
+    Combo(6);
+    Check(values.TryGetNumber(before.Id, out double five) && five == 5, "a rule reads what the value was: " + five);
+    Combo(9);
+    Check(values.TryGetNumber(before.Id, out double six) && six == 6, "and again at the next change: " + six);
   }
 
   private static void RemainderOnTheKeypad()

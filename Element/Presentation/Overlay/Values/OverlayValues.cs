@@ -33,6 +33,7 @@ internal sealed class OverlayValues
   private OverlayValueMask _dirty;
   private long _stampNow;
   private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OverlayPiece, ChangeWatch> _changes = new();
+  private readonly System.Runtime.CompilerServices.ConditionalWeakTable<OverlayPiece, PreviousWatch> _previous = new();
   private bool _pulse;
   private int _frame;
 
@@ -207,6 +208,19 @@ internal sealed class OverlayValues
     return changed;
   }
 
+  // Like a change, each formula keeps its own: it looks at its input each time it is read.
+  public OverlayVariable Previous(OverlayPiece piece)
+  {
+    if (piece.Slots.Length != 1)
+      return null;
+    if (!_previous.TryGetValue(piece, out PreviousWatch watch))
+    {
+      watch = new PreviousWatch(piece.Slots[0]);
+      _previous.Add(piece, watch);
+    }
+    return watch.Read(this, Settles);
+  }
+
   /// <summary>The values changed since the last call.</summary>
   public OverlayValueMask TakeChanges()
   {
@@ -268,6 +282,9 @@ internal sealed class OverlayValues
     private readonly OverlayDatum _keys = new();
 
     public bool JustChanged(OverlayPiece piece) => _live.JustChanged(piece);
+
+    // The editor's examples stand still: what it was is what it is.
+    public OverlayVariable Previous(OverlayPiece piece) => piece.Slots.Length == 1 ? piece.Slots[0] : null;
 
     public SampleNumbers(OverlayValues live)
     {

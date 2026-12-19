@@ -41,6 +41,7 @@ internal static class FunctionMorphBands
       OverlayFunctions.Has => Has(vm),
       OverlayFunctions.Count => Count(vm),
       OverlayFunctions.Changed => Changed(vm),
+      OverlayFunctions.Previous => Previous(vm),
       OverlayFunctions.Items => Items(vm),
       _ => Every(vm),
     };
@@ -391,6 +392,21 @@ internal static class FunctionMorphBands
     };
 
   // ---- 방금 바뀜: what it watches, then its lamp and the moments going by ----
+
+  // ---- 이전 값: the value it watches over what that reads ----
+
+  private static MorphBand[] Previous(FunctionFormViewModel vm) =>
+    new[]
+    {
+      new MorphBand(40, Named(vm, 0, 40, Width), 0),
+      new MorphBand(
+        28,
+        Text(() => vm.Solid.Value.Length > 0 ? vm.Solid.Value : "-")
+          .Font(Font.Body.Sized(18).Bolded())
+          .LineLimit(1)
+          .MovingPart(vm, FunctionMotion.Result)
+      ),
+    };
 
   private static MorphBand[] Changed(FunctionFormViewModel vm)
   {

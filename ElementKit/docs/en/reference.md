@@ -9,9 +9,9 @@ namespace ElementKit
 {
     public static class Kit
     {
-        public const int ApiVersion = 2;
+        public const int ApiVersion = 3;
         public static CurrentElement Current { get; }
-        public static event Action Changed;
+        public static IDisposable Watch<T>(Func<CurrentElement, T> part, Action<T, T> changed);
     }
 
     public sealed class CurrentElement
@@ -230,31 +230,34 @@ Messages from ElementKit start with `[ElementKit]`, and messages about a stopped
 [MyMod] Its "Streak bar" element stopped while reading its mod for its toolbar (NullReferenceException: …). Element paused it; the rest of the overlay keeps going.
 ```
 
-## Applied settings in ApiVersion 2
+## Reading and watching applied settings
 
-Read `Kit.Current` for the settings in effect in the game. It is `null` before Element starts and after it stops. `Profile.Id` and `Profile.Name` identify the current profile. `Settings` includes the active profile and shared preferences such as General, highlight color, `Tweaks` (an alias for `Gameplay`), `Effects`, `OverlayLayouts`, `KeyViewers` and `AutomaticUpdates`. It omits inactive profiles.
+Read `Kit.Current` (ApiVersion 2) for the settings in effect in the game. It is `null` before Element starts and after it stops. `Profile.Id` and `Profile.Name` identify the current profile. `Settings` includes the active profile and shared preferences such as General, highlight color, `Tweaks` (an alias for `Gameplay`), `Effects`, `OverlayLayouts`, `KeyViewers` and `AutomaticUpdates`. It omits inactive profiles.
 
-You can retain a snapshot and its read-only lists. Subscribe to `Kit.Changed` and read `Kit.Current` again on the game thread after applied changes, including profile switches, committed layouts and shutdown. Uncommitted layout edits stay private to the editor. Unsubscribe when your mod stops.
+A snapshot never changes, so you can keep it and its read-only lists. Element publishes a new one after applied changes: profile switches, settings and committed layouts. Uncommitted layout edits and cancelled changes stay private to the editor. Whatever did not change is the same object in the next snapshot.
+
+`Kit.Watch` (ApiVersion 3) follows one part. It calls you at once with what the part is now, then each time it becomes something else, on the game thread, with the value before and after. When Element stops, `after` is the default and `Kit.Current` is `null`. Dispose what it returns when your mod stops.
 
 ```csharp
+using System;
 using ElementKit;
+
+static IDisposable _priority, _profile;
 
 static void Start()
 {
-    Kit.Changed += Refresh;
-    Refresh();
+    _priority = Kit.Watch(e => e.Settings.KeyViewerOnlyInput, (_, on) => PauseMyLimiter(on));
+    _profile = Kit.Watch(e => e.Profile.Id, (before, after) => SwapMyData(before, after));
 }
 
-static void Refresh()
+static void Stop()
 {
-    var current = Kit.Current;
-    bool elementHasPriority = current?.Settings.KeyViewerOnlyInput == true;
-    bool elementFiltersKeys = current?.KeyLimiter.Active == true;
-    bool fineRotation = current?.Settings.Tweaks.Editor.FineRotation == true;
+    _priority.Dispose();
+    _profile.Dispose();
 }
-
-static void Stop() => Kit.Changed -= Refresh;
 ```
+
+Pick a section or a list to hear any change inside it, such as `e => e.Settings.Effects` or `e => e.Settings.OverlayLayouts`, or `e => e` for every change. A number, word or switch counts as changed when its value differs; a section or list when Element made a new one.
 
 Use `KeyViewerOnlyInput` to decide when to pause another limiter. Element has priority whenever the option is on. If no keys resolve, the game uses its own settings and `KeyLimiter.Active` is false.
 

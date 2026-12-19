@@ -486,6 +486,29 @@ internal static class TimeKeysStorageTests
     OverlayVariableEvaluator.TryAppendText(text, words, values);
     values.Set(OverlayValueId.LastHit, "Early");
     Check(OverlayVariableEvaluator.TryAppendText(text.Clear(), words, values) && text.ToString() == "Perfect", "words too: " + text);
+    OverlayVariable keys = OverlayVariable.Parse("prev({pressed-keys})");
+    OverlayVariable heldK = OverlayVariable.Parse("has(prev({pressed-keys});key(\"K\"))");
+    OverlayVariable count = OverlayVariable.Parse("count(prev({pressed-keys}))");
+    OverlayDatum held = new();
+    void Hold(params string[] names)
+    {
+      OverlayDatum list = new();
+      list.SetList();
+      foreach (string name in names)
+        list.AddItem().SetWords(OverlayValueType.Key, name);
+      values.SetDatum(OverlayValueId.PressedKeys, list, new StringBuilder(string.Join(" ", names)), names.Length);
+      OverlayVariableEvaluator.TryDatum(keys, values, held);
+      heldK.TryBool(values, out _);
+      count.TryNumber(values, out _, out _);
+    }
+    Hold("D", "K");
+    Hold("D");
+    Check(
+      OverlayVariableEvaluator.TryDatum(keys, values, held) && held.Type == OverlayValueType.List && held.Count == 2,
+      "a list too: what was held before, " + held.Count + " keys"
+    );
+    Check(heldK.TryBool(values, out bool hadK) && hadK, "포함 reads the list it was: K was held");
+    Check(count.TryNumber(values, out double two, out _) && two == 2, "개수 counts the list it was: " + two);
   }
 
   private static void PreviousInStorage()

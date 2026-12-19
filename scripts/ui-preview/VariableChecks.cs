@@ -81,6 +81,7 @@ namespace Element.Editor
       Press(ForkSlot(dock, 0));
       Settle();
       Assert(formulas.Editing.Kind == OverlayValueType.List, "Includes starts with a list: " + formulas.Editing.Kind + " / " + formulas.Editing.Root.Serialize());
+      Assert(DockListed(dock, "Value make-previous"), "a list's slot offers 이전 값, which gives a list too");
       Press(DockChip(dock, "Value pressed-keys"));
       Settle();
       Assert(formulas.Editing.Working.Serialize() == "pressed-keys", "the list is Keys held: " + formulas.Editing.Root.Serialize());

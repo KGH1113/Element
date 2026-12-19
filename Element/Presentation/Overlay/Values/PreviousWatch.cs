@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 
@@ -91,6 +92,18 @@ internal sealed class PreviousWatch
       into.Clear();
   }
 
+  // An item is written whole: a number with every digit it has.
+  private static OverlayPiece ItemOf(OverlayDatum item) =>
+    item.Type switch
+    {
+      OverlayValueType.Number => OverlayPiece.NumberPiece(item.Number.ToString("R", CultureInfo.InvariantCulture)),
+      OverlayValueType.Time => OverlayPiece.TimePiece(item.Number.ToString("0.#########", CultureInfo.InvariantCulture)),
+      OverlayValueType.Text => OverlayPiece.TextPiece(item.Words.ToString()),
+      OverlayValueType.Bool => OverlayPiece.BoolPiece(item.Bool),
+      OverlayValueType.Any => null,
+      _ => item.Piece?.Clone(),
+    };
+
   private OverlayPiece PieceOf(OverlayDatum datum)
   {
     switch (datum.Type)
@@ -113,8 +126,19 @@ internal sealed class PreviousWatch
         return OverlayPiece.TextPiece(datum.Words.ToString());
       case OverlayValueType.Bool:
         return OverlayPiece.BoolPiece(datum.Bool);
+      // A list is written as one made by hand, its items in order.
+      case OverlayValueType.List:
+      {
+        var items = new OverlayVariable[datum.Count];
+        for (int i = 0; i < items.Length; i++)
+        {
+          OverlayPiece item = ItemOf(datum.Item(i));
+          items[i] = item != null ? new OverlayVariable(item) : new OverlayVariable();
+        }
+        return OverlayPiece.FunctionPiece(OverlayFunctions.Items, items);
+      }
       default:
-        // A color, an image, a font, a key or a point; a list has no piece of its own.
+        // A color, an image, a font, a key or a point.
         return datum.Piece?.Clone();
     }
   }

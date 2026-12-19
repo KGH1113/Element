@@ -224,7 +224,16 @@ namespace Element.Editor
       Assert(draft().Count == 3 && draft()[2].Initial == "list()" && DockListed(dock, "Value pressed-keys"),
         "a list storage offers a list of pressed keys: " + draft()[2].Initial);
       SaveFrame(camera, texture, canvases, name + "-storage-list");
-      Done(false);
+      // 이전 값 takes a list as well: what the keys held were before they changed.
+      Assert(DockListed(dock, "Value make-previous"), "a list's place offers 이전 값");
+      Press(DockChip(dock, "Value make-previous"));
+      Settle();
+      Press(ForkSlot(dock, 0));
+      Assert(DockListed(dock, "Value pressed-keys"), "이전 값's slot in a list's place offers the keys held");
+      Press(DockChip(dock, "Value pressed-keys"));
+      SaveFrame(camera, texture, canvases, name + "-storage-list-previous");
+      Done();
+      Assert(draft()[2].Initial == "prev({pressed-keys})", "a list goes into 이전 값: " + draft()[2].Initial);
 
       // A time storage opens the keypad with its colon.
       Press(add);

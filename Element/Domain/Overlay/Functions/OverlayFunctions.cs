@@ -34,6 +34,7 @@ internal static class OverlayFunctions
     TimeText = "timetext",
     Has = "has",
     Changed = "changed",
+    Previous = "prev",
     Items = "list",
     Count = "count";
 
@@ -222,6 +223,16 @@ internal static class OverlayFunctions
       "Just changed",
       OverlayValueType.Bool,
       new[] { new OverlayFunctionSlot("지켜볼 값", "Watch", OverlaySlotRule.Comparable) },
+      needsClock: true
+    ),
+    // What the input was before it last became something else; the same as now until it first changes.
+    new(
+      Previous,
+      OverlayValueId.MakePrevious,
+      "이전 값",
+      "Previous",
+      OverlayValueType.Any,
+      new[] { new OverlayFunctionSlot("지켜볼 값", "Watch", OverlaySlotRule.Place) },
       needsClock: true
     ),
   };

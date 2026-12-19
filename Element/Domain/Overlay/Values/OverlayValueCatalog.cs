@@ -7,7 +7,7 @@ namespace Element.Domain.Overlay.Values;
 // ids after them for the rest of the session. Changed on the main thread only.
 internal static class OverlayValueCatalog
 {
-  public const int BuiltInCount = (int)OverlayValueId.MakeCount + 1;
+  public const int BuiltInCount = (int)OverlayValueId.MakePrevious + 1;
 
   /// <summary>Built-in and added values together; one value mask holds them all.</summary>
   public const int Capacity = OverlayValueMask.Capacity;
@@ -284,6 +284,7 @@ internal static class OverlayValueCatalog
     Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool, "포함", "Includes"),
     Function(OverlayValueId.MakeChanged, "make-changed", OverlayValueKind.Bool, "방금 바뀜", "Just changed"),
     Function(OverlayValueId.MakeCount, "make-count", OverlayValueKind.Number, "개수", "Count"),
+    Function(OverlayValueId.MakePrevious, "make-previous", OverlayValueKind.Any, "이전 값", "Previous"),
   };
 
   private static readonly List<OverlayValueDefinition> Definitions = new(BuiltInDefinitions);

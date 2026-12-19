@@ -20,6 +20,8 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   private readonly RuleSource _source;
   private readonly List<Storage> _storages = new();
   private readonly List<Watch> _watches = new();
+  private readonly List<PreviousWatch> _previous = new();
+  private readonly List<OverlayPiece> _previousPieces = new();
   private readonly HashSet<string> _registered = new();
   private readonly OverlayDatum _next = new();
   private readonly StringBuilder _shown = new(64);
@@ -46,6 +48,8 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     Settings = settings ?? new();
     _storages.Clear();
     _watches.Clear();
+    _previous.Clear();
+    _previousPieces.Clear();
     HashSet<string> now = new();
     // Register all types before reading a formula, including forward references.
     foreach (OverlayStorageSettings item in Settings)
@@ -120,6 +124,8 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     _settles = _values.Settles;
     foreach (Watch watch in _watches)
       watch.Look(_source);
+    foreach (PreviousWatch previous in _previous)
+      previous.Start(_source, _values.Settles);
     _seen = _values.Stamp;
   }
 
@@ -136,6 +142,8 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     }
     foreach (Watch watch in _watches)
       watch.See(_values, _seen, _source);
+    foreach (PreviousWatch previous in _previous)
+      previous.See(_source);
     _seen = _values.Stamp;
     foreach (Storage storage in _storages)
     foreach (Rule rule in storage.Rules)
@@ -155,6 +163,15 @@ internal sealed class OverlayStorages : IOverlayChangeSource
       if (ReferenceEquals(watch.Piece, changed))
         return watch.Changed;
     return false;
+  }
+
+  // Seen once a step, before the rules: a rule reads it as it was when the step began.
+  public OverlayVariable Previous(OverlayPiece previous)
+  {
+    for (int i = 0; i < _previousPieces.Count; i++)
+      if (ReferenceEquals(_previousPieces[i], previous))
+        return _previous[i].Answer;
+    return previous.Slots.Length == 1 ? previous.Slots[0] : null;
   }
 
   private void Publish(Storage storage, OverlayDatum value, bool remember = true)
@@ -230,6 +247,11 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         CollectWatches(slot, depth + 1);
       if (OverlayFunctions.Is(piece, OverlayFunctions.Changed) && piece.Slots.Length == 1)
         _watches.Add(new Watch(piece));
+      else if (OverlayFunctions.Is(piece, OverlayFunctions.Previous) && piece.Slots.Length == 1)
+      {
+        _previousPieces.Add(piece);
+        _previous.Add(new PreviousWatch(piece.Slots[0]));
+      }
     }
   }
 
@@ -340,5 +362,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     public void AppendKey(string name, StringBuilder output) => _values.AppendKey(name, output);
 
     public bool JustChanged(OverlayPiece changed) => _changes.JustChanged(changed);
+
+    public OverlayVariable Previous(OverlayPiece previous) => _changes.Previous(previous);
   }
 }

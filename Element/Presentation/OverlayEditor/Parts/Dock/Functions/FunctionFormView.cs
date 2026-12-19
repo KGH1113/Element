@@ -50,6 +50,7 @@ internal sealed class FunctionFormView : View<FunctionFormViewModel>
       OverlayFunctions.Has => new HasView(VM, height),
       OverlayFunctions.Count => new CountView(VM, height),
       OverlayFunctions.Changed => new ChangedView(VM, height),
+      OverlayFunctions.Previous => new PreviousView(VM, height),
       OverlayFunctions.Items => new ItemsView(VM, height),
       _ => Spacer().Frame(width: KeypadView.Width, height: height),
     };

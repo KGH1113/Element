@@ -389,8 +389,9 @@ internal sealed class FunctionFormViewModel : ViewModel
         ShowListed(function, samples, false);
         break;
       case OverlayFunctions.Changed:
+      case OverlayFunctions.Previous:
       {
-        // What the watched value reads now; when it changes is only seen in a storage's condition.
+        // What the watched value reads now; the editor's examples don't change, so it was that too.
         System.Text.StringBuilder reading = new();
         Solid.Value =
           function.Slots.Length > 0 && OverlayVariableEvaluator.TryAppendText(reading, function.Slots[0], samples)

@@ -9,9 +9,9 @@ namespace ElementKit
 {
     public static class Kit
     {
-        public const int ApiVersion = 2;
+        public const int ApiVersion = 3;
         public static CurrentElement Current { get; }
-        public static event Action Changed;
+        public static IDisposable Watch<T>(Func<CurrentElement, T> part, Action<T, T> changed);
     }
 
     public sealed class CurrentElement
@@ -230,31 +230,34 @@ ElementKit이 남기는 메시지는 `[ElementKit]`로, 요소가 멈춘 메시�
 [MyMod] Its "Streak bar" element stopped while reading its mod for its toolbar (NullReferenceException: …). Element paused it; the rest of the overlay keeps going.
 ```
 
-## ApiVersion 2에서 추가된 현재 설정
+## 현재 설정 읽기와 구독
 
-`Kit.Current`로 게임에 적용한 설정을 읽습니다. Element가 준비되기 전과 종료된 뒤에는 `null`입니다. `Profile.Id`와 `Profile.Name`은 현재 프로필을 가리킵니다. `Settings`에는 프로필과 공용 설정이 함께 들어갑니다. 일반, 하이라이트 색, `Tweaks`(`Gameplay`와 같은 값), `Effects`, `OverlayLayouts`, `KeyViewers`, `AutomaticUpdates` 등입니다. 선택하지 않은 프로필의 내용은 포함하지 않습니다.
+`Kit.Current`(ApiVersion 2)로 게임에 적용한 설정을 읽습니다. Element가 준비되기 전과 종료된 뒤에는 `null`입니다. `Profile.Id`와 `Profile.Name`은 현재 프로필을 가리킵니다. `Settings`에는 프로필과 공용 설정이 함께 들어갑니다. 일반, 하이라이트 색, `Tweaks`(`Gameplay`와 같은 값), `Effects`, `OverlayLayouts`, `KeyViewers`, `AutomaticUpdates` 등입니다. 선택하지 않은 프로필의 내용은 포함하지 않습니다.
 
-한 번 읽은 값과 목록은 바뀌지 않습니다. 프로필 전환, 설정 변경, 오버레이 저장 뒤에는 게임 스레드에서 `Kit.Changed`가 호출됩니다. 이때 `Kit.Current`를 다시 읽으세요. 편집 중인 오버레이와 취소한 변경은 내보내지 않습니다. Element가 종료될 때도 한 번 호출됩니다. 모드가 꺼질 때 구독을 해제하세요.
+한 번 읽은 값과 목록은 바뀌지 않으므로 그대로 들고 있어도 됩니다. 프로필 전환, 설정 변경, 오버레이 저장 뒤에 Element가 새 값을 내보냅니다. 편집 중인 오버레이와 취소한 변경은 내보내지 않습니다. 바뀌지 않은 부분은 다음 값에서도 같은 객체입니다.
+
+`Kit.Watch`(ApiVersion 3)로 원하는 부분만 구독합니다. 구독하면 지금 값으로 바로 한 번 불리고, 그 뒤로는 그 부분이 바뀔 때마다 게임 스레드에서 이전 값과 새 값을 받습니다. Element가 종료될 때는 새 값이 기본값이고 `Kit.Current`는 `null`입니다. 모드가 꺼질 때 돌려받은 값을 `Dispose`하세요.
 
 ```csharp
+using System;
 using ElementKit;
+
+static IDisposable _priority, _profile;
 
 static void Start()
 {
-    Kit.Changed += Refresh;
-    Refresh();
+    _priority = Kit.Watch(e => e.Settings.KeyViewerOnlyInput, (_, on) => PauseMyLimiter(on));
+    _profile = Kit.Watch(e => e.Profile.Id, (before, after) => SwapMyData(before, after));
 }
 
-static void Refresh()
+static void Stop()
 {
-    var current = Kit.Current;
-    bool elementHasPriority = current?.Settings.KeyViewerOnlyInput == true;
-    bool elementFiltersKeys = current?.KeyLimiter.Active == true;
-    bool fineRotation = current?.Settings.Tweaks.Editor.FineRotation == true;
+    _priority.Dispose();
+    _profile.Dispose();
 }
-
-static void Stop() => Kit.Changed -= Refresh;
 ```
+
+`e => e.Settings.Effects`, `e => e.Settings.OverlayLayouts`처럼 묶음이나 목록을 고르면 그 안의 무엇이 바뀌어도 불립니다. `e => e`는 모든 변경입니다. 숫자, 글자, 켜고 끄기는 값이 다를 때, 묶음과 목록은 Element가 새로 만들었을 때 바뀐 것으로 봅니다.
 
 `KeyViewerOnlyInput`이 켜져 있으면 Element가 우선합니다. 사용할 키가 하나도 없으면 얼불춤 설정을 사용하므로 `KeyLimiter.Active`는 거짓입니다. 다른 리미터를 중지할 때는 첫 번째 값을 보세요.
 

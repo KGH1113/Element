@@ -23,9 +23,9 @@ internal sealed class GamePartKind : IElementKind
     {
       GameParts.BuildLabel => L("빌드 표시", "Build label"),
       GameParts.ErrorMeter => L("판정선", "Hit error meter"),
-      GameParts.Autoplay => L("자동 플레이", "Autoplay"),
-      GameParts.Difficulty => L("난이도", "Difficulty"),
-      GameParts.NoFail => L("No Fail 아이콘", "No Fail icon"),
+      GameParts.Otto => L("Otto", "Otto"),
+      GameParts.NoFailButton => L("No Fail 버튼", "No Fail button"),
+      GameParts.DifficultyButton => L("난이도 버튼", "Difficulty button"),
       _ => id ?? "",
     };
 

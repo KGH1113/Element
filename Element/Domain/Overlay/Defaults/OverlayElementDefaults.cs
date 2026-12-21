@@ -234,7 +234,7 @@ internal static class OverlayElementDefaults
     foreach (OverlayDefaultElement element in Elements)
       if (!present.Contains(element.Id))
         layouts.Add(Create(element));
-    GameParts.AddMissing(layouts);
+    GameParts.Sync(layouts);
     // The built-ins draw in their first order again, in their groups.
     LayoutLayers.SortByLegacyLayer(layouts);
     foreach (OverlayLayoutSettings layout in layouts)

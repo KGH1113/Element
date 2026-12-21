@@ -20,29 +20,38 @@ internal static class GameParts
   /// <summary>The hit error meter, bottom middle.</summary>
   public const string ErrorMeter = "game-error-meter";
 
-  /// <summary>The words "Autoplay" while the game plays itself, top left.</summary>
-  public const string Autoplay = "game-autoplay";
+  /// <summary>The level editor's Otto, bottom right: it turns the autoplay on and off.</summary>
+  public const string Otto = "game-otto";
 
-  /// <summary>The difficulty, bottom right.</summary>
-  public const string Difficulty = "game-difficulty";
+  /// <summary>The level editor's No Fail button, left of Otto.</summary>
+  public const string NoFailButton = "game-no-fail-button";
 
-  /// <summary>The No Fail mark, and the key limiter's when it is off, top right.</summary>
-  public const string NoFail = "game-no-fail";
+  /// <summary>The level editor's difficulty button, left of No Fail.</summary>
+  public const string DifficultyButton = "game-difficulty-button";
 
   /// <summary>Every piece, in the order their entries are added.</summary>
-  public static readonly IReadOnlyList<string> All = new[] { BuildLabel, ErrorMeter, Autoplay, Difficulty, NoFail };
+  public static readonly IReadOnlyList<string> All = new[]
+  {
+    BuildLabel,
+    ErrorMeter,
+    Otto,
+    NoFailButton,
+    DifficultyButton,
+  };
 
   public static bool Is(OverlayLayoutSettings layout) =>
     layout != null && OverlayElementKinds.IsGamePart(layout.TemplateId);
 
   /// <summary>
   /// Gives every piece its entry when the list doesn't have one yet, after the
-  /// others, so the elements keep their places in the list.
+  /// others, so the elements keep their places in the list; entries of pieces
+  /// Element no longer has are dropped.
   /// </summary>
-  public static void AddMissing(List<OverlayLayoutSettings> layouts)
+  public static void Sync(List<OverlayLayoutSettings> layouts)
   {
     if (layouts == null)
       return;
+    layouts.RemoveAll(layout => Is(layout) && !Known(layout.Id));
     foreach (string id in All)
     {
       int index = IndexOf(layouts, id);
@@ -84,6 +93,14 @@ internal static class GameParts
         if (layout != null && !Is(layout))
           count++;
     return count;
+  }
+
+  private static bool Known(string id)
+  {
+    foreach (string piece in All)
+      if (piece == id)
+        return true;
+    return false;
   }
 
   private static OverlayLayoutSettings New(string id)

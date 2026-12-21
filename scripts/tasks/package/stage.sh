@@ -8,6 +8,8 @@ source "$TASK_DIR/../../lib/context.sh"
 source "$TASK_DIR/../../lib/guards.sh"
 # shellcheck source=../../lib/mod-layout.sh
 source "$TASK_DIR/../../lib/mod-layout.sh"
+# shellcheck source=../../lib/update-bridge.sh
+source "$TASK_DIR/../../lib/update-bridge.sh"
 
 # stage.sh <macos|windows>: one OS's mod folder with only its native
 # libraries and asset bundles, laid out as a fresh install.
@@ -28,5 +30,8 @@ fi
 mkdir -p "$stage"
 
 stage_mod "$stage" "$payload" "$bundles"
+if is_bridge_version "$(mod_version)"; then
+  add_bridge_ipc "$(mod_runtime_dir "$stage")"
+fi
 
 printf 'Staged %s package at %s\n' "$platform" "$stage"

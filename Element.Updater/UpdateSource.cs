@@ -9,7 +9,12 @@ namespace Element.Updater;
 /// </summary>
 internal sealed class UpdateSource
 {
-  public const string ManifestAsset = "Element.update.json";
+  /// <summary>
+  /// Element.update.json is left to 1.x updaters, which need the AdofaiIpc
+  /// bundle in every version folder; it always names the 2.0.1 bridge that
+  /// still carries it (scripts/lib/update-bridge.sh).
+  /// </summary>
+  public const string ManifestAsset = "Element.latest.json";
   public static readonly UpdateSource GitHub = new(
     new Uri("https://github.com/KGH1113/Element/releases/"),
     local: false

@@ -53,15 +53,18 @@ internal sealed class EditorFramePanel : IDisposable
     Action cancel,
     Action done,
     bool noticesInDock,
-    Func<bool> edited
+    Func<bool> edited,
+    View besideTitle = null,
+    Vector2Int? viewport = null,
+    bool header = true
   )
   {
     _font = font;
     _cancel = cancel;
     _edited = edited;
     _reduceMotion = reduceMotion;
-    ViewWidth = Screen.width;
-    ViewHeight = Screen.height;
+    ViewWidth = viewport?.x ?? Screen.width;
+    ViewHeight = viewport?.y ?? Screen.height;
     Ui = new UiFactory(font) { ReduceMotion = reduceMotion };
     Root = Ui.Rect(name, parent, 0, 0, ViewWidth, ViewHeight).gameObject;
     CanvasGroup fadeGroup = Root.AddComponent<CanvasGroup>();
@@ -99,14 +102,22 @@ internal sealed class EditorFramePanel : IDisposable
     // The screen's width but its margins, up to a limit only very wide screens reach.
     ContentWidth = Mathf.Min(1600, Width - Margin * 2);
     ContentLeft = (Width - ContentWidth) * .5f;
-    ScreenPanel top = Panel("Header", Color.clear);
-    top.Mount(NewBackend(), new EditorFrameView(_top), _top, ContentWidth);
-    top.Root.anchoredPosition = new Vector2(Mathf.Round(ContentLeft), 0);
+    // A screen that lays itself out (a mod's) places the header itself, or none.
+    if (header)
+    {
+      ScreenPanel top = Panel("Header", Color.clear);
+      Header = top;
+      top.Mount(NewBackend(), new EditorFrameView(_top, besideTitle), _top, ContentWidth);
+      top.Root.anchoredPosition = new Vector2(Mathf.Round(ContentLeft), 0);
+    }
     Root.transform.SetAsLastSibling();
     EventSystem.current?.SetSelectedGameObject(null);
   }
 
   public UiFactory Ui { get; }
+
+  /// <summary>The header's panel; null when the screen lays out its own (<c>header: false</c>).</summary>
+  public ScreenPanel Header { get; }
   public GameObject Root { get; }
 
   /// <summary>Screen pixels from the top left, for content shown at its real size.</summary>
@@ -183,10 +194,12 @@ internal sealed class EditorFramePanel : IDisposable
   /// <summary>A screen point (origin bottom left) in frame units from the top left.</summary>
   public Vector2 ToFrame(Vector2 screen) => new(screen.x / Scale, (ViewHeight - screen.y) / Scale);
 
+  private static readonly Vector3[] Corners = new Vector3[4];
+
   /// <summary>Where <paramref name="rect"/> is, in frame units from the top left.</summary>
   public Rect FrameRect(RectTransform rect)
   {
-    Vector3[] corners = new Vector3[4];
+    Vector3[] corners = Corners;
     rect.GetWorldCorners(corners);
     Vector2 a = ToFrame(RectTransformUtility.WorldToScreenPoint(null, corners[1])),
       b = ToFrame(RectTransformUtility.WorldToScreenPoint(null, corners[3]));

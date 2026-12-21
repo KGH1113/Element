@@ -8,13 +8,20 @@ namespace Element.Presentation.Ui.Declarative;
 
 /// <summary>
 /// The UGUI backend with Element's own parts: Element's vector icons instead
-/// of ElementUI's built-in ones. Every other control takes Element's colors
+/// of ElementUI's built-in ones, and text whose Korean lines break between
+/// words (<see cref="HangulWords"/>). Every other control takes Element's colors
 /// and font from <see cref="ElementTheme"/>.
 /// </summary>
-internal sealed class ElementBackend : UguiBackend
+internal sealed class ElementBackend : UguiBackend, IBackend
 {
+  private readonly ElementTextMeasurer _measurer;
+
   public ElementBackend(ElementTheme theme)
-    : base(theme) => ElementTheme = theme;
+    : base(theme)
+  {
+    ElementTheme = theme;
+    _measurer = new ElementTextMeasurer(Measurer);
+  }
 
   public ElementTheme ElementTheme { get; }
 
@@ -26,6 +33,11 @@ internal sealed class ElementBackend : UguiBackend
   public Action<string> Hints { get; set; }
 
   public override IIconPeer CreateIcon(IContainerPeer parent) => new ElementIconPeer(Parent(parent));
+
+  // Korean lines break between words, the same when measured and when drawn.
+  public override ITextPeer CreateText(IContainerPeer parent) => new ElementTextPeer(Parent(parent), UguiTheme);
+
+  ITextMeasurer IBackend.Measurer => _measurer;
 
   public override void ShowHint(IContainerPeer root, string text, Frame anchor)
   {

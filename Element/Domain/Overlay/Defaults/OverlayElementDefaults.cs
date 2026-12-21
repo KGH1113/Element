@@ -155,7 +155,12 @@ internal static class OverlayElementDefaults
     if (element.IsShape)
       settings.Shape = element.CreateShape();
     else
+    {
       settings.Text = new OverlayTextSettings { Runs = element.CreateRuns() };
+      // The combo grows on every hit: a storage of when it last changed, and its size from that.
+      settings.Storages = new List<OverlayStorageSettings>();
+      OverlayElementMigration.ConvertAnimation(settings);
+    }
   }
 
   private static float Inside => ProgressBarWidth - ProgressBarEdge * 2;
@@ -209,6 +214,12 @@ internal static class OverlayElementDefaults
       if (layout == null)
         continue;
       present.Add(layout.Id);
+      // The game's own pieces go back where the game puts them, shown.
+      if (GameParts.Is(layout))
+      {
+        GameParts.Reset(layout);
+        continue;
+      }
       ResetPlacement(layout);
       if (TryGet(layout.Id, out OverlayDefaultElement element) && layout.TemplateId == element.TemplateId)
       {
@@ -223,6 +234,7 @@ internal static class OverlayElementDefaults
     foreach (OverlayDefaultElement element in Elements)
       if (!present.Contains(element.Id))
         layouts.Add(Create(element));
+    GameParts.Sync(layouts);
     // The built-ins draw in their first order again, in their groups.
     LayoutLayers.SortByLegacyLayer(layouts);
     foreach (OverlayLayoutSettings layout in layouts)

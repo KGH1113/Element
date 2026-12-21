@@ -21,7 +21,11 @@ internal interface IGameplayHooks
 
   void OnAccuracyChanged();
 
+  /// <summary>A planet moved to the next tile. The chosen planet is still the one that left.</summary>
   void OnFloorChanged();
+
+  /// <summary>scrPlayer.Hit finished: the chosen planet is now the one that landed.</summary>
+  void OnPlayerHit();
 
   /// <summary>Whether the game may show its judgment text for <paramref name="hitMargin"/>.</summary>
   bool ShouldShowHitText(HitMargin hitMargin);

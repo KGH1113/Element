@@ -16,12 +16,19 @@ version="$(mod_version)"
 runtime="Element/Runtime/versions/$version"
 pairs=()
 for platform in $ELEMENT_PACKAGE_PLATFORMS; do
+  case "$platform" in
+    macos) bundles=Mac ;;
+    windows) bundles=Windows ;;
+    *) fail "Unknown package platform: $platform" ;;
+  esac
   archive="$(package_zip "$platform")"
   require_file "$archive"
   listing="$(unzip -Z1 "$archive")"
   for entry in Element/Info.json "Element/Runtime/launchers/$version/Element.Launcher.dll" \
     Element/Runtime/state.json "$runtime/Info.json" "$runtime/Element.dll" \
-    "$runtime/Element.Launcher.dll" "$runtime/Element.Updater.dll" "$runtime/ipc/manifest.json"; do
+    "$runtime/Element.Launcher.dll" "$runtime/Element.Updater.dll" "$runtime/ElementKit.dll" \
+    "$runtime/ElementUI.Core.dll" "$runtime/ElementUI.UGUI.dll" \
+    "$runtime/Assets/Font/$bundles/elementfont" "$runtime/Assets/Rain/$bundles/elementrain"; do
     grep -Fxq "$entry" <<< "$listing" || fail "$archive is missing $entry."
   done
   pairs+=("$platform=$archive")

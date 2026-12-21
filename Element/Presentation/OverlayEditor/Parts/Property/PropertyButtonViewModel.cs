@@ -52,9 +52,13 @@ internal sealed class PropertyButtonViewModel : ViewModel
     bool opens = false,
     Color? under = null,
     OverlayValueType? field = null,
-    string fieldGlyph = null
+    string fieldGlyph = null,
+    PropertyButtonViewModel[] parts = null
   )
   {
+    Parts = parts ?? Array.Empty<PropertyButtonViewModel>();
+    foreach (PropertyButtonViewModel part in Parts)
+      Own(part);
     Field = field;
     FieldGlyph = fieldGlyph;
     Name = name;
@@ -116,6 +120,13 @@ internal sealed class PropertyButtonViewModel : ViewModel
   public bool IsField => Field.HasValue || FieldGlyph != null;
 
   /// <summary>
+  /// Fields that share this row, each a click of its own after the row's
+  /// name, as 이동's → and ↓; empty for a row that is one field or button.
+  /// Each part's label is the few letters before what it holds.
+  /// </summary>
+  public readonly PropertyButtonViewModel[] Parts;
+
+  /// <summary>
   /// The heading over this row when it starts a group of the column, as
   /// "채우기" or "글 전체의 모습"; empty for none.
   /// </summary>
@@ -156,6 +167,9 @@ internal sealed class PropertyButtonViewModel : ViewModel
 
   /// <summary>Whether there is anything for the switch to act on.</summary>
   public readonly State<bool> Available = new(true);
+
+  /// <summary>Whether its row is in the column: a field only some elements have (an image's fit) steps out for the rest.</summary>
+  public readonly State<bool> Shown = new(true);
 
   public Command Click { get; }
 
@@ -214,7 +228,7 @@ internal sealed class PropertyButtonViewModel : ViewModel
     bool plain =
       variable != null
       && variable.Count == 1
-      && variable[0].Kind is not (OverlayPieceKind.Value or OverlayPieceKind.Condition or OverlayPieceKind.Group);
+      && variable[0].Kind is not (OverlayPieceKind.Value or OverlayPieceKind.Function or OverlayPieceKind.Group);
     Result.Value = plain || string.IsNullOrEmpty(result) ? "" : "= " + result;
     _active.Value = active;
   }

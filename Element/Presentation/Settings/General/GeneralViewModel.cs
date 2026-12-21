@@ -10,7 +10,7 @@ using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.Settings.General;
 
-/// <summary>General: the profiles link, the settings shortcut, reduced motion, ElementNote and automatic updates.</summary>
+/// <summary>General: profiles, settings shortcut, viewer input, reduced motion and automatic updates.</summary>
 internal sealed class GeneralViewModel : SettingsPageViewModel
 {
   /// <summary>Automatic updates, at the end; null leaves the row out.</summary>
@@ -25,6 +25,7 @@ internal sealed class GeneralViewModel : SettingsPageViewModel
 
   /// <summary>Under the update switch: what happened to updates, and what to do about it.</summary>
   public Computed<string> UpdateStatus { get; }
+  public Computed<string> ViewerInputStatus { get; }
 
   /// <summary>The key that opens and closes settings.</summary>
   public readonly ShortcutFieldViewModel Shortcut;
@@ -38,6 +39,7 @@ internal sealed class GeneralViewModel : SettingsPageViewModel
     HasUpdates = Updates != null;
     HasProfiles = window.Features.Profiles != null;
     UpdateStatus = Computed(() => StatusOf(Updates, Updates.AutomaticUpdates, UpdateChecks));
+    ViewerInputStatus = Computed(() => InputStatusOf(window.Features, Settings.KeyViewerOnlyInput, UpdateChecks));
     // Profiles is made after General; it is looked up when the link is pressed.
     OpenProfiles = Command(() => Window.Profiles?.Open());
     Shortcut = Own(
@@ -73,6 +75,18 @@ internal sealed class GeneralViewModel : SettingsPageViewModel
     Settings.SettingsShortcutKey = ElementSettings.DefaultSettingsShortcutKey;
     Settings.SettingsShortcutModifier = ElementSettings.DefaultSettingsShortcutModifier;
   }
+
+  [ElementUI.Pure]
+  private static string InputStatusOf(SettingsFeatures features, bool enabled, int checks) =>
+    enabled && features.HasViewerKeys?.Invoke() == false
+      ? L(
+        "허용할 키가 없어 얼불춤 설정을 사용합니다. ElementNote의 키 리미터는 일시 중지됩니다.",
+        "No viewer keys. Using ADOFAI settings. ElementNote’s limiter is paused."
+      )
+      : L(
+        "화면에 놓은 키뷰어의 일반 키만 허용합니다. ElementNote의 키 리미터는 일시 중지됩니다.",
+        "Uses regular keys on your overlay. Pauses ElementNote’s key limiter."
+      );
 
   [ElementUI.Pure]
   private static string StatusOf(IModUpdates updates, bool automatic, int checks) => UpdateStatusText.For(updates);

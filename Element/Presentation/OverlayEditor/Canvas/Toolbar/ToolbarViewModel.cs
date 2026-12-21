@@ -42,7 +42,7 @@ internal sealed class ToolbarViewModel : ViewModel
     _kinds = kinds;
     Status = status;
     HasFonts = session.Fonts != null;
-    Computed<bool> scalable = Computed(() => HasSelection.Value && !Several.Value);
+    Computed<bool> scalable = Computed(() => HasSelection.Value && !Several.Value && !Unscaled.Value);
     Computed<bool> selected = Computed(() => HasSelection.Value);
     Scalable = scalable;
     Undo = Command(() => canvas.Undo(), canExecute: Computed(() => CanUndo.Value));
@@ -52,8 +52,10 @@ internal sealed class ToolbarViewModel : ViewModel
     ResetAll = Command(() => canvas.ResetAll());
     ResetElement = Command(() => canvas.ResetSelected(), canExecute: selected);
     Delete = Command(() => canvas.Delete(), canExecute: selected);
+    Hide = Command(() => canvas.ToggleHidden(), canExecute: selected);
     Add = Command(() => canvas.Add());
     Layers = Command(() => canvas.Layers());
+    Storage = Command(() => canvas.Storage());
     EndFloatView = Command(() => canvas.CloseFloatView());
     Color = Command(() => canvas.Color());
     Font = Command(() => canvas.Font(), canExecute: Computed(() => HasFonts));
@@ -95,6 +97,18 @@ internal sealed class ToolbarViewModel : ViewModel
   /// <summary>That Edit button's words, such as "Edit text".</summary>
   public readonly State<string> EditCaption = new("");
 
+  /// <summary>
+  /// One element is selected that has no scale and keeps its Edit button in
+  /// its own toolbar (a mod's element sized on its editing screen): the scale shows, unavailable.
+  /// </summary>
+  public readonly State<bool> Unscaled = new(false);
+
+  /// <summary>Only the game's own pieces are selected: they can't be deleted, so Delete's button hides them.</summary>
+  public readonly State<bool> Hides = new(false);
+
+  /// <summary>Every selected piece of the game is hidden: the button shows them again.</summary>
+  public readonly State<bool> PiecesHidden = new(false);
+
   /// <summary>The scale field's words: the selected element's percent, a dash for several, or what is being typed.</summary>
   public readonly State<string> Scale = new("100");
 
@@ -123,10 +137,15 @@ internal sealed class ToolbarViewModel : ViewModel
   public Command ResetAll { get; }
   public Command ResetElement { get; }
   public Command Delete { get; }
+
+  /// <summary>Hides the selected pieces of the game, or shows them when all are hidden.</summary>
+  public Command Hide { get; }
   public Command Add { get; }
 
   /// <summary>Opens or closes the layers panel.</summary>
   public Command Layers { get; }
+  public Command Storage { get; }
+  public readonly State<bool> StorageOpen = new(false);
 
   /// <summary>Whether the layers panel is open: its button stays lit.</summary>
   public readonly State<bool> LayersOpen = new(false);
@@ -160,10 +179,13 @@ internal sealed class ToolbarViewModel : ViewModel
     HasSelection.Value = any;
     Several.Value = several;
     // Several selected show the scale, unavailable, rather than one element's Edit.
-    bool edit = !several && _kinds.SizedInEditor(primary);
+    bool sized = !several && _kinds.SizedInEditor(primary);
+    bool edit = sized && _kinds.EditsFromToolbar(primary);
     SizedInEditor.Value = edit;
+    Unscaled.Value = sized && !edit;
     if (edit)
       EditCaption.Value = _kinds.EditCaption(primary);
+    SyncHiding(any);
     Selection.Value = SelectionLabel(any, several, primary);
     Snapping.Value = _session.Preferences.LayoutSnapping;
     SyncScale(typing, any, several, primary);
@@ -173,6 +195,24 @@ internal sealed class ToolbarViewModel : ViewModel
       Highlight.Value = UiPalette.Accent;
     }
     Status.Tick();
+  }
+
+  // Whether only the game's pieces are selected, and all of them hidden.
+  private void SyncHiding(bool any)
+  {
+    bool hides = any,
+      hidden = any;
+    foreach (IOverlayLayoutTarget target in _selection.Targets)
+    {
+      if (target is not IHideableLayoutTarget piece)
+      {
+        hides = false;
+        break;
+      }
+      hidden &= piece.Hidden;
+    }
+    Hides.Value = hides;
+    PiecesHidden.Value = hides && hidden;
   }
 
   // Counted labels are made when the count changes, not every frame.
@@ -199,7 +239,7 @@ internal sealed class ToolbarViewModel : ViewModel
   {
     float shown =
       several ? -2
-      : any ? primary.EffectiveScale * 100
+      : any ? CanvasSession.EditScale(primary) * 100
       : 100;
     if (_scaleSelection != _selection.Selected)
     {
@@ -236,7 +276,7 @@ internal sealed class ToolbarViewModel : ViewModel
   {
     if (_session.Closing || !_selection.HasSelection)
       return true;
-    float current = CanvasSession.ValidScale(_selection.Primary.EffectiveScale);
+    float current = CanvasSession.EditScale(_selection.Primary);
     float min = Mathf.Min(20, current * 100);
     float max = Mathf.Max(CanvasSession.MaximumScale * 100, current * 100);
     if (
@@ -260,7 +300,7 @@ internal sealed class ToolbarViewModel : ViewModel
   public void ScaleBy(float ratio)
   {
     if (_selection.HasSelection)
-      SetScale(_selection.Primary.EffectiveScale * ratio);
+      SetScale(CanvasSession.EditScale(_selection.Primary) * ratio);
   }
 
   private void SetScale(float scale)
@@ -270,7 +310,7 @@ internal sealed class ToolbarViewModel : ViewModel
     _lastScale = -1;
     Status.Clear();
     IOverlayLayoutTarget target = _session.Frames[_selection.Selected].Target;
-    float current = CanvasSession.ValidScale(target.EffectiveScale);
+    float current = CanvasSession.EditScale(target);
     float maximum = CanvasSession.MaximumScale;
     target.SetBounds(
       CanvasSession.ToRect(

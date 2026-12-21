@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; font-family: var(--font-sans, -apple-system, "Apple SD Gothic Neo", sans-serif); color: var(--foreground, #171717); background: var(--background, #fff); }
+  h2 { font-size: 15px; margin: 22px 0 6px; }
+  p.note { font-size: 13px; color: var(--muted-foreground, #666); margin: 0 0 10px; line-height: 1.5; }
+  .rec { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--primary, #171717); color: var(--primary-foreground, #fff); margin-left: 6px; vertical-align: 2px; }
+
+  /* Element's look, fixed palette scoped to the mock screens */
+  .scr { --bg:#0a0c10; --panel:#1b1b1d; --row:#232326; --line:#2e2e31; --txt:#ececec; --mut:#8c8c90; --acc:#ba712b; --accs:#ba712b55;
+    position: relative; aspect-ratio: 16 / 9; background: var(--bg); border-radius: var(--radius, 10px); overflow: hidden; color: var(--txt); font-size: 11px; padding: 0; }
+  .top { position:absolute; left:14px; right:14px; top:10px; display:flex; align-items:center; gap:8px; }
+  .title { font-weight:700; font-size:12px; }
+  .sp { flex:1; }
+  .btn { background: var(--row); border-radius: 6px; padding: 5px 10px; font-weight:600; }
+  .btn.pri { background: #3a3a3e; }
+  .seg { display:flex; background: var(--panel); border-radius: 999px; padding: 2px; }
+  .seg span { padding: 4px 12px; border-radius: 999px; color: var(--mut); font-weight:600; }
+  .seg span.on { background: var(--acc); color:#fff; }
+  .chip { background: var(--panel); border-radius: 999px; padding: 4px 10px; font-weight:600; }
+  .col { position:absolute; right:14px; top:40px; bottom:12px; width: 30%; display:flex; flex-direction:column; gap:5px; }
+  .left { position:absolute; left:14px; top:40px; bottom:12px; width: 20%; display:flex; flex-direction:column; gap:5px; }
+  .sec { color: var(--mut); font-size: 10px; margin: 6px 2px 1px; }
+  .r { background: var(--row); border-radius: 7px; padding: 6px 8px; display:flex; align-items:center; gap:6px; }
+  .r .v { margin-left:auto; color: var(--mut); display:flex; gap:4px; align-items:center; }
+  .sw { width: 12px; height: 12px; border-radius: 3px; display:inline-block; border:1px solid #fff3; }
+  .tog { width: 20px; height: 11px; border-radius: 999px; background: var(--acc); position:relative; }
+  .tog:after { content:""; position:absolute; right:2px; top:2px; width:7px; height:7px; border-radius:50%; background:#fff; }
+  .tog.off { background:#444; } .tog.off:after { left:2px; right:auto; }
+  .r.sel { outline: 1px solid var(--acc); }
+  .canvas { position:absolute; left:14px; top:40px; bottom:12px; right: calc(30% + 26px); border-radius: 8px; }
+  .canvas.mid { left: calc(20% + 26px); }
+  .grid { position:absolute; inset:0; background-image: radial-gradient(#ffffff14 1px, transparent 1px); background-size: 12px 12px; border-radius:8px; }
+  .keys { position:absolute; left:50%; top:58%; transform: translate(-50%,-50%); display:grid; grid-template-columns: repeat(8, 26px); gap: 3px; }
+  .k { width:26px; height:26px; border-radius:5px; background: rgba(186,113,43,.5); border: 1.5px solid rgba(255,255,255,.35); display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:700; color:#fff; position:relative; }
+  .k.p { background: rgba(186,113,43,.95); border-color:#fff; }
+  .k.s { outline: 1.5px dashed #fff; outline-offset: 2px; }
+  .rain { position:absolute; bottom:100%; left:3px; right:3px; border-radius:2px; background: linear-gradient(to top, #ba712bcc, #ba712b00); }
+  .cnt { position:absolute; bottom:1px; font-size:6px; color:#fff9; }
+  .zoom { position:absolute; left:10px; bottom:8px; display:flex; gap:4px; color: var(--mut); }
+  .zoom span { background: var(--panel); border-radius:5px; padding:3px 6px; }
+  .thumbs { display:flex; gap:6px; }
+  .card { background: var(--panel); border-radius: 8px; padding: 6px; width: 64px; }
+  .card.on { outline: 1px solid var(--acc); }
+  .mini { height: 26px; border-radius:4px; background: repeating-linear-gradient(90deg, #ba712b88 0 6px, transparent 6px 8px); margin-bottom:4px; }
+  .dock { position:absolute; left:14px; right: calc(30% + 26px); bottom:12px; height: 64px; background: var(--panel); border-radius: 8px; padding: 8px; display:flex; gap:8px; align-items:center; }
+  .list .it { display:flex; align-items:center; gap:6px; background: var(--row); border-radius:7px; padding:5px 7px; }
+  .list .it.on { outline:1px solid var(--acc); }
+  .ico { width:14px; height:14px; border-radius:3px; background: #ba712b88; }
+  .legend { font-size: 12px; color: var(--muted-foreground,#666); margin-top: 6px; line-height: 1.6; }
+  .legend b { color: var(--foreground,#171717); }
+  .bar { --bg:#0a0c10; --panel:#1b1b1d; --row:#232326; --acc:#ba712b; --mut:#8c8c90; background: var(--bg); color:#ececec; border-radius: var(--radius,10px); padding: 18px; font-size: 11px; display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .eb { display:flex; gap:6px; align-items:center; background: var(--panel); border-radius: 10px; padding: 5px; }
+</style>
+</head>
+<body>
+
+<h2>A · ElementNote 그대로, 오른쪽 열은 Element 방식 <span class="rec">추천</span></h2>
+<p class="note">가운데는 ElementNote 캔버스(격자 맞춤, 끌기, 크기 조절, 여러 개 선택)입니다. 위쪽에서 손·발과 키뷰어(16K…)를 고릅니다. 오른쪽 열은 Element 텍스트 편집기와 같은 자리에 같은 모양의 행으로 놓입니다. 키를 고르면 입력 · 위치·크기 · 모양과 색 · 글자 · 레이닝 · 횟수 · 고스트 키 행이 나오고, 행을 누르면 그 열 안에서 열립니다.</p>
+<div class="scr">
+  <div class="top">
+    <span class="title">키뷰어 편집</span>
+    <div class="seg" style="margin-left:18px"><span class="on">손</span><span>발</span></div>
+    <span class="chip">16K ⌄</span>
+    <span class="sp"></span>
+    <span class="btn">취소</span><span class="btn pri">완료</span>
+  </div>
+  <div class="canvas"><div class="grid"></div>
+    <div class="keys">
+      <div class="k">1</div><div class="k p">2<div class="rain" style="height:44px"></div></div><div class="k">3</div><div class="k s">4</div><div class="k">7</div><div class="k p">8<div class="rain" style="height:30px"></div></div><div class="k">9</div><div class="k">0</div>
+      <div class="k">Q</div><div class="k">W</div><div class="k p">E<div class="rain" style="height:18px"></div></div><div class="k">R</div><div class="k">U</div><div class="k">I</div><div class="k">O</div><div class="k">P</div>
+    </div>
+    <div class="zoom"><span>−</span><span>100%</span><span>+</span><span>격자</span></div>
+  </div>
+  <div class="col">
+    <div class="sec">고른 키 · "4"</div>
+    <div class="r">입력<span class="v"><span class="chip" style="padding:2px 8px">4</span></span></div>
+    <div class="r">위치 · 크기<span class="v">213, 0 · 65 × 65</span></div>
+    <div class="r sel">모양과 색<span class="v">평소 <i class="sw" style="background:#ba712b80"></i> 누를 때 <i class="sw" style="background:#ba712b"></i></span></div>
+    <div class="r">글자<span class="v">메이플스토리 · 24</span></div>
+    <div class="r">레이닝<span class="v"><i class="sw" style="background:#ba712b"></i><span class="tog"></span></span></div>
+    <div class="r">횟수<span class="v">안쪽 · 위<span class="tog"></span></span></div>
+    <div class="r">고스트 키<span class="v"><span class="tog off"></span></span></div>
+    <div class="sec">키뷰어 전체</div>
+    <div class="r">레이닝 속도 · 높이<span class="v">450 · 300</span></div>
+    <div class="r">요소 추가<span class="v">키 · KPS · 그래프</span></div>
+  </div>
+</div>
+<div class="legend"><b>좋은 점</b> ElementNote 사용자가 그대로 알아봄. Element 다른 편집기와 같은 열이라 배우는 것이 하나. <b>아쉬운 점</b> 요소가 많을 때 목록이 따로 없음(캔버스에서 고름).</div>
+
+<h2>B · 아래에 키뷰어 카드 줄 (Element 텍스트 편집기의 독 자리)</h2>
+<p class="note">A와 같고, 손·발 키뷰어 고르기가 위쪽 버튼 대신 아래 독의 카드 줄로 바뀝니다. 카드에는 실제 키뷰어 썸네일이 보이고, 맨 끝 카드로 새 키뷰어를 만듭니다.</p>
+<div class="scr">
+  <div class="top">
+    <span class="title">키뷰어 편집</span>
+    <span class="sp"></span>
+    <span class="btn">취소</span><span class="btn pri">완료</span>
+  </div>
+  <div class="canvas" style="bottom:86px"><div class="grid"></div>
+    <div class="keys" style="top:55%">
+      <div class="k">1</div><div class="k p">2<div class="rain" style="height:34px"></div></div><div class="k">3</div><div class="k s">4</div><div class="k">7</div><div class="k">8</div><div class="k">9</div><div class="k">0</div>
+      <div class="k">Q</div><div class="k">W</div><div class="k p">E<div class="rain" style="height:18px"></div></div><div class="k">R</div><div class="k">U</div><div class="k">I</div><div class="k">O</div><div class="k">P</div>
+    </div>
+  </div>
+  <div class="dock">
+    <div class="seg" style="flex-direction:column; border-radius:8px"><span class="on" style="border-radius:6px">손</span><span>발</span></div>
+    <div class="thumbs">
+      <div class="card on"><div class="mini"></div>16K</div>
+      <div class="card"><div class="mini" style="background:repeating-linear-gradient(90deg,#ba712b88 0 8px,transparent 8px 10px)"></div>12K</div>
+      <div class="card"><div class="mini" style="background:repeating-linear-gradient(90deg,#ba712b88 0 10px,transparent 10px 12px)"></div>10K</div>
+      <div class="card"><div class="mini" style="background:repeating-linear-gradient(90deg,#ba712b88 0 12px,transparent 12px 15px)"></div>8K</div>
+      <div class="card" style="display:flex;align-items:center;justify-content:center;color:#8c8c90">＋ 새로</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="sec">고른 키 · "4"</div>
+    <div class="r">입력<span class="v"><span class="chip" style="padding:2px 8px">4</span></span></div>
+    <div class="r">위치 · 크기<span class="v">213, 0 · 65 × 65</span></div>
+    <div class="r">모양과 색<span class="v"><i class="sw" style="background:#ba712b80"></i><i class="sw" style="background:#ba712b"></i></span></div>
+    <div class="r">글자<span class="v">24</span></div>
+    <div class="r">레이닝<span class="v"><span class="tog"></span></span></div>
+    <div class="r">횟수<span class="v"><span class="tog"></span></span></div>
+    <div class="r">고스트 키<span class="v"><span class="tog off"></span></span></div>
+  </div>
+</div>
+<div class="legend"><b>좋은 점</b> 키뷰어를 썸네일로 보고 고름. <b>아쉬운 점</b> 캔버스가 낮아짐. 텍스트 편집기의 독(값 넣기)과 같은 자리에 다른 일이 들어감.</div>
+
+<h2>C · 세 칸 (왼쪽 요소 목록 · 캔버스 · 오른쪽 속성)</h2>
+<p class="note">ElementNote 사이드바의 목록 페이지를 왼쪽 칸으로 늘 보이게 둡니다. 키·KPS·그래프를 목록에서 고르고 끌어서 순서를 바꿉니다.</p>
+<div class="scr">
+  <div class="top">
+    <span class="title">키뷰어 편집</span>
+    <div class="seg" style="margin-left:18px"><span class="on">손</span><span>발</span></div>
+    <span class="chip">16K ⌄</span>
+    <span class="sp"></span>
+    <span class="btn">취소</span><span class="btn pri">완료</span>
+  </div>
+  <div class="left list">
+    <div class="sec">요소 · 18</div>
+    <div class="it"><i class="ico"></i>1</div>
+    <div class="it"><i class="ico"></i>2</div>
+    <div class="it"><i class="ico"></i>3</div>
+    <div class="it on"><i class="ico"></i>4</div>
+    <div class="it"><i class="ico"></i>7</div>
+    <div class="it"><i class="ico" style="background:#5a8"></i>KPS</div>
+    <div class="it"><i class="ico" style="background:#58a"></i>그래프</div>
+    <div class="it" style="color:#8c8c90">＋ 요소 추가</div>
+  </div>
+  <div class="canvas mid"><div class="grid"></div>
+    <div class="keys" style="grid-template-columns: repeat(8, 20px)">
+      <div class="k" style="width:20px;height:20px">1</div><div class="k p" style="width:20px;height:20px">2<div class="rain" style="height:30px"></div></div><div class="k" style="width:20px;height:20px">3</div><div class="k s" style="width:20px;height:20px">4</div><div class="k" style="width:20px;height:20px">7</div><div class="k" style="width:20px;height:20px">8</div><div class="k" style="width:20px;height:20px">9</div><div class="k" style="width:20px;height:20px">0</div>
+      <div class="k" style="width:20px;height:20px">Q</div><div class="k" style="width:20px;height:20px">W</div><div class="k p" style="width:20px;height:20px">E</div><div class="k" style="width:20px;height:20px">R</div><div class="k" style="width:20px;height:20px">U</div><div class="k" style="width:20px;height:20px">I</div><div class="k" style="width:20px;height:20px">O</div><div class="k" style="width:20px;height:20px">P</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="sec">고른 키 · "4"</div>
+    <div class="r">입력<span class="v">4</span></div>
+    <div class="r">위치 · 크기<span class="v">213, 0 · 65 × 65</span></div>
+    <div class="r">모양과 색<span class="v"><i class="sw" style="background:#ba712b80"></i><i class="sw" style="background:#ba712b"></i></span></div>
+    <div class="r">글자<span class="v">24</span></div>
+    <div class="r">레이닝<span class="v"><span class="tog"></span></span></div>
+    <div class="r">횟수<span class="v"><span class="tog"></span></span></div>
+    <div class="r">고스트 키<span class="v"><span class="tog off"></span></span></div>
+  </div>
+</div>
+<div class="legend"><b>좋은 점</b> 겹친 키·작은 요소도 목록에서 바로 고름. <b>아쉬운 점</b> 칸이 셋이라 캔버스가 좁고 Element 다른 편집기와 모양이 달라짐.</div>
+
+<h2>오버레이 편집 화면에서 (세 안 공통)</h2>
+<div class="bar">
+  <div class="eb"><span class="chip" style="background:#232326">손 16K ⌄</span><span class="btn" style="background:#3a2a1c;color:#f0b47a">키뷰어 편집</span></div>
+  <div style="color:#8c8c90">키뷰어 요소를 고르면 뜨는 툴바: 키뷰어 고르기(손·발 카드) · 키뷰어 편집. 크기는 다른 요소처럼 배율 손잡이로.</div>
+</div>
+
+</body>
+</html>

@@ -4,7 +4,6 @@ using Element.Application.Updates;
 using Element.Bootstrap.Api;
 using Element.Bootstrap.Composition;
 using Element.Configuration;
-using Element.Infrastructure.ElementNote.Ipc;
 using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.Storage;
 using Element.Infrastructure.Updates;
@@ -25,8 +24,7 @@ public sealed class Main
   public string Path => ModEntry.Path;
 
   /// <summary>
-  /// This version's folder (Runtime/versions/&lt;v&gt;): native libraries, fonts and
-  /// the bundled ElementNote. The mod root itself when started without the launcher.
+  /// This version's folder (Runtime/versions/&lt;v&gt;): fonts and other runtime files. The mod root itself when started without the launcher.
   /// </summary>
   public string RuntimePath { get; }
 
@@ -58,8 +56,6 @@ public sealed class Main
       Instance = new Main(modEntry);
       // Before other mods load: they bind to the ElementKit this version ships.
       ElementKitAssembly.Install(Instance.LogWarning);
-      // Other mods' IPC loaders look for this mod's runtime at the mod root.
-      BundledIpcFiles.PublishToModRoot(Instance.RuntimePath, modEntry.Path, Instance.LogWarning);
       Instance.Updates = new LauncherModUpdates(modEntry.Path, Instance.LogException);
       Instance.Settings = SettingsFile.Load(modEntry);
       SettingsMigrator.Migrate(Instance.Settings);
@@ -197,7 +193,7 @@ public sealed class Main
         if (Runtime.OverlaysAvailable)
           Log("Enabled with IPC key limiter and overlays.");
         else
-          LogWarning("Enabled IPC key limiter and ElementNote viewers; font-based overlays are unavailable.");
+          LogWarning("Font-based overlays are unavailable.");
       }
       else
       {

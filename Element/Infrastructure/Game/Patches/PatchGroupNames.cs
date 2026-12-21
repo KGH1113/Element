@@ -13,6 +13,9 @@ internal static class PatchGroupNames
   /// <summary>Each editor tweak hook is its own group: a missing method turns off only that hook.</summary>
   public const string EditorTweaks = "EditorTweaks.";
   public const string Effects = "Effects";
+
+  /// <summary>Progress and timing scale when a planet moves to the next floor.</summary>
+  public const string Floor = "Floor";
   public const string Input = "Input";
   public const string Judgement = "Judgement";
 

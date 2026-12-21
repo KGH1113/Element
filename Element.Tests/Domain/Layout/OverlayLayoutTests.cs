@@ -13,7 +13,7 @@ internal static class OverlayLayoutTests
   public static void Run()
   {
     LayoutAnchorTests.Run();
-    NativeViewerGrowthTests.Run();
+    LayoutFieldsTests.Run();
     LayoutResizeTests.Run();
   }
 }

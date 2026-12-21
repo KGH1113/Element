@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Element.Domain.Overlay.Fonts;
 using Element.Infrastructure.Platform;
 using UnityEngine.TextCore.LowLevel;
-using Element.Domain.Overlay.Fonts;
 
 namespace Element.Infrastructure.Storage;
 
@@ -13,6 +13,9 @@ namespace Element.Infrastructure.Storage;
 /// </summary>
 internal static class OverlayFontFiles
 {
+  /// <summary>The font files the dialog offers and the folder takes, without the dot.</summary>
+  public static readonly string[] Extensions = { "ttf", "otf", "ttc", "otc" };
+
   private const int MaximumFacesPerFile = 64;
 
   public static List<OverlayFontFace> ReadFaces(string path, bool imported, Action<string, Exception> error)
@@ -44,7 +47,7 @@ internal static class OverlayFontFiles
     if (string.IsNullOrEmpty(extension))
       return false;
     extension = extension.Substring(1);
-    foreach (string font in FontFilePickers.Extensions)
+    foreach (string font in Extensions)
       if (string.Equals(extension, font, StringComparison.OrdinalIgnoreCase))
         return true;
     return false;

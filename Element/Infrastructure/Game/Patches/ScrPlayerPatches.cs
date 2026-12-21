@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Element.Infrastructure.Game.Patches;
 
 /// <summary>
-/// scrPlayer: the key presses that hit a tile, and the player's death.
+/// scrPlayer: the key presses that hit a tile, the hit itself (for BPM), and the player's death.
 /// CountValidKeysPressed: the input gate's prefix may answer 0 and skip the game's
 /// count; the chatter blocker's postfix runs either way and leaves a 0 alone.
 /// </summary>
@@ -73,6 +73,16 @@ internal static class ScrPlayerPatches
         return false;
       return UnityEngine.Input.GetKeyDown(key);
     }
+  }
+
+  [HarmonyPatch(typeof(scrPlayer), nameof(scrPlayer.Hit))]
+  [PatchGroup(PatchGroupNames.Bpm)]
+  private static class Hit
+  {
+    // Hit switches the chosen planet only after it moved to the next floor, so only
+    // now is the current tile the one just landed on (JipperResourcePack reads here too).
+    [HarmonyPostfix]
+    private static void Postfix() => GameHooks.Gameplay?.OnPlayerHit();
   }
 
   [HarmonyPatch(typeof(scrPlayer), nameof(scrPlayer.Die))]

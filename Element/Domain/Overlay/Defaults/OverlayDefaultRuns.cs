@@ -20,7 +20,7 @@ internal static class OverlayDefaultRuns
     OverlayValueId.VeryEarly,
     OverlayValueId.EarlyPerfect,
     OverlayValueId.PerfectEarly,
-    OverlayValueId.PurePerfect,
+    OverlayValueId.XPerfect,
     OverlayValueId.PerfectLate,
     OverlayValueId.LatePerfect,
     OverlayValueId.VeryLate,

@@ -27,6 +27,7 @@ internal sealed class TextDocumentEditing
   private readonly EditorHistory<TextEditSnapshot> _history;
   private OverlayTextDocument _document = new();
   private OverlayTextDocument _opening = new();
+  private OverlayShadowSettings _openingShadow = OverlayShadowSettings.ForText();
   private List<OverlayTextItem> _clipboardItems;
   private string _clipboardText;
   private int _caretIndex;
@@ -67,7 +68,10 @@ internal sealed class TextDocumentEditing
   public bool HasSelection => _anchor != _caretIndex;
 
   /// <summary>Whether the text differs from what it was when opened.</summary>
-  public bool Edited => !_document.SameAs(_opening);
+  public bool Edited => !_document.SameAs(_opening) || !Shadow.SameAs(_openingShadow);
+
+  /// <summary>The whole text's shadow as edited; changed in place after <see cref="RememberFormula"/>.</summary>
+  public OverlayShadowSettings Shadow { get; private set; } = OverlayShadowSettings.ForText();
 
   /// <summary>The style typing takes in an empty text, set before anything is typed.</summary>
   public OverlayColorSettings PendingColor { get; set; }
@@ -82,6 +86,9 @@ internal sealed class TextDocumentEditing
   {
     _document = OverlayTextDocument.FromRuns(text?.Runs);
     _opening = _document.Clone();
+    Shadow = (text?.Shadow ?? OverlayShadowSettings.ForText()).Clone();
+    Shadow.Color ??= OverlayColorSettings.Custom("#000000", 0f);
+    _openingShadow = Shadow.Clone();
     // Labels from converted texts become words in the game's language.
     _document.ReplaceValues(LegacyLabel);
     _caretIndex = _anchor = _document.Count;
@@ -302,7 +309,7 @@ internal sealed class TextDocumentEditing
       OverlayValueId.TooEarly or OverlayValueId.TooLate => OverlayColorSettings.Custom("#FF0000"),
       OverlayValueId.VeryEarly or OverlayValueId.VeryLate => OverlayColorSettings.Custom("#FF6F4E"),
       OverlayValueId.EarlyPerfect or OverlayValueId.LatePerfect => OverlayColorSettings.Custom("#A0FF4E"),
-      OverlayValueId.PerfectEarly or OverlayValueId.PurePerfect or OverlayValueId.PerfectLate =>
+      OverlayValueId.PerfectEarly or OverlayValueId.XPerfect or OverlayValueId.PerfectLate =>
         OverlayColorSettings.Custom(JudgementColors.Perfect),
       OverlayValueId.Overload or OverlayValueId.Miss => OverlayColorSettings.Custom(
         OverlayElementDefaults.JudgementBase
@@ -338,11 +345,12 @@ internal sealed class TextDocumentEditing
 
   public void Redo() => _history.Redo();
 
-  private TextEditSnapshot Snapshot() => new(_document.Clone(), _caretIndex, _anchor);
+  private TextEditSnapshot Snapshot() => new(_document.Clone(), _caretIndex, _anchor, Shadow.Clone());
 
   private void Restore(TextEditSnapshot snapshot)
   {
     _document = snapshot.Document.Clone();
+    Shadow = snapshot.Shadow.Clone();
     _caretIndex = snapshot.Caret;
     _anchor = snapshot.Anchor;
     _lastTypingAt = -1;

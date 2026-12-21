@@ -41,6 +41,13 @@ internal sealed class OverlayCoordinator : IDisposable
     _all = new IOverlayFeature[] { judgement, status, bpm, combo, timingScale, attempt };
   }
 
+  /// <summary>A play starts on this tile, shown or not; the next Show draws it.</summary>
+  public void BeginRun(int startFloor)
+  {
+    if (!_disposed)
+      _status.BeginRun(startFloor);
+  }
+
   public void Show()
   {
     if (_disposed)
@@ -86,14 +93,21 @@ internal sealed class OverlayCoordinator : IDisposable
     _combo.RegisterHit(hit);
   }
 
+  /// <summary>A planet moved to the next tile: progress and timing scale.</summary>
   public void RefreshFloor()
   {
     if (!IsVisible)
       return;
 
     _status.RefreshMetrics();
-    _bpm.Refresh();
     _timingScale.Refresh();
+  }
+
+  /// <summary>A hit finished and the chosen planet is the one that landed: its tile's BPM.</summary>
+  public void RefreshBpm()
+  {
+    if (IsVisible)
+      _bpm.Refresh();
   }
 
   public void RefreshAccuracy()

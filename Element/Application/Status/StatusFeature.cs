@@ -15,9 +15,14 @@ internal sealed class StatusFeature : IOverlayFeature
     _view = view;
   }
 
+  /// <summary>
+  /// A play starts on this tile, shown or not: a checkpoint restart begins a new run
+  /// while the overlay stays up, and turning record mode off mid-play keeps the run.
+  /// </summary>
+  public void BeginRun(int startFloor) => _reader.BeginRun(startFloor);
+
   public void Show()
   {
-    _reader.ResetRunState();
     _snapshot = default;
     _view.Show();
     Refresh();
@@ -69,6 +74,9 @@ internal sealed class StatusFeature : IOverlayFeature
             && _snapshot.TotalSeconds == next.TotalSeconds
           )
         )
+        && _snapshot.HasMapTime == next.HasMapTime
+        && _snapshot.MapCurrentSeconds == next.MapCurrentSeconds
+        && _snapshot.MapTotalSeconds == next.MapTotalSeconds
         && _snapshot.HasFps == next.HasFps
         && (!next.HasFps || _snapshot.Fps == next.Fps)
         && _snapshot.Language == next.Language

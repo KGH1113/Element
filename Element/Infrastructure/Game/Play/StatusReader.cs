@@ -14,10 +14,13 @@ internal sealed class StatusReader : IStatusSource
 
   public StatusReader(IRenderVideo video) => _video = video;
 
-  public void ResetRunState()
+  // The game starts a checkpoint play before its planet reaches the checkpoint (a
+  // custom level moves it two frames later, the editor never hides the overlay
+  // between plays), so the start tile comes from the play, not from the planet.
+  public void BeginRun(int startFloor)
   {
     _songStarted = false;
-    _startProgress = ReadCurrentProgress();
+    _startProgress = ProgressAt(startFloor);
   }
 
   public StatusSnapshot ReadMetrics(StatusSnapshot current)
@@ -45,6 +48,10 @@ internal sealed class StatusReader : IStatusSource
     if (controller == null || conductor == null)
       return current;
 
+    bool hasMapTime = TryReadMapTime(controller, conductor, out int mapSeconds, out int mapTotalSeconds);
+    if (hasMapTime)
+      current = current.WithMapTime(mapSeconds, mapTotalSeconds);
+
     AudioSource song = conductor.song;
     if (song != null && song.clip != null)
     {
@@ -70,24 +77,37 @@ internal sealed class StatusReader : IStatusSource
       return current.WithTime(false, currentSeconds, totalSeconds, RDString.language);
     }
 
-    scrLevelMaker levelMaker = scrLevelMaker.instance;
-    if (levelMaker == null || levelMaker.listFloors == null || levelMaker.listFloors.Count == 0)
-      return current;
-
-    double totalTime = levelMaker.listFloors[levelMaker.listFloors.Count - 1].entryTime;
-    double mapTime = controller.state == States.Start ? 0d : conductor.addoffset + conductor.songposition_minusi;
-    mapTime = Math.Max(0d, Math.Min(mapTime, totalTime));
-
-    return current.WithTime(true, (int)mapTime, Math.Max(0, (int)totalTime), RDString.language);
+    // A level without a song shows its map time in the time values too.
+    return hasMapTime ? current.WithTime(true, mapSeconds, mapTotalSeconds, RDString.language) : current;
   }
 
-  private static float ReadCurrentProgress()
+  // Read the way JipperResourcePack reads it: the conductor's place in the level, up to the last tile.
+  private static bool TryReadMapTime(
+    scrController controller,
+    scrConductor conductor,
+    out int currentSeconds,
+    out int totalSeconds
+  )
   {
-    scrController controller = scrController.instance;
+    currentSeconds = totalSeconds = 0;
     scrLevelMaker levelMaker = scrLevelMaker.instance;
-    if (controller == null || levelMaker == null || levelMaker.listFloors == null || levelMaker.listFloors.Count == 0)
+    if (levelMaker == null || levelMaker.listFloors == null || levelMaker.listFloors.Count == 0)
+      return false;
+
+    double totalTime = Math.Max(0d, levelMaker.listFloors[levelMaker.listFloors.Count - 1].entryTime);
+    double mapTime = controller.state == States.Start ? 0d : conductor.addoffset + conductor.songposition_minusi;
+    mapTime = Math.Max(0d, Math.Min(mapTime, totalTime));
+    currentSeconds = (int)mapTime;
+    totalSeconds = (int)totalTime;
+    return true;
+  }
+
+  private static float ProgressAt(int floor)
+  {
+    scrLevelMaker levelMaker = scrLevelMaker.instance;
+    if (levelMaker == null || levelMaker.listFloors == null || levelMaker.listFloors.Count == 0)
       return 0f;
 
-    return Mathf.Clamp01((float)controller.currentSeqID / levelMaker.listFloors.Count);
+    return Mathf.Clamp01((float)floor / levelMaker.listFloors.Count);
   }
 }

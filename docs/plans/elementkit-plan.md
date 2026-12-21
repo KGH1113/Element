@@ -1,6 +1,6 @@
 # ElementKit 계획
 
-> 상태: P0 완료, P1 중 값 구현(`feat/elementkit`), 오버레이 요소 프로토타입(`feat/elementkit-elements`) · 2026-11-10
+> 상태: 값 완료, 오버레이 요소는 보이는 모습까지 ElementUI로(`feat/elementkit-elementui`) · 2026-12-14
 
 다른 모드가 만든 오버레이도 Element 안에서 보이고, Element 방식대로 고칠 수 있게 합니다.
 모드는 **값**, **프리셋**, **오버레이 요소**를 넣습니다. 배치와 편집 화면의 틀, 그리고 라벨·버튼·색 선택기 같은
@@ -20,7 +20,11 @@ Element를 필수로 두지 않아도 됩니다([오버레이 요소](#오버레
 | 예시 모드로 값 등록부터 화면 표시까지 확인 | 완료 |
 | 오버레이 요소: `[Element]` + `OverlayElement<TSettings>`, Element가 스스로 찾음(호출·필수 모드 없음) | 프로토타입 |
 | 편집 화면: ElementUI로 쓰고(`Editor`), Element 선택기(`EditorParts`)를 더함. 옛 부품 방식(`OnEdit(EditorPage)`)은 2026-11-17에 없앰 | 프로토타입 |
-| 그리기 도우미(`Drawing`): 오버레이 폰트 글자, 둥근 상자, 하이라이트 색 | 프로토타입 |
+| 요소 툴바(`Toolbar`): 선택한 요소의 설정을 바로 바꾸고 한 번에 실행 취소 | 완료 |
+| 배율(`Scales = true`): 모서리 손잡이·+/−로 크기 조절, 편집 화면 미리보기에도 반영 | 완료 |
+| 보이는 모습(`Body`): ElementUI로 쓰고, 설정·값·`Poll`로 읽은 모드 상태를 따라감. 오버레이 폰트(`Font.Custom`), 하이라이트 색, `Paint` 칠하기(`Painting`). 2026-12-14에 `Root`·`Drawing`·`OnUpdate` 방식을 없앰 | 완료 |
+| Element 안의 UI는 ElementUI만: 모드 코드의 `Configure`·네이티브 뷰를 Element가 거절(ElementUI UI031) | 완료 |
+| Element 설정 안의 모드 페이지 | 시안 먼저 |
 | 요소 추가 → 기타 → 모드별 목록, 편집 화면(실시간 미리보기·실행 취소), 모드가 없을 때 상자 | 프로토타입 |
 | 예시 모드의 오버레이 요소, Element 없이도 실행(`LoadAfter`, ElementKit 호출을 한 클래스에) | 프로토타입 |
 | 색 선택기의 하이라이트 따르기·그라디언트(`Paint`) | 프로토타입 |
@@ -239,32 +243,38 @@ NuGet 패키지(`ElementKit`)가 해 주는 일:
 Element가 그 요소를 배치하고 편집할 수 있게 합니다. 모드가 Element에서 정보를 가져올 필요는 없습니다.
 
 ```csharp
+using ElementKit;
 using static ElementUI.UI;
 using static ElementKit.EditorParts;
 
 [Serializable]
-public sealed class BarsSettings            // JsonUtility로 저장: 숫자, bool, 문자열, Color, 리스트…
+public sealed class BarsSettings            // JsonUtility로 저장: 숫자, bool, 문자열, Color, Paint, 리스트…
 {
-    public Color Fill = new(1f, .62f, .26f);
-    public int Count = 16;
+    public Paint Fill = Paint.HighlightColor();
+    public float Width = 480;
 }
 
 [Element("bars", "진행 막대", "Progress bars")]
 public sealed class ProgressBars : OverlayElement<BarsSettings>
 {
-    protected override void OnCreate() { /* Root 아래에 UGUI를 만듦. Drawing.Box/Text 도우미 */ }
-    protected override void OnSettingsChanged() => Size = new Vector2(480, 96);
-    protected override void OnUpdate() { /* 매 프레임 모드 상태를 읽어 갱신 */ }
+    protected override View Body(ElementContext<BarsSettings> e)          // 보이는 모습도 ElementUI
+    {
+        Polled<float> progress = e.Poll(() => MyMod.Progress);            // 보이는 동안 한 프레임에 한 번 읽음
+        return ZStack(Alignment.Leading,
+            Capsule().Fill(new Color(1, 1, 1, .15f)),
+            Capsule().Fill(() => e.Settings.Fill).Frame(width: () => e.Settings.Width * progress.Value))
+          .Frame(width: () => e.Settings.Width, height: () => 12);
+    }
 
     protected override View Editor(EditorViewModel<BarsSettings> vm) =>   // ElementUI로 편집 화면을 씀
         VStack(spacing: 12,
             ColorPicker(vm.L("채우기 색", "Fill"), Bind(() => vm.Settings.Fill)),
-            Stepper(vm.L("막대 수", "Bars"), Bind(() => vm.Settings.Count), 2, 64));
+            Slider(vm.L("너비", "Width"), Bind(() => vm.Settings.Width), 80, 960));
 }
 ```
 
-**순서:** 놓인 요소마다 인스턴스 하나. `LoadSettings` → `OnCreate` → `OnSettingsChanged` → 보이는 동안 매 프레임 `OnUpdate`.
-`IsPreview`는 Element 편집기에서 보일 때 참이라, 데이터가 없으면 예시를 그리면 됩니다.
+**순서:** 놓인 요소마다 인스턴스 하나. 설정을 읽고 → `Body`를 한 번 만들고 → 보이는 동안 매 프레임 `Poll`을 읽음. `Body`는 Element가 요소를 새로 그릴 때(놓을 때, 모드가 돌아올 때, 오버레이 폰트나 하이라이트 색이 바뀔 때) 다시 만듭니다.
+`e.IsPreview`는 Element 편집기에서 보일 때 참이라, 데이터가 없으면 예시를 그리면 됩니다.
 
 **편집 화면:** Element가 틀(어두운 배경, 취소·완료, Esc, 실행 취소, 기준점)과 **실시간 미리보기**를 맡습니다.
 미리보기는 같은 클래스의 두 번째 인스턴스라, 모드는 따로 만들 것이 없습니다. `Editor`는 그 인스턴스의 설정을 읽는
@@ -283,13 +293,12 @@ public sealed class ProgressBars : OverlayElement<BarsSettings>
 버튼이 여러 설정을 한 번에 바꾼 것도, 슬라이더를 한 번 끌어 바꾼 것도 실행 취소 한 번입니다.
 옛 부품 방식에 있던 자유 배치(`At`), `Root` 아래 직접 만든 UI, 글자 목록 부품(`List`)은 없습니다. 편집 화면은 속성 열 하나입니다.
 
-`Paint`는 하이라이트 색·단색·그라디언트를 담는 저장용 클래스입니다. `Drawing.Box(...).Paint`에 넣으면 그라디언트와 하이라이트 따르기까지 그려 주고,
-글자처럼 한 색만 필요하면 `Drawing.Solid(paint)`로 지금 색을 얻습니다. `Shortcut`은 `Pressed`로 이번 프레임에 눌렸는지 알려 줍니다.
+`Paint`는 하이라이트 색·단색·그라디언트를 담는 저장용 클래스입니다. `Body`에서 `Capsule().Fill(() => e.Settings.Fill)`로 칠하면 그라디언트와 하이라이트 따르기까지 그려 주고,
+글자처럼 한 색만 필요하면 `.Foreground(() => paint)`나 `Painting.Solid(paint)`를 씁니다. `Shortcut`은 `Pressed`로 이번 프레임에 눌렸는지 알려 줍니다(모드의 자기 업데이트에서 읽음).
 
 화면은 미리보기 오른쪽 속성 열(텍스트 편집기의 열과 같은 자리)에 놓이고, 길면 스크롤됩니다. `Editor`를 쓰지 않은 요소는 미리보기와 기준점만 있습니다.
 
-**그리기 도우미(`Drawing`):** `Text`(오버레이 기본 폰트, 플레이어가 폰트를 바꾸면 따라감), `SetFont`(폰트 선택기에서 고른 폰트),
-`Box`(크기를 바꾸면 바로 따라가는 둥근 상자, `Color` 또는 `Paint`), `Highlight`, `Solid`, `Place`(왼쪽 위 기준 배치). 그 밖은 UGUI를 그대로 씁니다. 그린 것은 오버레이 캔버스 안이라 녹화 모드·렌더를 따릅니다.
+**보이는 모습(`Body`):** ElementUI 뷰와 Element가 주는 부품만 씁니다. 글자는 오버레이 기본 폰트(플레이어가 바꾸면 따라감)이고 `Font.Custom(이름, 크기)`로 폰트 선택기에서 고른 폰트를 씁니다. `Paint`는 `Painting`의 `Fill`·`Foreground`·`Solid`로 칠합니다(그라디언트, 하이라이트 따르기). 요소 크기는 `Body`의 크기이고, 그린 것은 오버레이 캔버스 안이라 녹화 모드·렌더를 따릅니다. 모드 코드가 `Configure`나 직접 만든 네이티브 뷰로 UGUI에 닿으면 Element가 거절하고(UI031) 그 요소를 멈춥니다. 모자란 그리기는 ElementUI에 SwiftUI 이름으로 더합니다.
 
 **저장:** 설정은 요소마다 `OverlayLayoutSettings.Mod.Data`에 문자열로 저장되어 실행 취소, 취소 버튼, 프로필, 내보내기를 따릅니다.
 나중 버전에 필드를 더하면 예전 요소에서는 기본값으로 시작합니다.

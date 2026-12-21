@@ -5,6 +5,7 @@ using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
+using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -49,6 +50,8 @@ internal static class FieldChips
       return new[] { new FieldChip("mixed", L("여러 개", "Mixed"), OverlayValueType.Color) { Muted = true } };
     if (!string.IsNullOrEmpty(color.Formula))
       return Of(OverlayVariable.Parse(color.Formula), OverlayValueType.Color);
+    if (color.IsImage)
+      return new[] { Of(OverlayPiece.ImagePiece(color.Image), 0, OverlayValueType.Paint) };
     shown.a = 1;
     if (color.IsGradient)
       return new[]
@@ -88,20 +91,37 @@ internal static class FieldChips
     {
       case OverlayPieceKind.Operator:
         return new FieldChip(key, LineViewModel.Label(piece), OverlayValueType.Number) { Operator = true };
-      case OverlayPieceKind.Condition:
-        return new FieldChip(key, L("조건", "Condition"), around);
+      case OverlayPieceKind.Function:
+        // A function wears f and the mark of what it gives: a condition, steps or pick what the field takes.
+        Domain.Overlay.Functions.OverlayFunction function = Domain.Overlay.Functions.OverlayFunctions.Of(piece);
+        return new FieldChip(key, FunctionNames.Label(piece), function?.FollowsPlace == true ? around : type)
+        {
+          Function = true,
+        };
+      case OverlayPieceKind.Font:
+        return new FieldChip(key, FontLabel(piece.Text), OverlayValueType.Font);
       case OverlayPieceKind.Group:
         return new FieldChip(key, L("계산", "Calculation"), around);
       case OverlayPieceKind.Text:
         string words = piece.Text.Length > 8 ? piece.Text.Substring(0, 7) + "…" : piece.Text;
         return new FieldChip(key, words, type) { Blank = piece.Text.Length == 0 };
+      case OverlayPieceKind.Image:
+        string name = LineViewModel.Label(piece);
+        return new FieldChip(key, name.Length > 16 ? name.Substring(0, 15) + "…" : name, OverlayValueType.Image)
+        {
+          Blank = piece.Text.Length == 0,
+        };
       case OverlayPieceKind.Color:
         return new FieldChip(key, piece.Text, OverlayValueType.Color)
         {
           HasSwatch = true,
           Swatch = OverlayTextComposer.ParseHex(piece.Text),
         };
-      case OverlayPieceKind.Value when OverlayValueCatalog.Get(piece.Value).IsColor:
+      case OverlayPieceKind.Time:
+        return new FieldChip(key, piece.Text, OverlayValueType.Time) { Blank = piece.Text.Length == 0 };
+      case OverlayPieceKind.Key:
+        return new FieldChip(key, LineViewModel.Label(piece), OverlayValueType.Key) { Blank = piece.Text.Length == 0 };
+      case OverlayPieceKind.Value when piece.IsHighlightColor:
         return new FieldChip(key, LineViewModel.Label(piece), OverlayValueType.Color)
         {
           HasSwatch = true,
@@ -110,5 +130,14 @@ internal static class FieldChips
       default:
         return new FieldChip(key, LineViewModel.Label(piece), type) { Digits = LineViewModel.DigitsPattern(piece) };
     }
+  }
+
+  // A font as its family's name; the overlay's own font as such.
+  private static string FontLabel(string key)
+  {
+    if (string.IsNullOrEmpty(key))
+      return L("기본 글꼴", "Default font");
+    int bar = key.IndexOf('|');
+    return bar > 0 ? key.Substring(0, bar) : key;
   }
 }

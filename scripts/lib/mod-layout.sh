@@ -15,8 +15,6 @@ source "${BASH_SOURCE[0]%/*}/context.sh"
 source "${BASH_SOURCE[0]%/*}/guards.sh"
 # shellcheck source=artifacts.sh
 source "${BASH_SOURCE[0]%/*}/artifacts.sh"
-# shellcheck source=ipc-bundle.sh
-source "${BASH_SOURCE[0]%/*}/ipc-bundle.sh"
 
 ELEMENT_MOD_INFO="$ELEMENT_PROJECT_ROOT/Element/Info.json"
 ELEMENT_MOD_INFO_TOOL="${BASH_SOURCE[0]%/*}/mod-info.mjs"
@@ -30,19 +28,21 @@ mod_runtime_dir() {
   printf '%s/Runtime/versions/%s\n' "$1" "$(mod_version)"
 }
 
-# stage_mod <mod folder> <payload target> [font platform] [development]
-# Writes the version folder, its launcher, the root Info.json, the shared IPC
-# bundle and a fresh Runtime/state.json. User settings at the root stay.
+# stage_mod <mod folder> <payload target> [asset platform] [development]
+# Writes the version folder, its launcher, the root Info.json and a fresh Runtime/state.json. User settings at the root stay.
 # "development" marks the version so it never replaces itself with a release.
 stage_mod() {
-  local destination="$1" target="$2" fonts="${3:-}" development="${4:-}"
+  local destination="$1" target="$2" platform="${3:-}" development="${4:-}"
   local version runtime
   require_command node
   version="$(mod_version)"
   runtime="$destination/Runtime/versions/$version"
 
+  # The version folder is written whole: files an earlier build of the same
+  # version left (a library that moved to another mod) must not stay behind.
+  [ -d "$runtime" ] && safe_remove_tree "$runtime" "$destination"
   copy_core_payload "$runtime" "$target"
-  copy_assets "$runtime" "$fonts"
+  copy_assets "$runtime" "$platform"
   rm -f "$runtime/.update.json"
   if [ "$development" = "development" ]; then
     : > "$runtime/.development"
@@ -52,7 +52,6 @@ stage_mod() {
 
   mkdir -p "$destination/Runtime/launchers/$version"
   cp "$ELEMENT_BUILD_OUTPUT/Element.Launcher.dll" "$destination/Runtime/launchers/$version/"
-  copy_ipc_bundle "$destination"
   cp "$ELEMENT_PROJECT_ROOT/LICENSE.md" "$ELEMENT_PROJECT_ROOT/THIRD_PARTY_NOTICES.md" "$destination/"
   node "$ELEMENT_MOD_INFO_TOOL" launcher "$ELEMENT_MOD_INFO" "$destination/Info.json"
   node "$ELEMENT_MOD_INFO_TOOL" state "$version" "$destination/Runtime/state.json"
@@ -65,7 +64,7 @@ remove_legacy_payload() {
   local destination="$1" name
   rm -f "$destination/Element.dll" "$destination/Element.pdb" "$destination/libElementTrackpad.dylib"
   rm -f "$destination"/Element.dll.*.cache
-  for name in native Assets ElementNote; do
+  for name in native Assets; do
     if [ -e "$destination/$name" ]; then
       safe_remove_tree "$destination/$name" "$destination"
     fi

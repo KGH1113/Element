@@ -32,6 +32,9 @@ internal interface ICanvasActions
   void ResetSelected();
   void Delete();
 
+  /// <summary>Hides the selected pieces of the game, or shows them again when all of them are hidden; one undo step.</summary>
+  void ToggleHidden();
+
   /// <summary>Opens or closes Add Element's menu.</summary>
   void Add();
 
@@ -48,6 +51,8 @@ internal interface ICanvasActions
 
   /// <summary>Opens or closes the layers panel above the toolbar.</summary>
   void Layers();
+
+  void Storage();
 
   /// <summary>Makes the selected elements one group.</summary>
   void Group();

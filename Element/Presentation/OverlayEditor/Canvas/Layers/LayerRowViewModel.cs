@@ -12,7 +12,7 @@ internal sealed class LayerRowViewModel : ViewModel
 {
   public LayerRowViewModel(string key) => Key = key;
 
-  /// <summary>"e:" and the element's id, or "g:" and the group's.</summary>
+  /// <summary>"e:" and the element's id, "g:" and the group's, or "p:" and a game piece's.</summary>
   public readonly string Key;
 
   /// <summary>The element it stands for; null for a group's card.</summary>
@@ -27,6 +27,9 @@ internal sealed class LayerRowViewModel : ViewModel
   /// <summary>An element shown inside an open group, set in under it.</summary>
   public bool Child;
 
+  /// <summary>One of the game's own pieces, under the game's card: picked, never carried.</summary>
+  public bool Game;
+
   public string Name = "";
 
   /// <summary>What it is, under its name: "Text", "Key viewer", a mod's name, or for a group how many elements it holds.</summary>
@@ -40,6 +43,9 @@ internal sealed class LayerRowViewModel : ViewModel
 
   /// <summary>Picked on the canvas.</summary>
   public bool Selected;
+
+  /// <summary>보이기 hides the element now: its card says so with a struck-through eye.</summary>
+  public bool Hidden;
 
   /// <summary>The group's color: the stripe on its card and beside its elements.</summary>
   public UiColor Rail;

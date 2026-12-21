@@ -22,11 +22,8 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
   // Escape ends a rename; that frame's Escape must not also leave the page.
   private int _renameCancelledFrame = -1;
 
-  // An export waiting for ElementNote to save the key viewers; one at a time.
   private Task<ProfileOutcome> _export;
 
-  // Key viewer swaps that failed before; only a new failure is put into words.
-  private int _keyViewerFailuresShown;
 
   /// <summary>Import and export need the system's file window.</summary>
   public readonly bool FilesSupported;
@@ -86,7 +83,6 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
         }
       )
     );
-    _keyViewerFailuresShown = _profiles.KeyViewerFailures;
     Refresh();
   }
 
@@ -117,7 +113,6 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
   {
     Fonts.Tick();
     FinishExport();
-    ShowKeyViewerFailure();
   }
 
   public override bool HandleEscape() => RenameTakesEscape() || Fonts.DismissPicker() || Dismiss(Creating);
@@ -376,7 +371,6 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       _export = export;
   }
 
-  // ElementNote saved the key viewers into the file, or didn't answer in time.
   private void FinishExport()
   {
     if (_export == null || !_export.IsCompleted)
@@ -398,43 +392,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       ShowMessage(ProfileProblemText.For(outcome, ProfileAction.Export), true);
       return;
     }
-    ShowMessage(
-      outcome.KeyViewersLeftOut
-        ? L(
-          "'"
-            + outcome.Detail
-            + "' 파일로 내보냈지만 ElementNote가 꺼져 있어 키뷰어는 담지 못했어요. 키뷰어도 담으려면 ElementNote를 켜고 다시 내보내 주세요.",
-          "Exported as '"
-            + outcome.Detail
-            + "', but without key viewers: ElementNote isn't running. Open ElementNote and export again to include them."
-        )
-        : L("'" + outcome.Detail + "' 파일로 내보냈어요.", "Exported as '" + outcome.Detail + "'."),
-      outcome.KeyViewersLeftOut
-    );
-  }
-
-  // The profile changed, but ElementNote still shows the key viewers of the one before.
-  private void ShowKeyViewerFailure()
-  {
-    int failures = _profiles.KeyViewerFailures;
-    if (failures == _keyViewerFailuresShown)
-      return;
-    _keyViewerFailuresShown = failures;
-    string name = _profiles.KeyViewersFailedProfile;
-    if (name == null)
-      return;
-    ShowMessage(
-      L(
-        "ElementNote 키뷰어를 '"
-          + name
-          + "' 프로필 것으로 바꾸지 못했어요. ElementNote를 껐다 켜면 다시 바꿔요. 이유는 UMM 로그에 있어요.",
-        "ElementNote didn't switch to the key viewers of '"
-          + name
-          + "'. Restart ElementNote to try again; the UMM log says why."
-      ),
-      true
-    );
-    ElementUI.Runtime.Probe();
+    ShowMessage(ProfileProblemText.Exported(outcome), false);
   }
 
   // ---- Helpers ----

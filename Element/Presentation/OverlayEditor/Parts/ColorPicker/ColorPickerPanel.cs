@@ -139,13 +139,19 @@ internal sealed class ColorPickerPanel
   /// </summary>
   public void RememberChange() => RememberOnce();
 
-  /// <summary>Takes the edit for undo before the first change since the picker opened.</summary>
+  /// <summary>
+  /// Takes the edit for undo before the first change since the picker opened.
+  /// A change while it is closed (the dock finishing the color) is a step of
+  /// its own and starts no session, so the picker's next first change is
+  /// still taken when it opens.
+  /// </summary>
   private void RememberOnce()
   {
-    if (_snapshotTaken)
+    bool open = Picker != null && Picker.Visible;
+    if (_snapshotTaken && open)
       return;
     _remember();
-    _snapshotTaken = true;
+    _snapshotTaken = open;
   }
 
   // The color button lets go of its lit state once the picker closes.

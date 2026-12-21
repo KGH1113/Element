@@ -33,11 +33,6 @@ internal static class RuntimeFiles
     }
     if (!SemanticVersion.Same(declared, version))
       throw new InvalidDataException("The runtime Info.json declares " + declared + ", expected " + version + ".");
-    foreach (string file in ModLayout.IpcBundle)
-    {
-      if (!File.Exists(Path.Combine(directory, file)))
-        throw new InvalidDataException("The runtime is missing " + file + ".");
-    }
     foreach ((string file, string assembly) in Assemblies)
     {
       string path = Path.Combine(directory, file);

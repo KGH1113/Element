@@ -5,8 +5,11 @@ using System.Reflection;
 using System.Text;
 using System.Xml.Serialization;
 using Element.Configuration;
+using Element.Configuration.KeyViewer;
+using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
 using Element.Tests.Support;
+using UnityEngine;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Configuration;
@@ -41,7 +44,9 @@ internal static class SavedFormatTests
   {
     string saved = Fixture("profile.eprofile");
     Check(WriteProfile(SampleProfile()) == saved, "profiles are exported as before");
-    using MemoryStream stream = new(Encoding.UTF8.GetBytes(saved));
+    string legacy = saved.Replace("</Content>", "</Content><KeyViewers>old app data</KeyViewers>");
+    Check(legacy != saved, "include the old app data");
+    using MemoryStream stream = new(Encoding.UTF8.GetBytes(legacy));
     ProfileFileResult read = ProfileFileCodec.Read(stream);
     Check(read.Problem == ProfileFileProblem.None, "a profile file written before imports: " + read.Problem);
     Check(WriteProfile(read.File) == saved, "a profile file written before reads back whole");
@@ -101,14 +106,14 @@ internal static class SavedFormatTests
   private static ProfileFile SampleProfile()
   {
     ProfileContent content = Sample<ProfileContent>();
-    content.SettingsVersion = ElementSettings.CurrentSettingsVersion;
+    // Match the historical profile fixture even when the live settings version advances.
+    content.SettingsVersion = 13;
     return new ProfileFile
     {
       Format = ProfileFile.CurrentFormat,
       ModVersion = "1.2.3",
       Name = "Sample",
       Content = content,
-      KeyViewers = "KeyViewers",
     };
   }
 
@@ -126,7 +131,7 @@ internal static class SavedFormatTests
 
   private static string Lines(string text) => text.Replace("\r\n", "\n").TrimEnd('\n');
 
-  // Every saved field gets a value, so a field of every saved class is in the file.
+  // Fill the fields that existed when the fixtures were written. Later optional sections have their own round trips.
   private static T Sample<T>()
     where T : class, new()
   {
@@ -138,7 +143,16 @@ internal static class SavedFormatTests
   private static void Fill(object target, int depth)
   {
     foreach (FieldInfo field in target.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
-      if (!field.IsInitOnly)
+      if (
+        !field.IsInitOnly
+        && field.Name != nameof(ElementSettings.OverlayStorages)
+        && field.FieldType != typeof(OverlayStoredValue)
+        && field.FieldType != typeof(KeyViewerGraph)
+        && field.FieldType != typeof(KeyViewerVisual)
+        && field.Name != nameof(ElementSettings.KeyViewerOnlyInput)
+        && !(target is KeyViewerStat && field.Name == nameof(KeyViewerStat.KeysBelow))
+        && !(target is OverlayKeyViewerSettings && field.Name == nameof(OverlayKeyViewerSettings.ReferenceScale))
+      )
         field.SetValue(target, Value(field.FieldType, field.Name, depth));
   }
 
@@ -156,12 +170,16 @@ internal static class SavedFormatTests
       return 0.5f;
     if (type == typeof(double))
       return 0.25;
+    if (type == typeof(Color))
+      return new Color(0.5f, 0.25f, 0.75f, 1f);
+    if (type == typeof(KeyViewerColor))
+      return new KeyViewerColor(new Color(0.5f, 0.25f, 0.75f, 1f));
     if (type.IsEnum)
     {
       Array values = Enum.GetValues(type);
       return values.GetValue(values.Length - 1);
     }
-    if (depth > 8)
+    if (depth > 10)
       return null;
     if (type.IsArray)
     {

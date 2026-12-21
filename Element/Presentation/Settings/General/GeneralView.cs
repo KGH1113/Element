@@ -16,13 +16,13 @@ internal sealed class GeneralView : View<GeneralViewModel>
 
   public override View Body =>
     VStack(
-      spacing: 12,
+      spacing: 10,
       // Rows left out of this install are left out of the stack too.
       VM.HasProfiles
         ? ProfilesLink()
         : null,
       VStack(
-          spacing: 16,
+          spacing: 12,
           Text(L("설정 단축키", "Settings shortcut")).Font(Font.Heading.Sized(17)),
           new ShortcutField(VM.Shortcut, UiIconKind.Reset)
         )
@@ -30,17 +30,14 @@ internal sealed class GeneralView : View<GeneralViewModel>
         .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading)
         .Background(Colors.Surface, 12),
       SwitchCard(
+        L("Element 키뷰어의 키만 입력 허용", "Allow only keys from Element viewers"),
+        () => VM.ViewerInputStatus.Value,
+        Bind(() => VM.Settings.KeyViewerOnlyInput)
+      ),
+      SwitchCard(
         L("움직임 줄이기", "Reduce motion"),
         L("설정 전환과 스위치 움직임을 즉시 적용합니다.", "Use immediate menu and switch transitions."),
         Bind(() => VM.Settings.ReduceUiMotion)
-      ),
-      SwitchCard(
-        L("ElementNote 자동 열기/닫기", "Auto open/close ElementNote"),
-        L(
-          "게임을 켜면 ElementNote를 열고, 게임을 끄면 함께 닫습니다.",
-          "Open ElementNote with the game and close it when the game quits."
-        ),
-        Bind(() => VM.Settings.AutoOpenCloseDmNote)
       ),
       VM.HasUpdates
         ? SwitchCard(
@@ -65,7 +62,7 @@ internal sealed class GeneralView : View<GeneralViewModel>
             Image(ElementIcons.Of(UiIconKind.PageForward), 22).Foreground(Colors.Accent)
           )
           .Padding(new Insets(10, 20, 10, 20))
-          .Frame(maxWidth: float.PositiveInfinity, minHeight: 80),
+          .Frame(maxWidth: float.PositiveInfinity, minHeight: 72),
         () => VM.OpenProfiles,
         ButtonStyle.Plain
       )

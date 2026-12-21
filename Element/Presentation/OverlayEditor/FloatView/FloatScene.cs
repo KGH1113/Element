@@ -318,11 +318,11 @@ internal sealed class FloatScene : IDisposable, ITrackpadViewport
 
   public void SuppressWheel() => _nativeFrame = Time.frameCount;
 
-  public void Orbit(Vector2 delta) => _orbit.Orbit(delta, false);
+  public void Scroll(Vector2 delta) => _orbit.Orbit(delta, false);
 
   public void Rotate(float degrees) => _orbit.Rotate(degrees);
 
-  public void Magnify(float delta) => _orbit.Magnify(delta);
+  public void Magnify(float delta, Vector2 normalizedPosition) => _orbit.Magnify(delta);
 
   public void Dispose()
   {

@@ -26,14 +26,13 @@ internal sealed class TextOverlayElement : OverlayElementTarget
 {
   private readonly OverlayValues _values;
   private readonly OverlayFonts _fonts;
+  private readonly OverlayShadowedFonts _shadowFonts;
+  private readonly OverlayShadowResolver _shadow = new();
   private readonly TextMeshProUGUI _text;
   private readonly OverlayContentGeometry _geometry;
   private readonly StringBuilder _builder = new(128);
   private readonly List<OverlayCompiledRun> _runs = new();
-  private readonly OverlayTextPulse _pulse;
   private readonly OverlayTextGradients _gradients;
-  private readonly List<(int Start, int Length)> _animated = new();
-  private readonly OverlayShownValues _shown = new();
   private bool _preview;
   private bool _hasLegacy;
   private LegacyOverlayPlacement _legacy;
@@ -54,6 +53,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     _laidOut = _ => _textVersion++;
     _values = values;
     _fonts = fonts;
+    _shadowFonts = new OverlayShadowedFonts(fonts);
     _text = OverlayTextFactory.AddText(
       Rect.gameObject,
       fonts.DefaultAsset,
@@ -73,8 +73,6 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       false,
       ContentSizeChanged
     );
-    _pulse = Rect.gameObject.AddComponent<OverlayTextPulse>();
-    _pulse.Initialize(_text);
     _gradients = Rect.gameObject.AddComponent<OverlayTextGradients>();
     _gradients.Initialize(_text);
     _text.OnPreRenderText += _laidOut;
@@ -133,11 +131,11 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       if (_text.alignment != alignment)
         _text.alignment = alignment;
     }
-    ValueMask = OverlayTextComposer.Compile(Settings.Text.Runs, _runs, _gradients);
+    Settings.Text.Shadow ??= OverlayShadowSettings.ForText();
+    _shadow.Compile(Settings.Text.Shadow);
+    ValueMask = OverlayTextComposer.Compile(Settings.Text.Runs, _runs, _gradients) | _shadow.Mask;
     _hasSizeFormula = _runs.Exists(run => run.Size != null);
     // Edited runs start over: what they showed before is no change to grow on.
-    _pulse.Stop();
-    _shown.Clear();
     Render();
   }
 
@@ -159,11 +157,16 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   private float BaseScale =>
     _hasLegacy && OverlayElementDefaults.TryGet(_legacyKey, out OverlayDefaultElement element) ? element.BaseScale : 1f;
 
+  /// <inheritdoc/>
+  protected override Element.Domain.Overlay.Variables.IOverlayNumberSource FieldValues =>
+    _preview ? _values?.WithSamples : _values;
+
   public override void SetPreview(bool preview)
   {
     if (_preview == preview)
       return;
     _preview = preview;
+    base.SetPreview(preview);
     // Examples and live values swapping places is no change to grow on.
     Render(true);
   }
@@ -176,6 +179,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   public override void Refresh(OverlayValueMask changes, bool settle = false)
   {
     FollowGrowth(changes, _preview ? _values?.WithSamples : _values);
+    FollowFields(changes);
     // Size formulas give pixels as drawn, so they follow the element's scale.
     if (
       changes.Overlaps(ValueMask)
@@ -188,22 +192,29 @@ internal sealed class TextOverlayElement : OverlayElementTarget
 
   public void Render() => Render(false);
 
+  /// <summary>The fonts as this text draws them, with its shadow.</summary>
+  internal OverlayShadowedFonts ShadowedFonts => _shadowFonts;
+
   private void Render(bool settle)
   {
     if (Settings == null)
       return;
     _themeVersion = UiTheme.Version;
     _renderedScale = EffectiveScale;
-    if (_fontVersion != _fonts.Version)
+    bool shadowChanged = _shadowFonts.Use(
+      _shadow.Resolve(Settings.Text?.Shadow, _preview ? _values?.WithSamples : _values, UiTheme.Accent)
+    );
+    if (_fontVersion != _fonts.Version || shadowChanged)
     {
       _fontVersion = _fonts.Version;
       // The material goes after the font, which resets it.
       if (_text.font != _fonts.DefaultAsset)
         _text.font = _fonts.DefaultAsset;
-      if (_text.fontSharedMaterial != _fonts.DefaultMaterial)
-        _text.fontSharedMaterial = _fonts.DefaultMaterial;
+      Material material = _shadowFonts.DefaultMaterial;
+      if (_text.fontSharedMaterial != material)
+        _text.fontSharedMaterial = material;
     }
-    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _renderedScale, _fonts, _animated);
+    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _renderedScale, _shadowFonts);
     _gradients.SetSource(_preview ? _values?.WithSamples : _values, UiTheme.Accent);
     string before = _text.text;
     _text.Assign(_builder);
@@ -220,22 +231,6 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       Vector2 preferred = _text.GetPreferredValues();
       if (Rect.sizeDelta != preferred)
         Rect.sizeDelta = preferred;
-    }
-    PulseChanged(settle);
-  }
-
-  // An animated value that shows something new grows. The links in the text
-  // are the animated values that show something, in order.
-  private void PulseChanged(bool settle)
-  {
-    int link = 0;
-    for (int slot = 0; slot < _animated.Count; slot++)
-    {
-      (int start, int length) = _animated[slot];
-      if (_shown.Update(slot, _builder, start, length) && !settle && Enabled)
-        _pulse.Play(link);
-      if (length > 0)
-        link++;
     }
   }
 
@@ -280,12 +275,18 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   /// </summary>
   public override void Rasterize(ViewerCoverRuns runs)
   {
-    TMP_TextInfo info = OnScreen ? _text.textInfo : null;
+    if (OnScreen)
+      RasterizeText(_text, _fonts, runs);
+  }
+
+  internal static void RasterizeText(TextMeshProUGUI text, OverlayFonts fonts, ViewerCoverRuns runs)
+  {
+    TMP_TextInfo info = text.isActiveAndEnabled ? text.textInfo : null;
     if (info == null)
       return;
-    Matrix4x4 toWorld = _text.rectTransform.localToWorldMatrix;
+    Matrix4x4 toWorld = text.rectTransform.localToWorldMatrix;
     float height = Screen.height;
-    FontAtlasPixels atlases = _fonts.Atlases;
+    FontAtlasPixels atlases = fonts?.Atlases;
     // Most glyphs share one material, and so one atlas: read them once.
     Material shaded = null;
     bool traced = false;
@@ -308,7 +309,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       {
         shaded = material;
         Texture texture = material != null ? material.mainTexture : null;
-        traced = texture != null && atlases.TryRead(texture, out atlas);
+        traced = texture != null && atlases != null && atlases.TryRead(texture, out atlas);
         if (traced)
           shading = GlyphShading.Of(material, atlas.Width, atlas.Height);
       }

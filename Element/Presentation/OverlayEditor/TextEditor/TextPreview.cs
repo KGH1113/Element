@@ -32,10 +32,11 @@ internal sealed class TextPreview
   private readonly List<OverlayColorSettings> _composedGradients = new();
   private TextOverlayElement _element;
   private TextMeshProUGUI _preview;
-  private OverlayTextPulse _previewPulse;
   private OverlayTextGradients _previewGradients;
   private float _previewScale = 1;
   private int _fontVersion = -1;
+  private TextShadow _shadow;
+  private OverlayShadowedFonts _shadowFonts;
 
   public TextPreview(TextDocumentEditing text, OverlayValues values)
   {
@@ -43,10 +44,10 @@ internal sealed class TextPreview
     _values = values;
   }
 
-  public TextMeshProUGUI Text => _preview;
+  /// <summary>The shadow the preview draws, as it is edited.</summary>
+  public void UseShadow(TextShadow shadow) => _shadow = shadow;
 
-  /// <summary>Plays a value's growth on the preview.</summary>
-  public OverlayTextPulse Pulse => _previewPulse;
+  public TextMeshProUGUI Text => _preview;
 
   /// <summary>How much larger than in the game it is drawn.</summary>
   public float Shown { get; private set; } = 1;
@@ -78,6 +79,13 @@ internal sealed class TextPreview
   /// </summary>
   public bool ShowsNothing(int item) => _blank.Contains(item);
 
+  /// <summary>
+  /// Whether value <c>item</c> is open in the dock and isn't a whole value yet
+  /// (a slot it needs is empty): until it is, its place shows empty, though
+  /// the text keeps what it had.
+  /// </summary>
+  public System.Func<int, bool> Unfinished { get; set; }
+
   /// <summary>The text's middle in screen pixels from the top left.</summary>
   public Vector2 Center { get; private set; }
 
@@ -98,10 +106,9 @@ internal sealed class TextPreview
       Horizontal(element.Alignment)
     );
     _fontVersion = element.Fonts.Version;
+    _shadowFonts = new OverlayShadowedFonts(element.Fonts);
     _preview.textWrappingMode = TextWrappingModes.NoWrap;
     _preview.overflowMode = TextOverflowModes.Overflow;
-    _previewPulse = preview.gameObject.AddComponent<OverlayTextPulse>();
-    _previewPulse.Initialize(_preview);
     _previewGradients = preview.gameObject.AddComponent<OverlayTextGradients>();
     _previewGradients.Initialize(_preview);
   }
@@ -129,6 +136,7 @@ internal sealed class TextPreview
     Empty = _text.Document.Count == 0 && _text.Composition.Length == 0;
     if (_preview.gameObject.activeSelf == Empty)
       _preview.gameObject.SetActive(!Empty);
+    ApplyShadow();
     Compose(elementScale);
     _preview.fontSize = OverlayElementDefaults.TextSize;
     _preview.text = _builder.ToString();
@@ -162,8 +170,18 @@ internal sealed class TextPreview
     _fontVersion = fonts.Version;
     if (_preview.font != fonts.DefaultAsset)
       _preview.font = fonts.DefaultAsset;
-    if (_preview.fontSharedMaterial != fonts.DefaultMaterial)
-      _preview.fontSharedMaterial = fonts.DefaultMaterial;
+    Material material = _shadowFonts?.DefaultMaterial ?? fonts.DefaultMaterial;
+    if (_preview.fontSharedMaterial != material)
+      _preview.fontSharedMaterial = material;
+  }
+
+  // The shadow as edited: other materials for the text's own font and its runs' tags.
+  private void ApplyShadow()
+  {
+    if (_shadow == null || _shadowFonts == null || !_shadowFonts.Use(_shadow.Look()))
+      return;
+    if (_preview.fontSharedMaterial != _shadowFonts.DefaultMaterial)
+      _preview.fontSharedMaterial = _shadowFonts.DefaultMaterial;
   }
 
   /// <summary>The box the text's gradients span, in its local space.</summary>
@@ -237,7 +255,8 @@ internal sealed class TextPreview
         OverlayTextComposer.OpenStyle(_builder, PaintColor(item.Color, highlight, samples), size, font);
         _builder.Append("<link=\"").Append(OverlayTextComposer.ValueLink).Append("\">");
         int before = _builder.Length;
-        OverlayFormulaText.Append(_builder, OverlayVariable.Parse(item.Value), _values, true);
+        if (Unfinished?.Invoke(i) != true)
+          OverlayFormulaText.Append(_builder, OverlayVariable.Parse(item.Value), _values, true);
         if (_builder.Length == before)
         {
           // It shows nothing now: its place is kept open here, to be seen and picked.
@@ -264,7 +283,7 @@ internal sealed class TextPreview
   }
 
   // A run in another font than the default switches to it, as in the game.
-  private string FontTag(string font) => _element?.Fonts?.OpenTag(font);
+  private string FontTag(string font) => _shadowFonts?.OpenTag(font) ?? _element?.Fonts?.OpenTag(font);
 
   private static float ItemSize(OverlayTextItem item, IOverlayNumberSource samples, float elementScale) =>
     OverlayTextComposer.Size(item.Size, OverlayFormulaText.Compile(item.SizeFormula), samples, elementScale);

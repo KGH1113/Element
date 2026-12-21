@@ -22,12 +22,12 @@ internal sealed class PlanetsViewModel : SettingsPageViewModel
   private float _nextPoll;
   private bool _open;
 
-  /// <summary>The planet whose tab is picked: 0 fire, 1 ice, 2 the third planet.</summary>
+  /// <summary>The planet whose tab is picked: 0 fire, 1 ice, 2 wind.</summary>
   public int Planet;
 
   public readonly PlanetViewModel Fire;
   public readonly PlanetViewModel Ice;
-  public readonly PlanetViewModel Third;
+  public readonly PlanetViewModel Wind;
 
   /// <summary>The planet whose tab is picked: what the page's switch and part rows edit.</summary>
   public Computed<PlanetViewModel> Picked { get; }
@@ -45,11 +45,11 @@ internal sealed class PlanetsViewModel : SettingsPageViewModel
     PlanetAppearanceOptions planets = Settings.Gameplay.Planets;
     Fire = Own(new PlanetViewModel(0, planets.Red));
     Ice = Own(new PlanetViewModel(1, planets.Blue));
-    Third = Own(new PlanetViewModel(2, planets.Green));
+    Wind = Own(new PlanetViewModel(2, planets.Green));
     Picked = Computed(() =>
       Planet == 0 ? Fire
       : Planet == 1 ? Ice
-      : Third
+      : Wind
     );
     PreviewCaption = Computed(() =>
       Preview == null ? L("공 미리보기를 불러올 수 없습니다.", "Planet preview is unavailable.")
@@ -103,7 +103,7 @@ internal sealed class PlanetsViewModel : SettingsPageViewModel
   private PlanetViewModel PlanetAt(int index) =>
     index == 0 ? Fire
     : index == 1 ? Ice
-    : Third;
+    : Wind;
 
   private Look LookNow() => new(Planet, Settings.Gameplay.Planets.Enabled, PlanetAt(Planet).Profile);
 

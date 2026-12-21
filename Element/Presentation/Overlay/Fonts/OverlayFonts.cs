@@ -16,7 +16,7 @@ namespace Element.Presentation.Overlay.Fonts;
 /// them, never during play unless a setting changed, and fonts nothing uses
 /// any more are freed a frame later, once no text still points at them.
 /// </summary>
-internal sealed class OverlayFonts : IDisposable
+internal sealed class OverlayFonts : IOverlayFontTags, IDisposable
 {
   // TMP's tag registry is global and can't forget an entry, so every load gets
   // a name of its own: a font loaded again never meets its freed self.
@@ -35,6 +35,7 @@ internal sealed class OverlayFonts : IDisposable
   private int _releaseFrame;
   private int _sourceRevision;
   private Entry _default;
+  private readonly OverlayShadowMaterials _shadows = new();
 
   public OverlayFonts(
     TMP_FontAsset bundled,
@@ -95,6 +96,32 @@ internal sealed class OverlayFonts : IDisposable
     return Load(key)?.Tag;
   }
 
+  /// <summary>
+  /// <see cref="OpenTag(string)"/> in the material that draws
+  /// <paramref name="shadow"/>; the fonts' own tags for the shadow texts
+  /// always had.
+  /// </summary>
+  public string OpenTag(string key, in OverlayTextShadow shadow)
+  {
+    if (shadow.Equals(OverlayTextShadow.Base))
+      return OpenTag(key);
+    if (string.IsNullOrEmpty(key) || string.Equals(key, DefaultKey, StringComparison.OrdinalIgnoreCase))
+      return null;
+    Entry entry = Load(key);
+    if (entry?.Asset == null || entry.Material == null)
+      return null;
+    return _shadows.Get(entry.Material, entry.Asset.name, shadow).Tag;
+  }
+
+  /// <summary><see cref="DefaultMaterial"/> drawing <paramref name="shadow"/>.</summary>
+  public Material DefaultMaterialWith(in OverlayTextShadow shadow)
+  {
+    Material material = DefaultMaterial;
+    return shadow.Equals(OverlayTextShadow.Base) || material == null
+      ? material
+      : _shadows.Get(material, null, shadow).Material;
+  }
+
   public const string CloseTag = "</font>";
 
   /// <summary>
@@ -148,7 +175,7 @@ internal sealed class OverlayFonts : IDisposable
     if (_releasing.Count > 0 && Time.frameCount > _releaseFrame)
     {
       foreach (Entry entry in _releasing)
-        entry.Dispose();
+        Free(entry);
       _releasing.Clear();
     }
     if (_source == null)
@@ -184,7 +211,13 @@ internal sealed class OverlayFonts : IDisposable
         if (layout?.Text?.Runs != null)
           foreach (OverlayTextRun run in layout.Text.Runs)
             if (run != null && !string.IsNullOrEmpty(run.Font))
-              used.Add(OverlayFontKey.Normalize(run.Font));
+            {
+              // A font a function gives keeps every font its answers can give.
+              if (Text.OverlayTextComposer.IsFontFormula(run.Font))
+                Text.OverlayTextComposer.FontKeysIn(run.Font, used);
+              else
+                used.Add(OverlayFontKey.Normalize(run.Font));
+            }
     List<string> unused = null;
     foreach (string key in _loaded.Keys)
       if (!used.Contains(key))
@@ -213,8 +246,16 @@ internal sealed class OverlayFonts : IDisposable
         latin.ClearFontAssetData(setAtlasSizeToZero: true);
   }
 
+  // A font's shadowed copies go with it.
+  private void Free(Entry entry)
+  {
+    _shadows.Forget(entry.Material);
+    entry.Dispose();
+  }
+
   public void Dispose()
   {
+    _shadows.Dispose();
     Atlases.Dispose();
     foreach (Entry entry in _releasing)
       entry.Dispose();

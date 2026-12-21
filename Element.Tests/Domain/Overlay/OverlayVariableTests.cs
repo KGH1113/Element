@@ -3,6 +3,7 @@ using System.Linq;
 using Element.Application.Settings;
 using Element.Configuration;
 using Element.Configuration.Overlay;
+using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Tests.Support;
@@ -35,9 +36,12 @@ internal static class OverlayVariableTests
       "\"Acc \" {accuracy} \"%\"",
       "#5AC8FA",
       "true",
-      "if({accuracy};>=;100;{highlight-color};#FFFFFF)",
+      "if(all({accuracy}>=100);{highlight-color};#FFFFFF)",
       "\"x\" ({combo}*2)",
-      "if({miss};=;0;\"FC\";)",
+      "if(all(any({miss}=0;{combo}>100)=true);\"FC\";)",
+      "round({combo}*2;1;4;true)",
+      "mix({progress-current};#FF5A5F;{highlight-color})",
+      "{combo}^2",
     };
     foreach (string text in saved)
       Check(
@@ -52,10 +56,12 @@ internal static class OverlayVariableTests
     OverlayVariable condition = OverlayVariable.Parse("if({accuracy};>=;100;60;40)");
     Check(
       condition.Count == 1
-        && condition[0].Kind == OverlayPieceKind.Condition
-        && condition[0].Slots[OverlayPiece.Compare][0].Op == '≥',
-      "a condition is one piece with five slots"
+        && OverlayFunctions.Is(condition[0], OverlayFunctions.If)
+        && condition[0].Slots.Length == 5
+        && condition[0].Slots[OverlayFunctions.Sign][0].Op == '≥',
+      "the condition owns both sides and its sign"
     );
+    Check(condition.Serialize() == "if(all({accuracy}>=100);60;40)", "and saves the new way: " + condition.Serialize());
     Check(condition.Mask.Contains(OverlayValueId.Accuracy), "the values in its slots are read");
     Check(OverlayVariable.Parse("{song-title}+1").Serialize() == "1", "words can't be calculated with");
   }
@@ -118,12 +124,18 @@ internal static class OverlayVariableTests
     Check(Problem("", OverlayValueType.Any, true) == null, "an empty value in a text can");
     OverlayTypeProblem slot = Problem("if({combo};>=;;60;40)", OverlayValueType.Number);
     Check(
-      slot?.Kind == OverlayTypeProblemKind.Empty && slot.Slot == OverlayPiece.Right,
-      "an empty slot is named: " + slot?.Slot
+      slot?.Kind == OverlayTypeProblemKind.Empty
+        && slot.Slot == OverlayFunctions.Right
+        && OverlayFunctions.Is(slot.Owner, OverlayFunctions.If),
+      "an empty slot is named, with the function it is in: " + slot?.Slot
     );
     Check(
-      Problem("if({combo};>=;100;\"PERFECT\";40)", OverlayValueType.Number)?.Slot == OverlayPiece.Result,
-      "a result must be what the field needs"
+      Problem("if({combo};>=;100;\"PERFECT\";40)", OverlayValueType.Number)?.Slot == OverlayFunctions.Then,
+      "an answer must be what the field needs"
+    );
+    Check(
+      Problem("if({song-title}>\"a\";60;40)", OverlayValueType.Number)?.Slot == OverlayFunctions.Sign,
+      "words compare by = ≠ and contains, not by size"
     );
     Check(
       Problem("if({combo};>=;100;\"FC\";)", OverlayValueType.Any) == null,
@@ -155,8 +167,8 @@ internal static class OverlayVariableTests
     );
     OverlayVariable condition = OverlayVariable.Parse("if({@v1};>=;100;60;40)");
     Check(
-      condition.Serialize() == "if(;>=;100;60;40)",
-      "in a condition its slot is left empty: " + condition.Serialize()
+      condition.Serialize() == "if(all(cmp(;>=;100));60;40)",
+      "in a comparison its side is left empty: " + condition.Serialize()
     );
     Check(
       condition.TryNumber(new Numbers { [OverlayValueId.Combo] = 120 }, out double result, out _) && result == 40,
@@ -173,8 +185,8 @@ internal static class OverlayVariableTests
     OverlayVariable nested = OverlayVariable.Parse("if({miss};if({combo};>=;100;<;>=);1;60;40)");
     Check(
       OverlayVariableTypes.Check(nested, OverlayValueType.Number) == null
-        && nested.Serialize() == "if({miss};if({combo};>=;100;<;>=);1;60;40)",
-      "a condition's comparison may itself be a condition that gives comparisons: " + nested.Serialize()
+        && nested.Serialize() == "if(all(cmp({miss};if(all({combo}>=100);<;>=);1));60;40)",
+      "a comparison's sign may itself be given by a condition: " + nested.Serialize()
     );
     Check(
       nested.TryNumber(new Numbers { [OverlayValueId.Combo] = 120, [OverlayValueId.Miss] = 0 }, out double many, out _)
@@ -189,8 +201,8 @@ internal static class OverlayVariableTests
     );
     Check(
       OverlayVariableTypes.Check(OverlayVariable.Parse("if({miss};{combo};1;60;40)"), OverlayValueType.Number)
-        is { Slot: OverlayPiece.Compare },
-      "a number can't be what a condition compares by"
+        is { Slot: OverlayFunctions.Sign },
+      "a number can't be what a comparison compares by"
     );
 
     OverlayVariable point = OverlayVariable.Parse("at(TopLeft)");
@@ -247,7 +259,7 @@ internal static class OverlayVariableTests
       "the lowest stop is the color underneath"
     );
     Check(
-      converted.Formula == "if({accuracy};>=;100;{highlight-color};if({accuracy};>=;99.5;#5AC8FA;#FFFFFF))",
+      converted.Formula == "if(all({accuracy}>=100);{highlight-color};if(all({accuracy}>=99.5);#5AC8FA;#FFFFFF))",
       "the stops become conditions, the highest outside: " + converted.Formula
     );
     Check(

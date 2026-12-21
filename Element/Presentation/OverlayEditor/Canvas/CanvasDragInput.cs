@@ -96,10 +96,10 @@ internal sealed class CanvasDragInput
     _dragging = hovered;
     _handle = handle;
     _start = target.Bounds;
-    _pointerStart = CanvasSession.PointerFor(target, mouse);
+    _pointerStart = mouse;
     _pressPosition = mouse;
     _pressMoved = false;
-    _scale = CanvasSession.ValidScale(target.EffectiveScale);
+    _scale = CanvasSession.EditScale(target);
     return false;
   }
 
@@ -164,7 +164,7 @@ internal sealed class CanvasDragInput
 
   private void DragBox(CanvasFrame frame, Vector2 mouse)
   {
-    Vector2 pointer = CanvasSession.PointerFor(frame.Target, mouse);
+    Vector2 pointer = mouse;
     float dx = pointer.x - _pointerStart.x,
       dy = pointer.y - _pointerStart.y;
     LayoutBounds resized = OverlayLayoutGeometry.Drag(
@@ -209,7 +209,7 @@ internal sealed class CanvasDragInput
   private void DragSeveral(Vector2 mouse)
   {
     IOverlayLayoutTarget primary = _session.Frames[_dragging].Target;
-    Vector2 pointer = CanvasSession.PointerFor(primary, mouse);
+    Vector2 pointer = mouse;
     float dx = pointer.x - _pointerStart.x,
       dy = pointer.y - _pointerStart.y;
     ClampSeveralMove(_severalStart, ref dx, ref dy);
@@ -297,9 +297,8 @@ internal sealed class CanvasDragInput
       foreach (IOverlayLayoutTarget member in _selection.Targets)
       {
         Rect bounds = member.Bounds;
-        Vector2 local = CanvasSession.PointerFor(member, pointer);
         int drawn = _session.DrawIndex(member);
-        if (!bounds.Contains(local) || drawn < front)
+        if (!bounds.Contains(pointer) || drawn < front)
           continue;
         owner = _session.IndexOf(member);
         front = drawn;
@@ -313,12 +312,11 @@ internal sealed class CanvasDragInput
     else if (_selection.HasSelection)
     {
       IOverlayLayoutTarget selected = frames[_selection.Selected].Target;
-      Vector2 selectedPointer = CanvasSession.PointerFor(selected, pointer);
       bool sized = _sizedInEditor(selected);
       bestHandle = OverlayLayoutGeometry.HitTest(
         CanvasSession.ToBounds(selected.Bounds),
-        selectedPointer.x,
-        selectedPointer.y,
+        pointer.x,
+        pointer.y,
         sized ? 0 : 10 * _session.UiScale
       );
       // Elements sized in their editor only move.
@@ -340,12 +338,11 @@ internal sealed class CanvasDragInput
       Rect bounds = index == _selection.Selected ? target.Bounds : target.SelectionBounds;
       if (bounds.width <= 0 || bounds.height <= 0)
         continue;
-      Vector2 localPointer = CanvasSession.PointerFor(target, pointer);
       bool resizable = index == _selection.Selected && Resizable(target);
       LayoutHandle handle = OverlayLayoutGeometry.HitTest(
         CanvasSession.ToBounds(bounds),
-        localPointer.x,
-        localPointer.y,
+        pointer.x,
+        pointer.y,
         resizable ? 10 * _session.UiScale : 0
       );
       if (!resizable && handle != LayoutHandle.None)

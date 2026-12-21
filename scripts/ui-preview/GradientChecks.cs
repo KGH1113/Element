@@ -48,14 +48,14 @@ namespace Element.Editor
       bool reduceMotion = preferences.ReduceUiMotion;
       preferences.ReduceUiMotion = false;
       Rect resting = ScreenRectOf(ShapeRect(shapes));
-      Call(ShapeColorsOf(shapes), "Open", false);
+      Call(ShapeColorsOf(shapes), "Open", ShapeColorTarget.Fill);
       EditorGlide glide = Field<EditorGlide>(Field<EditorPreviewSpace>(shapes, "_space"), "_glide");
       Assert(glide.Moving && ScreenRectOf(ShapeRect(shapes)) == resting,
         "opening the picker starts the shape gliding from where it was, without a jump");
-      Call(ShapeColorsOf(shapes), "Open", false);
+      Call(ShapeColorsOf(shapes), "Open", ShapeColorTarget.Fill);
       // The checks below measure where things land, so they settle at once.
       preferences.ReduceUiMotion = true;
-      Call(ShapeColorsOf(shapes), "Open", false);
+      Call(ShapeColorsOf(shapes), "Open", ShapeColorTarget.Fill);
       UiColorPicker picker = ShapeColorsOf(shapes).Picker;
       GradientHandles handles = ShapeGradientOf(shapes).Handles;
       Assert(picker.Visible && picker.InCompactPlace && !picker.Gradient.IsGradient && !handles.Visible,
@@ -63,14 +63,15 @@ namespace Element.Editor
       RectTransform bar = Field<RectTransform>(picker.Gradient, "_bar");
       Settle();
       Assert(!bar.gameObject.activeInHierarchy, "a solid color has no color bar: " + PathOf(bar));
-      Assert(picker.Root.GetComponentsInChildren<Pressable>(false).All(button => button.name != "Make gradient"),
-        "no button makes a gradient: 그라데이션 is a value in the color's list");
+      Assert(!picker.Root.GetComponentsInChildren<Pressable>(false).Any(button => button.name == "Make gradient")
+        && DockListed(DockOf(shapes), "Value make-gradient"),
+        "a gradient is a value in the list; the picker has no button for it");
 
       // A new shape follows the highlight.
       Assert(Field<OverlayShapeSettings>(shapes, "_shape").Fill.Highlight && picker.Model.FollowsHighlight, "a new shape's fill follows the highlight");
       SaveFrame(camera, texture, canvases, name + "-gradient-hover");
 
-      // 그라데이션 picked from the list makes a gradient whose new color shows at once.
+      // The list's Gradient makes a gradient whose new color shows at once.
       DockProbe dock0 = DockOf(shapes);
       Press(DockChip(dock0, "Value make-gradient"));
       Settle();
@@ -216,21 +217,6 @@ namespace Element.Editor
       }
       Assert(first.r > 200 && first.b > 200 && last.b > last.r, "the text runs from white into blue: " + first + " → " + last);
       SaveFrame(camera, texture, canvases, name + "-gradient-text");
-      // A growing value keeps the colors it has at rest.
-      OverlayTextRun fpsRun = fps.Settings.Text.Runs.Last(run => run.IsValue);
-      fpsRun.Animate = true;
-      fps.Apply();
-      host.Values.Set(OverlayValueId.Fps, new System.Text.StringBuilder("87654"), 87654);
-      host.Tick();
-      fpsText.ForceMeshUpdate();
-      OverlayTextPulse fpsPulse = Field<OverlayTextPulse>(fps, "_pulse");
-      Assert(fpsPulse.Playing, "an animated FPS grows on a new value");
-      Color32[] growingColors = GlyphColors(fpsText.textInfo);
-      fpsPulse.Stop();
-      fpsText.ForceMeshUpdate();
-      Color32[] restingColors = GlyphColors(fpsText.textInfo);
-      Assert(growingColors.Length > 0 && growingColors.SequenceEqual(restingColors), "a growing value keeps the gradient it has at rest");
-      fpsRun.Animate = false;
       // The checks after these expect the text as the layout's history knows it.
       for (int i = 0; i < original.Count; i++)
         fps.Settings.Text.Runs[i].Color = original[i];
@@ -245,6 +231,8 @@ namespace Element.Editor
       Call(TextColorOf(text), "OpenPicker");
       UiColorPicker textPicker = TextColorOf(text).Picker;
       textPicker.Model.SetSource(false);
+      Settle();
+      Call(text, "Render");
       Settle();
       RectTransform textBar = Field<RectTransform>(textPicker.Gradient, "_bar");
       Press(DockChip(DockOf(text), "Value make-gradient"));

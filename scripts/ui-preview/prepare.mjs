@@ -11,6 +11,7 @@ const folders = [
   'Element/Domain/Overlay',
   'Element/Domain/Layout',
   'Element/Domain/KeyViewer',
+  'Element/Domain/ElementNoteMod',
   // Ports and use cases the settings UI, the layout editor and the overlay use.
   'Element/Application/Updates',
   'Element/Application/Files',
@@ -19,18 +20,26 @@ const folders = [
   'Element/Application/Effects',
   'Element/Application/Input',
   'Element/Application/Fonts',
+  'Element/Application/Images',
   'Element/Application/Layout',
   'Element/Application/KeyViewer',
   'Element/Application/Mods',
+  // The ElementNoteMod move window and the install it drives.
+  'Element/Application/ElementNoteMod',
+  'Element/Presentation/ElementNoteMod',
   'Element/Presentation/Ui',
   'Element/Presentation/Settings',
   'Element/Presentation/OverlayEditor',
   'Element/Presentation/Overlay/Canvas',
+  'Element/Presentation/Overlay/Covers',
   'Element/Presentation/Overlay/Elements',
+  'Element/Presentation/Overlay/Hud',
   'Element/Presentation/Overlay/Text',
   'Element/Presentation/Overlay/Shape',
+  'Element/Presentation/Overlay/KeyViewer',
   'Element/Presentation/Overlay/Mods',
   'Element/Presentation/Overlay/Fonts',
+  'Element/Presentation/Overlay/Images',
   'Element/Presentation/Overlay/Migration',
 ];
 
@@ -40,21 +49,24 @@ const files = [
   'Element/Domain/Tweaks/ChatterFilter.cs',
   'Element/Domain/Tweaks/PlanetColorRule.cs',
   'Element/Domain/Judgement/JudgementColors.cs',
-  'Element/Domain/Rendering/RenderViewerPlacement.cs',
   'Element/Application/Gameplay/IPlanetPreview.cs',
   // The values texts show; the value writers need the game.
   'Element/Presentation/Overlay/Values/NumberText.cs',
   'Element/Presentation/Overlay/Values/OverlayValues.cs',
   'Element/Presentation/Overlay/Values/OverlayLabels.cs',
   'Element/Presentation/Overlay/Values/OverlayLocalization.cs',
+  // The clock, the keys held, the judgment just made and the storages: the editors read and preview them.
+  ...['ChangeWatch', 'PreviousWatch', 'ClockValues', 'KeyValues', 'HitValues', 'OverlayStorages', 'OverlayKeyLabels']
+    .map(name => `Element/Presentation/Overlay/Values/${name}.cs`),
+  'Element/Application/Rendering/IRenderVideo.cs',
   'Element/Presentation/Notices/UpdateStatusText.cs',
-  ...['OverlayFontCatalog', 'OverlayFontFolder', 'InstalledFontList', 'OverlayFontFiles', 'OverlayFontFaces', 'OverlayFontSampling', 'ProfileFileStore']
+  'Element/Infrastructure/Storage/BundlePlatform.cs',
+  'Element/Infrastructure/Storage/KeyViewerRainBundle.cs',
+  ...['OverlayFontCatalog', 'OverlayFontFolder', 'InstalledFontList', 'OverlayFontFiles', 'OverlayFontFaces', 'OverlayFontSampling', 'ProfileFileStore', 'OverlayImageFolder']
     .map(name => `Element/Infrastructure/Storage/${name}.cs`),
-  ...['IFontFilePicker', 'FontFilePickers', 'MacFontFilePicker', 'WindowsFontFilePicker']
+  ...['IFilePicker', 'FilePickers', 'MacFilePicker', 'WindowsFilePicker']
     .map(name => `Element/Infrastructure/Platform/${name}.cs`),
   'Element/Infrastructure/Mods/ElementClasses.cs',
-  ...['INativeViewerLayoutHost', 'INativeViewerHost', 'NativeViewerLayoutTarget', 'NativeViewerSamplePreview']
-    .map(name => `Element/Infrastructure/ElementNote/Viewers/${name}.cs`),
   ...['PlanetPreviewRenderer', 'PlanetPreviewSource', 'PlanetPreviewSources', 'PlanetPreviewVisual', 'PlanetPreviewObjects']
     .map(name => `Element/Infrastructure/Game/Planets/${name}.cs`),
 ];
@@ -64,10 +76,9 @@ for (const folder of folders)
   for (const name of fs.readdirSync(path.join(root, folder), { recursive: true }))
     if (name.endsWith('.cs'))
       sources.push(path.join(root, folder, name));
-// ElementKit, minus Kit.cs: the preview attaches values through KitRegistry and
-// lists its element's mod itself, without UMM.
+// ElementKit, whole: Kit.cs is only the version now, with nothing of UMM's.
 for (const name of fs.readdirSync(path.join(root, 'ElementKit'), { recursive: true }))
-  if (name.endsWith('.cs') && name !== 'Kit.cs' && !/^(bin|obj)[\\/]/.test(name))
+  if (name.endsWith('.cs') && !/^(bin|obj)[\\/]/.test(name))
     sources.push(path.join(root, 'ElementKit', name));
 
 const seen = new Map();

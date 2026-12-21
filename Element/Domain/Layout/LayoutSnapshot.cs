@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
 
 namespace Element.Domain.Layout;
 
@@ -7,16 +8,52 @@ namespace Element.Domain.Layout;
 internal sealed class LayoutSnapshot
 {
   private readonly List<OverlayLayoutSettings> _values = new();
+  private readonly List<OverlayStorageSettings> _storages;
 
-  public LayoutSnapshot(IEnumerable<OverlayLayoutSettings> source)
+  // Ordinary moves reuse this reference. Only a finished viewer edit takes a new copy.
+  public KeyViewerSnapshot Viewers { get; }
+
+  public LayoutSnapshot(
+    IEnumerable<OverlayLayoutSettings> source,
+    KeyViewerSnapshot viewers = null,
+    List<OverlayStorageSettings> storages = null
+  )
   {
+    _storages = OverlayLayoutSettings.CopyStorages(storages);
+    Viewers = viewers;
     foreach (OverlayLayoutSettings value in source)
       if (value != null)
         _values.Add(value.Clone());
   }
 
-  public void Restore(IList<OverlayLayoutSettings> destination)
+  // Keep the last live value in the step we are leaving, even for entries about to be deleted.
+  public void RememberValues(List<OverlayStorageSettings> storages)
   {
+    if (storages == null)
+      return;
+    foreach (OverlayStorageSettings item in _storages)
+    {
+      OverlayStorageSettings live = storages.Find(other => other.Key == item.Key);
+      if (item.SameDefinition(live))
+        item.Current = live.Current?.Clone();
+    }
+  }
+
+  public void Restore(IList<OverlayLayoutSettings> destination, List<OverlayStorageSettings> storages = null)
+  {
+    if (storages != null && !OverlayLayoutSettings.SameStorages(storages, _storages))
+    {
+      List<OverlayStorageSettings> restored = OverlayLayoutSettings.CopyStorages(_storages);
+      // Keep play progress for unchanged entries when undoing a different edit.
+      foreach (OverlayStorageSettings item in restored)
+      {
+        OverlayStorageSettings live = storages.Find(other => other.Key == item.Key);
+        if (item.SameDefinition(live))
+          item.Current = live.Current;
+      }
+      storages.Clear();
+      storages.AddRange(restored);
+    }
     RestoreOrder(destination);
     foreach (OverlayLayoutSettings target in destination)
     {
@@ -36,7 +73,11 @@ internal sealed class LayoutSnapshot
 
   public bool Matches(LayoutSnapshot other)
   {
-    if (!SameOrder(other))
+    if (
+      Viewers != other.Viewers
+      || !SameOrder(other)
+      || !OverlayLayoutSettings.SameStorages(_storages, other._storages)
+    )
       return false;
     foreach (OverlayLayoutSettings a in _values)
     {

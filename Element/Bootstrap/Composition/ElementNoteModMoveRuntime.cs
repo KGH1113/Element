@@ -1,0 +1,108 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Element.Application.ElementNoteMod;
+using Element.Infrastructure.ElementNoteMod;
+using Element.Presentation.ElementNoteMod;
+using ElementKit;
+using TMPro;
+using UnityEngine;
+
+namespace Element.Bootstrap.Composition;
+
+/// <summary>
+/// The move of ElementNote's in-game viewer to ElementNoteMod: decides at start
+/// whether to ask, then shows the window once the game is idle (not playing, no
+/// settings window, no render) and runs it while it is open.
+/// </summary>
+internal sealed class ElementNoteModMoveRuntime : IDisposable
+{
+  // Lets the game's first screen settle before the window covers it.
+  private const float ShowAfterSeconds = 1.5f;
+
+  /// <summary>
+  /// A package to install instead of the real source: a path to an
+  /// ElementNoteMod-&lt;os&gt;.zip, for trying the window on a development PC.
+  /// </summary>
+  private const string PackageOverride = "ELEMENT_ELEMENTNOTEMOD_PACKAGE";
+
+  private readonly ElementNoteModMove _move;
+  private readonly MoveScreen _screen;
+  private readonly Func<bool> _busy;
+  private readonly float _startedAt;
+  private bool _ask;
+
+  /// <param name="busy">The game is in play, a render runs or settings are open: the window waits.</param>
+  /// <param name="save">Writes the settings file; false when it couldn't.</param>
+  /// <param name="layoutsChanged">The layouts in use gained ElementNoteMod's viewers.</param>
+  public ElementNoteModMoveRuntime(
+    Main main,
+    TMP_FontAsset font,
+    Func<bool> busy,
+    Func<bool> save,
+    Action layoutsChanged
+  )
+  {
+    _busy = busy ?? (() => false);
+    _move = new ElementNoteModMove(
+      () => main.Settings,
+      Source(),
+      ModsFolderElementNoteMod.Beside(main.Path),
+      save,
+      layoutsChanged,
+      main.LogException,
+      () => UnityEngine.Application.internetReachability != NetworkReachability.NotReachable,
+      Kit.ApiVersion,
+      UnityEngine.Application.Quit,
+      (time, cancellation) => Task.Delay(time, cancellation)
+    );
+    _screen = new MoveScreen(
+      _move,
+      font,
+      () => main.Settings.ReduceUiMotion,
+      "Element " + main.Version + " · " + SystemInfo.operatingSystem
+    );
+    _startedAt = Time.realtimeSinceStartup;
+    // Before ElementNote's old viewers write their entries: they must still read as the player left them.
+    _ask = _move.ShouldAsk();
+  }
+
+  public bool IsOpen => _screen.IsOpen;
+
+  /// <summary>Each frame: opens the window when it is due and runs it while open.</summary>
+  public void Tick()
+  {
+    if (_screen.IsOpen)
+    {
+      _screen.Tick();
+      return;
+    }
+    if (!_ask || _busy() || Time.realtimeSinceStartup - _startedAt < ShowAfterSeconds)
+      return;
+    // Once a start: Later closes it until the next one.
+    _ask = false;
+    _screen.Open();
+  }
+
+  /// <summary>The latest GitHub release of ElementNote, or the override's package.</summary>
+  private static IElementNoteModSource Source()
+  {
+    string package = Environment.GetEnvironmentVariable(PackageOverride);
+    if (!string.IsNullOrEmpty(package) && File.Exists(package))
+      return new LocalElementNoteModSource(package, null, Kit.ApiVersion);
+    string platform = UnityEngine.Application.platform switch
+    {
+      RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor => "windows",
+      RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor => "macos",
+      // ElementNoteMod is built for Windows and macOS only.
+      _ => null,
+    };
+    return new GitHubElementNoteModSource(new Uri("https://github.com/KGH1113/ElementNote/releases/"), platform);
+  }
+
+  public void Dispose()
+  {
+    _screen.Dispose();
+    _move.Dispose();
+  }
+}

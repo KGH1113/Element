@@ -12,7 +12,7 @@ namespace Element.Presentation.Settings.Judgment;
 internal sealed class JudgmentViewModel : SettingsPageViewModel
 {
   private static readonly Color PerfectTint = new(.7f, .9f, .35f),
-    PurePerfectTint = new(.5f, .9f, .4f),
+    XPerfectTint = new(.5f, .9f, .4f),
     TooEarlyOrLateTint = new(1, .36f, .3f),
     EarlyOrLateTint = new(1, .6f, .4f),
     FailureTint = new(.85f, .5f, 1);
@@ -50,7 +50,7 @@ internal sealed class JudgmentViewModel : SettingsPageViewModel
       ),
       Choice(
         "XPerfect",
-        PurePerfectTint,
+        XPerfectTint,
         () => Settings.Gameplay.Judgement.HideXPerfect,
         hidden => Settings.Gameplay.Judgement.HideXPerfect = hidden
       ),

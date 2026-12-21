@@ -66,16 +66,38 @@ internal sealed class TextColor
       () => _text.Remember(false),
       () => _context.Frame != null,
       // Its numbers go with it.
-      () => _formulas.Field == TextFormulas.OpacityKey || TextGradient.IsKey(_formulas.Field),
+      () =>
+        _formulas.Field == TextFormulas.OpacityKey
+        || _formulas.Field == TextShadow.OpacityKey
+        || TextGradient.IsKey(_formulas.Field),
       _editor.CloseOpen,
       _editor.Render
     );
     OpacitySlot = new FormulaSlot(TextFormulas.OpacityKey, OverlayValueType.Number, ReadOpacity, WriteOpacity);
-    Cases = new ColorCases(_picker, _text.RangeColor, WriteColor, _editor.Render);
+    // One set of cases, as a shape's picker has: it reads and writes the color the picker is on.
+    Cases = new ColorCases(
+      _picker,
+      () => ForShadow ? _text.Shadow.Color : _text.RangeColor(),
+      color =>
+      {
+        if (ForShadow)
+          WriteShadowColor(color);
+        else
+          WriteColor(color);
+      },
+      _editor.Render,
+      gradients: () => !ForShadow
+    );
   }
 
-  /// <summary>The color's cases, which the dock types while the picker is open.</summary>
+  /// <summary>The color's cases, which the dock types while the picker is open: the letters' or the shadow's.</summary>
   public ColorCases Cases { get; }
+
+  /// <summary>Whether the picker shows the shadow's color rather than the letters'.</summary>
+  public bool ForShadow { get; private set; }
+
+  /// <summary>The picker's opacity edits the color it shows.</summary>
+  public string OpacityKey => ForShadow ? TextShadow.OpacityKey : TextFormulas.OpacityKey;
 
   /// <summary>The dock points at the color's cases: the picker is open and no number of its is typed.</summary>
   public bool CasesOpen => _picker.Picker != null && _picker.Picker.Visible;
@@ -129,7 +151,7 @@ internal sealed class TextColor
   public void BuildPicker(EditorFramePanel screen)
   {
     _picker.Build(screen.Frame);
-    _picker.BuildOpacity(screen.Ui, () => _formulas.Activate(TextFormulas.OpacityKey));
+    _picker.BuildOpacity(screen.Ui, () => _formulas.Activate(OpacityKey));
   }
 
   /// <summary>The color picker opens right above the keypad, in its column.</summary>
@@ -137,18 +159,38 @@ internal sealed class TextColor
 
   public void DisposePicker() => _picker.Dispose();
 
-  private void OpenPicker()
+  private void OpenPicker() => Open(false);
+
+  /// <summary>The shadow's color takes the picker; the same row again puts it away.</summary>
+  public void OpenShadow() => Open(true);
+
+  // The same row closes its picker; the other color's row moves it over.
+  private void Open(bool shadow)
   {
     _editor.CloseOpen();
     UiColorPicker picker = _picker.Picker;
-    if (picker.Visible)
+    if (picker.Visible && ForShadow == shadow)
     {
       picker.Hide();
       _editor.Render();
       return;
     }
-    ShowRange();
+    // Another color: the dock reads it afresh, not the pieces of the one before.
+    if (ForShadow != shadow)
+      _formulas.Editing.Deactivate();
+    ForShadow = shadow;
+    // Opened, its first change is a new undo step, as a shape's picker does.
+    _picker.NewSession();
+    ShowOwn();
     _editor.Render();
+  }
+
+  private void ShowOwn()
+  {
+    if (ForShadow)
+      ShowShadow();
+    else
+      ShowRange();
   }
 
   /// <summary>
@@ -162,7 +204,8 @@ internal sealed class TextColor
     if (picker == null || !picker.Visible)
       return;
     _picker.NewSession();
-    ShowRange();
+    // The shadow is the whole text's, whatever is selected; it shows again as undo left it.
+    ShowOwn();
   }
 
   /// <summary>
@@ -171,7 +214,7 @@ internal sealed class TextColor
   /// </summary>
   public void Follow()
   {
-    Cases.Follow(_formulas.Editing, ShowRange);
+    Cases.Follow(_formulas.Editing, ShowOwn);
     if (Cases.OnCase)
       Title = ColorCases.CaseTitle;
   }
@@ -182,6 +225,43 @@ internal sealed class TextColor
     _picker.RememberChange();
     _text.Range(out int start, out int end);
     _text.SetColor(start, end, color);
+  }
+
+  // The shadow's color the dock made: one undo step with the picker's changes.
+  private void WriteShadowColor(OverlayColorSettings color)
+  {
+    _picker.RememberChange();
+    _text.Shadow.Color = color;
+  }
+
+  // The picker on the shadow's color: solid colors only. One picked for a shadow
+  // nobody sees yet starts half see-through.
+  private void ShowShadow()
+  {
+    UiColorPicker picker = _picker.Picker;
+    Cases.ShowingOwn();
+    Title = OwnTitle = L("그림자 색", "Shadow color");
+    picker.ExternalOpacity = true;
+    picker.ShowSource(
+      Title,
+      _text.Shadow.Color,
+      color =>
+      {
+        OverlayShadowSettings shadow = _text.Shadow;
+        bool hidden = shadow.Color.Alpha <= 0 && string.IsNullOrEmpty(shadow.Color.AlphaFormula);
+        shadow.Color = _picker.Changed(
+          shadow.Color,
+          color,
+          _formulas.Field == TextShadow.OpacityKey,
+          _formulas.Editing
+        );
+        if (hidden && shadow.Color.Alpha <= 0 && _formulas.Field != TextShadow.OpacityKey)
+          shadow.Color.Alpha = .5f;
+        _editor.Render();
+      },
+      false,
+      false
+    );
   }
 
   // The picker on the range's color: the selection's, or the whole text's.
@@ -212,7 +292,7 @@ internal sealed class TextColor
     _picker.Place(dock, inspector.ToolTop, typing: _formulas.Field != null);
 
   public void ShowButton() =>
-    _colorButton.ShowField(FieldChips.Of(_text.RangeColor(), _shown, _shownGradient), Picker.Visible);
+    _colorButton.ShowField(FieldChips.Of(_text.RangeColor(), _shown, _shownGradient), Picker.Visible && !ForShadow);
 
   /// <summary>The range's color in the bar's button: its swatch, or its gradient.</summary>
   public void ShowSwatch()
@@ -238,6 +318,14 @@ internal sealed class TextColor
   {
     if (!Picker.Visible)
       return;
+    if (ForShadow)
+    {
+      bool open = _formulas.Edits(TextShadow.OpacityKey, out OverlayVariable held);
+      OverlayColorSettings shadow = _text.Shadow.Color;
+      OverlayVariable shown = held ?? OpacityFieldView.Read(shadow);
+      Opacity.Show(shown, _formulas.Result(shown, shadow.Alpha * 100), shadow.Alpha, open);
+      return;
+    }
     bool opacity = _formulas.Edits(TextFormulas.OpacityKey, out OverlayVariable typed);
     OverlayVariable alpha = typed ?? ReadOpacity();
     OverlayColorSettings color = _text.RangeColor();

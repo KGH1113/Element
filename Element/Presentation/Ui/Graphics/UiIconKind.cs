@@ -113,4 +113,76 @@ internal enum UiIconKind
 
   /// <summary>Two small boxes set apart: take a group apart.</summary>
   Ungroup,
+  Image,
+  Link,
+  Unlink,
+  Folder,
+  FlipDown,
+  Upload,
+
+  /// <summary>An arrow down into a tray: a file brought down from the web.</summary>
+  Download,
+
+  /// <summary>A cloud: a website, such as GitHub.</summary>
+  Cloud,
+
+  /// <summary>Three waves over a dot: the network.</summary>
+  Wifi,
+
+  /// <summary>The waves struck through: no network.</summary>
+  WifiOff,
+
+  /// <summary>A screen on a stand: this computer.</summary>
+  Monitor,
+
+  /// <summary>An hourglass: wait a while.</summary>
+  Hourglass,
+
+  /// <summary>A box seen from its corner: a package.</summary>
+  Package,
+
+  /// <summary>A hard drive: where files are kept.</summary>
+  Drive,
+
+  /// <summary>A padlock: can't be opened or written.</summary>
+  Lock,
+
+  /// <summary>A shield with a mark in it: an antivirus.</summary>
+  Shield,
+
+  /// <summary>A sheet with its corner folded and a cross on it: a broken file.</summary>
+  BrokenFile,
+
+  /// <summary>A rounded square with an N in it: an app, here Element.</summary>
+  App,
+
+  /// <summary>A frame with a corner block: where an element sits on the screen.</summary>
+  Spot,
+
+  /// <summary>A small bold cross, on a mark the size of a dot: where something broke.</summary>
+  Cross,
+
+  /// <summary>A cursive f: a function, put values in and one comes out.</summary>
+  Function,
+
+  /// <summary>x with a small y raised after it: to the power of.</summary>
+  Power,
+
+  /// <summary>An eye struck through: not shown.</summary>
+  Hidden,
+  Eye,
+
+  /// <summary>The mouse's arrow: something here is clicked.</summary>
+  Pointer,
+
+  /// <summary>A clock face: a time.</summary>
+  Clock,
+
+  /// <summary>Three rows with a dot before each: a list.</summary>
+  List,
+  PreviewPlay,
+  Stat,
+  Graph,
+  Knob,
+  KeyCap,
 }

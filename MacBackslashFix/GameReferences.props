@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- ADOFAI and UMM bring different framework facade versions into the same build. -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(AdofaiManaged)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(AdofaiManaged)/RDTools.dll" Private="false" />
+    <Reference Include="$(AdofaiManaged)/SkyHook.Unity.dll" Private="false" />
+    <Reference Include="$(AdofaiManaged)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(UnityModManagerDll)" Private="false" />
+    <Reference Include="$(HarmonyDll)" Private="false" />
+  </ItemGroup>
+</Project>

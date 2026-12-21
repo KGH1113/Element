@@ -10,15 +10,7 @@ ELEMENT_ARTIFACTS_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$ELEMENT_ARTIFACTS_LIB_DIR/context.sh"
 # shellcheck source=guards.sh
 source "$ELEMENT_ARTIFACTS_LIB_DIR/guards.sh"
-# shellcheck source=ipc-bundle.sh
-source "${BASH_SOURCE[0]%/*}/ipc-bundle.sh"
-# shellcheck source=windows-webview.sh
-source "${BASH_SOURCE[0]%/*}/windows-webview.sh"
 
-# Native libraries per target: a local install carries the host's own, each
-# release archive (macos, windows-package) its OS's, and a Windows test
-# install the current Windows build. A Windows release takes only the library
-# that passed the smoke probe.
 runtime_payload_names() {
   local target="${1:-local}"
   # Every version carries its own launcher and updater (see docs/features/auto-update.md),
@@ -28,19 +20,13 @@ runtime_payload_names() {
   case "$target" in
     local)
       if is_macos; then
-        RUNTIME_PAYLOAD_NAMES+=(libElementTrackpad.dylib native/libElementGameWebView.dylib native/libElementFileDialog.dylib)
+        RUNTIME_PAYLOAD_NAMES+=(libElementTrackpad.dylib native/libElementFileDialog.dylib)
       fi
       ;;
     macos)
-      RUNTIME_PAYLOAD_NAMES+=(libElementTrackpad.dylib native/libElementGameWebView.dylib native/libElementFileDialog.dylib)
+      RUNTIME_PAYLOAD_NAMES+=(libElementTrackpad.dylib native/libElementFileDialog.dylib)
       ;;
-    windows)
-      RUNTIME_PAYLOAD_NAMES+=(native/ElementGameWebView.dll)
-      ;;
-    windows-package)
-      if windows_webview_verified; then
-        RUNTIME_PAYLOAD_NAMES+=(native/ElementGameWebView.dll)
-      fi
+    windows | windows-package)
       ;;
     *)
       fail "Unknown payload target: $target"
@@ -81,11 +67,10 @@ copy_core_payload() {
   copy_runtime_payload "$destination" "${2:-local}"
   cp "$ELEMENT_PROJECT_ROOT/THIRD_PARTY_NOTICES.md" "$destination/"
   cp "$ELEMENT_PROJECT_ROOT/LICENSE.md" "$destination/"
-  copy_ipc_bundle "$destination"
 }
 
 # copy_assets <destination> [Mac|Windows|Linux]: with a platform, only the
-# font bundles that OS loads.
+# bundles that OS loads.
 copy_assets() {
   local destination="$1" platform="${2:-}" folder
   local source="$ELEMENT_PROJECT_ROOT/Element/Assets"
@@ -100,7 +85,8 @@ copy_assets() {
   fi
   cp -R "$source" "$target"
   if [ -n "$platform" ]; then
-    for folder in "$target"/Font/*/; do
+    for folder in "$target"/Font/*/ "$target"/Rain/*/; do
+      [ -d "$folder" ] || continue
       [ "$(basename "$folder")" = "$platform" ] || safe_remove_tree "${folder%/}" "$target"
     done
   fi

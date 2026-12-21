@@ -111,21 +111,6 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
           )
         )
         .Frame(maxWidth: float.PositiveInfinity, height: FieldHeight)
-        .Padding(new Insets(8, 0, 0, 0)),
-      If(() => !VM.GradientOn.Value, () => MakeGradient().Padding(new Insets(10, 0, 0, 0)))
+        .Padding(new Insets(8, 0, 0, 0))
     );
-
-  private View MakeGradient() =>
-    Button(
-        HStack(
-            spacing: 6,
-            Image(ElementIcons.Of(UiIconKind.Plus), 14).Foreground(Colors.Muted),
-            UI.Text(L("그라디언트 만들기", "Make a gradient")).Font(Font.Caption.Sized(13)).LineLimit(1)
-          )
-          .Frame(maxWidth: float.PositiveInfinity, height: ButtonHeight),
-        () => VM.AddGradient,
-        ButtonStyle.Plain
-      )
-      .ButtonStyle(new ButtonSurfaceStyle(UiPalette.EditorControl, ButtonHeight / 2))
-      .Named("Make gradient");
 }

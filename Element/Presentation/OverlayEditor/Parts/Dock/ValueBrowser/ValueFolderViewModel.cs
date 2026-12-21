@@ -17,11 +17,18 @@ namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 /// </summary>
 internal sealed class ValueFolderViewModel : ViewModel
 {
-  public ValueFolderViewModel(OverlayValueFolder folder, Action<OverlayValueDefinition> pick)
+  /// <param name="jump">The list goes to this section: its entry in the sidebar was pressed.</param>
+  public ValueFolderViewModel(
+    OverlayValueFolder folder,
+    Action<OverlayValueDefinition> pick,
+    Action<ValueFolderViewModel> jump = null
+  )
   {
+    Jump = Command(() => jump?.Invoke(this));
     Key = folder.Key;
     Name = ValueSectionNames.FolderName(folder);
     IsMod = folder.IsMod;
+    Tab = folder.Category == OverlayValueCategory.Function ? ValueTab.Functions : ValueTab.Game;
     List<ValueChipRow> groups = new();
     List<ValueChipViewModel> all = new();
     foreach (OverlayValueSection section in folder.Sections)
@@ -51,6 +58,12 @@ internal sealed class ValueFolderViewModel : ViewModel
   public readonly State<bool> Shown = new(true);
 
   public readonly bool IsMod;
+
+  /// <summary>The sidebar entry its values are under: a built-in category of the game's or a mod's under Game.</summary>
+  public readonly ValueTab Tab;
+
+  /// <summary>Its entry in the sidebar was pressed: the list goes to it.</summary>
+  public Command Jump { get; }
 
   /// <summary>Its rows: one for a category or a mod with one group, else one per group.</summary>
   public readonly IReadOnlyList<ValueChipRow> Groups;

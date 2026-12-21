@@ -23,5 +23,7 @@ internal static class ColorNames
   }
 
   private static string Variable(OverlayVariable variable) =>
-    variable.Count == 1 && variable[0].Kind == OverlayPieceKind.Condition ? L("조건", "Condition") : L("값", "Value");
+    variable.Count == 1 && variable[0].Kind == OverlayPieceKind.Function
+      ? Formula.FunctionNames.Label(variable[0])
+      : L("값", "Value");
 }

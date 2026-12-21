@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AdofaiIpcBundle Condition="'$(AdofaiIpcBundle)' == ''">$(MSBuildThisFileDirectory)../vendor/adofai-ipc-runtime</AdofaiIpcBundle>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AssemblyName>Element.Tests</AssemblyName>
+    <!-- The zero-allocation frame checks need a stable JIT tier throughout the measured loop. -->
+    <TieredCompilation>false</TieredCompilation>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
@@ -30,10 +31,6 @@
     <!-- Canvas: OrbitRender's overlay provider hands it canvases to capture. -->
     <Reference Include="UnityEngine.UIModule">
       <HintPath>$(AdofaiManaged)/UnityEngine.UIModule.dll</HintPath>
-      <Private>true</Private>
-    </Reference>
-    <Reference Include="AdofaiIpc.Contracts">
-      <HintPath>$(AdofaiIpcBundle)/AdofaiIpc.Contracts.dll</HintPath>
       <Private>true</Private>
     </Reference>
     <!-- Elements may write their editing screens as ElementUI views. -->

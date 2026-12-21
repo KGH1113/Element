@@ -60,13 +60,14 @@ internal static class ValueDigitsTests
 
   private static void DigitsSaveWithTheValue()
   {
-    OverlayVariable read = OverlayVariable.Parse("if({progress-current:1};!=;0;60;40)");
-    OverlayPiece left = read[0].Slots[OverlayPiece.Left][0];
+    OverlayVariable read = OverlayVariable.Parse("if({progress-current:1}!=0;60;40)");
+    // The condition's test is a list of one comparison; what it compares is that comparison's left.
+    OverlayPiece left = read[0].Slots[0][0];
     Check(
       left.Kind == OverlayPieceKind.Value && left.Value == OverlayValueId.ProgressCurrent && left.Digits == 1,
       "{name:1} reads at one decimal"
     );
-    Check(read.Serialize() == "if({progress-current:1};!=;0;60;40)", "and saves the same way: " + read.Serialize());
+    Check(read.Serialize() == "if(all({progress-current:1}!=0);60;40)", "and saves the same way: " + read.Serialize());
     OverlayVariable plain = OverlayVariable.Parse("accuracy");
     Check(plain[0].Digits == -1 && plain.Serialize() == "accuracy", "a value read as it shows saves by its name alone");
     plain[0].Digits = 3;

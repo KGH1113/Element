@@ -26,15 +26,17 @@ internal abstract class ContentElementKind<T> : IElementKind
 
   public IContentEditor Editor => _editor;
 
-  public bool Owns(IOverlayLayoutTarget target) => target is T;
+  public virtual bool Owns(IOverlayLayoutTarget target) => target is T;
 
   public abstract string Label(IOverlayLayoutTarget target);
 
   public abstract string KindName(IOverlayLayoutTarget target);
 
-  public bool SizedInEditor => true;
+  public virtual bool SizedInEditor(IOverlayLayoutTarget target) => true;
 
   public abstract string EditCaption { get; }
+
+  public virtual bool EditsFromToolbar(IOverlayLayoutTarget target) => SizedInEditor(target);
 
   public virtual bool HasRow => true;
 
@@ -42,13 +44,16 @@ internal abstract class ContentElementKind<T> : IElementKind
 
   public bool Edit(IOverlayLayoutTarget target)
   {
-    if (target is not T typed)
+    if (target is not T typed || !Editable(typed))
       return false;
     Open(typed, false);
     return true;
   }
 
-  public ElementBarContent Bar(IOverlayLayoutTarget target) => null;
+  /// <summary>Whether <paramref name="target"/> has an editor to open: Edit, a double-click and Enter do nothing otherwise.</summary>
+  protected virtual bool Editable(T target) => true;
+
+  public virtual ElementBarContent Bar(IOverlayLayoutTarget target) => null;
 
   protected abstract IContentEditor MakeEditor();
 
@@ -91,5 +96,5 @@ internal abstract class ContentElementKind<T> : IElementKind
     Actions.UpdateFrames();
   }
 
-  public void Dispose() => _editor?.Dispose();
+  public virtual void Dispose() => _editor?.Dispose();
 }

@@ -31,8 +31,16 @@ internal sealed class LineSlotView : View<LineSlotViewModel>
   private readonly UiColor _ink = Colors.Foreground;
   private readonly UiColor _quiet = Colors.Muted;
 
-  public LineSlotView(LineSlotViewModel vm, LineViewModel line)
-    : base(vm) => _line = line;
+  // A slot of a function laid out on the line: drawn a size smaller, its pieces too.
+  private readonly bool _small;
+
+  /// <param name="small">A slot of a function laid out on the line, or inside one: a size smaller.</param>
+  public LineSlotView(LineSlotViewModel vm, LineViewModel line, bool small = false)
+    : base(vm)
+  {
+    _line = line;
+    _small = small;
+  }
 
   public override View Body =>
     If(
@@ -42,22 +50,24 @@ internal sealed class LineSlotView : View<LineSlotViewModel>
           Button(
               HStack(
                   spacing: 6,
-                  TypeMarks.Mark(() => VM.Type, 16),
+                  TypeMarks.Mark(() => VM.Type, _small ? 14 : 16),
                   Text(() => VM.Placeholder)
-                    .Font(Font.Body.Sized(14))
+                    .Font(Font.Body.Sized(_small ? 12 : 14))
                     .Foreground(() => VM.Targeted ? _ink : _quiet)
                     .LineLimit(1)
                 )
                 // The whole outlined place is the button, so its light fills the outline.
                 .Padding(new Insets(0, 4, 0, 8))
-                .Frame(height: 26)
+                .Frame(height: _small ? 22 : 26)
                 .Padding(Around),
               () => _line.Pick(VM.Route, -1),
               ButtonStyle.Plain
             )
             .ButtonStyle(SurfaceHover.Of(Radius))
             .Named("Empty slot " + VM.Key),
-        () => HStack(spacing: 5, ForEach(() => VM.Pieces, piece => piece.Key, slot => new LinePieceView(slot, _line)))
+        // A new expression can reuse the same route while the old view still holds its slots.
+        () =>
+          HStack(spacing: 5, ForEach(() => VM.Pieces, piece => piece, slot => new LinePieceView(slot, _line, _small)))
       )
       .Padding(() => VM.Pieces.Length == 0 || VM.Root ? new Insets(0, 0, 0, 0) : Around)
       // The field's own pieces stand on the line; a slot inside a value is a thin outline.

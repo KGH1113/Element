@@ -106,19 +106,43 @@ internal sealed class LayersView : View<LayersViewModel>
       .Named("Float view")
       .Frame(height: HeadHeight - Padding);
 
-  // The game is the last card: everything else is drawn over it.
+  // The game is the last card: everything else is drawn over it. It opens to
+  // the game's own pieces on this screen, which stay behind every element.
   private View Game() =>
-    HStack(
-        spacing: 8,
-        Spacer()
-          .Frame(width: LayerRowView.ThumbWidth, height: LayerRowView.ThumbHeight)
-          .Background(GameFill, 7, UiPalette.Wash(UiPalette.EditorDim, .14f)),
-        Text(L("게임 화면", "The game")).Font(Font.Body.Sized(16)).Foreground(Colors.Muted).LineLimit(1),
-        Spacer(),
-        Text(LayersViewModel.Back).Font(Font.Callout.Sized(14)).Foreground(Colors.Muted).Named("Back")
+    VStack(
+      spacing: Gap,
+      GameCard(),
+      ForEach(() => VM.GameRows, row => row.Key, slot => new LayerRowView(slot, VM, _track, _thumbnail))
+    );
+
+  private View GameCard() =>
+    Button(
+        HStack(
+            spacing: 8,
+            GameArrow(),
+            Spacer()
+              .Frame(width: LayerRowView.ThumbWidth, height: LayerRowView.ThumbHeight)
+              .Background(GameFill, 7, UiPalette.Wash(UiPalette.EditorDim, .14f)),
+            VStack(
+                spacing: 2,
+                HAlignment.Leading,
+                Text(L("게임 화면", "The game")).Font(Font.Body.Sized(16)).Foreground(Colors.Muted).LineLimit(1),
+                Text(() => VM.GameWhat)
+                  .Font(Font.Caption.Sized(13))
+                  .Foreground(Colors.Muted)
+                  .LineLimit(1)
+                  .Named("Game pieces")
+              )
+              .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
+            Text(LayersViewModel.Back).Font(Font.Callout.Sized(14)).Foreground(Colors.Muted).Named("Back")
+          )
+          .Padding(new Insets(0, 8, 0, 12))
+          .Frame(maxWidth: float.PositiveInfinity, height: LayerRowView.Height, alignment: Alignment.Leading),
+        () => VM.ToggleGame(),
+        ButtonStyle.Plain
       )
-      .Padding(new Insets(0, 8, 0, 12))
-      .Frame(height: LayerRowView.Height)
+      .ButtonStyle(SurfaceHover.Of(10))
+      .Named("Game card")
       .Background(UiPalette.Wash(UiPalette.EditorDim, .045f), 10)
       .Overlay(
         Spacer()
@@ -127,5 +151,15 @@ internal sealed class LayersView : View<LayersViewModel>
           .Padding(new Insets(0, 2, 0, 2))
           .Hidden(() => !VM.InsertAtEnd),
         Alignment.Top
-      );
+      )
+      .Frame(height: LayerRowView.Height);
+
+  // Open, the game's pieces show under its card.
+  private View GameArrow() =>
+    If(
+        () => VM.GameOpen,
+        () => Image(ElementIcons.Of(UiIconKind.Down), 18).Foreground(Colors.Muted),
+        () => Image(ElementIcons.Of(UiIconKind.Forward), 18).Foreground(Colors.Muted)
+      )
+      .Frame(width: 24, height: 24);
 }

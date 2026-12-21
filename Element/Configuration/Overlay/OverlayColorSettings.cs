@@ -21,6 +21,13 @@ namespace Element.Configuration.Overlay;
 // "otherwise". A case's color is the highlight color or one picked by hand
 // (#RRGGBB), with this color's opacity.
 //
+// A shape's fill can be an image instead (Image, a file of the Images folder
+// by its name), or cases can give images: ImageFit and the tint then say how
+// whichever image shows sits in the box and what color it is multiplied by
+// (white, the default, leaves its colors as they are; TintFormula holds the
+// tint's own cases, as Formula does for the color).
+// Hex and Alpha stay as they were, so a version without images shows a color.
+//
 // ValueColor is what earlier versions saved for a color that followed a live
 // value. Nothing draws from it any more: it is kept, and saved back as it
 // was, only so those settings can be converted.
@@ -39,10 +46,57 @@ public sealed class OverlayColorSettings
   /// <summary>Null for a solid color.</summary>
   public OverlayGradient Gradient;
 
+  /// <summary>The image that fills, by its file name in the Images folder; empty for a color.</summary>
+  public string Image = string.Empty;
+
+  /// <summary>How an image of this fill sits in the shape's box.</summary>
+  public OverlayImageFit ImageFit = OverlayImageFit.Fit;
+
+  /// <summary>An image of this fill is drawn mirrored left to right.</summary>
+  public bool ImageFlipX;
+
+  /// <summary>Whether it is mirrored, as a variable giving true or false (a condition); empty for the plain switch.</summary>
+  public string ImageFlipXFormula = string.Empty;
+
+  /// <summary>An image of this fill is drawn upside down.</summary>
+  public bool ImageFlipY;
+
+  /// <summary>Whether it is upside down, as a variable; empty for the plain switch.</summary>
+  public string ImageFlipYFormula = string.Empty;
+
+  /// <summary>An image of this fill is tinted with the highlight color.</summary>
+  public bool TintHighlight;
+
+  /// <summary>The color an image of this fill is tinted with; white for its own colors.</summary>
+  public string TintHex = "#FFFFFF";
+
+  /// <summary>Cases that give the tint another color while they hold; empty for none.</summary>
+  public string TintFormula = string.Empty;
+
   /// <summary>Null unless an earlier version saved a color that followed a live value; read only to convert it.</summary>
   public OverlayValueColor ValueColor;
 
   public bool IsGradient => Gradient != null && Gradient.Stops != null && Gradient.Stops.Count > 1;
+
+  /// <summary>Filled by an image of its own, not a color: what shows while no case holds.</summary>
+  public bool IsImage => !string.IsNullOrEmpty(Image);
+
+  /// <summary>The tint as a color of its own, for editing it like any color.</summary>
+  public OverlayColorSettings Tint() =>
+    new()
+    {
+      Highlight = TintHighlight,
+      Hex = TintHex ?? "#FFFFFF",
+      Formula = TintFormula ?? string.Empty,
+    };
+
+  /// <summary>Takes <paramref name="tint"/>'s color and cases as the tint.</summary>
+  public void SetTint(OverlayColorSettings tint)
+  {
+    TintHighlight = tint?.Highlight ?? false;
+    TintHex = tint?.Hex ?? "#FFFFFF";
+    TintFormula = tint?.Formula ?? string.Empty;
+  }
 
   public static OverlayColorSettings HighlightColor(float alpha = 1f) => new() { Highlight = true, Alpha = alpha };
 
@@ -57,6 +111,15 @@ public sealed class OverlayColorSettings
       AlphaFormula = AlphaFormula ?? string.Empty,
       Formula = Formula ?? string.Empty,
       Gradient = IsGradient ? Gradient.Clone() : null,
+      Image = Image ?? string.Empty,
+      ImageFit = ImageFit,
+      ImageFlipX = ImageFlipX,
+      ImageFlipXFormula = ImageFlipXFormula ?? string.Empty,
+      ImageFlipY = ImageFlipY,
+      ImageFlipYFormula = ImageFlipYFormula ?? string.Empty,
+      TintHighlight = TintHighlight,
+      TintHex = TintHex ?? "#FFFFFF",
+      TintFormula = TintFormula ?? string.Empty,
       ValueColor = ValueColor?.Clone(),
     };
 
@@ -70,6 +133,15 @@ public sealed class OverlayColorSettings
         : Alpha == other.Alpha && SameFormula(AlphaFormula, other.AlphaFormula) && (Highlight || Hex == other.Hex)
     )
     && SameFormula(Formula, other.Formula)
+    && SameFormula(Image, other.Image)
+    && ImageFit == other.ImageFit
+    && ImageFlipX == other.ImageFlipX
+    && ImageFlipY == other.ImageFlipY
+    && SameFormula(ImageFlipXFormula, other.ImageFlipXFormula)
+    && SameFormula(ImageFlipYFormula, other.ImageFlipYFormula)
+    && TintHighlight == other.TintHighlight
+    && (TintHighlight || SameFormula(TintHex, other.TintHex))
+    && SameFormula(TintFormula, other.TintFormula)
     && OverlayValueColor.Same(ValueColor, other.ValueColor);
 
   internal static bool SameFormula(string a, string b) => (a ?? string.Empty) == (b ?? string.Empty);

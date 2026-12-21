@@ -1,3 +1,5 @@
+using System;
+using Element.Configuration.Overlay;
 using Element.Presentation.Ui.ColorPicker;
 using ElementUI;
 using ElementUI.Ugui;
@@ -16,6 +18,8 @@ internal sealed class ModColorToolView : NativeView
   private readonly string _title;
   private readonly Binding<Color> _color;
   private readonly bool _opacity;
+  private readonly OverlayColorSettings _source;
+  private readonly Action<Color, bool> _changeSource;
   private UiColorPicker _picker;
 
   public ModColorToolView(string title, Binding<Color> color, bool opacity)
@@ -23,6 +27,14 @@ internal sealed class ModColorToolView : NativeView
     _title = title;
     _color = color;
     _opacity = opacity;
+  }
+
+  /// <summary>A solid color with a choice of Highlight or Custom and its own opacity.</summary>
+  public ModColorToolView(string title, OverlayColorSettings source, Action<Color, bool> changeSource)
+  {
+    _title = title;
+    _source = source;
+    _changeSource = changeSource;
   }
 
   /// <summary>The picker widget, for checks.</summary>
@@ -33,7 +45,19 @@ internal sealed class ModColorToolView : NativeView
     _picker = new UiColorPicker(rect, UguiTheme.Font, () => UguiTheme.MotionSeconds <= 0);
     // The color square's width: it ends with the column, as the text editor's does.
     _picker.LayOutAsColumn(ColorPickerLayout.Column);
-    _picker.Show(_title, _color.Value, _opacity, Changed);
+    if (_source == null)
+      _picker.Show(_title, _color.Value, _opacity, Changed);
+    else
+      _picker.ShowSource(_title, _source, SourceChanged, gradient: false);
+    // Its size is known only now: whatever holds it (a popover's panel) lays out again.
+    SizeChanged();
+  }
+
+  private void SourceChanged(OverlayColorSettings source)
+  {
+    _changeSource(_picker.Model.Value, source.Highlight);
+    Runtime.Probe();
+    NotifyEdited();
   }
 
   private void Changed(Color color)

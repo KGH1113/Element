@@ -6,30 +6,23 @@ namespace Element.Domain.Overlay.Variables;
 
 /// <summary>
 /// One piece of a variable: something typed or picked (a number, words, a
-/// color, true or false, a comparison, a point), an operator, a live value, a
-/// condition with its five slots, or a variable inside the variable. Pieces
-/// are changed in place while they are edited; copy one with
-/// <see cref="Clone"/> to keep it.
+/// color, true or false, a comparison's sign, a point, an image, a font), an
+/// operator, a live value, a function with its slots, or a variable inside
+/// the variable. Pieces are changed in place while they are edited; copy one
+/// with <see cref="Clone"/> to keep it.
 /// </summary>
 internal sealed class OverlayPiece
 {
-  /// <summary>The slots of a condition, in order.</summary>
-  public const int Left = 0,
-    Compare = 1,
-    Right = 2,
-    Result = 3,
-    Default = 4;
-
   private OverlayPiece(OverlayPieceKind kind) => Kind = kind;
 
   public OverlayPieceKind Kind { get; }
 
-  /// <summary>A number as typed, words, or a color's #RRGGBB.</summary>
+  /// <summary>A number as typed, words, a color's #RRGGBB, an image's file name, a font's key, or a function's key.</summary>
   public string Text { get; set; } = string.Empty;
 
   public OverlayValueId Value { get; set; }
 
-  /// <summary>An operator (+ - * /) or a comparison (&lt; ≤ = ≠ ≥ &gt;).</summary>
+  /// <summary>An operator (+ - * / ^) or a comparison's sign (&lt; ≤ = ≠ ≥ &gt; ~).</summary>
   public char Op { get; set; }
 
   public bool Bool { get; set; }
@@ -43,7 +36,7 @@ internal sealed class OverlayPiece
   /// </summary>
   public int Digits { get; set; } = -1;
 
-  /// <summary>A condition's five slots, or a group's one; empty for the rest.</summary>
+  /// <summary>A function's slots, or a group's one; empty for the rest.</summary>
   public OverlayVariable[] Slots { get; private set; } = System.Array.Empty<OverlayVariable>();
 
   public static OverlayPiece NumberPiece(string typed) => new(OverlayPieceKind.Number) { Text = typed ?? "0" };
@@ -54,6 +47,12 @@ internal sealed class OverlayPiece
 
   public static OverlayPiece ColorPiece(string hex) =>
     new(OverlayPieceKind.Color) { Text = (hex ?? "#FFFFFF").ToUpperInvariant() };
+
+  /// <summary>An image by its file name in the Images folder; empty while none is picked yet.</summary>
+  public static OverlayPiece ImagePiece(string name) => new(OverlayPieceKind.Image) { Text = name ?? string.Empty };
+
+  /// <summary>A font by its key; empty for the overlay's own font.</summary>
+  public static OverlayPiece FontPiece(string key) => new(OverlayPieceKind.Font) { Text = key ?? string.Empty };
 
   public static OverlayPiece BoolPiece(bool value) => new(OverlayPieceKind.Bool) { Bool = value };
 
@@ -69,33 +68,56 @@ internal sealed class OverlayPiece
   public static OverlayPiece ValuePiece(OverlayValueId id, int digits) =>
     new(OverlayPieceKind.Value) { Value = id, Digits = digits };
 
-  /// <summary>A new condition: "≥" picked, everything else empty.</summary>
-  public static OverlayPiece ConditionPiece() =>
-    new(OverlayPieceKind.Condition)
-    {
-      Slots = new[]
-      {
-        new OverlayVariable(),
-        new OverlayVariable(ComparePiece('≥')),
-        new OverlayVariable(),
-        new OverlayVariable(),
-        new OverlayVariable(),
-      },
-    };
-
-  public static OverlayPiece ConditionPiece(
-    OverlayVariable left,
-    OverlayVariable compare,
-    OverlayVariable right,
-    OverlayVariable result,
-    OverlayVariable fallback
-  ) => new(OverlayPieceKind.Condition) { Slots = new[] { left, compare, right, result, fallback } };
+  /// <summary>The function <paramref name="key"/> with <paramref name="slots"/>.</summary>
+  public static OverlayPiece FunctionPiece(string key, params OverlayVariable[] slots)
+  {
+    OverlayVariable[] own = new OverlayVariable[slots?.Length ?? 0];
+    for (int i = 0; i < own.Length; i++)
+      own[i] = slots[i] ?? new OverlayVariable();
+    return new OverlayPiece(OverlayPieceKind.Function) { Text = key ?? string.Empty, Slots = own };
+  }
 
   public static OverlayPiece GroupPiece(OverlayVariable inner) =>
     new(OverlayPieceKind.Group) { Slots = new[] { inner ?? new OverlayVariable() } };
 
+  /// <summary>A time as typed: "14:30:00", "1:27", "0:00.250".</summary>
+  public static OverlayPiece TimePiece(string typed) => new(OverlayPieceKind.Time) { Text = typed ?? "0:00" };
+
+  /// <summary>A key by its Unity key name; empty while it waits for one to be pressed.</summary>
+  public static OverlayPiece KeyPiece(string name) => new(OverlayPieceKind.Key) { Text = name ?? string.Empty };
+
+
+
+  /// <summary>A function's slot <paramref name="index"/> joins at <paramref name="index"/>, an empty one.</summary>
+  public void InsertSlot(int index, OverlayVariable slot = null)
+  {
+    index = System.Math.Max(0, System.Math.Min(Slots.Length, index));
+    OverlayVariable[] slots = new OverlayVariable[Slots.Length + 1];
+    for (int i = 0, j = 0; i < slots.Length; i++)
+      slots[i] = i == index ? slot ?? new OverlayVariable() : Slots[j++];
+    Slots = slots;
+  }
+
+  /// <summary>A function's slot <paramref name="index"/> goes, with what it holds.</summary>
+  public void RemoveSlot(int index)
+  {
+    if (index < 0 || index >= Slots.Length)
+      return;
+    OverlayVariable[] slots = new OverlayVariable[Slots.Length - 1];
+    for (int i = 0, j = 0; i < Slots.Length; i++)
+      if (i != index)
+        slots[j++] = Slots[i];
+    Slots = slots;
+  }
+
   /// <summary>Something worked out: everything but an operator.</summary>
   public bool IsOperand => Kind != OverlayPieceKind.Operator;
+
+  /// <summary>The highlight color itself: not a storage or another value that gives a color.</summary>
+  public bool IsHighlightColor => Kind == OverlayPieceKind.Value && Value == OverlayValueId.HighlightColor;
+
+  /// <summary>A color a color setting holds by itself: one picked by hand, or the highlight color.</summary>
+  public bool IsOwnColor => Kind == OverlayPieceKind.Color || IsHighlightColor;
 
   /// <summary>A number typed so far that counts: not empty, a lone "-" or ".".</summary>
   public bool HasNumber => Kind == OverlayPieceKind.Number && TryNumber(Text, out _);

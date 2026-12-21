@@ -65,7 +65,8 @@ internal static class OverlayElementMigration
   /// <summary>
   /// Before animation could be turned on per value, every combo grew on each
   /// hit, even inside a calculation. Those values keep doing so; nothing else
-  /// starts moving.
+  /// starts moving. An element with storages was added by this same update
+  /// in today's form, already growing by its storage.
   /// </summary>
   public static void AnimateCombos(List<OverlayLayoutSettings> layouts)
   {
@@ -74,12 +75,135 @@ internal static class OverlayElementMigration
     foreach (OverlayLayoutSettings layout in layouts)
     {
       List<OverlayTextRun> runs = layout?.Text?.Runs;
-      if (runs == null)
+      if (runs == null || layout.Storages is { Count: > 0 })
         continue;
       foreach (OverlayTextRun run in runs)
         if (run != null && run.IsValue && OverlayVariable.Parse(run.Value).Mask.Contains(OverlayValueId.Combo))
           run.Animate = true;
     }
+  }
+
+  /// <summary>
+  /// "바뀔 때 애니메이션" is gone: a value that grew when it changed keeps
+  /// growing as a storage and a size. The element gets a storage, "… 바뀐
+  /// 때", that takes the clock each time the value changes; the value's size
+  /// grows by a third from that moment and settles back over half a second,
+  /// the curve it grew by before, exactly its old size again once settled.
+  /// A grow that held only under a condition grows only while it holds.
+  /// </summary>
+  public static void ConvertAnimations(List<OverlayLayoutSettings> layouts)
+  {
+    if (layouts == null)
+      return;
+    foreach (OverlayLayoutSettings layout in layouts)
+      ConvertAnimation(layout);
+  }
+
+  // Keep the full old key so every reference (including cross-element reads)
+  // continues to work. Defaults added after migration use this same path.
+  public static void CollectStorages(List<OverlayLayoutSettings> layouts, List<OverlayStorageSettings> global)
+  {
+    global.RemoveAll(item => item == null || string.IsNullOrEmpty(item.Key));
+    foreach (OverlayLayoutSettings layout in layouts)
+    {
+      if (layout?.Storages == null || layout.Storages.Count == 0 || string.IsNullOrEmpty(layout.Id))
+        continue;
+      foreach (OverlayStorageSettings storage in layout.Storages)
+      {
+        if (storage == null || string.IsNullOrEmpty(storage.Key))
+          continue;
+        string key = OverlayValueCatalog.StorageKey(layout.Id, storage.Key);
+        if (global.Exists(item => item.Key == key))
+          continue;
+        storage.Key = key;
+        global.Add(storage);
+      }
+      layout.Storages.Clear();
+    }
+    foreach (OverlayStorageSettings storage in global)
+    {
+      storage.Rules ??= new();
+      storage.Rules.RemoveAll(rule => rule == null);
+    }
+  }
+
+  /// <summary><see cref="ConvertAnimations"/> for one element.</summary>
+  public static void ConvertAnimation(OverlayLayoutSettings layout)
+  {
+    List<OverlayTextRun> runs = layout?.Text?.Runs;
+    if (runs == null || string.IsNullOrEmpty(layout.Id))
+      return;
+    layout.Storages ??= new List<OverlayStorageSettings>();
+    for (int i = 0; i < runs.Count; i++)
+    {
+      OverlayTextRun run = runs[i];
+      if (run == null)
+        continue;
+      bool grows = run.Animate || !string.IsNullOrEmpty(run.AnimateFormula);
+      string condition = run.AnimateFormula ?? string.Empty;
+      run.Animate = false;
+      run.AnimateFormula = string.Empty;
+      if (!grows || !run.IsValue)
+        continue;
+      OverlayVariable value = OverlayVariable.Parse(run.Value);
+      if (value.IsEmpty)
+        continue;
+      string key = FreeKey(layout.Storages, "grow" + i);
+      layout.Storages.Add(
+        new OverlayStorageSettings
+        {
+          Key = key,
+          Name = NameOf(value) + " 바뀐 때",
+          Type = OverlayStorageTypes.Name(OverlayValueType.Time),
+          Initial = "time(\"0:00\")",
+          Rules =
+          {
+            new OverlayStorageRule { When = "changed(" + value.Serialize() + ")", Value = "{clock}" },
+          },
+        }
+      );
+      string since = "({clock}-{" + OverlayValueCatalog.StorageKey(layout.Id, key) + "})";
+      string size = string.IsNullOrEmpty(run.SizeFormula)
+        ? Number((run.Size > 0 ? run.Size : OverlayElementDefaults.TextSize) * ScaleOf(layout))
+        : "(" + run.SizeFormula + ")";
+      // 1 + 30/78 × 2^(−10 × the half second gone by), brought to exactly 1 as the half second ends.
+      // A stored clock from yesterday may be ahead of today's. Skip the pulse until the next change.
+      string pulse = "0.3846*2^(-20*" + since + ")*(1-2*" + since + ")";
+      string grown = size + "*(1+if(all(" + since + ">=0);if(all(" + since + "<0.5);" + pulse + ";0);0))";
+      run.SizeFormula = string.IsNullOrEmpty(condition) ? grown : "if(" + condition + ";" + grown + ";" + size + ")";
+    }
+  }
+
+  // How large the element draws: its own scale once moved, a built-in's at its first place. A combo converted
+  // from before 1.1 is fitted on its first layout to its old scale times the built-in's.
+  private static float ScaleOf(OverlayLayoutSettings layout)
+  {
+    float builtIn = OverlayElementDefaults.TryGet(layout.DefaultPlacement, out OverlayDefaultElement built)
+      ? built.BaseScale
+      : 1;
+    if (!layout.Customized)
+      return builtIn;
+    if (!string.IsNullOrEmpty(layout.PendingGroup))
+      return (layout.Scale > 0 ? layout.Scale : 1) * builtIn;
+    float scale = layout.Scale > 0 ? layout.Scale : 1;
+    return Layout.OverlayLayoutPosition.IsAnchored(layout) ? scale : Math.Max(.2f, Math.Min(5f, scale));
+  }
+
+  private static string Number(float value) =>
+    Math.Round(value, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+  // A value as a storage's name says it: its own name, or "값" for a calculation.
+  private static string NameOf(OverlayVariable value) =>
+    value.Count == 1 && value[0].Kind == OverlayPieceKind.Value
+      ? OverlayValueCatalog.Get(value[0].Value).KoreanName
+      : "값";
+
+  private static string FreeKey(List<OverlayStorageSettings> storages, string wanted)
+  {
+    string key = wanted;
+    for (int n = 2; storages.Exists(storage => storage.Key == key); n++)
+      key = wanted + "-" + n;
+    return key;
   }
 
   /// <summary>
@@ -136,7 +260,7 @@ internal static class OverlayElementMigration
     OverlayVariable below = new(Piece(lowest));
     for (int i = 1; i < stops.Count; i++)
     {
-      OverlayPiece condition = OverlayPiece.ConditionPiece(
+      OverlayPiece condition = Functions.OverlayFunctions.Condition(
         value.Clone(),
         new OverlayVariable(OverlayPiece.ComparePiece('≥')),
         OverlayVariable.FromNumber(Math.Round((double)stops[i].At, 2)),

@@ -21,10 +21,16 @@ internal interface IElementKind : IDisposable
   string KindName(IOverlayLayoutTarget target);
 
   /// <summary>Sized in its editor, not by a scale: it only moves, and has an Edit button instead of + and −.</summary>
-  bool SizedInEditor { get; }
+  bool SizedInEditor(IOverlayLayoutTarget target);
 
   /// <summary>The Edit button's caption when it is sized in its editor.</summary>
   string EditCaption { get; }
+
+  /// <summary>
+  /// Its Edit button stands in the main toolbar where the scale is. False
+  /// for a kind whose element toolbar holds it: the key viewer, mods' elements.
+  /// </summary>
+  bool EditsFromToolbar(IOverlayLayoutTarget target);
 
   /// <summary>Whether it has a row in the add menu now.</summary>
   bool HasRow { get; }
@@ -32,7 +38,7 @@ internal interface IElementKind : IDisposable
   /// <summary>Its add menu row, made when the menu opens.</summary>
   AddMenuRow Row();
 
-  /// <summary>Opens what edits <paramref name="target"/>: its editor, or ElementNote. False when nothing does.</summary>
+  /// <summary>Opens what edits <paramref name="target"/>: its editor. False when nothing does.</summary>
   bool Edit(IOverlayLayoutTarget target);
 
   /// <summary>What the element toolbar shows for <paramref name="target"/> selected alone; null when it has none.</summary>

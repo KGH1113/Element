@@ -37,7 +37,11 @@ internal static class SkyHookManagerPatches
     private static bool Prefix(SkyHookEvent ev)
     {
       // Releases must reach the game's hook state even while a modal is open.
-      return ev.Type != SkyHook.EventType.KeyPressed || !InputGate.BlocksAsyncKeyboard;
+      bool passes = ev.Type != SkyHook.EventType.KeyPressed || !InputGate.BlocksAsyncKeyboard;
+      // The editor blocks gameplay throughout a key test. The feed accepts
+      // blocked presses only for the test's private viewer.
+      GameHooks.OverlayKeys?.OnHook(ev, passes);
+      return passes;
     }
   }
 }

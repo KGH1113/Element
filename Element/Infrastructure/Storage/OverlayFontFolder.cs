@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Element.Application.Fonts;
-using Element.Infrastructure.Platform;
 using Element.Domain.Overlay.Fonts;
+using Element.Infrastructure.Platform;
 
 namespace Element.Infrastructure.Storage;
 
@@ -15,14 +15,14 @@ namespace Element.Infrastructure.Storage;
 internal sealed class OverlayFontFolder
 {
   private readonly string _folder;
-  private readonly IFontFilePicker _picker;
+  private readonly IFilePicker _picker;
   private readonly Action<string> _warn;
   private readonly Action<string, Exception> _error;
   private readonly Dictionary<string, FolderFile> _files = new(StringComparer.Ordinal);
   private List<OverlayFontFace> _faces = new();
   private bool _read;
 
-  public OverlayFontFolder(string folder, IFontFilePicker picker, Action<string> warn, Action<string, Exception> error)
+  public OverlayFontFolder(string folder, IFilePicker picker, Action<string> warn, Action<string, Exception> error)
   {
     _folder = folder;
     _picker = picker;

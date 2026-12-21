@@ -112,7 +112,7 @@ internal sealed class CanvasMarqueeInput
         _members.Clear();
         _members.Add(target);
       }
-      Rect content = Union(_members, mouse);
+      Rect content = Union(_members);
       if (content.width <= 0 || content.height <= 0)
         continue;
       if (
@@ -132,7 +132,7 @@ internal sealed class CanvasMarqueeInput
   }
 
   // The visible content of all of them in the editor's space; empty when none shows.
-  private static Rect Union(List<IOverlayLayoutTarget> targets, Vector2 mouse)
+  private static Rect Union(List<IOverlayLayoutTarget> targets)
   {
     Rect union = default;
     bool any = false;
@@ -142,7 +142,6 @@ internal sealed class CanvasMarqueeInput
       if (content.width <= 0 || content.height <= 0)
         continue;
       // Native viewers measure from their own window origin.
-      content.position -= CanvasSession.PointerFor(target, mouse) - mouse;
       union = any
         ? Rect.MinMaxRect(
           Mathf.Min(union.xMin, content.xMin),

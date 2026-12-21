@@ -5,7 +5,7 @@ using Element.Domain.Overlay.Values;
 
 namespace Element.Presentation.Overlay.Values;
 
-// Each judgment count.
+// Each judgment count, and all of them together.
 internal sealed class JudgementValues : IOverlayView<JudgementSnapshot>
 {
   private static readonly OverlayValueId[] Counts =
@@ -15,7 +15,7 @@ internal sealed class JudgementValues : IOverlayView<JudgementSnapshot>
     OverlayValueId.VeryEarly,
     OverlayValueId.EarlyPerfect,
     OverlayValueId.PerfectEarly,
-    OverlayValueId.PurePerfect,
+    OverlayValueId.XPerfect,
     OverlayValueId.PerfectLate,
     OverlayValueId.LatePerfect,
     OverlayValueId.VeryLate,
@@ -37,6 +37,7 @@ internal sealed class JudgementValues : IOverlayView<JudgementSnapshot>
   {
     foreach (OverlayValueId id in Counts)
       _values.Clear(id);
+    _values.Clear(OverlayValueId.HitCount);
   }
 
   // Runs on every hit: numbers are appended without their own strings.
@@ -47,12 +48,27 @@ internal sealed class JudgementValues : IOverlayView<JudgementSnapshot>
     Set(OverlayValueId.VeryEarly, snapshot.VeryEarly);
     Set(OverlayValueId.EarlyPerfect, snapshot.EarlyPerfect);
     Set(OverlayValueId.PerfectEarly, snapshot.PerfectMinus);
-    Set(OverlayValueId.PurePerfect, snapshot.XPerfectAndAuto);
+    Set(OverlayValueId.XPerfect, snapshot.XPerfectAndAuto);
     Set(OverlayValueId.PerfectLate, snapshot.PerfectPlus);
     Set(OverlayValueId.LatePerfect, snapshot.LatePerfect);
     Set(OverlayValueId.VeryLate, snapshot.VeryLate);
     Set(OverlayValueId.TooLate, snapshot.TooLate);
     Set(OverlayValueId.Miss, snapshot.FailMiss);
+    // Every judgment counts once: it moves on with each hit, so "방금 바뀜" sees each one.
+    Set(
+      OverlayValueId.HitCount,
+      snapshot.FailOverload
+        + snapshot.TooEarly
+        + snapshot.VeryEarly
+        + snapshot.EarlyPerfect
+        + snapshot.PerfectMinus
+        + snapshot.XPerfectAndAuto
+        + snapshot.PerfectPlus
+        + snapshot.LatePerfect
+        + snapshot.VeryLate
+        + snapshot.TooLate
+        + snapshot.FailMiss
+    );
   }
 
   public void Dispose() { }

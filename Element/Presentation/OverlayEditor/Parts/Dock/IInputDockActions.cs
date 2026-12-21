@@ -34,23 +34,47 @@ internal interface IInputDockActions
   /// <summary>The nine points: the picked point becomes <paramref name="point"/>.</summary>
   void Point(OverlayGrowth point);
 
-  /// <summary>The picked value's own number: it is read at <paramref name="digits"/> decimals.</summary>
-  void Digits(int digits);
+  /// <summary>A key pressed on the keyboard, by Unity's name for it, goes into the key open.</summary>
+  void Key(string name);
+
+  /// <summary>Slot <paramref name="slot"/> of the picked function now holds <paramref name="number"/>: digits' decimals and whole digits, pressed on its number.</summary>
+  void SetSlot(int slot, double number);
 
   /// <summary>
-  /// A slot of the picked condition clicked in its input method: the dock
+  /// A slot of the picked function clicked in its input method: the dock
   /// goes into it, its line and input method that slot's from then on.
   /// </summary>
   void Enter(int slot);
 
   /// <summary>
-  /// Another slot of the condition the dock is inside, clicked on its folded
+  /// A part of a comparison list's row clicked: the dock goes into row
+  /// <paramref name="slot"/>, then into slot <paramref name="inner"/> of the comparison it holds.
+  /// </summary>
+  void EnterInner(int slot, int inner);
+
+  /// <summary>
+  /// Another slot of the function the dock is inside, clicked on its folded
   /// strip: the dock goes straight there, without coming out in between.
   /// </summary>
   void Hop(int slot);
 
-  /// <summary>Back: one step out of the slot the dock is in, to the condition it is a slot of.</summary>
+  /// <summary>The strip's back: out of the function folded over the input method, which is picked again.</summary>
   void Leave();
+
+  /// <summary>Another slot of the function opened up around the dock's input method, pressed in it.</summary>
+  void HopInside(int slot);
+
+  /// <summary>The opened-up function's back: out of its slot, the function picked again.</summary>
+  void LeaveInside();
+
+  /// <summary>The picked function becomes <paramref name="key"/>, one of its family.</summary>
+  void SetFunction(string key);
+
+  /// <summary>One more of what repeats in the picked function.</summary>
+  void Grow();
+
+  /// <summary>The group of repeating slots slot <paramref name="slot"/> of the picked function is in goes.</summary>
+  void Shrink(int slot);
 
   /// <summary>The × on the picked piece: it is taken out.</summary>
   void Remove();

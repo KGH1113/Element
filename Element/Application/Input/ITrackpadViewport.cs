@@ -7,7 +7,7 @@ internal interface ITrackpadViewport
 {
   bool Accepts(Vector2 normalizedPosition);
   void SuppressWheel();
-  void Orbit(Vector2 normalizedDelta);
+  void Scroll(Vector2 normalizedDelta);
   void Rotate(float degrees);
-  void Magnify(float delta);
+  void Magnify(float delta, Vector2 normalizedPosition);
 }

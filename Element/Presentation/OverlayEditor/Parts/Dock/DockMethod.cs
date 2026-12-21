@@ -9,20 +9,17 @@ internal enum DockMethod
   /// <summary>Numbers: the keypad.</summary>
   Keypad,
 
-  /// <summary>A value with decimals: its own number at each count of them, and the operators.</summary>
-  Digits,
-
   /// <summary>Words: typed on the keyboard.</summary>
   Words,
 
-  /// <summary>True or false.</summary>
+  /// <summary>True or false, picked or still to put in: its two keys.</summary>
   Switch,
 
   /// <summary>A comparison: the six of them.</summary>
   Compare,
 
-  /// <summary>A condition: its five slots, one under another, each a click away.</summary>
-  Condition,
+  /// <summary>A function: its slots, drawn the way that function reads best, each a click away.</summary>
+  Function,
 
   /// <summary>A solid color: the color picker, standing in the keypad's place.</summary>
   Color,
@@ -35,4 +32,13 @@ internal enum DockMethod
 
   /// <summary>A point of the element (where it grows from): the nine points and Auto.</summary>
   Points,
+
+  /// <summary>An image: the pictures of the Images folder, adding more, and how the image looks (fit, tint).</summary>
+  Images,
+
+  /// <summary>A time: the keypad with a colon, typing hours, minutes and seconds.</summary>
+  Time,
+
+  /// <summary>A key: one key cap that takes the next key pressed on the keyboard.</summary>
+  Key,
 }

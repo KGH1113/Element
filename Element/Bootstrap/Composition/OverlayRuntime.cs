@@ -4,14 +4,19 @@ using Element.Application.Attempts;
 using Element.Application.Bpm;
 using Element.Application.Gameplay;
 using Element.Application.Judgement;
+using Element.Application.KeyViewer;
 using Element.Application.Mods;
 using Element.Application.Overlay;
 using Element.Application.Rendering;
 using Element.Application.Status;
 using Element.Domain.Judgement;
+using Element.Domain.Overlay.Images;
+using Element.Infrastructure.Game.Hud;
+using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.Game.Play;
 using Element.Infrastructure.Platform;
 using Element.Infrastructure.Storage;
+using Element.Infrastructure.Storage.KeyViewer;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Mods;
@@ -28,29 +33,65 @@ namespace Element.Bootstrap.Composition;
 internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 {
   private FontBundleLoader _fontLoader;
+  private readonly KeyViewerRainBundle _rain = new();
   private OverlayMaterialFactory _materials;
   private OverlayFonts _fonts;
   private OverlayCoordinator _coordinator;
   private StatusTimeTicker _timeTicker;
   private readonly JudgementReader _judgements = new();
+  private GameHud _gameHud;
 
   /// <param name="attempts">Null when attempt counting could not start.</param>
   /// <param name="video">A video rendered offline, which values follow while it renders.</param>
-  public OverlayRuntime(Main main, Action<int> onTimeTick, IAttemptSource attempts, IRenderVideo video)
+  public OverlayRuntime(
+    Main main,
+    Action<int> onTimeTick,
+    IAttemptSource attempts,
+    IRenderVideo video,
+    KeyViewerCounts viewerCounts
+  )
   {
     try
     {
-      Canvas = new OverlayCanvasHost();
+      Canvas = new OverlayCanvasHost
+      {
+        ViewerSettings = () => main.Settings.KeyViewers,
+        ViewerCounts = viewerCounts,
+        ViewerAxes = new KeyViewerAxes(),
+        ViewerRainShader = _rain.Load(main.RuntimePath, main.LogWarning),
+        KeyBinding = KeyNames.Binding,
+      };
+      // While a video renders, the clock moves a game frame of it at a time.
+      Canvas.Clock.Video = video;
+      // The game's own HUD pieces the layout moves and hides; given back when the overlay goes.
+      _gameHud = new GameHud((what, exception) => main.LogException("Game HUD: " + what, exception));
+      Canvas.GameHud = _gameHud;
+      // The mods built with ElementKit: their values and element types, found by Element.
+      Infrastructure.Mods.UmmModAssemblies mods = new();
       // Values other mods add through ElementKit; shapes use them even without the font.
-      Canvas.Feed = new ModValues(main.LogWarning);
+      Canvas.Feed = new ModValues(mods, main.LogWarning);
       // Element types other mods add; their elements draw without the font too, minus words.
-      Canvas.ModElements = new ModElements(new Infrastructure.Mods.UmmModAssemblies(), main.LogWarning);
+      Canvas.ModElements = new ModElements(mods, main.LogWarning);
+      // Images live in the mod root like fonts, so updates keep them; shapes draw them without the font too.
+      Canvas.Images.Use(
+        new OverlayImageFolder(
+          Path.Combine(main.Path, ImagesFolder),
+          FilePickers.ForPlatform("Images", OverlayImageFiles.Extensions),
+          main.LogException
+        )
+      );
+      Canvas.ViewerImport = new KeyViewerImport(
+        SystemFileDialogs.Create(main.RuntimePath),
+        NotePresetReader.Read,
+        Canvas.Images.Library,
+        main.LogException
+      );
       _fontLoader = new FontBundleLoader(main.RuntimePath, main.Log, main.LogWarning, main.LogException);
       if (!_fontLoader.Load())
       {
         _fontLoader.Dispose();
         _fontLoader = null;
-        Canvas.ConfigureLayouts(main.Settings.OverlayLayouts);
+        Canvas.ConfigureLayouts(main.Settings.OverlayLayouts, main.Settings.OverlayStorages);
         return;
       }
 
@@ -59,14 +100,14 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       // Chosen fonts live in the mod root, so updates keep them.
       OverlayFontCatalog catalog = new(
         Path.Combine(main.Path, FontsFolder),
-        FontFilePickers.ForPlatform(),
+        FilePickers.ForPlatform("Fonts", OverlayFontFiles.Extensions),
         main.LogWarning,
         main.LogException
       );
       _fonts = new OverlayFonts(font, _materials.Material, catalog, catalog);
       _fonts.SetDefault(main.Settings.OverlayFont);
       Canvas.SetFonts(_fonts);
-      Canvas.ConfigureLayouts(main.Settings.OverlayLayouts);
+      Canvas.ConfigureLayouts(main.Settings.OverlayLayouts, main.Settings.OverlayStorages);
       OverlayValues values = Canvas.Values;
       _coordinator = new OverlayCoordinator(
         new JudgementFeature(_judgements, new JudgementValues(values)),
@@ -87,6 +128,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   }
 
   public const string FontsFolder = "Fonts";
+  public const string ImagesFolder = "Images";
 
   public OverlayCanvasHost Canvas { get; private set; }
   public bool Available => _coordinator != null;
@@ -96,6 +138,9 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 
   /// <summary>The fonts overlay texts draw with; null without the bundled font.</summary>
   public OverlayFonts Fonts => _fonts;
+
+  /// <summary>A play starts on this tile, shown or not; the next Show draws it.</summary>
+  public void BeginRun(int startFloor) => _coordinator?.BeginRun(startFloor);
 
   public void Show()
   {
@@ -114,12 +159,17 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 
   public void RegisterHit(scrMarginTracker tracker, HitMargin hit)
   {
-    if (_coordinator is { IsVisible: true })
-      _coordinator.RegisterHit(CountsOf(tracker), hit);
+    if (_coordinator is not { IsVisible: true })
+      return;
+    // The judgment first, then its counts; then the storages see the hit as a moment of its own.
+    Canvas.Hits.Register(hit);
+    _coordinator.RegisterHit(CountsOf(tracker), hit);
+    Canvas.Storages.Step();
   }
 
   public void RefreshAfterReset(scrMarginTracker tracker)
   {
+    Canvas?.Hits.Clear();
     if (_coordinator is { IsVisible: true })
       _coordinator.RefreshAfterReset(CountsOf(tracker));
     Canvas?.Values.Settle();
@@ -130,6 +180,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   public void RefreshAfterDeath(scrMarginTracker tracker)
   {
     _timeTicker?.StopTicking();
+    Canvas?.Hits.Clear();
     if (_coordinator is { IsVisible: true })
       _coordinator.RefreshAfterReset(CountsOf(tracker));
     Canvas?.Values.Settle();
@@ -141,6 +192,8 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   public void RefreshAll() => _coordinator?.RefreshAll();
 
   public void RefreshFloor() => _coordinator?.RefreshFloor();
+
+  public void RefreshBpm() => _coordinator?.RefreshBpm();
 
   public void RefreshTime(int framesPerSecond) => _coordinator?.RefreshTime(framesPerSecond);
 
@@ -163,6 +216,9 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
     _timeTicker = null;
     Canvas?.Dispose();
     Canvas = null;
+    _gameHud?.Dispose();
+    _gameHud = null;
+    _rain.Dispose();
     _fonts?.Dispose();
     _fonts = null;
     _materials?.Dispose();

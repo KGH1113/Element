@@ -2,13 +2,11 @@ using System;
 using Element.Application.Input;
 using Element.Application.Profiles;
 using Element.Application.Rendering;
-using Element.Infrastructure.ElementNote.Viewers;
 using Element.Infrastructure.Game.Planets;
 using Element.Infrastructure.Platform;
 using Element.Infrastructure.Storage;
 using Element.Infrastructure.TufReplay;
 using Element.Presentation.Overlay.Canvas;
-using Element.Presentation.OverlayEditor.KeyViewers;
 using Element.Presentation.Screens;
 using Element.Presentation.Settings;
 using Element.Presentation.Settings.Planets;
@@ -32,7 +30,6 @@ internal sealed class SettingsUiRuntime : IDisposable
   private readonly OverlayCanvasHost _canvas;
   private readonly Action _reloadSettings;
   private readonly Func<bool> _judgementTextLinked;
-  private readonly ProfileKeyViewers _profileKeyViewers;
   private readonly TufReplayInputPause _tufReplayInput;
   private readonly PlanetPreviews _planetPreviews;
   private readonly SettingsScreens _screens;
@@ -43,12 +40,9 @@ internal sealed class SettingsUiRuntime : IDisposable
     Main main,
     OverlayCanvasHost canvas,
     TMP_FontAsset overlayFont,
-    ElementNoteNativeViewers nativeViewers,
     PlanetAppearanceController planets,
     Action apply,
     Action reloadSettings,
-    ProfileKeyViewers profileKeyViewers,
-    Action viewerModeChanged,
     Func<bool> judgementTextLinked,
     Func<bool> playing,
     IRenderVideo video
@@ -58,24 +52,10 @@ internal sealed class SettingsUiRuntime : IDisposable
     _canvas = canvas;
     _judgementTextLinked = judgementTextLinked;
     _reloadSettings = reloadSettings;
-    _profileKeyViewers = profileKeyViewers;
     _tufReplayInput = new TufReplayInputPause(main.LogWarning, main.LogException);
     TMP_FontAsset font = UiFonts.Choose(overlayFont);
-    nativeViewers.ConfigurePreview(new NativeViewerSamples(font));
     _planetPreviews = new PlanetPreviews(() => new PlanetPreviewRenderer(planets), main.LogException);
-    _screens = new SettingsScreens(
-      main.Settings,
-      font,
-      canvas,
-      nativeViewers,
-      nativeViewers,
-      _planetPreviews,
-      apply,
-      Save,
-      viewerModeChanged,
-      CreateFeatures,
-      video
-    );
+    _screens = new SettingsScreens(main.Settings, font, canvas, _planetPreviews, apply, Save, CreateFeatures, video);
     _toast = new UiToast(font, () => main.Settings.ReduceUiMotion);
     _presetShortcuts = new EffectPresetShortcuts(
       main.Settings,
@@ -92,11 +72,16 @@ internal sealed class SettingsUiRuntime : IDisposable
   public bool IsEditingLayout => _screens.IsEditingLayout;
   public bool IsOpen => _screens.IsOpen;
 
+  // Renaming the current profile or assigning an effect shortcut may save
+  // without reapplying the layout. Publish those changes too.
+  public event Action SettingsChanged;
+
   private SettingsFeatures CreateFeatures() =>
     new()
     {
       RenderPlanetPreview = _planetPreviews.Render,
       BlockedChatter = () => _main.Chatter.Blocked,
+      HasViewerKeys = () => _main.Runtime?.KeyLimiter?.HasViewerKeys == true,
       Updates = _main.Updates,
       JudgementTextLinked = _judgementTextLinked,
       Profiles = CreateProfiles(),
@@ -109,7 +94,7 @@ internal sealed class SettingsUiRuntime : IDisposable
   {
     try
     {
-      return new ProfileService(
+      var profiles = new ProfileService(
         new ProfileLibrary(_main.Settings, ProfileNames.Default),
         SystemFileDialogs.Create(_main.RuntimePath),
         new ProfileFileStore(),
@@ -118,8 +103,10 @@ internal sealed class SettingsUiRuntime : IDisposable
         new SettingsBackup(_main.Path, () => _main.Settings).Write,
         _main.Version,
         _main.LogException,
-        _profileKeyViewers
+        _canvas?.Images.Library
       );
+      SettingsChanged?.Invoke();
+      return profiles;
     }
     catch (Exception exception)
     {
@@ -142,9 +129,11 @@ internal sealed class SettingsUiRuntime : IDisposable
 
   public bool Save()
   {
+    SettingsChanged?.Invoke();
     try
     {
       _main.Settings.Save(_main.ModEntry);
+      _canvas.Storages.MarkSaved();
       return true;
     }
     catch (Exception exception)
@@ -154,7 +143,7 @@ internal sealed class SettingsUiRuntime : IDisposable
     }
   }
 
-  /// <summary>A short notice over the game, such as why a render lacks the key viewers.</summary>
+  /// <summary>A short notice over the game.</summary>
   public void ShowNotice(string title, string detail) => _toast.Show(title, detail);
 
   public void Dispose()

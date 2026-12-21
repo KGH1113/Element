@@ -1,3 +1,5 @@
+using Element.Configuration.KeyViewer;
+using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
@@ -73,6 +75,15 @@ namespace Element.Editor
     private const string GeorgiaFile = "/System/Library/Fonts/Supplemental/Georgia.ttf",
       TypewriterFile = "/System/Library/Fonts/Supplemental/AmericanTypewriter.ttc",
       VerdanaFile = "/System/Library/Fonts/Supplemental/Verdana.ttf";
+    // ElementUI errors over the whole run (a view on screen without a place, an expression that threw…).
+    private static readonly List<Exception> _uiErrors = new List<Exception>();
+
+    private static void RecordUiError(Exception error)
+    {
+      _uiErrors.Add(error);
+      Debug.LogWarning("UI_PREVIEW_ELEMENTUI_ERROR " + error.Message);
+    }
+
     public static void RenderAll()
     {
       _output = Path.GetFullPath(Path.Combine(UnityEngine.Application.dataPath, "../../build/ui-preview"));
@@ -85,20 +96,70 @@ namespace Element.Editor
       Directory.CreateDirectory(_fonts);
       foreach (string font in new[] { GeorgiaFile, TypewriterFile })
         File.Copy(font, Path.Combine(_fonts, Path.GetFileName(font)));
+      PrepareImages();
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
+      // UI_PREVIEW_ONLY=keyviewer draws only Element's own key viewers and checks their allocations.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "rain")
+      {
+        CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewer rain");
+        return;
+      }
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer")
+      {
+        CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+        CheckKeyViewerCanvas();
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewers only");
+        return;
+      }
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "layout")
       {
         RenderLayout(Screen.width, Screen.height, SystemLanguage.Korean, "layout-ko");
         Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, layout only");
         return;
       }
+      // Every screen as it is drawn: nothing on screen may lack a place, and no ElementUI error may pass unseen.
+      ElementUI.Runtime.CheckPlacement = true;
+      ElementUI.Runtime.ErrorReported += RecordUiError;
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "motion")
+      {
+        RenderShapeMotion();
+        ElementUI.Runtime.ErrorReported -= RecordUiError;
+        ElementUI.Runtime.CheckPlacement = false;
+        Assert(_uiErrors.Count == 0, "motion reports no ElementUI errors: " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, motion only");
+        return;
+      }
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-play")
+      {
+        Assert(UnityEngine.Application.isPlaying, "check TMP's own caret renderer in Play Mode");
+        _playFrames = PlayViewerFrames().GetEnumerator();
+        return;
+      }
+      // UI_PREVIEW_ONLY=keyviewer-column checks the picker and the key viewer inspector in both languages.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "keyviewer-column")
+      {
+        CheckKeyViewerEditor();
+        RenderKeyViewerColumns();
+        ElementUI.Runtime.ErrorReported -= RecordUiError;
+        ElementUI.Runtime.CheckPlacement = false;
+        Assert(_uiErrors.Count == 0, "no screen reported an ElementUI error (" + _uiErrors.Count + ")"
+          + (_uiErrors.Count > 0 ? ": " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)) : ""));
+        UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
+        string[] broken = UiTidyAudit.Broken.ToArray();
+        Assert(broken.Length == 0, "every screen is tidy (ui-audit.txt): " + string.Join(" | ", broken.Take(6)));
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, key viewer column only");
+        return;
+      }
       CheckMigration();
       CheckSpacingGuides();
+      CheckKeyViewerEditor();
+      CheckKeyViewerCanvas();
       _checks += PlanetPreviewChecks.Run(_output);
       _checks += OverlayTargetChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"),
         AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset").material);
-      _checks += NativeLayoutChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
+      CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
       Render(1280, 720, SystemLanguage.Korean, "_home", "home-ko-720");
       Render(1920, 1080, SystemLanguage.Korean, "_home", "home-ko-1080");
       Render(760, 720, SystemLanguage.English, "_home", "home-en-narrow");
@@ -135,12 +196,21 @@ namespace Element.Editor
       RenderLayout(Screen.width, Screen.height, SystemLanguage.Korean, "layout-ko");
       RenderLayout(Screen.width, Screen.height, SystemLanguage.English, "layout-en");
       RenderLayout(760, 720, SystemLanguage.English, "layout-en-narrow");
+      RenderStorageScale(SystemLanguage.Korean, "layout-ko");
+      RenderStorageScale(SystemLanguage.English, "layout-en");
       RenderValueDocks();
+      RenderKeyViewerColumns();
+      RenderShapeMotion();
       CheckColorPicker();
       RenderInputCarets();
       RenderNotice(1280, 720, SystemLanguage.Korean, "notice-ko-720");
       RenderNotice(360, 720, SystemLanguage.English, "notice-en-compact");
+      CheckElementNoteModMove();
       UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
+      ElementUI.Runtime.ErrorReported -= RecordUiError;
+      ElementUI.Runtime.CheckPlacement = false;
+      Assert(_uiErrors.Count == 0, "no screen reported an ElementUI error (" + _uiErrors.Count + ")"
+        + (_uiErrors.Count > 0 ? ": " + string.Join(" | ", _uiErrors.Take(5).Select(error => error.Message)) : ""));
       string[] untidy = UiTidyAudit.Broken.ToArray();
       Assert(untidy.Length == 0, "every screen is tidy (ui-audit.txt): " + string.Join(" | ", untidy.Take(6)));
       File.WriteAllText(Path.Combine(_output, "checks.txt"), _checks + " UI assertions passed. Game integration is not exercised.\n");
@@ -160,9 +230,9 @@ namespace Element.Editor
       var catalog = new OverlayFontCatalog(_fonts, new PreviewFontPicker(VerdanaFile), Debug.LogWarning,
         (action, exception) => Debug.LogException(exception));
       host.SetFonts(new OverlayFonts(font, font.material, catalog, catalog));
+      UseImages(host);
       host.ConfigureLayouts(settings.OverlayLayouts);
-      var viewers = new PreviewKeyViewers(screenWidth);
-      var editor = new OverlayEditorScreen(host, viewers, font, _ => {}, settings);
+      var editor = new OverlayEditorScreen(host, font, _ => {}, settings);
       var eventsRoot = new GameObject("Fixture events", typeof(EventSystem));
       // Batch edit mode does not run EventSystem's play-mode lifecycle.
       Call(eventsRoot.GetComponent<EventSystem>(), "OnEnable");
@@ -229,7 +299,7 @@ namespace Element.Editor
       var cutouts = editor.NativeExclusions;
       float toolbarScale = Session(editor).ToolbarScale;
       Assert(cutouts.Count == 1 && cutouts.All(cutout => Mathf.Abs(cutout.Radius - 8 * toolbarScale) < .01f),
-        "native viewers get the toolbar as a rounded cutout: " + cutouts.Count);
+        "external layers get the toolbar as a rounded cutout: " + cutouts.Count);
       Assert(root.GetComponentsInChildren<CanvasOutlineGraphic>(false).Length == 1, "only the selected element has an outline");
       Assert(!Field<bool>(root.GetComponentsInChildren<CanvasOutlineGraphic>(false).Single(), "_handles"),
         "a text's outline has no resize handles");
@@ -294,17 +364,12 @@ namespace Element.Editor
         "scale validation names the 1000% limit, warm: " + status.text);
       SaveFrame(camera, texture, canvases, name);
 
-      // Add Element: three kinds; key viewers explain why they're unavailable.
-      viewers.Availability = KeyViewerAvailability.AppClosed;
       Call(editor, "ToggleAddMenu");
       RectTransform menu = AddMenu(editor);
       Settle();
       Pressable[] kinds = Rows(menu);
-      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add KeyViewer", "Add Shape" }),
-        "Add Element offers Text, Key viewer and Shape");
-      Assert(kinds[0].IsInteractable() && !kinds[1].IsInteractable() && kinds[2].IsInteractable(), "a closed ElementNote disables only key viewers");
-      Assert(kinds[1].GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text.Contains("ElementNote")
-        && label.color == UiPalette.Error), "the disabled key viewer says how to enable it, warm");
+      Assert(kinds.Select(row => row.name).SequenceEqual(new[] { "Add Text", "Add Viewer", "Add Shape" }),
+        "Add Element offers Text, Key viewer and Shape: an image is a shape's fill");
       foreach (TextMeshProUGUI label in menu.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         label.ForceMeshUpdate();
@@ -321,16 +386,21 @@ namespace Element.Editor
       Call(editor, "ToggleAddMenu");
       Assert(AddMenu(editor) == null, "Add Element closes its menu again");
 
+      CheckPlacedViewers(editor, camera, texture, canvases, name);
       CheckShapes(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
-      CheckKeyViewers(editor, viewers, camera, texture, canvases, name);
+      CheckImages(editor, host, camera, texture, canvases, name);
+      CheckFloatView(editor, camera, texture, canvases, name);
       CheckTextEditor(editor, host, camera, texture, canvases, name);
       CheckMultiSelect(editor, host, settings, camera, texture, canvases, name);
       CheckLayers(editor, host, camera, texture, canvases, name);
+      CheckGameParts(editor, host, font, camera, texture, canvases, name);
       CheckSettingsKeepSpaces();
       CheckHighlightColor(editor, settings, camera, texture, canvases, name);
       CheckFonts(editor, host, settings, camera, texture, canvases, name);
       CheckGradients(editor, host, camera, texture, canvases, name);
       CheckVariables(editor, host, camera, texture, canvases, name);
+      CheckElementFields(editor, host, camera, texture, canvases, name);
+      CheckTimeStorage(editor, host, camera, texture, canvases, name);
       CheckModElements(editor, host, camera, texture, canvases, name, screenWidth, screenHeight);
 
       var beforeReset = new LayoutSnapshot(host.LayoutSettings);
@@ -338,7 +408,7 @@ namespace Element.Editor
       ConfirmPanel modal = Field<ConfirmPanel>(editor, "_modal");
       Press(ToolbarButton(editor, "Reset all"));
       Assert(modal.IsOpen && editor.NativeExclusionBounds == new Rect(0, 0, screenWidth, screenHeight),
-        "Reset all asks first, covering native viewers");
+        "Reset all asks first, covering external layers");
       Settle();
       Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == L("오버레이를 처음 상태로 되돌릴까요?", "Reset all overlays?"))
         && ByName<Pressable>(modal.Dialog, "Confirm").GetComponentInChildren<TextMeshProUGUI>().text == L("전체 초기화", "Reset all"),
@@ -418,16 +488,18 @@ namespace Element.Editor
       ShapeOverlayElement shape = host.LayoutTargets.OfType<ShapeOverlayElement>().Last();
       ShapeEditorScreen shapes = (ShapeEditorScreen)Kind<ShapeKind>(editor).Editor;
       Assert(shape.Enabled && shape.Shape.Kind == OverlayShapeKind.Square && shapes.IsOpen, "a new square opens its editor at once");
-      Assert(editor.NativeExclusionBounds == new Rect(0, 0, Screen.width, Screen.height), "the shape editor covers native viewers");
+      Assert(editor.NativeExclusionBounds == new Rect(0, 0, Screen.width, Screen.height), "the shape editor covers external layers");
       float scale = shape.EffectiveScale;
       DockProbe dock = DockOf(shapes);
       Assert(dock.Root.gameObject.activeInHierarchy && dock.MethodRoot.gameObject.activeInHierarchy && dock.Owner == null && !dock.Vm.Line.Open
         && DockKeys(dock).All(key => !key.IsInteractable()) && !DockKeys(dock).Any(key => key.name == "Key 7")
         && !dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Input rest"),
-        "the input dock is always there, resting: a clear line, no keypad and no words, until a field is clicked");
-      Assert(!dock.Values.Listing.Value && DockChips(dock).Length == 0
-        && !dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0),
-        "with no field picked the left of the dock is clear: no values, and no sentence saying what to do");
+        "the input dock is always there, resting: a clear line, no keypad to press, until a field is clicked");
+      Assert(!dock.Values.Listing.Value && DockChips(dock).Length == 0 && dock.Vm.Idle.Value
+        && dock.Root.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Dock idle")
+        && dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Input method idle"),
+        "with no field picked, the dock stands faintly as it will be, with a pointer and a few words to click a field");
+      SaveFrame(camera, texture, canvases, name + "-shape-idle");
       FormulaFieldView widthField = Measures(shapes).WidthField, heightField = Measures(shapes).HeightField;
       Assert(widthField.Text == "160" && heightField.Text == "160", "W and H show the size in pixels");
       Rect restingDock = ScreenRectOf(dock.Root);
@@ -465,8 +537,8 @@ namespace Element.Editor
       PropertyButtonViewModel fillOpacity = ShapeColorsOf(shapes).FillOpacityButton, strokeOpacity = ShapeColorsOf(shapes).StrokeOpacityButton;
       PropertyButtonViewModel[] shapeBar = { fillButton, fillOpacity, strokeButton, strokeWidth, strokeOpacity, shapeGrow };
       string[] shapeLabels = Korean(name)
-        ? new[] { "색", "불투명도", "색", "두께", "불투명도", "기준점" }
-        : new[] { "Color", "Opacity", "Color", "Width", "Opacity", "Grow from" };
+        ? new[] { "채우기", "불투명도", "색", "두께", "불투명도", "기준점" }
+        : new[] { "Fill", "Opacity", "Color", "Width", "Opacity", "Grow from" };
       Assert(fillButton.Section.Value == L("채우기", "Fill") && strokeButton.Section.Value == L("테두리", "Border") && shapeGrow.Section.Value == L("요소", "Element")
         && shapeBar.Count(row => row.Section.Value.Length > 0) == 3 && shapeBar.All(row => row.IsField),
         "the column is fields in three groups: the fill, the border and the element");
@@ -512,17 +584,22 @@ namespace Element.Editor
         "the lower row is the line and values beside the input method, ending together, the input method with room over it: " + dockRect + " / " + methodRect);
       Assert(methodRect.xMin >= ScreenRectOf(EditorInspector(shapes).Root).xMin - 1 && methodRect.yMax <= ScreenRectOf(EditorInspector(shapes).Root).yMin + 1,
         "the input method stands under the fields, in their column");
-      Assert(DockChips(dock).Length == dock.Values.Sections.Sum(section => section.Chips.Count(chip => chip.Fits.Value)) && DockChips(dock).Length > 0,
-        "the dock lays out every value that fits, section by section: " + DockChips(dock).Length);
-      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.ChipHeight) > .5f);
-      Assert(shortChip == null, "every value chip, its capsule and its press are as tall as a chip: "
+      Pressable[] laid = DockChips(dock);
+      Assert(dock.Values.Tab.Value == ValueTab.Game
+        && laid.Length == dock.Values.GameSections.Sum(section => section.Chips.Count) && laid.Length > 0
+        && laid.Count(chip => chip.IsInteractable()) == dock.Values.GameSections.Sum(section => section.Chips.Count(chip => chip.Fits.Value)),
+        "a number opens on the values, and the dock lays out every one, section by section, those that don't fit dimmed: " + laid.Length);
+      Pressable shortChip = DockChips(dock).FirstOrDefault(chip => Mathf.Abs(((RectTransform)chip.transform).rect.height - ValueBrowserView.RowHeight) > .5f);
+      Assert(shortChip == null, "every value row, its fill and its press are as tall as a row: "
         + (shortChip == null ? "" : shortChip.name + " " + ((RectTransform)shortChip.transform).rect.height));
-      Assert(DockKeys(dock).Length == 16 && RemoveKey(dock) != null,
-        "the keypad is its sixteen keys and nothing under them; the picked number's pill has its ×");
+      Assert(DockKeys(dock).Length == 20 && DockKey(dock, "Key %") != null && RemoveKey(dock) != null,
+        "the keypad is its sixteen keys under a short row of ( ) ^ % and the picked number's pill has its ×");
       Rect keysRect = KeypadRect(dock), placeRect = ScreenRectOf(dock.MethodRoot);
       Assert(Mathf.Abs(keysRect.yMin - placeRect.yMin) < 1 && Mathf.Abs(keysRect.yMax - placeRect.yMax) < 1,
         "the keys fill the input method's place: " + keysRect + " / " + placeRect);
-      Assert(DockKeys(dock).All(key => key.IsInteractable()), "with a number picked every key can be pressed");
+      Assert(DockKeys(dock).Where(key => key.name != "Key )").All(key => key.IsInteractable())
+        && DockKey(dock, "Key (").IsInteractable() && !DockKey(dock, "Key )").IsInteractable(),
+        "with a number picked every key can be pressed but ), which closes a group from inside one; ( opens one around the number");
       foreach (TextMeshProUGUI label in dock.Root.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         if (label.GetComponentInParent<ScrollRect>() != null || label.name == "Formula" || label.richText)
@@ -607,16 +684,19 @@ namespace Element.Editor
         "a value picked for the border width calculates it in the dock");
       Assert(strokeWidth.IsComputed && strokeWidth.Result.Value == "= 99.5 px",
         "the border width's field shows the value and what it works out to: " + strokeWidth.Result.Value);
-      // A shape's number folds its condition the same way, and Esc steps back out of a slot before it closes the field.
+      // A shape's number lays its condition out on the line the same way, and Esc steps back out of a slot before it closes the field.
       Press(DockChip(dock, "Value make-condition"));
-      Press(DockSlot(dock, OverlayPiece.Right));
-      CheckStrip(dock, OverlayPiece.Right, "a shape's border width");
+      Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
+      CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
+      Assert(LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Left].Pieces.Length == 1
+        && LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Then].Empty,
+        "the picked number is the left operand and the answer is ready to type");
       ShapeInput shapeKeys = Field<ShapeInput>(shapes, "_input");
       FormulaEditing shapeEditing = Field<ShapeNumbers>(shapes, "_numbers").Editing;
       Assert(shapeKeys.Key(KeyDown(KeyCode.Alpha7, '7')) && shapeEditing.Depth == 1 && shapeEditing.Working.Count == 1 && shapeEditing.Working[0].Text == "7",
         "the keyboard types into the slot the dock is in");
       Assert(shapeKeys.Key(KeyDown(KeyCode.Escape, '\0')) && shapeEditing.Depth == 0 && !dock.Vm.Folded.Value && dock.Owner == "stroke" && shapes.IsOpen,
-        "Esc steps back out of the slot: the condition unfolds, the border width still open");
+        "Esc steps back out of the slot: the condition is picked, the border width still open");
       Assert(shapeKeys.Key(KeyDown(KeyCode.Escape, '\0')) && dock.Owner == null && shapes.IsOpen, "Esc again closes the field, not the editor");
       // Back to the plain width it was, however many steps that is.
       for (int step = 0; step < 8 && !string.IsNullOrEmpty(Field<OverlayShapeSettings>(shapes, "_shape").StrokeWidthFormula); step++)
@@ -650,12 +730,28 @@ namespace Element.Editor
         "a solid color is picked in the keypad's place: " + pickerRect + " / " + keypadRect);
       Assert(Field<Element.Presentation.OverlayEditor.Parts.Inspector.InspectorPanel>(shapes, "_inspector").ViewModel.OpenTool == null, "the column keeps its fields while the color is picked");
       Assert(!pickerRect.Overlaps(ScreenRectOf(ShapeRect(shapes))) && dock.Owner == "color"
-        && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기 색" : "Fill color"),
+        && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기" : "Fill"),
         "the shape stays in sight, and the dock points at the picked color: " + dock.Vm.Line.Name);
       Assert(picker.Model.FollowsHighlight && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root))
-        && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0),
-        "a new shape follows the highlight: the place shows that color, with no note");
+        && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0)
+        && !picker.Root.GetComponentsInChildren<Pressable>(false).Any(button => button.name is "Own color" or "Make gradient" or "Fill with image"),
+        "a new shape follows the highlight: the place shows that color, with no note and no buttons of its own");
+      // What the fill can be is listed as values: the highlight, a color of its own, a gradient, a picture.
+      Assert(DockListed(dock, "Value highlight-color") && DockListed(dock, "Value custom-color") && DockListed(dock, "Value make-gradient")
+        && DockListed(dock, "Value make-image") && !DockListed(dock, "Value combo") && !DockListed(dock, "Value default-font"),
+        "a fill lists the highlight color, a color of its own, a gradient and a picture; numbers and fonts are dimmed");
       SaveFrame(camera, texture, canvases, name + "-shape-color");
+      // The colors' section, gone to from the sidebar: the highlight, a color of its own, a gradient and a picture pressable.
+      Press(ByName<Pressable>(dock.Root, "Values tab Game"));
+      Settle();
+      dock.Tick();
+      Settle();
+      Press(ByName<Pressable>(dock.Root, "Jump Color"));
+      Settle();
+      dock.Tick();
+      Settle();
+      Assert(dock.Values.Tab.Value == ValueTab.Game && dock.Values.At.Value == "Color", "the colors' jump goes to the colors: " + dock.Values.At.Value);
+      SaveFrame(camera, texture, canvases, name + "-values-colors");
       Press(DockChip(dock, "Value custom-color"));
       Settle();
       Call(shapes, "Render");
@@ -710,6 +806,27 @@ namespace Element.Editor
       Assert(Mathf.Abs(working.Fill.Alpha - .5f) < .001f, "the plain opacity stays underneath");
       Assert(dock.ResultText.Contains("99.5%"), "the dock shows the opacity in percent: " + dock.ResultText);
       SaveFrame(camera, texture, canvases, name + "-shape-opacity");
+      Finish(shapes);
+      // The shadow: its color takes the picker; a color picked for a shadow nobody sees starts half see-through.
+      PropertyButtonViewModel shadowColor = ShapeColorsOf(shapes).ShadowRows[0],
+        shadowBlur = ShapeNumbersOf(shapes).ShadowRows[2];
+      PressBar(shapes, shadowColor);
+      Assert(picker.Visible && shadowColor.Active && ShapeColorsOf(shapes).ForShadow, "the shadow's color opens the picker");
+      ColorPickerProbe.Hex(picker.Root).text = "#FFD040";
+      Settle();
+      Assert(picker.Commit(), "the shadow's color is confirmed");
+      working = Field<OverlayShapeSettings>(shapes, "_shape");
+      Assert(working.Shadow.Color.Hex == "#FFD040" && Mathf.Abs(working.Shadow.Color.Alpha - .5f) < .001f,
+        "the shadow takes the color, half see-through: " + working.Shadow.Color.Hex + " " + working.Shadow.Color.Alpha);
+      PressBar(shapes, shadowBlur);
+      Assert(dock.Owner == "shadow-blur" && shadowBlur.Active, "the shadow's blur opens in the dock: " + dock.Owner);
+      foreach (char key in "\b\b\b\b12")
+        ShapeNumbersOf(shapes).KeypadPress(key);
+      Settle();
+      working = Field<OverlayShapeSettings>(shapes, "_shape");
+      Assert(Mathf.Abs(working.Shadow.Blur * Field<float>(shapes, "_elementScale") - 12) < .05f && shadowBlur.Value == "12",
+        "a typed blur sets the shadow's, in pixels as drawn: " + shadowBlur.Value);
+      SaveFrame(camera, texture, canvases, name + "-shape-shadow");
       Finish(shapes);
       PressBar(shapes, fillButton);
       Assert(picker.Visible && picker.InCompactPlace && dock.Owner == "color", "the color opens again in the keypad's place");
@@ -797,6 +914,9 @@ namespace Element.Editor
         && discard.GetComponentInChildren<TextMeshProUGUI>().text == L("버리기", "Discard")
         && UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject == keepEditing.gameObject,
         "it offers Keep editing, focused so Enter is safe, and Discard");
+      Color discardInk = discard.GetComponentInChildren<TextMeshProUGUI>().color, keepInk = keepEditing.GetComponentInChildren<TextMeshProUGUI>().color;
+      Assert(discardInk.r > .9f && discardInk.g < .55f && discardInk.b < .55f && !(keepInk.r > .9f && keepInk.g < .55f),
+        "Discard is red, so it isn't pressed by mistake; Keep editing isn't: " + discardInk + " / " + keepInk);
       foreach (TextMeshProUGUI label in question.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
         label.ForceMeshUpdate();
@@ -1125,105 +1245,113 @@ namespace Element.Editor
       Assert(before.Matches(new LayoutSnapshot(host.LayoutSettings)), "multi-select leaves the layout as it was");
     }
 
-    private static void CheckKeyViewers(OverlayEditorScreen editor, PreviewKeyViewers viewers, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    private static void CheckPlacedViewers(OverlayEditorScreen editor, Camera camera, RenderTexture texture, Canvas[] canvases, string name)
     {
-      viewers.Availability = KeyViewerAvailability.Ready;
-      Call(editor, "ToggleAddMenu");
-      Press(Rows(AddMenu(editor)).Single(button => button.name == "Add KeyViewer"));
-      IOverlayLayoutTarget hand = viewers.Targets.Last();
-      Assert(hand.TemplateId == OverlayElementKinds.HandKeyViewer && Selection(editor).Selected == IndexOf(editor, hand),
-        "a key viewer is added at once, as a hand viewer");
+      ViewerOverlayElement AddViewer()
+      {
+        Call(editor, "ToggleAddMenu");
+        Press(Rows(AddMenu(editor)).Single(button => button.name == "Add Viewer"));
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        return (ViewerOverlayElement)ElementBar(editor).Model.Target;
+      }
+
+      RectTransform Choose()
+      {
+        Press(ByName<Pressable>(ElementBar(editor).Root, "Choose viewer"));
+        Frames(() => Call(editor, "UpdateFrames"), 3);
+        return Field<ListMenu>(Kind<ViewerKind>(editor), "_menu").Root;
+      }
+
+      var toolbar = Toolbar(editor);
+      Vector2 previous = toolbar.Bounds.position;
+      toolbar.BeginDrag(previous);
+      toolbar.Move(new Vector2(previous.x, 10));
+      toolbar.Dragging = false;
       Call(editor, "UpdateFrames");
-      Settle();
-      KeyViewerBarViewModel kind = (KeyViewerBarViewModel)ElementBar(editor).Model;
-      Assert(kind.Viewer == 0 && kind.Target == hand, "key viewer settings show hand selected");
-      Assert(SegmentShown(ElementBar(editor).Root) == 0, "the hand/foot control shows hand: " + SegmentShown(ElementBar(editor).Root));
-      AssertCutOut(editor, ElementBar(editor).Root, "the key viewer's toolbar");
-      List<Exception> uiErrors = new List<Exception>();
-      ElementUI.Runtime.ErrorReported += uiErrors.Add;
-      // As the player clicks: the click lands, then the editor's frame runs.
-      ClickOption(ElementBar(editor).Root, L("발", "Foot"));
-      IOverlayLayoutTarget foot = viewers.Targets.Last();
-      Assert(foot.TemplateId == OverlayElementKinds.FootKeyViewer && !hand.Enabled && foot.Bounds.center == hand.Bounds.center,
-        "switching to foot replaces the viewer in place");
-      Assert(Selection(editor).Selected == IndexOf(editor, foot), "the switched viewer stays selected");
-      // Frames as the game runs them: the editor's tick, then ElementUI's own driver, which sleeps when idle.
+      var canvas = Session(editor).Host;
+      var previousPoints = canvas.WindowPoints;
+      canvas.WindowPoints = () => new Vector2(Screen.width, Screen.height) /
+        (.75f * OverlayLayoutPosition.ScreenScale(Screen.width, Screen.height));
+      var hand = AddViewer();
+      canvas.WindowPoints = previousPoints;
+      Assert(Mathf.Abs(hand.EffectiveScale - .75f) < .001f && ScaleField(editor).text == "100",
+        "a new viewer matches ElementNote's screen size at 100%");
+      float initialWidth = hand.Bounds.width;
+      Assert(ToolbarModel(editor).CommitScale("50"), "a viewer accepts a relative scale");
       Frames(() => Call(editor, "UpdateFrames"), 3);
-      Assert(ElementBar(editor).Model == kind && kind.Target == foot && kind.Viewer == 1,
-        "the bar follows the switched viewer instead of being made again");
-      Assert(SegmentShown(ElementBar(editor).Root) == 1, "the hand/foot control moves to foot: " + SegmentShown(ElementBar(editor).Root));
-      AssertCutOut(editor, ElementBar(editor).Root, "the switched viewer's toolbar");
-      // And back: the same control keeps taking clicks after a switch.
-      ClickOption(ElementBar(editor).Root, L("손", "Hand"));
-      IOverlayLayoutTarget handAgain = viewers.Targets.Last();
-      // Frames as the game runs them: the editor's tick, then ElementUI's own driver, which sleeps when idle.
+      Assert(Mathf.Abs(hand.Bounds.width * 2 - initialWidth) < .1f && Mathf.Abs(hand.Settings.Scale - .375f) < .001f
+        && ScaleField(editor).text == "50", "the toolbar scales relative to the viewer's desktop point");
+      Call(editor, "Undo");
       Frames(() => Call(editor, "UpdateFrames"), 3);
-      Assert(handAgain != foot && handAgain.TemplateId == OverlayElementKinds.HandKeyViewer && handAgain.Enabled && !foot.Enabled
-        && Selection(editor).Selected == IndexOf(editor, handAgain) && kind.Target == handAgain && kind.Viewer == 0,
-        "switching back to hand works from the same toolbar");
-      Assert(SegmentShown(ElementBar(editor).Root) == 0, "the hand/foot control moves back to hand: " + SegmentShown(ElementBar(editor).Root));
-      ClickOption(ElementBar(editor).Root, L("발", "Foot"));
-      foot = viewers.Targets.Last();
-      // Frames as the game runs them: the editor's tick, then ElementUI's own driver, which sleeps when idle.
-      Frames(() => Call(editor, "UpdateFrames"), 3);
-      Assert(foot.TemplateId == OverlayElementKinds.FootKeyViewer && foot.Enabled && kind.Target == foot && kind.Viewer == 1
-        && SegmentShown(ElementBar(editor).Root) == 1, "and to foot again");
-      ElementUI.Runtime.ErrorReported -= uiErrors.Add;
-      Assert(uiErrors.Count == 0, "switching hand and foot reports no ElementUI error" + (uiErrors.Count > 0 ? ": " + uiErrors[0] : ""));
-      Assert(ToolbarModel(editor).Selection.Value == L("발 키뷰어", "Foot key viewer"), "the toolbar names the foot viewer");
-      Pressable openInApp = ByName<Pressable>(ElementBar(editor).Root, "Edit key viewer");
-      TextMeshProUGUI openLabel = openInApp.GetComponentInChildren<TextMeshProUGUI>();
-      openLabel.ForceMeshUpdate();
-      Assert(!openLabel.isTextTruncated, "Edit key viewer fits its button: " + openLabel.text);
-      SaveFrame(camera, texture, canvases, name + "-keyviewer");
-      Press(openInApp);
-      Assert(viewers.OpenedInApp.Count == 1 && viewers.OpenedInApp[0] == foot,
-        "Edit key viewer opens the viewer it shows now, after switching to foot");
-      viewers.EditResult = KeyViewerEditResult.AppOutdated;
-      Press(openInApp);
-      Assert(StatusLabel(editor).text.Contains("ElementNote") && StatusLabel(editor).color == UiPalette.Error,
-        "a refused open says what to do with ElementNote: " + StatusLabel(editor).text);
-      viewers.EditResult = KeyViewerEditResult.Opened;
-      Status(editor).Clear();
-      PointerArea openArea = openInApp.GetComponentInParent<PointerArea>();
-      openArea.Hover(true);
-      Assert(Status(editor).Text.Value.Contains("ElementNote"), "hovering Edit key viewer says what it opens");
-      openArea.Hover(false);
+      Assert(Mathf.Abs(hand.Bounds.width - initialWidth) < .1f && ScaleField(editor).text == "100",
+        "undo restores the calibrated viewer");
+      Assert(hand.TabId == "hand-16k" && Shown(ScaleField(editor)), "new viewers show the first hand tab with scale controls");
+      Assert(hand.Bounds.x < 2 && hand.Bounds.width > 0, "new viewers start at the left edge: " + hand.Bounds);
+      SaveFrame(camera, texture, canvases, name + "-viewer");
+      var menu = Choose();
+      Assert(menu != null && PopoverInside(editor, menu, Screen.width, Screen.height), "the viewer chooser fits");
+      SaveFrame(camera, texture, canvases, name + "-viewer-menu");
+      Press(ByName<Pressable>(menu, "Choose hand-4k"));
+      Assert(hand.TabId == "hand-4k" && Mathf.Abs(hand.ReferenceScale - .75f) < .001f,
+        "picking another viewer preserves this element's reference size");
+      Call(editor, "Undo");
       Call(editor, "UpdateFrames");
-      Settle();
-      Assert(!Shown(ToolbarButton(editor, "Edit element")) && Shown(ScaleField(editor)) && ScaleField(editor).interactable
-        && ToolbarButton(editor, "Increase size").IsInteractable(), "key viewers keep their scale");
-      // The field and the view model share the words: typed ones come in, dropped ones go back.
-      TMP_InputField viewerScale = ScaleField(editor);
-      viewerScale.text = "130";
-      Settle();
-      Assert(ToolbarModel(editor).Scale.Value == "130", "typing in the scale field writes the typed scale");
-      ToolbarModel(editor).DropTypedScale();
-      Settle();
-      Assert(viewerScale.text == "100", "a dropped typed scale shows the viewer's again: " + viewerScale.text);
-      RectTransform popup = ElementBar(editor).Root;
-      Assert(popup != null && popup.gameObject.activeSelf && ByName<RectTransform>(popup, "Drag element toolbar") != null,
-        "a key viewer's toolbar has a grip to move it");
-      Assert(!ElementBar(editor).ControlAt(PointerOn(ByName<RectTransform>(popup, "Drag element toolbar")))
-        && ElementBar(editor).ControlAt(PointerOn((RectTransform)openInApp.transform))
-        && ElementBar(editor).ControlAt(PointerOn((RectTransform)ByName<Pressable>(popup, "Option " + L("손", "Hand")).transform)),
-        "the key viewer's toolbar drags from its grip; hand, foot and Edit take their presses");
-      Rect barBefore = (Rect)typeof(ElementBarPanel).GetProperty("Bounds", Private).GetValue(ElementBar(editor));
-      Vector2 grab = barBefore.position + new Vector2(14, 20);
-      ElementBar(editor).BeginDrag(grab);
-      ElementBar(editor).Move(grab + new Vector2(-60, -40));
-      ElementBar(editor).Dragging = false;
-      Rect barAfter = (Rect)typeof(ElementBarPanel).GetProperty("Bounds", Private).GetValue(ElementBar(editor));
-      Assert(Mathf.Abs(barAfter.x - (barBefore.x - 60)) < .5f && Mathf.Abs(barAfter.y - (barBefore.y - 40)) < .5f,
-        "the element toolbar follows its grip one to one");
-      int footIndex = IndexOf(editor, foot);
-      Select(editor, -1);
-      Select(editor, footIndex);
-      Rect barKept = (Rect)typeof(ElementBarPanel).GetProperty("Bounds", Private).GetValue(ElementBar(editor));
-      Assert(barKept.position == barAfter.position, "the element toolbar keeps its place for the next selection");
-      var cutouts = editor.NativeExclusions;
-      Assert(cutouts.Count == 2, "native viewers get each panel as its own cutout: " + cutouts.Count);
-      CheckFloatView(editor, camera, texture, canvases, name);
+      Assert(hand.TabId == "hand-16k", "one undo restores the tab");
+      var foot = AddViewer();
+      Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
+      Rect bounds = foot.Bounds;
+      bounds.x = Screen.width - bounds.width;
+      foot.SetBounds(bounds);
+      foot.CommitLayout(true);
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      Assert(foot.TabId == "foot-4k" && hand.TabId == "hand-16k", "hand and foot are independent");
+      SaveFrame(camera, texture, canvases, name + "-viewer-pair");
+      CheckEmptyViewer(editor, AddViewer, Choose, camera, texture, canvases, name);
+      var copy = AddViewer();
+      Press(ByName<Pressable>(Choose(), "Choose foot-4k"));
+      CheckPlacedViewerEditor(editor, foot, copy, camera, texture, canvases, name);
+      Call(editor, "Undo");
+      Assert(copy.TabId == "foot-4k" && foot.Label == "4K", "undoing the shared edit keeps its placement");
+      Call(editor, "Undo");
+      Assert(copy.TabId == "hand-16k" && foot.Label == "4K", "one more undo changes the placement");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "UpdateFrames");
+      Assert(!foot.Enabled && !hand.Enabled, "undo removes both viewers");
+      toolbar.BeginDrag(toolbar.Bounds.position);
+      toolbar.Move(previous);
+      toolbar.Dragging = false;
+      Call(editor, "UpdateFrames");
+    }
+
+    // A viewer with no keys draws nothing, so the editor shows a labeled box to pick and move.
+    private static void CheckEmptyViewer(OverlayEditorScreen editor, Func<ViewerOverlayElement> addViewer, Func<RectTransform> choose,
+      Camera camera, RenderTexture texture, Canvas[] canvases, string name)
+    {
+      var viewers = Session(editor).Preferences.KeyViewers;
+      var empty = new KeyViewerTab { Id = "empty-check", Name = "Empty" };
+      viewers.Tabs.Add(empty);
+      var element = addViewer();
+      Press(ByName<Pressable>(choose(), "Choose empty-check"));
+      Frames(() => Call(editor, "UpdateFrames"), 3);
+      RectTransform box = ByName<RectTransform>(element.Rect, "Placeholder");
+      Assert(element.TabId == "empty-check" && box != null && box.gameObject.activeInHierarchy,
+        "a viewer with no keys shows a box in the editor");
+      Assert(box.GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text == L("Empty · 키 없음", "Empty · No keys")),
+        "the box names the viewer and says it has no keys");
+      Assert(element.Bounds.height > 20 && Mathf.Abs(element.Bounds.width / element.Bounds.height - 3) < .05f,
+        "the empty viewer takes the box's size, to pick and move: " + element.Bounds);
+      SaveFrame(camera, texture, canvases, name + "-viewer-empty");
+      element.SetPreview(false);
+      Assert(element.Rect.Find("Placeholder") == null, "the box is the editor's only: the game shows nothing");
+      element.SetPreview(true);
+      Call(editor, "Undo");
+      Call(editor, "Undo");
+      Call(editor, "UpdateFrames");
+      Assert(!element.Enabled, "undo removes the empty viewer");
+      viewers.Tabs.Remove(empty);
     }
 
     private static void CheckTextEditor(OverlayEditorScreen editor, OverlayCanvasHost host, Camera camera, RenderTexture texture,
@@ -1262,12 +1390,18 @@ namespace Element.Editor
       RectTransform format = EditorBarRoot(text);
       PropertyButtonViewModel sizeButton = Field<TextSize>(text, "_size").Button, colorButton = TextColorOf(text).Button,
         textGrow = Grow(text).Button, fontButton = Field<TextFonts>(text, "_fonts").Button,
-        animateButton = Field<TextAnimate>(text, "_animate").Button, opacityButton = TextColorOf(text).OpacityButton;
-      PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, animateButton, textGrow };
+        opacityButton = TextColorOf(text).OpacityButton;
+      PropertyButtonViewModel[] textBar = { sizeButton, colorButton, opacityButton, fontButton, textGrow };
       Pressable[] barButtons = format.GetComponentsInChildren<Pressable>(true);
-      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 6
-        && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0,
-        "size, color, opacity, font, growing and the grow point are fields in one column");
+      Element.Presentation.OverlayEditor.Parts.Place.ElementPlace textPlace = Field<Element.Presentation.OverlayEditor.Parts.Place.ElementPlace>(text, "_place");
+      // 이동's → and ↓ are two presses in one row, then 보이기; the shadow's 위치 too.
+      Assert(textBar.All(button => BarButton(text, button) != null && BarButton(text, button).transform.IsChildOf(format)) && barButtons.Length == 14
+        && textBar.All(button => button.IsField) && textGrow.Value.Length > 0 && fontButton.Value.Length > 0
+        && new[] { "Move x", "Move y", "Visible" }.All(part => barButtons.Any(button => button.name == part))
+        && new[] { "Text shadow", "Text shadow opacity", "Text shadow x", "Text shadow y", "Text shadow size", "Text shadow blur" }
+          .All(part => barButtons.Any(button => button.name == part))
+        && textPlace.MoveButton.Parts.Length == 2,
+        "size, color, opacity, font, the shadow, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
       Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));
@@ -1275,8 +1409,8 @@ namespace Element.Editor
         "the properties stand in a column above the keypad, as wide as it: " + formatRect + " / " + keypadColumn);
       Assert(ScreenRectOf(TextPreviewOf(text).Text.rectTransform).xMax < formatRect.xMin, "the text stays left of the column");
       string[] textLabels = Korean(name)
-        ? new[] { "크기", "글자 색", "불투명도", "폰트", "바뀔 때 애니메이션", "기준점" }
-        : new[] { "Size", "Text color", "Opacity", "Font", "Animate on change", "Grow from" };
+        ? new[] { "크기", "글자 색", "불투명도", "폰트", "기준점" }
+        : new[] { "Size", "Text color", "Opacity", "Font", "Grow from" };
       for (int i = 0; i < textBar.Length; i++)
       {
         Pressable drawn = BarButton(text, textBar[i]);
@@ -1306,43 +1440,6 @@ namespace Element.Editor
       Assert(sizeButton.Value.Length > 0 && !sizeButton.IsComputed, "the size button shows the size");
       SaveFrame(camera, texture, canvases, name + "-text");
 
-      // Growing on change is a true-or-false field: the dock's switch sets it,
-      // for the values in the selection or the whole text.
-      OverlayTextPulse previewPulse = TextPreviewOf(text).Pulse;
-      Assert(!document[6].Animate, "FPS starts still");
-      OverlayVariableWords said = FormulaWords.Current;
-      Assert(animateButton.Value == said.No, "the field says it is off: " + animateButton.Value);
-      PressBar(text, animateButton);
-      Assert(dock.Owner == TextFormulas.GrowKey && dock.Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Switch && animateButton.Active,
-        "the field opens in the dock, set with the switch");
-      Press(ByName<Pressable>(dock.MethodRoot, "Switch true"));
-      Settle();
-      document = TextDocumentOf(text).Document;
-      Assert(document[6].Animate && previewPulse.Playing, "the switch makes FPS grow on each change and shows it once");
-      Assert(screen.ViewModel.NoticeText.Length == 0, "nothing is said in words: the text itself shows the growth");
-      Assert(animateButton.Value == said.Yes, "the field says it is on: " + animateButton.Value);
-      SaveFrame(camera, texture, canvases, name + "-text-animate");
-      previewPulse.Stop();
-      Finish(text);
-      SetField(TextDocumentOf(text), "_caretIndex", 3); SetField(TextDocumentOf(text), "_anchor", 0);
-      Call(text, "Render");
-      PressBar(text, animateButton);
-      int refused = dock.Vm.Line.Shake.Asked;
-      Press(ByName<Pressable>(dock.MethodRoot, "Switch true"));
-      Settle();
-      document = TextDocumentOf(text).Document;
-      Assert(document[6].Animate && dock.Vm.Line.Shake.Asked == refused + 1 && screen.ViewModel.NoticeText.Length == 0,
-        "letters alone stay as they are: the switch is refused with a shake, not a sentence");
-      Finish(text);
-      SetField(TextDocumentOf(text), "_caretIndex", 7); SetField(TextDocumentOf(text), "_anchor", 7);
-      Call(text, "Render");
-      PressBar(text, animateButton);
-      Press(ByName<Pressable>(dock.MethodRoot, "Switch false"));
-      Settle();
-      document = TextDocumentOf(text).Document;
-      Assert(!document[6].Animate && !previewPulse.Playing, "the switch turns it off without moving anything");
-      Finish(text);
-      Assert(dock.Owner == null && !animateButton.Active, "Enter lets the dock rest");
       preferences.ReduceUiMotion = true;
 
       // With nothing being calculated, a value from the dock goes in at the caret.
@@ -1357,11 +1454,11 @@ namespace Element.Editor
       SaveFrame(camera, texture, canvases, name + "-text-values");
       Press(DockChip(dock, "Value combo"));
       document = TextDocumentOf(text).Document;
-      Assert(document.Count == 10 && document[9].Value == "combo" && Field<int>(TextDocumentOf(text), "_caretIndex") == 10 && Field<int>(TextDocumentOf(text), "_anchor") == 10,
-        "a clicked value lands at the caret, and typing goes on after it");
+      Assert(document.Count == 10 && document[9].Value == "combo" && TextDocumentOf(text).SelectedValue(out int insertedCombo) && insertedCombo == 9 && dock.Owner == "value:9",
+        "a clicked value lands at the caret and is immediately selected");
       Press(DockChip(dock, "Value miss"));
       document = TextDocumentOf(text).Document;
-      Assert(document.Count == 11 && document[9].Value == "combo" && document[10].Value == "miss", "a second value follows the first");
+      Assert(document.Count == 11 && document[9].Value == "combo" && document[10].Value == "miss" && dock.Owner == "value:10", "a second value follows the first and is selected");
       TextDocumentOf(text).Undo();
       TextFormulasOf(text).OpenChip(9);
       FormulaEditing editing = TextFormulasOf(text).Editing;
@@ -1441,7 +1538,7 @@ namespace Element.Editor
       Frames(() => QuietFrame(text), 2);
       document = TextDocumentOf(text).Document;
       // The line draws each piece as a chip, its type's mark first.
-      string drawnWords = string.Join(" ", ByName<RectTransform>(dock.Root, "Formula line").GetComponentsInChildren<TextMeshProUGUI>(false)
+      string drawnWords = string.Join(" ", FormulaLine(dock).GetComponentsInChildren<TextMeshProUGUI>(false)
         .Select(label => label.text).Where(words => words.Length > 0));
       Assert(document[9].Value == "{combo}*2+{miss}*3" && drawnWords.EndsWith("× # 3"),
         "pressed keys calculate the value, and the dock's line shows it: " + document[9].Value + " / " + drawnWords);
@@ -1485,11 +1582,32 @@ namespace Element.Editor
       Assert(picker.Visible && colorButton.Active && picker.InCompactPlace
         && Mathf.Abs(pickerRect.xMin - textKeys.xMin) < 1 && Mathf.Abs(pickerRect.xMax - textKeys.xMax) < 1 && Mathf.Abs(pickerRect.yMax - textKeys.yMax) < 1,
         "the color is picked in the keypad's place: " + pickerRect + " / " + textKeys);
-      Press(DockChip(dock, "Value custom-color"));
+      PickOwnColor(dock, picker);
       Settle();
       ColorPickerProbe.Hex(picker.Root).text = "#40C0FF";
       picker.Commit();
       SaveFrame(camera, texture, canvases, name + "-text-color");
+      // The whole text's shadow: its color takes the same picker, its numbers are percent of the letters.
+      PropertyButtonViewModel[] textShadow = Field<PropertyButtonViewModel[]>(text, "_shadowRows");
+      PressBar(text, textShadow[0]);
+      Settle();
+      Assert(picker.Visible && textShadow[0].Active && TextColorOf(text).ForShadow && !colorButton.Active,
+        "the shadow's color takes the picker from the letters'");
+      ColorPickerProbe.Hex(picker.Root).text = "#FF3060";
+      Settle();
+      bool shadowCommitted = picker.Commit();
+      Assert(shadowCommitted && TextDocumentOf(text).Shadow.Color.Hex == "#FF3060",
+        "the shadow takes the color: " + shadowCommitted + " " + TextDocumentOf(text).Shadow.Color.Hex + " formula "
+        + TextDocumentOf(text).Shadow.Color.Formula + " / letters " + TextDocumentOf(text).Document[0].Color.Hex);
+      PressBar(text, textShadow[3]);
+      Assert(dock.Owner == "shadow-size" && textShadow[3].Active, "the shadow's thickness opens in the dock: " + dock.Owner);
+      foreach (char key in "\b\b\b\b4")
+        TextFormulasOf(text).KeypadPress(key);
+      Settle();
+      Assert(Mathf.Abs(TextDocumentOf(text).Shadow.Size - 4) < .001f && textShadow[3].Value == "4",
+        "a typed thickness sets the shadow's: " + textShadow[3].Value);
+      SaveFrame(camera, texture, canvases, name + "-text-shadow");
+      Call(text, "CloseOpen");
       // The opacity is a number field of its own.
       PressBar(text, opacityButton);
       Settle();
@@ -1531,7 +1649,7 @@ namespace Element.Editor
       PressBar(text, colorButton);
       Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == L("선택한 글자 색", "Selected text color"),
         "the color field opens on the picked value");
-      Press(DockChip(dock, "Value custom-color"));
+      PickOwnColor(dock, picker);
       Settle();
       ColorPickerProbe.Hex(picker.Root).text = "#FF8000";
       picker.Commit();
@@ -1656,7 +1774,7 @@ namespace Element.Editor
       Call(editor, "UpdatePopupPositions");
       Assert(popover.Visible && PopoverInside(editor, popover.Root, Screen.width, Screen.height), "the default font list opens on screen");
       Assert(editor.NativeExclusions.Count > 0 && editor.NativeExclusionBounds.Contains(ScreenCenter(editor, popover.Root)),
-        "native viewers leave the font list uncovered");
+        "external layers leave the font list uncovered");
       // An empty field draws its caret around a zero-width space; it must sit
       // in the middle of the field, beside the hint, not on the field's top edge.
       TMP_InputField search = Field<TMP_InputField>(popover, "_search");
@@ -1722,9 +1840,11 @@ namespace Element.Editor
       TextEditorScreen text = (TextEditorScreen)Kind<TextKind>(editor).Editor;
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
-      Call(Field<TextFonts>(text, "_fonts"), "ToggleFont");
+      PressBar(text, Field<TextFonts>(text, "_fonts").Button);
+      Settle();
       UiFontPopover textFonts = Field<UiFontPopover>(Field<TextFonts>(text, "_fonts"), "_fontPopover");
-      Assert(textFonts.Visible, "the text editor's Font opens its list");
+      Assert(textFonts.Visible && DockOf(text).Owner == TextFormulas.FontKey && TextFormulasOf(text).Editing.Kind == OverlayValueType.Font,
+        "the text editor's Font opens in the dock as a font input space, its list the input method");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       TextMeshProUGUI preview = TextPreviewOf(text).Text;
       preview.ForceMeshUpdate();
@@ -1735,7 +1855,11 @@ namespace Element.Editor
           + " / " + characters[3].fontAsset?.faceInfo.familyName);
       PropertyButtonViewModel textFont = Field<TextFonts>(text, "_fonts").Button;
       Assert(textFont.Value.StartsWith("American") && textFont.Active, "the row takes the selection's font, lit while the list is open: " + textFont.Value);
-      AssertInputMethod(text, textFonts.Root, Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts, L("폰트", "Font"), "“FPS” ›");
+      Assert(DockOf(text).Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts
+        && DockOf(text).Vm.Line.Name == L("폰트", "Font") && DockOf(text).Vm.Line.Whose == "“FPS” ›"
+        && DockListed(DockOf(text), "Value make-condition") && !DockListed(DockOf(text), "Value make-steps")
+        && DockListed(DockOf(text), "Value default-font") && !DockListed(DockOf(text), "Value custom-color"),
+        "the line holds the font, and the list offers the default font and the functions that give fonts: " + DockOf(text).Vm.Line.Whose);
       SaveFrame(camera, texture, canvases, name + "-text-font");
       // The keyboard is the open font list's: Backspace and letters don't touch the letters whose font is being picked.
       TextKeyboardInput fontKeys = Field<TextKeyboardInput>(text, "_keyboard");
@@ -1749,9 +1873,9 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 3);
       SetField(TextDocumentOf(text), "_caretIndex", 5);
       Call(text, "Render");
-      Assert(textFonts.Visible && textFont.Active && textFont.Value == L("기본", "Default")
+      Assert(textFonts.Visible && textFont.Active && textFont.Value == L("기본 글꼴", "Default font")
         && Field<string>(textFonts, "_current") == "", "another selection keeps the font list open, marking its font: " + textFont.Value);
-      Assert(DockOf(text).Vm.Line.Choosing && DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
+      Assert(DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       Assert(TextDocumentOf(text).Document[3].Font.Length > 0 && TextDocumentOf(text).Document[5].Font == "",
         "the font goes to the new selection");
@@ -1761,8 +1885,7 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 0);
       Call(text, "Render");
-      Assert(textFonts.Visible, "a click that selects nothing keeps the list open");
-      AssertInputMethod(text, textFonts.Root, Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts, L("폰트", "Font"), L("글 전체 ›", "Whole text ›"));
+      Assert(textFonts.Visible && DockOf(text).Vm.Line.Whose == L("글 전체 ›", "Whole text ›"), "a click that selects nothing keeps the list open, now the whole text's");
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
       Call(text, "Render");
@@ -1783,7 +1906,7 @@ namespace Element.Editor
     private static string L(string korean, string english) => RDString.language == SystemLanguage.Korean ? korean : english;
 
     // The system dialog can't open in batch mode; this one picks a fixed file.
-    private sealed class PreviewFontPicker : IFontFilePicker
+    private sealed class PreviewFontPicker : IFilePicker
     {
       private readonly string _path;
       public PreviewFontPicker(string path) { _path = path; }
@@ -1822,13 +1945,13 @@ namespace Element.Editor
       return -1;
     }
 
-    // Native key viewers draw above Unity: each editor panel must be cut out where it is drawn.
+    // Mod surfaces can draw above Unity: each editor panel must be cut out where it is drawn.
     private static void AssertCutOut(OverlayEditorScreen editor, RectTransform panel, string what)
     {
       Rect drawn = PopoverPlacement.ScreenRect(panel);
       bool covered = editor.NativeExclusions.Any(cutout => cutout.Bounds.X <= drawn.xMin + .5f && cutout.Bounds.Y <= drawn.yMin + .5f
         && cutout.Bounds.Right >= drawn.xMax - .5f && cutout.Bounds.Bottom >= drawn.yMax - .5f);
-      Assert(covered, what + " is cut out of native viewers where it is drawn: " + drawn + " / "
+      Assert(covered, what + " is cut out of external layers where it is drawn: " + drawn + " / "
         + string.Join(", ", editor.NativeExclusions.Select(cutout => cutout.Bounds.X + "," + cutout.Bounds.Y + " " + cutout.Bounds.Width + "x" + cutout.Bounds.Height)));
     }
     private static T Kind<T>(OverlayEditorScreen editor) where T : class, IElementKind => Field<ElementKinds>(editor, "_kinds").Get<T>();
@@ -1866,10 +1989,12 @@ namespace Element.Editor
     // UI_PREVIEW_SCALE=2 saves the layout frames at twice the fixture's
     // screen, the same layout drawn sharper, for reading small text.
     private static readonly int FrameScale = int.TryParse(System.Environment.GetEnvironmentVariable("UI_PREVIEW_SCALE"), out int scale) ? Mathf.Clamp(scale, 1, 4) : 1;
-    private static void SaveFrame(Camera camera, RenderTexture target, Canvas[] canvases, string name)
+    // <paramref name="audit"/> false for a frame caught mid-motion, where two shapes crossing over overlap on purpose.
+    private static void SaveFrame(Camera camera, RenderTexture target, Canvas[] canvases, string name, bool audit = true)
     {
       _refresh?.Invoke();
-      UiTidyAudit.Inspect(name);
+      if (audit)
+        UiTidyAudit.Inspect(name);
       RenderTexture sharp = FrameScale > 1 ? new RenderTexture(target.width * FrameScale, target.height * FrameScale, 24) : null;
       RenderTexture drawn = sharp ?? target;
       float[] factors = canvases.Select(canvas => canvas.scaleFactor).ToArray();
@@ -1917,64 +2042,6 @@ namespace Element.Editor
     }
     private static Vector3 CenterIn(RectTransform child, Transform parent) => parent.InverseTransformPoint(child.TransformPoint(child.rect.center));
 
-    // ElementNote's viewers without ElementNote: fixed rectangles that move as told.
-    private sealed class PreviewKeyViewers : IKeyViewerElements
-    {
-      private readonly List<IOverlayLayoutTarget> _targets = new List<IOverlayLayoutTarget>();
-      private readonly int _width;
-      private int _count;
-      public PreviewKeyViewers(int width) { _width = width; }
-      public IReadOnlyList<IOverlayLayoutTarget> Targets => _targets;
-      public IReadOnlyCollection<string> DefaultIds => new string[0];
-      public KeyViewerAvailability Availability { get; set; } = KeyViewerAvailability.Ready;
-      public IOverlayLayoutTarget Add(string templateId)
-      {
-        var target = new ExternalPreviewTarget(new Rect(_width * .5f - 105, 200, 210, 140), templateId == OverlayElementKinds.FootKeyViewer ? "foot" : "hand", ++_count);
-        _targets.Add(target);
-        return target;
-      }
-      public IOverlayLayoutTarget Switch(IOverlayLayoutTarget target, string templateId)
-      {
-        if (target.TemplateId == templateId) return null;
-        var created = (ExternalPreviewTarget)Add(templateId);
-        created.SetBounds(target.Bounds);
-        target.SetEnabled(false);
-        return created;
-      }
-      public KeyViewerEditResult EditResult { get; set; } = KeyViewerEditResult.Opened;
-      public List<IOverlayLayoutTarget> OpenedInApp { get; } = new List<IOverlayLayoutTarget>();
-      public KeyViewerEditResult OpenInApp(IOverlayLayoutTarget target)
-      {
-        OpenedInApp.Add(target);
-        return EditResult;
-      }
-    }
-    private sealed class ExternalPreviewTarget : IOverlayLayoutTarget, IExternalLayoutOutline, IOverlayLayoutPointer
-    {
-      private readonly string _kind;
-      public ExternalPreviewTarget(Rect bounds, string kind, int number)
-      { Bounds = bounds; _kind = kind; Settings = new OverlayLayoutSettings { Id = "native-" + kind + ":" + number, TemplateId = "native-" + kind }; }
-      public readonly OverlayLayoutSettings Settings;
-      public string Id => Settings.Id;
-      public string TemplateId => Settings.TemplateId;
-      public string Label => _kind == "hand" ? "Hand viewer" : "Foot viewer";
-      public Rect Bounds { get; private set; }
-      public Rect SelectionBounds => new Rect(Bounds.x, Bounds.y + Bounds.height * .6f, Bounds.width, Bounds.height * .4f);
-      public bool Available => true;
-      public bool Enabled => Settings.Enabled;
-      public bool OwnsSelectionOutline => true;
-      public float EffectiveScale => 1;
-      public bool Selected { get; private set; }
-      public Vector2 PointerInLayoutSpace(Vector2 pointer) => pointer;
-      public void SetSelected(bool selected) { Selected = selected; }
-      public void SetEnabled(bool enabled) { Settings.Enabled = enabled; }
-      public void SetBounds(Rect bounds) { Bounds = bounds; }
-      public void CommitLayout(bool reselectAnchor, bool initialize = false) { }
-      public void CommitLayout(Anchor9 anchor) { }
-      public void SetPreview(bool preview) { }
-      public void RefreshLayout() { }
-      public void ResetLayout() { }
-    }
     private static void Assert(bool condition, string name)
     {
       if (!condition) throw new InvalidOperationException("UI preview assertion: " + name);
@@ -2262,7 +2329,7 @@ namespace Element.Editor
         Canvas.ForceUpdateCanvases(); input.textComponent.ForceMeshUpdate();
         TMP_Text text = input.textComponent;
         Assert(text.textInfo.characterCount >= sample.Length + 1 && !text.isTextTruncated,
-          "editable characters and the terminal caret position survive rendering: " + context);
+          "editable characters and the terminal caret position survive rendering: " + context + " / “" + sample + "” / " + text.textInfo.characterCount + " characters, truncated=" + text.isTextTruncated + ", viewport=" + input.textViewport.rect);
         int end = text.textInfo.characterCount - 1;
         foreach (int position in new[] { 0, end / 2, end }.Distinct())
         {
@@ -2275,7 +2342,9 @@ namespace Element.Editor
           Vector3 upper = input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(new Vector3(0, top)));
           Assert(lower.y >= input.textViewport.rect.yMin - .1f && upper.y <= input.textViewport.rect.yMax + .1f
             && top - bottom >= text.fontSize * .5f,
-            "the complete caret stays inside the viewport instead of clipping above the text: " + context);
+            "the complete caret stays inside the viewport: " + context + " / " + sample + " at " + position
+            + ", y=" + lower.y + ".." + upper.y + " inside " + input.textViewport.rect
+            + ", font=" + text.fontSize + ", text rect=" + text.rectTransform.rect + ", caret=" + (top - bottom));
           float left = caret.Min(vertex => input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(vertex.position)).x);
           float right = caret.Max(vertex => input.textViewport.InverseTransformPoint(text.rectTransform.TransformPoint(vertex.position)).x);
           Assert(left >= input.textViewport.rect.xMin - .1f && right <= input.textViewport.rect.xMax + .1f,

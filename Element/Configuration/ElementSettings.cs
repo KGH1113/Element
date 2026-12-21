@@ -13,15 +13,22 @@ public sealed class ElementSettings : UnityModManager.ModSettings
 
   public bool RecordMode;
 
+  /// <summary>Let the regular keys in the placed viewers control the game's built-in limiter.</summary>
+  [System.ComponentModel.DefaultValue(false)]
+  public bool KeyViewerOnlyInput;
+
   public bool NativeEditorTrackpad = true;
 
+  // Retained for layouts saved before the viewer moved to a separate mod.
   public bool ShowDmNoteInGame = true;
 
-  /// <summary>Open the bundled ElementNote with the game; it closes when the game quits.</summary>
   public bool AutoOpenCloseDmNote = true;
 
+  /// <summary>Whether the notice that the in-game ElementNote viewer moved to ElementNoteMod still shows at start.</summary>
+  public ElementNoteModNotice ElementNoteModNotice = ElementNoteModNotice.Pending;
+
   /// <summary>The version SettingsMigrator brings settings to. Raise it with each new migration step.</summary>
-  public const int CurrentSettingsVersion = 11;
+  public const int CurrentSettingsVersion = 15;
 
   public const string DefaultHighlightColor = "#BA712B";
 
@@ -59,6 +66,15 @@ public sealed class ElementSettings : UnityModManager.ModSettings
   }
 
   public List<OverlayLayoutSettings> OverlayLayouts = new();
+  public List<OverlayStorageSettings> OverlayStorages = new();
+
+  public bool ShouldSerializeOverlayStorages() => OverlayStorages?.Count > 0;
+
+  /// <summary>
+  /// Element's own key viewers; key viewer elements show one of them. Empty
+  /// until SettingsMigrator gives a new player the default viewers.
+  /// </summary>
+  public KeyViewer.KeyViewerSettings KeyViewers = new();
 
   /// <summary>
   /// Every profile, the one in use included. The values above belong to the

@@ -36,7 +36,7 @@ internal sealed class PlanetsView : View<PlanetsViewModel>
         )
         .Padding(20, 16)
         .Background(Colors.Surface, 12),
-      Picker("", new[] { L("불", "Fire"), L("얼음", "Ice"), L("세 번째 공", "Third planet") }, Bind(() => VM.Planet)),
+      Picker("", new[] { L("불", "Fire"), L("얼음", "Ice"), L("바람", "Wind") }, Bind(() => VM.Planet)),
       ViewThatFits(
         Beside(268).Frame(minWidth: 760, maxWidth: float.PositiveInfinity),
         Beside(200).Frame(minWidth: 600, maxWidth: float.PositiveInfinity),

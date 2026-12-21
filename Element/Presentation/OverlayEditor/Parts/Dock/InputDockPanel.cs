@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Element.Presentation.OverlayEditor.Parts.Dock.Condition;
+using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.Ui.Declarative;
@@ -100,7 +100,7 @@ internal sealed class InputDockPanel
   {
     get
     {
-      float taken = _vm.Folded.Value ? ConditionStripView.Height + ConditionStripView.Gap : 0;
+      float taken = _vm.Folded.Value ? FunctionStripView.Height + FunctionStripView.Gap : 0;
       return new(_right, MethodTop + taken, KeypadView.Width, KeypadView.MethodHeight - taken);
     }
   }
@@ -118,7 +118,7 @@ internal sealed class InputDockPanel
   // is there; drawn only once, small, they would keep an edge that wide and read as blurred.
   private void FollowArrival()
   {
-    bool arriving = _vm.Arrival.Running;
+    bool arriving = _vm.Rescaling;
     if (!arriving && !_arriving)
       return;
     _arriving = arriving;

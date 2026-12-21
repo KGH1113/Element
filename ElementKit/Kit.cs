@@ -1,76 +1,81 @@
 using System;
-using System.Reflection;
-using System.Runtime.CompilerServices;
+using System.Collections.Generic;
+using System.Threading;
 using ElementKit.Hosting;
-using UnityModManagerNet;
 
 namespace ElementKit;
 
 /// <summary>
-/// Connects your mod's values to Element. Write your mod as usual (read the
-/// game, patch it with Harmony) and hand what you work out to Element as
-/// values players put in their texts.
+/// What every mod that uses ElementKit shares. Element finds your values
+/// (<see cref="ValueGroupAttribute"/>) and overlay elements
+/// (<see cref="ElementAttribute"/>) on its own: there is nothing to call.
 /// </summary>
-/// <remarks>
-/// Overlay elements of your own (<see cref="OverlayElement"/>) need no call:
-/// Element finds them. Values need <see cref="Attach"/>, so a mod that sets
-/// values needs Element installed, or must call it only when Element is there.
-/// </remarks>
-/// <example>
-/// <code>
-/// public static bool Load(UnityModManager.ModEntry mod)
-/// {
-///     new Harmony(mod.Info.Id).PatchAll();
-///     return Kit.Attach(mod);
-/// }
-/// </code>
-/// </example>
 public static class Kit
 {
-  /// <summary>What this ElementKit offers. It only grows; a mod can check it before using something newer.</summary>
-  public const int ApiLevel = 3;
+  /// <summary>
+  /// What this ElementKit offers. It goes up when something is added and
+  /// never down. <see cref="ElementAttribute"/> and
+  /// <see cref="ValueGroupAttribute"/> record the version your mod was built
+  /// with, and an older Element leaves out what needs a newer one, saying so.
+  /// </summary>
+  public const int ApiVersion = 3;
+
+  private static readonly object WatchesGate = new();
+  private static readonly List<ISettingsWatch> Watches = new();
+  private static CurrentElement _current;
+  private static Action<string, Exception> _logError;
+
+  /// <summary>Element's applied settings. Null until ready and after Element stops.
+  /// Safe to retain: it never changes, Element publishes a new one instead.</summary>
+  public static CurrentElement Current => Volatile.Read(ref _current);
 
   /// <summary>
-  /// Adds the values your mod keeps in static fields. Call it once from your
-  /// mod's <c>Load</c>. A UMM reload attaches again and replaces what the
-  /// earlier load added; texts that use your values keep them.
+  /// Calls <paramref name="changed"/> with the part of Element's applied settings
+  /// that <paramref name="part"/> picks: once with what it is now (before is
+  /// default), then each time it becomes something else. Parts that did not
+  /// change stay the same objects, so watching a whole list or section costs a
+  /// comparison. When Element stops, after is default and <see cref="Current"/>
+  /// is null. Call it on the game thread; the calls come there too. Dispose the
+  /// result when your mod stops.
   /// </summary>
-  /// <returns>True, so <c>return Kit.Attach(mod);</c> can end <c>Load</c>.</returns>
-  /// <remarks>
-  /// Problems, such as a key texts can't save, are written to your mod's
-  /// log; only the value with the problem is left out.
-  /// </remarks>
-  [MethodImpl(MethodImplOptions.NoInlining)]
-  public static bool Attach(UnityModManager.ModEntry mod)
+  /// <example><code>
+  /// var watch = Kit.Watch(e => e.Profile.Id, (before, after) => Swap(before, after));
+  /// watch.Dispose();
+  /// </code></example>
+  public static IDisposable Watch<T>(Func<CurrentElement, T> part, Action<T, T> changed)
   {
-    if (mod == null)
-      throw new ArgumentNullException(nameof(mod));
-    Assembly assembly = mod.Assembly ?? Assembly.GetCallingAssembly();
-    UnityModManager.ModEntry entry = mod;
-    KitRegistry.Attach(
-      mod.Info.Id,
-      assembly,
-      () => entry.Active,
-      message => entry.Logger.Error(message),
-      mod.Info.DisplayName
-    );
-    // Detach when UMM unloads or reloads the mod, after its own handler.
-    // Having an unload handler also turns on UMM's Reload button.
-    Func<UnityModManager.ModEntry, bool> previous = mod.OnUnload;
-    mod.OnUnload = unloading =>
-    {
-      bool unloaded = previous == null || previous(unloading);
-      if (unloaded)
-        Detach(unloading);
-      return unloaded;
-    };
-    return true;
+    if (part == null)
+      throw new ArgumentNullException(nameof(part));
+    if (changed == null)
+      throw new ArgumentNullException(nameof(changed));
+    var watch = new SettingsWatch<T>(part, changed, Forget);
+    lock (WatchesGate)
+      Watches.Add(watch);
+    watch.See(Current, _logError);
+    return watch;
   }
 
-  /// <summary>Takes your mod's values out of Element. Texts keep them and show nothing until you attach again.</summary>
-  public static void Detach(UnityModManager.ModEntry mod)
+  internal static void Publish(CurrentElement next, Action<string, Exception> logError)
   {
-    if (mod != null)
-      KitRegistry.Detach(mod.Info.Id);
+    if (ReferenceEquals(Current, next))
+      return;
+    if (logError != null)
+      _logError = logError;
+    Volatile.Write(ref _current, next);
+    ISettingsWatch[] watches;
+    lock (WatchesGate)
+    {
+      if (Watches.Count == 0)
+        return;
+      watches = Watches.ToArray();
+    }
+    foreach (ISettingsWatch watch in watches)
+      watch.See(next, _logError);
+  }
+
+  private static void Forget(ISettingsWatch watch)
+  {
+    lock (WatchesGate)
+      Watches.Remove(watch);
   }
 }

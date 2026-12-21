@@ -1,13 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Element.Application.Input;
+using Element.Application.KeyViewer;
 using Element.Application.Layout;
 using Element.Application.Mods;
+using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
+using Element.Presentation.Overlay.Hud;
+using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Migration;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.Ui.Widgets;
@@ -26,12 +34,44 @@ internal sealed class OverlayCanvasHost : IDisposable
 {
   public GameObject Root { get; private set; }
   public OverlayValues Values { get; } = new();
+
+  /// <summary>The clock and the frame time, put into <see cref="Values"/> once a frame.</summary>
+  public ClockValues Clock { get; }
+
+  /// <summary>The keys held down, put into <see cref="Values"/> key event by key event.</summary>
+  public OverlayKeyPump Keys { get; } = new();
+  public Func<KeyViewerSettings> ViewerSettings { get; set; }
+  public Func<Vector2> WindowPoints { get; set; }
+
+  public float ViewerReferenceScale() =>
+    KeyViewerScale.Reference(
+      new Vector2(Screen.width, Screen.height),
+      WindowPoints?.Invoke() ?? default,
+      LayoutSettings
+    );
+
+  public IKeyViewerAxes ViewerAxes { get; set; }
+  public Shader ViewerRainShader { get; set; }
+  public KeyViewerImport ViewerImport { get; set; }
+  public KeyViewerCounts ViewerCounts { get; set; } = new();
+
+  /// <summary>The name a key viewer's key is bound by for a key or mouse button pressed (such as "LEFT CTRL").</summary>
+  public Func<KeyCode, string> KeyBinding { get; set; }
+  public Action<KeyViewerSettings, List<OverlayLayoutSettings>> ViewersChanged { get; set; }
+  public KeyViewerInput ViewerInput { get; }
+
+  /// <summary>The judgment just made.</summary>
+  public HitValues Hits { get; }
+
+  /// <summary>Every element's storages, run after each game event and once a frame.</summary>
+  public OverlayStorages Storages { get; }
   private readonly List<OverlayElementTarget> _elements = new();
   private readonly HashSet<string> _defaultIds = new();
   private readonly OverlayElementKind[] _kinds;
   private readonly ModElementKind _mods;
   private readonly ComboGroupFit _comboFit;
   private readonly Action<OverlayElementTarget> _contentChanged;
+
   private List<OverlayLayoutSettings> _layoutSettings = new();
   private OverlayFonts _fonts;
   private bool _visible;
@@ -44,18 +84,37 @@ internal sealed class OverlayCanvasHost : IDisposable
   /// <summary>The element types other mods add; without it their elements wait as if the mod were missing.</summary>
   public ModElements ModElements { get; set; }
 
+  public ScreenSurfaces Surfaces { get; } = new();
+
   public IReadOnlyList<IOverlayLayoutTarget> LayoutTargets => _elements;
+
+  /// <summary>The game's own HUD pieces the layout moves and hides.</summary>
+  public GamePartLayer GamePartLayer { get; }
+
+  /// <summary>The game's HUD as Element reaches it; set before the layouts are first configured.</summary>
+  public IGameHud GameHud
+  {
+    set => GamePartLayer.Use(value);
+  }
   internal List<OverlayLayoutSettings> LayoutSettings => _layoutSettings;
   public bool CanShowText => _fonts != null;
 
   /// <summary>The fonts texts draw with; null when the bundled font could not load.</summary>
   public OverlayFonts Fonts => _fonts;
 
+  /// <summary>The images shapes are filled with; they draw nothing until it has the Images folder.</summary>
+  public OverlayImages Images { get; } = new();
+
   /// <summary>The converted built-ins: kept hidden when deleted, so Reset all can bring them back.</summary>
   public IReadOnlyCollection<string> DefaultIds => _defaultIds;
 
   public OverlayCanvasHost()
   {
+    ViewerInput = new KeyViewerInput(Keys);
+    Clock = new ClockValues(Values);
+    Hits = new HitValues(Values);
+    Storages = new OverlayStorages(Values);
+    Keys.Subscribe(new KeyValues(Values, Storages.Step));
     Root = new GameObject("Element Overlay");
     if (UnityEngine.Application.isPlaying)
       Object.DontDestroyOnLoad(Root);
@@ -74,7 +133,9 @@ internal sealed class OverlayCanvasHost : IDisposable
     // Frame order: texts, shapes, then other mods' elements.
     TextElementKind texts = new(this);
     _mods = new ModElementKind(this);
-    _kinds = new OverlayElementKind[] { texts, new ShapeElementKind(this), _mods };
+    _kinds = new OverlayElementKind[] { texts, new ShapeElementKind(this), new ViewerElementKind(this), _mods };
+    // The game's own pieces stand behind every element: their copies too, in the editor.
+    GamePartLayer = new GamePartLayer((RectTransform)CreateLayer("Game parts"));
     Transform layer = CreateLayer("Elements");
     foreach (OverlayElementKind kind in _kinds)
       kind.Layer = layer;
@@ -101,11 +162,17 @@ internal sealed class OverlayCanvasHost : IDisposable
     _visible = visible;
     if (Root != null)
       Root.SetActive(_visible || _layoutPreview);
+    if (!_visible && !_layoutPreview)
+      Surfaces.Hide();
   }
 
-  public void ConfigureLayouts(List<OverlayLayoutSettings> layouts)
+  public void ConfigureLayouts(List<OverlayLayoutSettings> layouts, List<OverlayStorageSettings> storages = null)
   {
     _layoutSettings = layouts ?? new List<OverlayLayoutSettings>();
+    // Storages are values elements read: they are there before the elements read their formulas.
+    storages ??= Storages.Settings;
+    OverlayElementMigration.CollectStorages(_layoutSettings, storages);
+    Storages.Configure(storages);
     for (int i = _elements.Count - 1; i >= 0; i--)
     {
       OverlayElementTarget element = _elements[i];
@@ -122,7 +189,11 @@ internal sealed class OverlayCanvasHost : IDisposable
       Create(settings);
     }
     ApplyOrder();
+    GamePartLayer.Configure(_layoutSettings);
     _comboFit.Pending = true;
+    // Every image the layouts can show is read now, not when a condition first gives it during play.
+    Images.Retain(_layoutSettings, ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: false));
+    NotifyViewers();
   }
 
   /// <summary>
@@ -203,24 +274,41 @@ internal sealed class OverlayCanvasHost : IDisposable
       _layoutSettings.RemoveAll(settings => settings != null && settings.Id == id);
     }
     // Fonts tried in the editor and no longer used go with them; other mods' elements keep theirs.
-    _fonts?.Retain(_layoutSettings, _mods.UsedFonts());
+    _fonts?.Retain(
+      _layoutSettings,
+      _mods.UsedFonts().Concat(ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: true))
+    );
+    Images.Retain(_layoutSettings, ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: false));
   }
 
   public void SetLayoutPreview(bool preview)
   {
     _layoutPreview = preview;
+    if (!preview)
+      Surfaces.SetPanels(null);
     SetVisible(_visible);
     foreach (OverlayElementTarget element in _elements)
       element.SetPreview(preview);
+    GamePartLayer.SetPreview(preview);
+    NotifyViewers();
   }
 
   public void ApplyLayouts()
   {
+    Storages.Configure(Storages.Settings);
     ApplyOrder();
     foreach (OverlayElementTarget element in _elements)
       element.Apply();
     foreach (OverlayElementKind kind in _kinds)
       kind.Applied();
+    GamePartLayer.Apply();
+    NotifyViewers();
+  }
+
+  private void NotifyViewers()
+  {
+    if (!_layoutPreview)
+      ViewersChanged?.Invoke(ViewerSettings?.Invoke(), _layoutSettings);
   }
 
   public void TickLayoutPreview() => Tick();
@@ -229,6 +317,11 @@ internal sealed class OverlayCanvasHost : IDisposable
   internal void Tick()
   {
     _fonts?.Tick();
+    Images.Tick();
+    Clock.Tick(UnityEngine.Time.frameCount);
+    // Each key event is a moment of its own for the storages, then the frame is one.
+    Keys.Tick(UnityEngine.Time.frameCount, Clock.Now);
+    Storages.Step();
     Feed?.Pump(Values);
     OverlayValueMask changes = Values.TakeChanges();
     bool settle = _settles != Values.Settles;
@@ -238,6 +331,7 @@ internal sealed class OverlayCanvasHost : IDisposable
       _kinds[i].Tick(changes, settle);
     if (_comboFit.Pending)
       _comboFit.Fit();
+    GamePartLayer.Tick();
   }
 
   private void OnContentChanged(OverlayElementTarget element)
@@ -285,6 +379,9 @@ internal sealed class OverlayCanvasHost : IDisposable
       element.Dispose();
     }
     _elements.Clear();
+    GamePartLayer.Dispose();
+    ViewerInput.Dispose();
+    Images.Dispose();
     foreach (OverlayElementKind kind in _kinds)
       kind.Clear();
     UiFactory.Destroy(Root);

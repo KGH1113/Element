@@ -5,6 +5,8 @@ using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Mods;
+using Element.Presentation.Ui.Theme;
+using ElementKit.Hosting;
 
 namespace Element.Presentation.Overlay.Canvas;
 
@@ -20,7 +22,7 @@ internal sealed class ModElementKind : OverlayElementKind<ModOverlayElement>
   protected override ModOverlayElement Make()
   {
     _host.ModElements?.Refresh();
-    return new ModOverlayElement(Layer, _host.ModElements, _host.Fonts);
+    return new ModOverlayElement(Layer, _host.ModElements, _host.Fonts, _host.Surfaces);
   }
 
   public override void Tick(OverlayValueMask changes, bool settle)
@@ -28,6 +30,8 @@ internal sealed class ModElementKind : OverlayElementKind<ModOverlayElement>
     if (Elements.Count == 0)
       return;
     _host.ModElements?.Refresh();
+    // Their bodies follow the highlight color and the values that changed.
+    KitFrame.Publish(UiTheme.Accent);
     base.Tick(changes, settle);
   }
 

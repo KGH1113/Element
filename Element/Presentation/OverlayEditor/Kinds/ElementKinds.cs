@@ -38,9 +38,12 @@ internal sealed class ElementKinds : IDisposable
 
   public string KindName(IOverlayLayoutTarget target) => Of(target)?.KindName(target) ?? "";
 
-  public bool SizedInEditor(IOverlayLayoutTarget target) => Of(target)?.SizedInEditor ?? false;
+  public bool SizedInEditor(IOverlayLayoutTarget target) => Of(target)?.SizedInEditor(target) ?? false;
 
   public string EditCaption(IOverlayLayoutTarget target) => Of(target)?.EditCaption;
+
+  /// <summary>Whether <paramref name="target"/>'s Edit button stands in the main toolbar, where the scale is.</summary>
+  public bool EditsFromToolbar(IOverlayLayoutTarget target) => Of(target)?.EditsFromToolbar(target) ?? false;
 
   /// <summary>Opens what edits <paramref name="target"/>; false when nothing does.</summary>
   public bool Edit(IOverlayLayoutTarget target) => Of(target)?.Edit(target) ?? false;

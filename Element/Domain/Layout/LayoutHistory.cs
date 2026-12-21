@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
+using Element.Domain.KeyViewer;
 
 namespace Element.Domain.Layout;
 
@@ -8,23 +9,31 @@ internal sealed class LayoutHistory
 {
   private readonly UndoStack<LayoutSnapshot> _steps = new(63);
   private LayoutSnapshot _current;
+  private List<OverlayStorageSettings> _storages;
   public bool CanUndo => _steps.CanUndo;
 
   /// <summary>Goes up each time the layout it holds changes: a new step, an undo, a redo or a reset.</summary>
   public int Version { get; private set; }
   public bool CanRedo => _steps.CanRedo;
 
-  public void Reset(IEnumerable<OverlayLayoutSettings> values)
+  public void Reset(
+    IEnumerable<OverlayLayoutSettings> values,
+    KeyViewerSnapshot viewers = null,
+    List<OverlayStorageSettings> storages = null
+  )
   {
+    _storages = storages;
     _steps.Clear();
-    _current = new LayoutSnapshot(values);
+    _current = new LayoutSnapshot(values, viewers, _storages);
     Version++;
   }
 
+  public void BeforeStorageEdit() => _current?.RememberValues(_storages);
+
   /// <summary>A step for what changed since the last one; nothing when the layout is the same.</summary>
-  public void Commit(IEnumerable<OverlayLayoutSettings> values)
+  public void Commit(IEnumerable<OverlayLayoutSettings> values, KeyViewerSnapshot viewers = null)
   {
-    LayoutSnapshot next = new(values);
+    LayoutSnapshot next = new(values, viewers ?? _current?.Viewers, _storages);
     if (_current == null)
     {
       _current = next;
@@ -37,21 +46,29 @@ internal sealed class LayoutHistory
     Version++;
   }
 
-  public void Undo(IList<OverlayLayoutSettings> values)
+  public KeyViewerSnapshot Undo(IList<OverlayLayoutSettings> values)
   {
+    if (CanUndo)
+      BeforeStorageEdit();
     if (_steps.Undo(_current, out LayoutSnapshot state))
     {
-      (_current = state).Restore(values);
+      (_current = state).Restore(values, _storages);
       Version++;
+      return state.Viewers;
     }
+    return null;
   }
 
-  public void Redo(IList<OverlayLayoutSettings> values)
+  public KeyViewerSnapshot Redo(IList<OverlayLayoutSettings> values)
   {
+    if (CanRedo)
+      BeforeStorageEdit();
     if (_steps.Redo(_current, out LayoutSnapshot state))
     {
-      (_current = state).Restore(values);
+      (_current = state).Restore(values, _storages);
       Version++;
+      return state.Viewers;
     }
+    return null;
   }
 }

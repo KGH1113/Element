@@ -15,6 +15,7 @@ internal static class UiCaret
   {
     if (field == null)
       return;
+    // Every ElementUI field has its caret; this only paints it.
     Color accent = UiPalette.SoftAccent;
     field.customCaretColor = true;
     field.caretColor = accent;
@@ -22,5 +23,9 @@ internal static class UiCaret
     field.caretBlinkRate = .9f;
     accent.a = .35f;
     field.selectionColor = accent;
+    // A newly mounted, empty input hasn't received a value change yet.
+    // Ask TMP to create its terminal character for the first click.
+    if (field.textComponent != null && string.IsNullOrEmpty(field.textComponent.text))
+      field.ForceLabelUpdate();
   }
 }

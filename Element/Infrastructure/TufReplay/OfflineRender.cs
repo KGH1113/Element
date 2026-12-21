@@ -10,4 +10,6 @@ namespace Element.Infrastructure.TufReplay;
 internal sealed class OfflineRender : IRenderVideo
 {
   public bool IsRendering => Time.captureFramerate > 0;
+
+  public int FramesPerSecond => Time.captureFramerate;
 }

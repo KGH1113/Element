@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Element.Configuration;
 using Element.Configuration.Gameplay;
 using Element.Configuration.Overlay;
+using Element.Configuration.Profiles;
+using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using UnityEngine;
@@ -65,7 +67,31 @@ internal static class SettingsMigrator
     // A color that followed a value is a color with cases now, one per stop.
     if (version < 10)
       OverlayElementMigration.ConvertValueColors(settings.OverlayLayouts);
+    // Growing on change is a storage and a size now; the values that grew keep growing.
+    if (version < 12)
+      OverlayElementMigration.ConvertAnimations(settings.OverlayLayouts);
+    settings.OverlayStorages ??= new();
+    OverlayElementMigration.CollectStorages(settings.OverlayLayouts, settings.OverlayStorages);
+    // Element draws its own key viewers now. New players and players from
+    // before start with the default viewers; viewers already there stay.
+    settings.KeyViewers ??= new();
+    settings.KeyViewers.Tabs ??= new();
+    settings.KeyViewers.Notes ??= new();
+    if (version < 13 && settings.KeyViewers.Tabs.Count == 0)
+      settings.KeyViewers.Tabs.AddRange(KeyViewerFirstRun.Tabs());
+    // A graph is a box of its own now: a stat that carried one is split in two, and the
+    // untouched stock hand viewers gain their graph box once.
+    KeyViewerGraphUpgrade.Run(settings.KeyViewers, version);
+    KeyViewerScale.RememberMatching(settings.OverlayLayouts);
     settings.Profiles ??= new();
+    // Stored profiles hold their own viewers; the old switch is only ever read, so each is split
+    // now, before the settings are saved without it.
+    foreach (ElementProfile profile in settings.Profiles)
+      if (profile?.Content?.KeyViewers != null)
+      {
+        KeyViewerGraphUpgrade.Run(profile.Content.KeyViewers, profile.Content.SettingsVersion);
+        KeyViewerScale.RememberMatching(profile.Content.OverlayLayouts);
+      }
     settings.SettingsVersion = Math.Max(version, ElementSettings.CurrentSettingsVersion);
   }
 
@@ -111,5 +137,8 @@ internal static class SettingsMigrator
       LayoutLayers.SortByLegacyLayer(layouts);
       OverlayElementDefaults.GroupBuiltIns(layouts);
     }
+    // The game's own HUD pieces each keep an entry at the back, so any layout,
+    // a profile's or an imported one too, can move and hide them.
+    GameParts.Sync(layouts);
   }
 }

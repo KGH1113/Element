@@ -40,7 +40,7 @@ internal sealed class EditorDiscardAsk : IDisposable
   public RectTransform Dialog => _dialog?.Root;
 
   /// <summary>Asks; <paramref name="discard"/> runs only if the edit is to be thrown away.</summary>
-  public void Ask(Action discard)
+  public void Ask(Action discard, string title = null, string confirm = null, string cancel = null)
   {
     Close();
     _root = _frame
@@ -61,16 +61,17 @@ internal sealed class EditorDiscardAsk : IDisposable
     RectTransform area = _frame.Ui.Rect("Dialog area", _root.transform, 0, 0, _frame.Width, _frame.Height);
     area.localScale = Vector3.one * _frame.Scale;
     ConfirmViewModel model = new(
-      DiscardWords.Title,
+      title ?? DiscardWords.Title,
       "",
-      DiscardWords.Discard,
+      confirm ?? DiscardWords.Discard,
       Close,
       () =>
       {
         Close();
         discard();
       },
-      DiscardWords.KeepEditing
+      cancel ?? DiscardWords.KeepEditing,
+      destructive: true
     );
     _dialog = new ScreenPanel("Dialog", area, UiPalette.Background, keyboard: true, radius: 16);
     Vector2 size = _dialog.Mount(_frame.NewBackend(), new ConfirmView(model), model, Width);

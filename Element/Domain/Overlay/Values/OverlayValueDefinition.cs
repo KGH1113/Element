@@ -69,8 +69,25 @@ internal sealed class OverlayValueDefinition
   /// <summary>A color, such as the highlight color: it can only be what a color is.</summary>
   public bool IsColor => Kind == OverlayValueKind.Color;
 
+  /// <summary>An image: it can only fill a shape.</summary>
+  public bool IsImage => Kind == OverlayValueKind.Image;
+
   public bool IsExtension => Category == OverlayValueCategory.Extension;
 
-  /// <summary>Made on the spot rather than read: a number, words, a condition, a custom color.</summary>
-  public bool IsMaker => Category == OverlayValueCategory.Make || Id == OverlayValueId.CustomColor;
+  /// <summary>Made on the spot rather than read: a number, words, true or false, a function, a custom color, a gradient, a picture, the default font, a key.</summary>
+  public bool IsMaker =>
+    Category == OverlayValueCategory.Make
+    || Category == OverlayValueCategory.Function
+    || Category == OverlayValueCategory.Logic
+    || Id == OverlayValueId.CustomColor
+    || Id == OverlayValueId.MakeGradient
+    || Id == OverlayValueId.MakeImage
+    || Id == OverlayValueId.MakeDefaultFont
+    || Id == OverlayValueId.MakeKey;
+
+  /// <summary>A shared storage in the active profile.</summary>
+  public bool IsStorage => Category == OverlayValueCategory.Storage;
+
+  /// <summary>It makes a function: put in a variable, it becomes a function piece with slots.</summary>
+  public bool IsFunction => Category == OverlayValueCategory.Function;
 }

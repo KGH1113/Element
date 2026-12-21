@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Element.Domain.Tweaks;
-using Element.Infrastructure.ElementNote.Keys;
 using SkyHook;
 using UnityEngine;
 
@@ -49,7 +48,7 @@ internal sealed class ChatterBlocker
         {
           if ((uint)key < ChatterFilter.KeyCount)
             _ignoredSync[(int)key] = true;
-          ElementNoteKeyMapper.AddAsyncKeys(ElementNoteKeyMapper.Resolve(key), asyncKeys);
+          KeyNames.AddAsyncKeys(KeyNames.Resolve(key), asyncKeys);
         }
       foreach (ushort key in asyncKeys)
         if (key < ChatterFilter.KeyCount)

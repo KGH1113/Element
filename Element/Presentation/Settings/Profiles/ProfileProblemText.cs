@@ -21,6 +21,13 @@ internal static class ProfileProblemText
       ),
     };
 
+  public static string Exported(ProfileOutcome outcome)
+  {
+    string ko = "'" + outcome.Detail + "' 파일로 내보냈";
+    string en = "Exported as '" + outcome.Detail + "'";
+    return L(ko + "어요.", en + ".");
+  }
+
   public static string For(ProfileOutcome outcome, ProfileAction action) =>
     outcome.Problem switch
     {

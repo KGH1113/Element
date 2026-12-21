@@ -7,15 +7,9 @@ using Element.Application.Input;
 using Element.Application.Judgement;
 using Element.Application.KeyLimiter;
 using Element.Application.KeyViewer;
-using Element.Application.Profiles;
 using Element.Application.Rendering;
 using Element.Bootstrap.Hosting;
 using Element.Configuration.Gameplay;
-using Element.Domain.Rendering;
-using Element.Infrastructure.ElementNote.App;
-using Element.Infrastructure.ElementNote.Ipc;
-using Element.Infrastructure.ElementNote.Keys;
-using Element.Infrastructure.ElementNote.Viewers;
 using Element.Infrastructure.Game.Editor;
 using Element.Infrastructure.Game.Effects;
 using Element.Infrastructure.Game.Input;
@@ -29,9 +23,9 @@ using Element.Infrastructure.Storage;
 using Element.Infrastructure.TufReplay;
 using Element.Presentation.Notices;
 using Element.Presentation.Overlay.Covers;
-using Element.Presentation.OverlayEditor.KeyViewers;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
+using ElementKit;
 using HarmonyLib;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -53,18 +47,11 @@ internal sealed class ModRuntime : IDisposable
   private Harmony _harmony;
   private KeyLimiterService _keyLimiter;
   private GameKeyLimiter _gameKeyLimiter;
-  private ElementIpcChannel _ipcChannel;
-  private ElementNoteNativeViewers _nativeViewers;
-  private KeyViewerRenderIpc _renderIpc;
-  private KeyCounterIpc _counterIpc;
-  private ProfileKeyViewers _profileKeyViewers;
   private RenderSession _render;
   private ReplayRuntime _replays;
   private ReplayedAttempts _replayedAttempts;
-  private readonly RecordedKeyCounts _recordedKeyCounts = new();
   private TufReplayApi _tufReplay;
   private readonly OfflineRender _offlineRender = new();
-  private ElementNoteAppLauncher _elementNoteApp;
   private RecordingModeController _recordingMode;
   private EditorTrackpadController _trackpad;
   private GuardedEditorTweaks _editorTweaks;
@@ -74,14 +61,18 @@ internal sealed class ModRuntime : IDisposable
   private AttemptTracker _attempts;
   private HitTextHideSync _hitTextSync;
   private OverlayRuntime _overlay;
+  private OverlayKeyFeed _overlayKeys;
+  private KeyViewerCountFile _viewerCounts;
   private KeyViewerCovers _covers;
   private Canvas.WillRenderCanvases _coverCanvases;
   private SettingsUiRuntime _settingsUi;
+  private ElementNoteModMoveRuntime _elementNoteModMove;
   private GameplaySession _session;
   private GameEvents _events;
   private FrameLoop _frameLoop;
   private UiErrorLog _uiErrors;
   private Action _applySettings;
+  private bool _settingsChanged;
   private bool _sceneHooked;
   private bool _initialized;
   private bool _disposed;
@@ -108,9 +99,8 @@ internal sealed class ModRuntime : IDisposable
       // Before any screen is made: what ElementUI catches reaches the log.
       _uiErrors ??= new UiErrorLog(_main.LogException);
       InputGate.Connect(GameAsyncInput.Clear);
-      _keyLimiter = new KeyLimiterService(new ElementNoteKeyResolver());
+      _keyLimiter = new KeyLimiterService(new KeyLimiterKeyResolver(), () => _main.Settings.KeyViewerOnlyInput);
       _gameKeyLimiter = CreateGameKeyLimiter(_keyLimiter);
-      GameHooks.KeyLimiter = _gameKeyLimiter;
 
       _harmony = new Harmony(HarmonyId);
       FailedPatchGroups = PatchGroups.Apply(_harmony, typeof(Main).Assembly, _main.LogException);
@@ -123,6 +113,10 @@ internal sealed class ModRuntime : IDisposable
         );
       GameHooks.Trackpad = _trackpad;
       GameHooks.Chatter = _main.Chatter;
+      _overlayKeys = new OverlayKeyFeed(() => _offlineRender.IsRendering);
+      _overlayKeys.SetFocus(UnityEngine.Application.isFocused);
+      UnityEngine.Application.focusChanged += _overlayKeys.SetFocus;
+      GameHooks.OverlayKeys = _overlayKeys;
       _editorTweaks = new GuardedEditorTweaks(_main.Settings.Gameplay.Editor, _main.LogException);
       GameHooks.EditorTweaks = _editorTweaks;
       _planetAppearance = new GuardedPlanetAppearance(_main.Settings.Gameplay.Planets, _main.LogException);
@@ -148,74 +142,47 @@ internal sealed class ModRuntime : IDisposable
       // During TUFReplay's replays and renders the overlay shows the run's recorded attempts.
       _replayedAttempts = new ReplayedAttempts(_attempts);
       _tufReplay = new TufReplayApi();
+      _viewerCounts = new KeyViewerCountFile(_main.Path, _main.LogException);
       _overlay = new OverlayRuntime(
         _main,
         framesPerSecond => _events?.OnTimeTick(framesPerSecond),
         _replayedAttempts,
-        _offlineRender
+        _offlineRender,
+        _viewerCounts.Counts
       );
-      _nativeViewers = new ElementNoteNativeViewers(
-        NativeViewerPlatform.IsSupported,
-        () => NativeViewerPlatform.CreateHost(_main.RuntimePath),
-        () => UiTheme.Accent,
-        KeyViewerLabels.For,
-        _main.LogException,
-        _main.LogWarning,
-        ElementNoteAppFocus.ForCurrentPlatform()
-      );
-      _nativeViewers.ConfigureLayouts(_main.Settings.OverlayLayouts, _main.Settings.ShowDmNoteInGame);
-      _nativeViewers.EnabledChanged = () => _session?.RefreshViewers();
+      _overlay.Canvas.Keys.Source = _overlayKeys;
+      if (_trackpad != null)
+        _overlay.Canvas.WindowPoints = _trackpad.WindowPoints;
+      _overlay.Canvas.ViewersChanged = (viewers, layouts) =>
+      {
+        _keyLimiter.SetViewers(viewers, layouts);
+        SettingsChanged();
+      };
       HookCovers();
-      _renderIpc = new KeyViewerRenderIpc();
-      _counterIpc = new KeyCounterIpc();
-      var keyViewerProfiles = new KeyViewerProfileIpc();
-      _profileKeyViewers = new ProfileKeyViewers(
-        () => _main.Settings,
-        keyViewerProfiles,
-        new ProfileKeyViewerFiles(_main.Path),
-        _main.LogException,
-        _main.LogWarning
+      _elementNoteModMove = new ElementNoteModMoveRuntime(
+        _main,
+        _overlay.Font,
+        () => _playState.IsPlaying || _offlineRender.IsRendering || _settingsUi?.IsOpen == true,
+        () => _settingsUi?.Save() == true,
+        ReloadSettings
       );
-      _ipcChannel = new ElementIpcChannel(
-        _main.Path,
-        _main.Version,
-        _main.Log,
-        new KeyLimiterIpc(new KeyLimiterSessionController(_keyLimiter)),
-        _nativeViewers.Endpoint,
-        _renderIpc,
-        _counterIpc,
-        keyViewerProfiles
-      );
-      _ipcChannel.Enable();
-      _elementNoteApp = ElementNoteAppLauncher.Create(
-        _main.RuntimePath,
-        _main.Log,
-        _main.LogWarning,
-        _main.LogException
-      );
-
       _settingsUi = new SettingsUiRuntime(
         _main,
         _overlay.Canvas,
         _overlay.Font,
-        _nativeViewers,
         _planetAppearance.Planets,
         ApplySettings,
         ReloadSettings,
-        _profileKeyViewers,
-        () => _session?.RefreshViewers(),
         () => gameHitText.Applies,
         () => _playState.IsPlaying,
         _offlineRender
       );
+      _settingsUi.SettingsChanged += SettingsChanged;
       _session = new GameplaySession(
         () => _main.Settings,
         _playState,
         _overlay,
-        _nativeViewers,
         _recordingMode,
-        _elementNoteApp,
-        () => _settingsUi?.IsEditingLayout == true,
         ApplyLook,
         ApplyLayouts
       );
@@ -239,7 +206,16 @@ internal sealed class ModRuntime : IDisposable
         _guard,
         // Route precise scroll before the viewport considers Unity's legacy wheel.
         new FrameTask("Move the editor with the trackpad", () => _trackpad?.Tick()),
-        new FrameTask("Update the settings window", _settingsUi.Tick),
+        // The ElementNoteMod window stands over everything; settings wait while it is open.
+        new FrameTask("Ask about ElementNoteMod", _elementNoteModMove.Tick),
+        new FrameTask(
+          "Update the settings window",
+          () =>
+          {
+            if (!_elementNoteModMove.IsOpen)
+              _settingsUi.Tick();
+          }
+        ),
         // The first frame comes after the game loaded its own settings.
         new FrameTask(
           "Sync judgment text with ADOFAI",
@@ -249,13 +225,13 @@ internal sealed class ModRuntime : IDisposable
               _hitTextSync.Start();
           }
         ),
-        new FrameTask("Update native ElementNote viewers", _nativeViewers.Tick),
-        new FrameTask("Show the profile's ElementNote key viewers", _profileKeyViewers.Tick),
-        new FrameTask("Apply the ElementNote key limiter", () => _gameKeyLimiter?.Tick()),
+        new FrameTask("Apply the key limiter", () => _gameKeyLimiter?.Tick()),
+        new FrameTask("Publish Element settings", PublishSettings),
         new FrameTask("Join TUFReplay runs", _replays.Tick)
       );
       _initialized = true;
       ApplySettings();
+      PublishSettings();
       return true;
     }
     catch
@@ -281,6 +257,26 @@ internal sealed class ModRuntime : IDisposable
     // Its own guard: a failure here must not stop the rest of the settings applying.
     _guard.Run("Sync judgment text with ADOFAI", _events.PushHitTextHide);
     _guard.Run("Apply visual settings", _applySettings);
+    SettingsChanged();
+  }
+
+  private void SettingsChanged() => _settingsChanged = true;
+
+  // At most one snapshot for a frame's changes, after the game's keys were
+  // updated. Layout editors mutate live lists in place until Save or Cancel.
+  private void PublishSettings()
+  {
+    bool active = _gameKeyLimiter?.Active == true;
+    CurrentElement current = Kit.Current;
+    if (!_settingsChanged && current != null && current.KeyLimiter.Active == active)
+      return;
+    if (_settingsUi.IsEditingLayout)
+      return;
+    _settingsChanged = false;
+    Kit.Publish(
+      SettingsSnapshot.Capture(_main.Settings, _main.Updates?.AutomaticUpdates == true, active, current),
+      _main.LogException
+    );
   }
 
   /// <summary>
@@ -295,7 +291,7 @@ internal sealed class ModRuntime : IDisposable
       {
         if (!_initialized)
           return;
-        _overlay?.Canvas?.ConfigureLayouts(_main.Settings.OverlayLayouts);
+        _overlay?.Canvas?.ConfigureLayouts(_main.Settings.OverlayLayouts, _main.Settings.OverlayStorages);
         _session.LayoutsReplaced();
       }
     );
@@ -317,7 +313,6 @@ internal sealed class ModRuntime : IDisposable
   private void ApplyLayouts()
   {
     _overlay?.Canvas?.ApplyLayouts();
-    _nativeViewers?.ConfigureLayouts(_main.Settings.OverlayLayouts);
   }
 
   public void Dispose()
@@ -330,6 +325,8 @@ internal sealed class ModRuntime : IDisposable
     _guard.Stop();
     // The patches stay until the end; from now on they leave the game as it is.
     GameHooks.Clear();
+    if (_overlayKeys != null)
+      UnityEngine.Application.focusChanged -= _overlayKeys.SetFocus;
     _frameLoop = null;
 
     // Before the canvas and the viewers it reads go away.
@@ -341,13 +338,13 @@ internal sealed class ModRuntime : IDisposable
     // TUFReplay stops calling Element before anything it uses goes away.
     _replays?.Dispose();
     _replays = null;
-    // ElementNote counts the player's keys again even if a replay is still running.
-    _counterIpc?.EndReplay();
-
-    // Before the canvases and the IPC channel it uses go away.
     _render?.Dispose();
     _render = null;
 
+    _elementNoteModMove?.Dispose();
+    _elementNoteModMove = null;
+    if (_settingsUi != null)
+      _settingsUi.SettingsChanged -= SettingsChanged;
     _settingsUi?.Dispose();
     _settingsUi = null;
 
@@ -364,12 +361,7 @@ internal sealed class ModRuntime : IDisposable
     _effects = null;
 
     _session = null;
-    _nativeViewers?.Dispose();
-    _nativeViewers = null;
 
-    _ipcChannel?.Dispose();
-    _ipcChannel = null;
-    _keyLimiter?.Clear();
     _keyLimiter = null;
     // Gives the game the player's own saved keys back. The guard has stopped
     // by now, so this runs on its own.
@@ -382,6 +374,7 @@ internal sealed class ModRuntime : IDisposable
       _main.LogException("Restore the game key limiter", exception);
     }
     _gameKeyLimiter = null;
+    Kit.Publish(null, _main.LogException);
 
     _recordingMode?.Dispose();
     _recordingMode = null;
@@ -394,6 +387,7 @@ internal sealed class ModRuntime : IDisposable
     }
 
     _overlay?.Dispose();
+    _viewerCounts?.Dispose();
     _overlay = null;
     _tufReplay?.Dispose();
     _tufReplay = null;
@@ -418,22 +412,32 @@ internal sealed class ModRuntime : IDisposable
     _uiErrors = null;
   }
 
-  private void OnSceneUnloaded(Scene scene) => _events?.OnSceneUnloaded();
+  private void OnSceneUnloaded(Scene scene)
+  {
+    _events?.OnSceneUnloaded();
+    // Persist play progress after leaving the scene. Keep unfinished edits out of the saved settings.
+    if (
+      _overlay?.Canvas?.Storages.HasUnsavedValues == true
+      && _settingsUi is { IsOpen: false }
+      && !_offlineRender.IsRendering
+    )
+      _settingsUi.Save();
+  }
 
-  // Elements in front of a key viewer are cut out of it, in plays and in the
+  // Elements in front of a mod surface are cut out of it, in plays and in the
   // layout editor. Runs as the canvases are about to draw: after UGUI has laid
   // out this frame's texts and shapes, so a combo's new digits are cut the
   // frame they show. Unity runs these handlers in the order they were added,
   // and UGUI's own update was added when the game made its first canvas.
   private void HookCovers()
   {
-    _covers = new KeyViewerCovers(_overlay.Canvas, _nativeViewers, _nativeViewers);
+    _covers = new KeyViewerCovers(_overlay.Canvas);
     Action tick = _covers.Tick;
     _coverCanvases = () => _guard.Run(CoversContext, tick);
     Canvas.willRenderCanvases += _coverCanvases;
   }
 
-  private const string CoversContext = "Cut overlay elements out of the key viewers";
+  private const string CoversContext = "Cut overlay elements out of mod surfaces";
 
   // Without a render runtime, Element stays out of rendered replays but keeps its run states.
   private KeyValuePair<string, object>[] CreateReplayProviders()
@@ -444,10 +448,10 @@ internal sealed class ModRuntime : IDisposable
         AttemptRunStateProvider.Id,
         new AttemptRunStateProvider(_attempts, _replayedAttempts, () => _overlay?.RefreshAll())
       ),
-      new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_counterIpc, _recordedKeyCounts)),
+      new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_viewerCounts.Counts, _overlayKeys)),
     };
     if (_render != null)
-      providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render)));
+      providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys)));
     return providers.ToArray();
   }
 
@@ -457,24 +461,9 @@ internal sealed class ModRuntime : IDisposable
     try
     {
       return new RenderSession(
-        _tufReplay,
         _offlineRender,
-        _renderIpc,
-        _recordedKeyCounts,
         () => _overlay?.Canvas?.Root != null ? _overlay.Canvas.Root.GetComponent<Canvas>() : null,
-        // The video shows the key viewers the game would show during this play.
-        (width, height) =>
-          _session?.ShowsKeyViewersInPlay == true
-            ? _nativeViewers.RenderPlacements(width, height)
-            : Array.Empty<RenderViewerPlacement>(),
-        () => _nativeViewers?.Availability is KeyViewerAvailability.Ready or KeyViewerAvailability.HiddenInApp,
-        AttemptCounter.Rules,
-        failure =>
-        {
-          (string title, string detail) = RenderNotices.For(failure.Code, UiLocale.Korean);
-          _settingsUi?.ShowNotice(title, detail);
-        },
-        _main.LogWarning
+        AttemptCounter.Rules
       );
     }
     catch (Exception exception)
@@ -513,7 +502,7 @@ internal sealed class ModRuntime : IDisposable
     try
     {
       return new GameKeyLimiter(
-        () => profiles.Current,
+        () => profiles.ForGame,
         () => KeyLimiterMenuText.Label,
         () => KeyLimiterMenuText.Description
       );

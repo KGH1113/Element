@@ -1,2 +1,0 @@
-# Preserve canonical SDK bytes when Windows checks out the source snapshot.
-apps/element-note/vendor/adofai-ipc/** text eol=lf

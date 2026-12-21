@@ -31,6 +31,7 @@ internal sealed class FieldChip
     + "\u0001"
     + Glyph
     + (Blank ? "\u0001blank" : "")
+    + (Function ? "\u0001f" : "")
     + (Digits.Length > 0 ? "\u0001" + Digits : "")
     + (HasSwatch ? "\u0001" + ColorUtility.ToHtmlStringRGB(Swatch) : "");
 
@@ -60,6 +61,9 @@ internal sealed class FieldChip
 
   /// <summary>Words not typed yet: a hollow box stands where they would be (<see cref="BlankWords"/>).</summary>
   public bool Blank;
+
+  /// <summary>A function: its mark is a cursive f before the mark of what it gives.</summary>
+  public bool Function;
 
   /// <summary>A value read at decimals of its own: how many, as "0.0", said quietly after it; empty for its own.</summary>
   public string Digits = "";

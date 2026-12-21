@@ -6,6 +6,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts;
@@ -15,6 +16,7 @@ using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
+using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
@@ -46,6 +48,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly TMP_FontAsset _font;
   private readonly Func<bool> _reduceMotion;
   private readonly OverlayValues _values;
+  private readonly OverlayImages _images;
   private readonly EditorLiveValues _live;
   private readonly EditorPreviewSpace _space = new();
   private readonly PreviewZoom _zoom = new();
@@ -55,7 +58,10 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private readonly ShapeNumbers _numbers;
   private readonly ShapeColors _colors;
   private readonly ShapeGradient _gradient;
+  private readonly ShapeImage _image;
   private readonly GrowFrom _grow;
+  private readonly ElementPlace _place = new();
+  private int _imagesSeen = -1;
 
   // The grow-from point; Esc and a press elsewhere close it.
   private readonly PopoverStack _popovers = new();
@@ -70,22 +76,32 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   private OverlayShapeSettings _opening;
   private float _elementScale = 1;
 
-  public ShapeEditorScreen(Transform parent, TMP_FontAsset font, Func<bool> reduceMotion, OverlayValues values)
+  public ShapeEditorScreen(
+    Transform parent,
+    TMP_FontAsset font,
+    Func<bool> reduceMotion,
+    OverlayValues values,
+    OverlayImages images
+  )
   {
+    _images = images;
     _parent = parent;
     _font = font;
     _reduceMotion = reduceMotion;
     _values = values;
     _live = new EditorLiveValues(values);
     _history = new EditorHistory<OverlayShapeSettings>(() => _shape.Clone(), Restore);
-    _preview = new ShapePreview(values);
+    _preview = new ShapePreview(values, images);
     // Each part gets this screen twice: as what it reads (the context) and as
     // what it asks of it (the actions).
     _numbers = new ShapeNumbers(this, this, values, _history);
     _colors = new ShapeColors(this, this, _numbers, _history, font, reduceMotion);
     _gradient = new ShapeGradient(this, values, _colors, _preview, _history, StopSelected);
     _grow = new GrowFrom();
-    _numbers.Use(_gradient, _grow);
+    _image = new ShapeImage(this, this, _numbers.Editing, images, _history, _colors);
+    _colors.UsePicture(() => _preview.Picture);
+    _numbers.Use(_gradient, _grow, _image);
+    _numbers.UsePlace(_place);
     ShapeFieldList fields = new(_measures, _colors, _gradient);
     _input = new ShapeInput(this, this, _numbers, _colors, _gradient, _measures, fields, _history);
   }
@@ -138,13 +154,27 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
 
   void IInputDockActions.Point(OverlayGrowth point) => Edit(editing => editing.SetPoint(point));
 
-  void IInputDockActions.Digits(int digits) => Edit(editing => editing.SetDigits(digits));
+  void IInputDockActions.Key(string name) => Edit(editing => editing.SetKey(name));
+
+  void IInputDockActions.SetSlot(int slot, double number) => Edit(editing => editing.SetSlot(slot, number));
 
   void IInputDockActions.Enter(int slot) => _numbers.EnterSlot(slot);
 
   void IInputDockActions.Hop(int slot) => _numbers.HopSlot(slot);
 
-  void IInputDockActions.Leave() => _numbers.LeaveSlot();
+  void IInputDockActions.Leave() => _numbers.LeaveFolded();
+
+  void IInputDockActions.HopInside(int slot) => _numbers.HopInside(slot);
+
+  void IInputDockActions.LeaveInside() => _numbers.LeaveInside();
+
+  void IInputDockActions.EnterInner(int slot, int inner) => _numbers.EnterInnerSlot(slot, inner);
+
+  void IInputDockActions.SetFunction(string key) => Edit(editing => editing.SetFunction(key));
+
+  void IInputDockActions.Grow() => Edit(editing => editing.Grow());
+
+  void IInputDockActions.Shrink(int slot) => Edit(editing => editing.Shrink(slot));
 
   // A change the dock asked for, made to what it has open, then drawn.
   private void Edit(Action<FormulaEditing> change)
@@ -160,9 +190,24 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   // Enter: on a color it puts the picker away; on a number it finishes it, refused while it doesn't fit.
   public void Finish()
   {
+    // One of the image's switches, done: back to the image, unless it can't be finished yet.
+    if (ShapeImage.Owns(_numbers.Field))
+    {
+      if (_numbers.Editing.Active && _numbers.Editing.Problem != null)
+      {
+        _numbers.FinishEditing();
+        return;
+      }
+      BackToImage();
+      return;
+    }
     if (_numbers.Field == null && _colors.Picker.Visible && _numbers.Editing.Problem == null)
     {
-      _colors.Picker.Hide();
+      // The tint was opened from the image: done with it, the image's input method comes back.
+      if (_colors.ForTint)
+        _colors.OpenFill();
+      else
+        _colors.Picker.Hide();
       Render();
       return;
     }
@@ -212,6 +257,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     OverlayShapeGeometry.Normalize(_shape);
     _opening = _shape.Clone();
     _grow.Open(element);
+    _place.Open(element);
     _history.Clear();
     _numbers.Field = null;
     _numbers.Editing.Deactivate();
@@ -230,17 +276,18 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _parent,
       _font,
       _reduceMotion,
-      L("도형 편집", "Edit shape"),
+      _image.Holds ? L("이미지 편집", "Edit image") : L("도형 편집", "Edit shape"),
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
-      () => !_shape.SameAs(_opening) || _grow.Changed
+      () => !_shape.SameAs(_opening) || _grow.Changed || _place.Changed
     );
     _preview.Build(_frame);
     _zoom.Build(_frame.Ui, _frame.Frame);
     _measures.Build(_frame, _shape.Kind, Activate, _reduceMotion());
     _gradient.BuildHandles(_frame, _reduceMotion());
     _dock = new InputDockViewModel(_values, _numbers.Editing, this, _reduceMotion());
+    _dock.UseImages(_images, _image, _image.BuildFields());
     _dockPanel = new InputDockPanel(_frame, _dock, _reduceMotion());
     BuildInspector();
     _colors.BuildPicker(_frame, _dockPanel);
@@ -250,8 +297,10 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   }
 
   // A field per property in the column above the keypad, in groups: the
-  // fill (color, opacity), the border (color, width, opacity) and the
-  // element (grow point). Width, height and rounding stay on the shape.
+  // fill (a color, a gradient or an image, then opacity), the border
+  // (color, width, opacity), the shadow (color, opacity, offset, thickness,
+  // blur) and the element (grow point). What shapes the
+  // box stays on the shape: width, height, rounding, rotation and flips.
   private void BuildInspector() =>
     _inspector = new InspectorPanel(
       _frame,
@@ -264,10 +313,17 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _colors.BuildStroke(),
       _numbers.BuildStrokeWidth(),
       _colors.BuildStrokeOpacity(),
-      ElementRow(_grow.BuildButton(() => Activate(GrowFrom.Key)))
+      _colors.BuildShadow(),
+      _colors.BuildShadowOpacity(),
+      _numbers.BuildShadowPlace(),
+      _numbers.BuildShadowSize(),
+      _numbers.BuildShadowBlur(),
+      ElementRow(_grow.BuildButton(() => Activate(GrowFrom.Key))),
+      _place.BuildMoveButton(() => Activate(ElementPlace.MoveXKey), () => Activate(ElementPlace.MoveYKey)),
+      _place.BuildVisibleButton(() => Activate(ElementPlace.VisibleKey))
     );
 
-  // The element's own group: where it grows from.
+  // The element's own group: where it grows from, 이동 and 보이기.
   private static PropertyButtonViewModel ElementRow(PropertyButtonViewModel row)
   {
     row.Section.Value = L("요소", "Element");
@@ -303,6 +359,9 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // While it asks whether to throw the edit away, the keys and clicks are the question's.
     if (_frame.Asking)
       return;
+    // A key open takes the next key pressed on the keyboard.
+    if (_numbers.Editing.TakesKey && KeyCapture.TryPressed(out string pressed))
+      ((IInputDockActions)this).Key(pressed);
     UiColorPicker picker = _colors.Picker;
     if (picker.Visible && picker.IsTyping)
     {
@@ -317,6 +376,12 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     if (_frame == null)
       return;
     FollowLiveValues();
+    // A picture read in the background shows on the shape and in the list as soon as it is ready.
+    if (_images != null && _images.Version != _imagesSeen)
+    {
+      _imagesSeen = _images.Version;
+      RenderKeepingBlink();
+    }
     // The shape glides aside as the picker opens, and back as it closes.
     if (_space.Moving || _zoom.Moving)
       RenderKeepingBlink();
@@ -346,13 +411,22 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _numbers.Sync(_colors.CasesOpen ? _colors.Cases.Slot : null);
     _colors.Follow();
     // The shape centers in the space left of the property column, or of an open picker.
-    _space.Measure(_frame, _colors.Picker, _dockPanel, _inspector, _reduceMotion(), out float left, out float right);
+    _space.Measure(
+      _frame,
+      _colors.Picker,
+      _dockPanel,
+      _inspector,
+      _reduceMotion(),
+      out float left,
+      out float right,
+      EditorFramePanel.Margin + 24
+    );
     _preview.Draw(
       _shape,
       _elementScale,
       _frame,
       _dockPanel,
-      EditorFramePanel.TopBar + 48,
+      EditorFramePanel.TopBar + 48 + ShapeMeasures.TurnRoom,
       left,
       right,
       _zoom,
@@ -381,9 +455,23 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
         : cases ? _colors.OwnTitle
         : "",
       field != null ? _numbers.ResultText(field)
-        : cases ? _colors.Cases.Result(_values.WithSamples)
+        : cases ? CasesResult()
+        : null,
+      // The image's style fields: the line says they are the image's.
+      (cases && _colors.ForTint) || ShapeImage.Owns(field)
+        ? ShapeImage.Whose
         : null
     );
+    _image.ShowLook(_dock, field);
+  }
+
+  // What the open color gives: its color, or for a fill the picture it shows by name (nothing before one is picked).
+  private string CasesResult()
+  {
+    string picture = _colors.ForStroke || _colors.ForTint ? null : _preview.Picture;
+    if (picture == null)
+      return _colors.Cases.Result(_values.WithSamples);
+    return picture.Length > 0 ? picture : null;
   }
 
   // The column's rows show the fill, the border, its width and the grow
@@ -392,10 +480,30 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   {
     _colors.ShowButtons(_preview);
     _numbers.ShowStrokeWidth();
+    _numbers.ShowShadow();
+    ShowShadowRows();
     bool growing = _numbers.Field == GrowFrom.Key;
     _grow.ShowButton(growing, growing && _numbers.Editing.Active ? _numbers.Editing.Root : null, _values.WithSamples);
+    string placed = ElementPlace.Owns(_numbers.Field) ? _numbers.Field : null;
+    _place.ShowButtons(
+      placed,
+      placed != null && _numbers.Editing.Active ? _numbers.Editing.Root : null,
+      _values.WithSamples
+    );
     _colors.PlacePicker(_dockPanel, _inspector.ToolTop);
     _inspector.Show(OpenTool(), _colors.Picker.Visible && !_colors.Picker.InCompactPlace ? _colors.Picker.Root : null);
+  }
+
+  // An image fill takes the texture its shadow would draw with: the shadow's rows go while it has one.
+  private void ShowShadowRows()
+  {
+    bool shadows = !ShapeOverlayElement.HoldsImages(_shape.Fill);
+    foreach (PropertyButtonViewModel row in _colors.ShadowRows)
+      if (row != null)
+        row.Shown.Value = shadows;
+    foreach (PropertyButtonViewModel row in _numbers.ShadowRows)
+      if (row != null)
+        row.Shown.Value = shadows;
   }
 
   // While the grow point's field is open, a dot marks the point that stays put.
@@ -454,6 +562,14 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     _popovers.CloseAll();
   }
 
+  // An image's style field closed: the image's input method comes back where it was.
+  private void BackToImage()
+  {
+    CloseOpen();
+    _colors.OpenFill();
+    Render();
+  }
+
   /// <summary>
   /// Esc steps back out of a condition's slot first, then closes what is
   /// open; with nothing open it finishes like Done. Only Cancel leaves without saving.
@@ -464,7 +580,15 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
     // Out of a condition's slot first, one step.
     if (_numbers.LeaveSlot())
       return;
-    if (picker.Visible)
+    // Out of one of the image's switches, or its tint, back to the image.
+    if (ShapeImage.Owns(_numbers.Field))
+    {
+      BackToImage();
+      return;
+    }
+    if (picker.Visible && _colors.ForTint)
+      _colors.OpenFill();
+    else if (picker.Visible)
       picker.Hide();
     else if (AnyOpen)
       CloseOpen();
@@ -505,6 +629,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
         element.Apply();
       }
       _grow.Save(element, _values);
+      _place.Save(element);
     }
     _colors.DisposePicker();
     _frame.Dispose();

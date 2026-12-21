@@ -11,4 +11,7 @@ internal enum LinePieceKind
 
   /// <summary>A calculation inside a text, boxed.</summary>
   Group,
+
+  /// <summary>A function laid out: its mark and name, then its slots, each a click away.</summary>
+  Function,
 }

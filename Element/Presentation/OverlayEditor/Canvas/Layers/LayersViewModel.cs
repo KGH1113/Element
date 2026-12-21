@@ -4,7 +4,10 @@ using Element.Application.Layout;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
+using Element.Presentation.Overlay.Elements;
+using Element.Presentation.Overlay.Hud;
 using Element.Presentation.OverlayEditor.Kinds;
+using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
 using static Element.Presentation.Ui.Theme.UiLocale;
@@ -37,6 +40,7 @@ internal sealed class LayersViewModel : ViewModel
   private readonly Dictionary<string, LayerRowViewModel> _byKey = new();
   private readonly List<LayerRowViewModel> _next = new();
   private readonly List<string> _ids = new();
+  private readonly List<LayerRowViewModel> _gameNext = new();
   private string _lastPickKey;
   private float _lastPickTime = -1;
   private string _peeked;
@@ -63,6 +67,15 @@ internal sealed class LayersViewModel : ViewModel
 
   /// <summary>A carried card would land at the very back, just above the game.</summary>
   public bool InsertAtEnd;
+
+  /// <summary>The game's own pieces on this screen, under the game's card while it is open.</summary>
+  public LayerRowViewModel[] GameRows = Array.Empty<LayerRowViewModel>();
+
+  /// <summary>Whether the game's card shows its pieces under it.</summary>
+  public bool GameOpen;
+
+  /// <summary>Under the game's name: how many of its pieces are on this screen.</summary>
+  public string GameWhat = "";
 
   /// <summary>The group whose name is being typed; null when none is.</summary>
   public string RenamingGroup;
@@ -131,7 +144,53 @@ internal sealed class LayersViewModel : ViewModel
         row.Dispose();
       }
     Rows = _next.ToArray();
+    RefreshGame();
     ClearInsertion();
+  }
+
+  // The game's card: its pieces on this screen, each a card of its own while it is open.
+  private void RefreshGame()
+  {
+    _gameNext.Clear();
+    foreach (GamePartTarget target in _session.Host.GamePartLayer.Targets)
+    {
+      if (!target.Available)
+        continue;
+      LayerRowViewModel row = Row("p:" + target.Id);
+      row.Id = target.Id;
+      row.Group = null;
+      row.Header = false;
+      row.Child = true;
+      row.Game = true;
+      row.Name = _kinds.Label(target);
+      row.What = _kinds.KindName(target);
+      row.Hidden = target.Hidden;
+      row.Count = "";
+      row.Open = false;
+      row.Selected = _selection.Contains(target);
+      row.Rail = GameRail;
+      row.Ids = new[] { target.Id };
+      _gameNext.Add(row);
+    }
+    int count = _gameNext.Count;
+    GameWhat = L("조각 " + count + "개", count == 1 ? "1 piece" : count + " pieces");
+    if (!GameOpen)
+      _gameNext.Clear();
+    foreach (LayerRowViewModel row in GameRows)
+      if (!_gameNext.Contains(row))
+      {
+        _byKey.Remove(row.Key);
+        row.Dispose();
+      }
+    GameRows = _gameNext.ToArray();
+  }
+
+  /// <summary>Opens or closes the game's card.</summary>
+  public void ToggleGame()
+  {
+    GameOpen = !GameOpen;
+    _stamp = 0;
+    Refresh();
   }
 
   /// <summary>
@@ -195,9 +254,9 @@ internal sealed class LayersViewModel : ViewModel
     _canvas.PeekLayers(row?.Ids);
   }
 
-  /// <summary>What a card carries when it is dragged.</summary>
+  /// <summary>What a card carries when it is dragged; the game's pieces carry nothing: they stay behind.</summary>
   public LayerDrag DragOf(LayerRowViewModel row) =>
-    row == null ? null : new LayerDrag(row.Key, row.Ids, row.Header ? row.Group : null, row.Name);
+    row == null || row.Game ? null : new LayerDrag(row.Key, row.Ids, row.Header ? row.Group : null, row.Name);
 
   /// <summary>
   /// The carried card is over the list, to land just above card
@@ -282,6 +341,7 @@ internal sealed class LayersViewModel : ViewModel
     row.Child = child;
     row.Name = target != null ? _kinds.Label(target) : layout.Id;
     row.What = target != null ? _kinds.KindName(target) : "";
+    row.Hidden = target is OverlayElementTarget element && !element.Shown;
     row.Count = "";
     row.Open = false;
     row.Selected =
@@ -303,9 +363,11 @@ internal sealed class LayersViewModel : ViewModel
     return row;
   }
 
-  // A group opens when one of its elements is picked on its own.
+  // A group opens when one of its elements is picked on its own; the game's card when one of its pieces is.
   private void OpenPickedGroup()
   {
+    if (_selection.Count == 1 && _selection.Primary is GamePartTarget)
+      GameOpen = true;
     if (_selection.Count == 1 && _selection.Group == null)
     {
       string group = _session.GroupOf(_selection.Primary);
@@ -322,7 +384,11 @@ internal sealed class LayersViewModel : ViewModel
     return null;
   }
 
-  private static bool Shown(OverlayLayoutSettings layout) => layout != null && layout.Enabled;
+  // The game's pieces are listed under the game's card, not among the elements.
+  private static bool Shown(OverlayLayoutSettings layout) => layout != null && layout.Enabled && !GameParts.Is(layout);
+
+  // The stripe beside the game's pieces: the game's own, quiet.
+  private static readonly UiColor GameRail = UiPalette.Wash(UiPalette.EditorDim, .28f);
 
   // The built-in groups keep their colors; others take one from their id.
   private static UiColor RailOf(string group)
@@ -351,12 +417,17 @@ internal sealed class LayersViewModel : ViewModel
         stamp = stamp * 31 + (layout.Group ?? "").GetHashCode();
         stamp = stamp * 31 + (layout.GroupName ?? "").GetHashCode();
         stamp = stamp * 31 + (layout.Enabled ? 1 : 0);
+        stamp = stamp * 31 + (layout.Visible ? 1 : 0) + (layout.VisibleFormula ?? "").GetHashCode();
       }
       foreach (IOverlayLayoutTarget target in _selection.Targets)
         stamp = stamp * 31 + target.Id.GetHashCode();
       stamp = stamp * 31 + _session.Frames.Count;
       foreach (string group in _open)
         stamp = stamp * 31 + group.GetHashCode();
+      // Which of the game's pieces this screen has, and whether its card is open.
+      stamp = stamp * 31 + (GameOpen ? 1 : 0);
+      foreach (GamePartTarget target in _session.Host.GamePartLayer.Targets)
+        stamp = stamp * 31 + (target.Available ? 1 : 0);
       return stamp == 0 ? 1 : stamp;
     }
   }
@@ -364,6 +435,8 @@ internal sealed class LayersViewModel : ViewModel
   protected override void OnDisposed()
   {
     foreach (LayerRowViewModel row in Rows)
+      row.Dispose();
+    foreach (LayerRowViewModel row in GameRows)
       row.Dispose();
     _byKey.Clear();
   }

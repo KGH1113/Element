@@ -16,7 +16,7 @@ cd "$ELEMENT_PROJECT_ROOT"
 version="$(node "$TASK_DIR/../version/version.mjs" check)"
 tag="v$version"
 repository="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
-assets=("$(package_zip macos)" "$(package_zip windows)" "$ELEMENT_UPDATE_MANIFEST_PATH")
+assets=("$(package_zip macos)" "$(package_zip windows)" "$ELEMENT_UPDATE_MANIFEST_PATH" "$ELEMENT_LEGACY_MANIFEST_PATH")
 for asset in "${assets[@]}"; do
   require_file "$asset"
 done
@@ -60,13 +60,18 @@ if [ "${channel[0]}" = "--prerelease" ]; then
   printf 'Prereleases are not offered by the in-game updater; testers install them by hand.\n'
   exit 0
 fi
-# The URL the updater reads; GitHub can take a moment to point it at the new release.
-manifest="https://github.com/$repository/releases/latest/download/Element.update.json"
+# The URLs the updaters read; GitHub can take a moment to point them at the new release.
+base="https://github.com/$repository/releases/latest/download"
+manifest_version() {
+  curl -fsSL "$1" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version)}catch{}})'
+}
+legacy="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version)' "$ELEMENT_LEGACY_MANIFEST_PATH")"
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-  if [ "$(curl -fsSL "$manifest" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).version)}catch{}})')" = "$version" ]; then
-    printf 'Players now receive %s: %s\n' "$version" "$manifest"
+  if [ "$(manifest_version "$base/Element.latest.json")" = "$version" ] \
+    && [ "$(manifest_version "$base/Element.update.json")" = "$legacy" ]; then
+    printf 'Players now receive %s: %s/Element.latest.json (1.x installs: %s)\n' "$version" "$base" "$legacy"
     exit 0
   fi
   sleep 3
 done
-fail "$tag is published, but $manifest does not report $version yet. Check that $tag is marked Latest on GitHub."
+fail "$tag is published, but $base/Element.latest.json does not report $version (or Element.update.json $legacy) yet. Check that $tag is marked Latest on GitHub."

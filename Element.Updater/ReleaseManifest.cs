@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace Element.Updater;
 
 /// <summary>
-/// Element.update.json, published with every release:
+/// Element.latest.json (and, for 1.x, Element.update.json), published with every release:
 /// <code>
 /// { "schemaVersion": 1, "version": "0.3.0",
 ///   "packages": { "macos":   { "asset": "Element-macos.zip", "bytes": 1, "sha256": "…",

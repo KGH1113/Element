@@ -22,9 +22,13 @@ internal sealed class FloatOrder
   // Also used after history or Cancel restores the layout while the view is flat.
   public static void Apply(CanvasSession session) => session.Host.ApplyOrder();
 
-  /// <summary>Every element that can be picked, back to front.</summary>
+  /// <summary>Every element that can be picked, back to front; the game's own pieces are part of the game's picture.</summary>
   public List<IOverlayLayoutTarget> Read() =>
-    _session.Frames.Select(frame => frame.Target).Where(CanvasSelection.Selectable).OrderBy(_session.DrawIndex).ToList();
+    _session
+      .Frames.Select(frame => frame.Target)
+      .Where(target => CanvasSelection.Selectable(target) && !OverlayElementKinds.IsGamePart(target.TemplateId))
+      .OrderBy(_session.DrawIndex)
+      .ToList();
 
   /// <summary>
   /// One place toward the front (<paramref name="direction"/> 1) or the back

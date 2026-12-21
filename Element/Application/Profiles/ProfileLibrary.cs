@@ -4,6 +4,7 @@ using Element.Application.Settings;
 using Element.Configuration;
 using Element.Configuration.Profiles;
 using Element.Domain.KeyViewer;
+using Element.Domain.Layout;
 
 namespace Element.Application.Profiles;
 
@@ -34,9 +35,13 @@ internal sealed class ProfileLibrary
   {
     if (profile == null)
       return default;
+    // The game's own HUD pieces are no elements to count.
     if (profile.Content == null)
-      return new ProfileSummary(_settings.OverlayLayouts.Count, _settings.Effects.Presets.Count);
-    return new ProfileSummary(profile.Content.OverlayLayouts?.Count ?? 0, profile.Content.Effects?.Presets?.Count ?? 0);
+      return new ProfileSummary(GameParts.CountElements(_settings.OverlayLayouts), _settings.Effects.Presets.Count);
+    return new ProfileSummary(
+      GameParts.CountElements(profile.Content.OverlayLayouts),
+      profile.Content.Effects?.Presets?.Count ?? 0
+    );
   }
 
   public bool ValidateName(string name, string exceptId, out string normalized, out ProfileNameProblem problem)

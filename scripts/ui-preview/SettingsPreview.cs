@@ -393,6 +393,7 @@ namespace Element.Editor
       CheckTextEditor(editor, host, camera, texture, canvases, name);
       CheckMultiSelect(editor, host, settings, camera, texture, canvases, name);
       CheckLayers(editor, host, camera, texture, canvases, name);
+      CheckGameParts(editor, host, font, camera, texture, canvases, name);
       CheckSettingsKeepSpaces();
       CheckHighlightColor(editor, settings, camera, texture, canvases, name);
       CheckFonts(editor, host, settings, camera, texture, canvases, name);

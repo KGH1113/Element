@@ -126,13 +126,7 @@ internal sealed class ToolbarView : View<ToolbarViewModel>
                   40
                 ),
                 SnapButton(),
-                IconButton(
-                  UiIconKind.Delete,
-                  "Delete element",
-                  L("요소 삭제 · Cmd/Ctrl + Delete", "Delete element · Cmd/Ctrl + Delete"),
-                  () => VM.Delete,
-                  40
-                )
+                DeleteOrHide()
               ),
               Separator(),
               WideButton(L("요소 추가", "Add Element"), "Add element", () => VM.Add, 132, 40, ButtonStyle.Prominent),
@@ -191,6 +185,40 @@ internal sealed class ToolbarView : View<ToolbarViewModel>
   /// The selection's scale in percent, typed: applied when typing ends,
   /// refused with the range while it isn't a number in range. A dash for several.
   /// </summary>
+  // The game's own pieces can't be deleted: in Delete's place, their eye hides them or shows them again.
+  private View DeleteOrHide() =>
+    If(
+      () => VM.Hides.Value,
+      () =>
+        If(
+          () => VM.PiecesHidden.Value,
+          () =>
+            IconButton(
+              UiIconKind.Hidden,
+              "Show piece",
+              L("보이기 · Cmd/Ctrl + Delete", "Show · Cmd/Ctrl + Delete"),
+              () => VM.Hide,
+              40
+            ),
+          () =>
+            IconButton(
+              UiIconKind.Eye,
+              "Hide piece",
+              L("숨기기 · Cmd/Ctrl + Delete", "Hide · Cmd/Ctrl + Delete"),
+              () => VM.Hide,
+              40
+            )
+        ),
+      () =>
+        IconButton(
+          UiIconKind.Delete,
+          "Delete element",
+          L("요소 삭제 · Cmd/Ctrl + Delete", "Delete element · Cmd/Ctrl + Delete"),
+          () => VM.Delete,
+          40
+        )
+    );
+
   private View ScaleField() =>
     EnvironmentReader(environment =>
         HStack(

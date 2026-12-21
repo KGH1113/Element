@@ -13,10 +13,13 @@ internal static class LayoutLayers
 {
   /// <summary>
   /// Where an element drew before layers: shapes at the back, then other mods'
-  /// elements, then texts, with key viewers over everything.
+  /// elements, then texts, with key viewers over everything. The game's own
+  /// pieces stay behind all of them.
   /// </summary>
   public static int LegacyLayer(string templateId)
   {
+    if (OverlayElementKinds.IsGamePart(templateId))
+      return -1;
     if (templateId == OverlayElementKinds.Shape)
       return 0;
     if (OverlayElementKinds.IsMod(templateId))
@@ -59,14 +62,15 @@ internal static class LayoutLayers
       return;
     List<OverlayLayoutSettings> moving = new();
     for (int i = layouts.Count - 1; i >= 0; i--)
-      if (layouts[i] != null && Contains(ids, layouts[i].Id))
+      if (layouts[i] != null && !GameParts.Is(layouts[i]) && Contains(ids, layouts[i].Id))
       {
         moving.Insert(0, layouts[i]);
         layouts.RemoveAt(i);
       }
     if (moving.Count == 0)
       return;
-    int at = behindId == null ? 0 : IndexOf(layouts, behindId) + 1;
+    // The very back is just in front of the game's own pieces.
+    int at = behindId == null ? BackOfElements(layouts) : IndexOf(layouts, behindId) + 1;
     if (at < 0 || at > layouts.Count)
       at = layouts.Count;
     layouts.InsertRange(at, moving);
@@ -193,7 +197,8 @@ internal static class LayoutLayers
     List<OverlayLayoutSettings> moving = new();
     foreach (OverlayLayoutSettings layout in layouts)
     {
-      if (layout == null)
+      // The game's own pieces are no step: they stay behind every element.
+      if (layout == null || GameParts.Is(layout))
         continue;
       if (scope != null && layout.Group != scope)
         continue;
@@ -254,8 +259,8 @@ internal static class LayoutLayers
       ordered.AddRange(block);
     if (scope == null)
     {
-      // Entries outside the blocks (nulls) keep the back.
-      List<OverlayLayoutSettings> rest = layouts.FindAll(layout => layout == null);
+      // Entries outside the blocks (nulls and the game's pieces) keep the back.
+      List<OverlayLayoutSettings> rest = layouts.FindAll(layout => layout == null || GameParts.Is(layout));
       layouts.Clear();
       layouts.AddRange(rest);
       layouts.AddRange(ordered);
@@ -265,6 +270,15 @@ internal static class LayoutLayers
     for (int i = 0; i < layouts.Count; i++)
       if (layouts[i] != null && layouts[i].Group == scope)
         layouts[i] = ordered[next++];
+  }
+
+  // Where the elements start: after the nulls and game pieces at the back.
+  private static int BackOfElements(List<OverlayLayoutSettings> layouts)
+  {
+    int at = 0;
+    while (at < layouts.Count && (layouts[at] == null || GameParts.Is(layouts[at])))
+      at++;
+    return at;
   }
 
   private static bool AnyShown(List<OverlayLayoutSettings> block)

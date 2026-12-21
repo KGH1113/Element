@@ -14,6 +14,7 @@ using Element.Domain.Overlay.Values;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
+using Element.Presentation.Overlay.Hud;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Migration;
 using Element.Presentation.Overlay.Values;
@@ -86,6 +87,15 @@ internal sealed class OverlayCanvasHost : IDisposable
   public ScreenSurfaces Surfaces { get; } = new();
 
   public IReadOnlyList<IOverlayLayoutTarget> LayoutTargets => _elements;
+
+  /// <summary>The game's own HUD pieces the layout moves and hides.</summary>
+  public GamePartLayer GamePartLayer { get; }
+
+  /// <summary>The game's HUD as Element reaches it; set before the layouts are first configured.</summary>
+  public IGameHud GameHud
+  {
+    set => GamePartLayer.Use(value);
+  }
   internal List<OverlayLayoutSettings> LayoutSettings => _layoutSettings;
   public bool CanShowText => _fonts != null;
 
@@ -124,6 +134,8 @@ internal sealed class OverlayCanvasHost : IDisposable
     TextElementKind texts = new(this);
     _mods = new ModElementKind(this);
     _kinds = new OverlayElementKind[] { texts, new ShapeElementKind(this), new ViewerElementKind(this), _mods };
+    // The game's own pieces stand behind every element: their copies too, in the editor.
+    GamePartLayer = new GamePartLayer((RectTransform)CreateLayer("Game parts"));
     Transform layer = CreateLayer("Elements");
     foreach (OverlayElementKind kind in _kinds)
       kind.Layer = layer;
@@ -177,6 +189,7 @@ internal sealed class OverlayCanvasHost : IDisposable
       Create(settings);
     }
     ApplyOrder();
+    GamePartLayer.Configure(_layoutSettings);
     _comboFit.Pending = true;
     // Every image the layouts can show is read now, not when a condition first gives it during play.
     Images.Retain(_layoutSettings, ViewerElementKind.Assets(ViewerSettings?.Invoke(), _layoutSettings, fonts: false));
@@ -276,6 +289,7 @@ internal sealed class OverlayCanvasHost : IDisposable
     SetVisible(_visible);
     foreach (OverlayElementTarget element in _elements)
       element.SetPreview(preview);
+    GamePartLayer.SetPreview(preview);
     NotifyViewers();
   }
 
@@ -287,6 +301,7 @@ internal sealed class OverlayCanvasHost : IDisposable
       element.Apply();
     foreach (OverlayElementKind kind in _kinds)
       kind.Applied();
+    GamePartLayer.Apply();
     NotifyViewers();
   }
 
@@ -316,6 +331,7 @@ internal sealed class OverlayCanvasHost : IDisposable
       _kinds[i].Tick(changes, settle);
     if (_comboFit.Pending)
       _comboFit.Fit();
+    GamePartLayer.Tick();
   }
 
   private void OnContentChanged(OverlayElementTarget element)
@@ -363,6 +379,7 @@ internal sealed class OverlayCanvasHost : IDisposable
       element.Dispose();
     }
     _elements.Clear();
+    GamePartLayer.Dispose();
     ViewerInput.Dispose();
     Images.Dispose();
     foreach (OverlayElementKind kind in _kinds)

@@ -123,7 +123,7 @@ internal sealed class CanvasSession
     return frame;
   }
 
-  /// <summary>Frames for the canvas's elements and the key viewers, made again.</summary>
+  /// <summary>Frames for the canvas's elements, the key viewers and the game's own pieces, made again.</summary>
   public void RebuildFrames()
   {
     foreach (CanvasFrame frame in Frames)
@@ -132,6 +132,8 @@ internal sealed class CanvasSession
     }
     Frames.Clear();
     foreach (IOverlayLayoutTarget target in Host.LayoutTargets)
+      AddFrame(target);
+    foreach (IOverlayLayoutTarget target in Host.GamePartLayer.Targets)
       AddFrame(target);
   }
 

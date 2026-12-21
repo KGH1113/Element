@@ -12,7 +12,7 @@ internal sealed class LayerRowViewModel : ViewModel
 {
   public LayerRowViewModel(string key) => Key = key;
 
-  /// <summary>"e:" and the element's id, or "g:" and the group's.</summary>
+  /// <summary>"e:" and the element's id, "g:" and the group's, or "p:" and a game piece's.</summary>
   public readonly string Key;
 
   /// <summary>The element it stands for; null for a group's card.</summary>
@@ -26,6 +26,9 @@ internal sealed class LayerRowViewModel : ViewModel
 
   /// <summary>An element shown inside an open group, set in under it.</summary>
   public bool Child;
+
+  /// <summary>One of the game's own pieces, under the game's card: picked, never carried.</summary>
+  public bool Game;
 
   public string Name = "";
 

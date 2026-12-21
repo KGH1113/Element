@@ -37,6 +37,16 @@ What is in front and what is grouped is one list: the overlay draws the saved el
 - **Lining up.** Several groups and elements line up and space out with each group as one box. A group picked alone lines up its own elements.
 - **Built in.** The progress bar's three shapes and the combo with its "Perfect" title start as groups, named "Progress bar" and "Combo" in the player's language. Reset all brings back the first order and these groups.
 
+### The game's own pieces
+
+Some of what ADOFAI draws over a level can be moved and hidden in the same editor: the build label ("Alpha Build", on test branches), the hit error meter (판정선, when the game's settings show it), the green "Autoplay", the difficulty mark and the No Fail icon (with the key limiter's icon beside it when that is off).
+
+- **Where they are.** The game's card at the bottom of the order panel opens to the pieces on the current screen, each with a picture of it. A level shows all of them; the level editor has only the hit error meter. A piece the game isn't drawing at that moment (the meter in a menu, "Autoplay" while you play) stands where it would be, faint, so it can be placed.
+- **Moving.** A piece moves like an element: dragged, with the arrow keys, lined up, snapped. It keeps the game's size, so the scale is unavailable. Its place is kept in the game's own screen units, so it stays put at any resolution. **Reset element** puts it back where the game has it.
+- **Hiding.** A piece can't be deleted. With only pieces picked, the toolbar's eye (where Delete is, also Cmd/Ctrl + Delete) hides them or shows them again. A hidden piece is faint on the canvas, its card shows a struck-through eye, and the game doesn't draw it.
+- **Always behind.** The pieces are drawn by the game, behind every element: they take no step in the order, can't be carried in the order panel and join no group. Float view leaves them in the game's picture.
+- Each change is one undo step. Profiles and exported files keep the pieces' places, and **Reset all** puts every piece back where the game has it, shown.
+
 ## Values
 
 A value is something the game knows, kept live. It behaves as one character: the caret skips it, a selection takes it whole, and one Backspace deletes it.

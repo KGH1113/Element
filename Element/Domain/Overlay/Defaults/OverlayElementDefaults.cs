@@ -214,6 +214,12 @@ internal static class OverlayElementDefaults
       if (layout == null)
         continue;
       present.Add(layout.Id);
+      // The game's own pieces go back where the game puts them, shown.
+      if (GameParts.Is(layout))
+      {
+        GameParts.Reset(layout);
+        continue;
+      }
       ResetPlacement(layout);
       if (TryGet(layout.Id, out OverlayDefaultElement element) && layout.TemplateId == element.TemplateId)
       {
@@ -228,6 +234,7 @@ internal static class OverlayElementDefaults
     foreach (OverlayDefaultElement element in Elements)
       if (!present.Contains(element.Id))
         layouts.Add(Create(element));
+    GameParts.AddMissing(layouts);
     // The built-ins draw in their first order again, in their groups.
     LayoutLayers.SortByLegacyLayer(layouts);
     foreach (OverlayLayoutSettings layout in layouts)

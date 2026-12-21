@@ -137,5 +137,8 @@ internal static class SettingsMigrator
       LayoutLayers.SortByLegacyLayer(layouts);
       OverlayElementDefaults.GroupBuiltIns(layouts);
     }
+    // The game's own HUD pieces each keep an entry at the back, so any layout,
+    // a profile's or an imported one too, can move and hide them.
+    GameParts.AddMissing(layouts);
   }
 }

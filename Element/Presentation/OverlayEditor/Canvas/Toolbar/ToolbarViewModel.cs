@@ -52,6 +52,7 @@ internal sealed class ToolbarViewModel : ViewModel
     ResetAll = Command(() => canvas.ResetAll());
     ResetElement = Command(() => canvas.ResetSelected(), canExecute: selected);
     Delete = Command(() => canvas.Delete(), canExecute: selected);
+    Hide = Command(() => canvas.ToggleHidden(), canExecute: selected);
     Add = Command(() => canvas.Add());
     Layers = Command(() => canvas.Layers());
     Storage = Command(() => canvas.Storage());
@@ -102,6 +103,12 @@ internal sealed class ToolbarViewModel : ViewModel
   /// </summary>
   public readonly State<bool> Unscaled = new(false);
 
+  /// <summary>Only the game's own pieces are selected: they can't be deleted, so Delete's button hides them.</summary>
+  public readonly State<bool> Hides = new(false);
+
+  /// <summary>Every selected piece of the game is hidden: the button shows them again.</summary>
+  public readonly State<bool> PiecesHidden = new(false);
+
   /// <summary>The scale field's words: the selected element's percent, a dash for several, or what is being typed.</summary>
   public readonly State<string> Scale = new("100");
 
@@ -130,6 +137,9 @@ internal sealed class ToolbarViewModel : ViewModel
   public Command ResetAll { get; }
   public Command ResetElement { get; }
   public Command Delete { get; }
+
+  /// <summary>Hides the selected pieces of the game, or shows them when all are hidden.</summary>
+  public Command Hide { get; }
   public Command Add { get; }
 
   /// <summary>Opens or closes the layers panel.</summary>
@@ -175,6 +185,7 @@ internal sealed class ToolbarViewModel : ViewModel
     Unscaled.Value = sized && !edit;
     if (edit)
       EditCaption.Value = _kinds.EditCaption(primary);
+    SyncHiding(any);
     Selection.Value = SelectionLabel(any, several, primary);
     Snapping.Value = _session.Preferences.LayoutSnapping;
     SyncScale(typing, any, several, primary);
@@ -184,6 +195,24 @@ internal sealed class ToolbarViewModel : ViewModel
       Highlight.Value = UiPalette.Accent;
     }
     Status.Tick();
+  }
+
+  // Whether only the game's pieces are selected, and all of them hidden.
+  private void SyncHiding(bool any)
+  {
+    bool hides = any,
+      hidden = any;
+    foreach (IOverlayLayoutTarget target in _selection.Targets)
+    {
+      if (target is not IHideableLayoutTarget piece)
+      {
+        hides = false;
+        break;
+      }
+      hidden &= piece.Hidden;
+    }
+    Hides.Value = hides;
+    PiecesHidden.Value = hides && hidden;
   }
 
   // Counted labels are made when the count changes, not every frame.

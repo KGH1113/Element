@@ -10,6 +10,7 @@ using Element.Configuration.Effects;
 using Element.Configuration.Gameplay;
 using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
+using Element.Domain.Layout;
 using Element.Domain.Tweaks;
 using static Element.Tests.Application.Profiles.ProfileFixtures;
 using static Element.Tests.Support.Assert;
@@ -77,8 +78,9 @@ internal static class ProfileSwitchTests
     Check(Values(settings) == before, "making the first profile changes nothing");
     ProfileSummary summary = library.Summarize(library.Active);
     Check(
-      summary.Elements == settings.OverlayLayouts.Count && summary.Presets == settings.Effects.Presets.Count,
-      "the profile in use is summarized from the live settings"
+      summary.Elements == GameParts.CountElements(settings.OverlayLayouts)
+        && summary.Presets == settings.Effects.Presets.Count,
+      "the profile in use is summarized from the live settings, the game's own pieces not counted"
     );
   }
 
@@ -113,7 +115,8 @@ internal static class ProfileSwitchTests
     settings.Gameplay.Editor.FineRotation = true;
     settings.Effects.Enabled = true;
     Check(new EffectPresetLibrary(settings.Effects).TryAdd("Stream only", out _, out _), "a preset can be added");
-    settings.OverlayLayouts.RemoveAt(0);
+    // An element goes; the game's own pieces at the back of the list are never removed.
+    settings.OverlayLayouts.Remove(settings.OverlayLayouts.Find(layout => !GameParts.Is(layout)));
     settings.Gameplay.Chatter.WindowMs = ChatterFilter.MinimumWindowMs;
     string streamValues = Values(settings);
 

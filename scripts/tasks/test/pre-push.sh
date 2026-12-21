@@ -24,9 +24,28 @@ changed_files() {
   fi
 }
 
+# pushed_commits <local sha> <remote sha>: the commits this push sends.
+pushed_commits() {
+  local local_sha="$1" remote_sha="$2"
+  if [ "$remote_sha" != "$ZERO" ] && git cat-file -e "$remote_sha" 2>/dev/null; then
+    git rev-list "$remote_sha..$local_sha"
+  else
+    git rev-list "$local_sha" --not --remotes=origin
+  fi
+}
+
 needs_check=false
 while read -r _local_ref local_sha _remote_ref remote_sha; do
   [ "$local_sha" = "$ZERO" ] && continue
+  # Commits are the author's alone: no AI co-author trailers reach the remote.
+  credited="$(pushed_commits "$local_sha" "$remote_sha" | while read -r commit; do
+    git log -1 --format='%(trailers:key=Co-authored-by,valueonly)' "$commit" \
+      | grep -Eiq 'claude|anthropic' && git log -1 --format='%h %s' "$commit"
+  done || true)"
+  if [ -n "$credited" ]; then
+    printf 'pre-push: these commits credit an AI co-author; reword them first:\n%s\n' "$credited" >&2
+    exit 1
+  fi
   if changed_files "$local_sha" "$remote_sha" | grep -Eq "$MOD_PATHS"; then
     needs_check=true
   fi

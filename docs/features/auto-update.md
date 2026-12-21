@@ -26,7 +26,7 @@ Mods/Element/
 1. UMM이 `Info.json`의 런처를 불러옵니다. 런처는 `state.json`을 읽고, 지난
    실행이 남긴 문제를 고칩니다. 끝나지 않은 Trial은 실패로 기록하고, 망가진
    Current는 Previous로 되돌립니다.
-2. 현재 버전 폴더의 업데이터가 `releases/latest/download/Element.update.json`을
+2. 현재 버전 폴더의 업데이터가 `releases/latest/download/Element.latest.json`을
    받습니다(5초 제한). 더 새 버전이 있으면 그 태그의 `Element-<os>.zip`을
    받아 크기와 SHA-256을 확인하고, 그 버전 폴더만 풀어 둡니다.
 3. 시작부터 20초 안에 설치가 끝나면 그 버전을 Trial로 불러옵니다. 성공하면
@@ -51,8 +51,24 @@ GitHub에 릴리스가 없거나 매니페스트가 없으면 업데이트할 �
   JSON 요청을 넘기고 JSON 결과를 받습니다.
 - 런처 → 모드: 버전 폴더 `Info.json`의 `AssemblyName`·`EntryMethod`
   (`Element.Main.Load(ModEntry)`).
-- `Element.update.json`의 `schemaVersion: 1` 형식과 패키지 안의
+- 매니페스트의 `schemaVersion: 1` 형식과 패키지 안의
   `Element/Runtime/versions/<v>/` 위치.
+
+## 1.x에서 올 때
+
+1.0.0~1.6.0의 업데이터는 `Element.update.json`을 읽고, 버전 폴더에 AdofaiIpc
+파일(`AdofaiIpc.Contracts.dll`, `AdofaiIpc.Loader.dll`, `ipc/AdofaiIpc.Runtime.dll`,
+`ipc/manifest.json`)이 없으면 설치하지 않습니다. 2.0부터는 IPC를 쓰지 않으므로
+2.0.0은 1.x에서 자동으로 받아지지 않았습니다.
+
+- **2.0.1이 다리입니다.** 2.0.1 패키지에만 1.6.0의 AdofaiIpc 파일이 들어
+  있습니다. 2.0은 이 파일을 쓰지 않습니다.
+- **`Element.update.json`은 늘 2.0.1입니다.** 이후 릴리스도 2.0.1의
+  `Element.update.json`을 그대로 다시 올립니다. 2.0.1부터의 업데이터는
+  `Element.latest.json`을 읽습니다.
+- 그래서 1.x는 2.0.1로, 2.0.1은 다음 실행에서 최신 버전으로 넘어갑니다.
+  2.0.0을 직접 설치한 경우도 2.0.1을 거칩니다.
+- 다리 버전과 파일 체크섬은 `scripts/lib/update-bridge.sh`에 있습니다.
 
 모드는 버전 폴더(`Main.RuntimePath`)에서 폰트와 네이티브 라이브러리를 읽습니다. 설정은 모드 루트(`Main.Path`)에 둡니다.
 
@@ -69,7 +85,7 @@ GitHub에 릴리스가 없거나 매니페스트가 없으면 업데이트할 �
    `ELEMENT_PACKAGE_PLATFORMS=macos ./scripts/run.sh package`),
    버전을 되돌립니다.
 3. GitHub과 같은 경로로 로컬 서버를 엽니다:
-   `<root>/releases/latest/download/Element.update.json`,
+   `<root>/releases/latest/download/Element.latest.json`,
    `<root>/releases/download/v0.2.1/Element-macos.zip`.
 4. 설치된 모드의 `UpdateSettings.json`에 `"Source": "http://127.0.0.1:<port>/releases/"`를
    넣고 게임을 켭니다. 루프백 HTTP 주소만 받아들입니다.

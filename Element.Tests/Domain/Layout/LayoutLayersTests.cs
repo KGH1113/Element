@@ -30,7 +30,9 @@ internal static class LayoutLayersTests
       Group = group,
     };
 
-  private static string Order(List<OverlayLayoutSettings> layouts) => string.Join(",", layouts.Select(l => l.Id));
+  // The elements' order; the game's own pieces stay behind them all (GamePartsTests).
+  private static string Order(List<OverlayLayoutSettings> layouts) =>
+    string.Join(",", layouts.Where(l => !GameParts.Is(l)).Select(l => l.Id));
 
   private static void OldLayoutsDrawAsBefore()
   {
@@ -106,7 +108,10 @@ internal static class LayoutLayersTests
     // One place up passes the next shown element; hidden ones don't count.
     layouts = new() { Item("a"), Item("hidden"), Item("b") };
     layouts[1].Enabled = false;
-    Check(LayoutLayers.Shift(layouts, new[] { "a" }, 1) && Order(layouts) == "hidden,b,a", "one place up passes the next shown element: " + Order(layouts));
+    Check(
+      LayoutLayers.Shift(layouts, new[] { "a" }, 1) && Order(layouts) == "hidden,b,a",
+      "one place up passes the next shown element: " + Order(layouts)
+    );
     Check(!LayoutLayers.Shift(layouts, new[] { "a" }, 1), "already in front: no place to go");
 
     // Inside a group, a step stays among its elements.

@@ -33,6 +33,7 @@ const folders = [
   'Element/Presentation/Overlay/Canvas',
   'Element/Presentation/Overlay/Covers',
   'Element/Presentation/Overlay/Elements',
+  'Element/Presentation/Overlay/Hud',
   'Element/Presentation/Overlay/Text',
   'Element/Presentation/Overlay/Shape',
   'Element/Presentation/Overlay/KeyViewer',

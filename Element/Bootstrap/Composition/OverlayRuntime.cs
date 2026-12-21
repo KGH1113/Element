@@ -11,6 +11,7 @@ using Element.Application.Rendering;
 using Element.Application.Status;
 using Element.Domain.Judgement;
 using Element.Domain.Overlay.Images;
+using Element.Infrastructure.Game.Hud;
 using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.Game.Play;
 using Element.Infrastructure.Platform;
@@ -38,6 +39,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   private OverlayCoordinator _coordinator;
   private StatusTimeTicker _timeTicker;
   private readonly JudgementReader _judgements = new();
+  private GameHud _gameHud;
 
   /// <param name="attempts">Null when attempt counting could not start.</param>
   /// <param name="video">A video rendered offline, which values follow while it renders.</param>
@@ -61,6 +63,9 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       };
       // While a video renders, the clock moves a game frame of it at a time.
       Canvas.Clock.Video = video;
+      // The game's own HUD pieces the layout moves and hides; given back when the overlay goes.
+      _gameHud = new GameHud((what, exception) => main.LogException("Game HUD: " + what, exception));
+      Canvas.GameHud = _gameHud;
       // The mods built with ElementKit: their values and element types, found by Element.
       Infrastructure.Mods.UmmModAssemblies mods = new();
       // Values other mods add through ElementKit; shapes use them even without the font.
@@ -211,6 +216,8 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
     _timeTicker = null;
     Canvas?.Dispose();
     Canvas = null;
+    _gameHud?.Dispose();
+    _gameHud = null;
     _rain.Dispose();
     _fonts?.Dispose();
     _fonts = null;

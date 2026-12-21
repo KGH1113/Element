@@ -51,7 +51,12 @@ internal sealed class CanvasLayers
     SelectedIds();
     string group = LayoutGroups.Make(Layouts, _ids, NewName());
     if (group == null)
+    {
+      // The game's own pieces join no group; what is left is too few.
+      if (AnyGamePiece())
+        _status.ShowNote(GamePieceNote);
       return false;
+    }
     Changed();
     _selection.SelectGroup(group, _selection.Selected);
     _status.ShowNote(
@@ -91,6 +96,11 @@ internal sealed class CanvasLayers
   {
     if (!_selection.HasSelection)
       return false;
+    if (OnlyGamePieces())
+    {
+      _status.ShowNote(GamePieceNote);
+      return false;
+    }
     SelectedIds();
     bool moved = toEnd
       ? LayoutLayers.ToEnd(Layouts, _ids, forward)
@@ -105,6 +115,25 @@ internal sealed class CanvasLayers
       return false;
     }
     Changed();
+    return true;
+  }
+
+  private static string GamePieceNote =>
+    L("게임 화면의 조각은 늘 요소 뒤에 있어요.", "The game's own pieces stay behind the elements.");
+
+  private bool AnyGamePiece()
+  {
+    foreach (IOverlayLayoutTarget target in _selection.Targets)
+      if (OverlayElementKinds.IsGamePart(target.TemplateId))
+        return true;
+    return false;
+  }
+
+  private bool OnlyGamePieces()
+  {
+    foreach (IOverlayLayoutTarget target in _selection.Targets)
+      if (!OverlayElementKinds.IsGamePart(target.TemplateId))
+        return false;
     return true;
   }
 

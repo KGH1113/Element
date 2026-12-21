@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Element.Application.Layout;
 using Element.Presentation.Overlay.Elements;
+using Element.Presentation.Overlay.Hud;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Widgets;
 using ElementUI.Ugui;
@@ -79,9 +80,14 @@ internal sealed class LayerThumbnails
         IOverlayLayoutTarget target = _owner.Target(id);
         if (target == null || !CanvasSelection.Selectable(target))
           continue;
-        if (target is not OverlayElementTarget element)
-          continue;
-        RectTransform copy = element.Snapshot(_frame, out Rect screen);
+        Rect screen = default;
+        RectTransform copy = target switch
+        {
+          OverlayElementTarget element => element.Snapshot(_frame, out screen),
+          // The game's own pieces: a copy of what the game draws.
+          GamePartTarget piece => piece.Snapshot(_frame, out screen),
+          _ => null,
+        };
         if (copy == null)
           continue;
         _made.Add(copy.gameObject);

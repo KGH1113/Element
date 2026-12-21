@@ -21,6 +21,8 @@ internal static class LayoutGroups
     if (layouts == null || ids == null)
       return null;
     List<OverlayLayoutSettings> members = Find(layouts, ids);
+    // The game's own pieces join no group: they stay behind every element.
+    members.RemoveAll(GameParts.Is);
     if (members.Count < 2)
       return null;
     string group = NewId(layouts);
@@ -59,7 +61,7 @@ internal static class LayoutGroups
     if (layouts == null)
       return;
     OverlayLayoutSettings layout = layouts.Find(candidate => candidate != null && candidate.Id == id);
-    if (layout == null)
+    if (layout == null || GameParts.Is(layout))
       return;
     if (string.IsNullOrEmpty(group))
     {

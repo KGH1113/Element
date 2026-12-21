@@ -121,6 +121,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     _kinds.Add(new ShapeKind(this, this));
     _kinds.Add(new ImageKind(this, this));
     _kinds.Add(new ModKind(this, this, _popovers.Stack, () => _elementBar.Root));
+    _kinds.Add(new GamePartKind());
     _elementBar = new ElementBarPanel(_session, _selection, _toolbar, _kinds, _status, this);
     _popovers.Stack.Add(_elementBar, false);
     _marquee = new CanvasMarqueeInput(_session, _selection, _cursors);
@@ -672,6 +673,12 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   {
     if (!_selection.HasSelection)
       return;
+    // The game's own pieces are never deleted: with only them picked, Delete hides them.
+    if (OnlyHideable())
+    {
+      ToggleHidden();
+      return;
+    }
     ClosePopovers();
     // Every selected element goes, as one undo step.
     foreach (IOverlayLayoutTarget target in _selection.Targets)
@@ -683,6 +690,32 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     // A group left with one element is no group any more.
     _layers.Changed();
     RefreshLayouts();
+    UpdateFrames();
+  }
+
+  private bool OnlyHideable()
+  {
+    foreach (IOverlayLayoutTarget target in _selection.Targets)
+      if (target is not IHideableLayoutTarget)
+        return false;
+    return _selection.HasSelection;
+  }
+
+  private void ToggleHidden()
+  {
+    if (!_selection.HasSelection)
+      return;
+    ClosePopovers();
+    // One hidden among shown ones: all hide. All hidden: all show.
+    bool hide = false;
+    foreach (IOverlayLayoutTarget target in _selection.Targets)
+      if (target is IHideableLayoutTarget piece && !piece.Hidden)
+        hide = true;
+    foreach (IOverlayLayoutTarget target in _selection.Targets)
+      if (target is IHideableLayoutTarget piece)
+        piece.SetHidden(hide);
+    _status.Clear();
+    _session.Commit();
     UpdateFrames();
   }
 
@@ -949,6 +982,8 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   void ICanvasActions.ResetSelected() => ResetSelected();
 
   void ICanvasActions.Delete() => DeleteSelected();
+
+  void ICanvasActions.ToggleHidden() => ToggleHidden();
 
   void ICanvasActions.Add() => ToggleAddMenu();
 

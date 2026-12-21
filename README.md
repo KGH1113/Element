@@ -1,4 +1,4 @@
-<img src="docs/media/banner.png" alt="Element: 모드의 Settings 화면과 Add Element 갤러리" width="100%">
+<img src="docs/media/banner.png" alt="Element: 텍스트 편집 화면과 키뷰어, 오버레이 요소 사이로 커서가 Element 글자를 끌어 옮기는 모습" width="100%">
 
 <p align="center">
 얼불춤(A Dance of Fire and Ice) 오버레이·편의 기능 모드입니다.<br>

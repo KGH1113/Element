@@ -16,6 +16,7 @@ internal static class GamePartsTests
   public static void Run()
   {
     EveryLayoutHasEachPieceOnce();
+    PiecesElementNoLongerHasAreDropped();
     OrderStepsIgnoreThePieces();
     PiecesJoinNoGroup();
     ResetAllPutsThemBack();
@@ -60,10 +61,32 @@ internal static class GamePartsTests
     );
   }
 
+  private static void PiecesElementNoLongerHasAreDropped()
+  {
+    List<OverlayLayoutSettings> layouts = new()
+    {
+      Item("a"),
+      new()
+      {
+        Id = "game-difficulty",
+        TemplateId = OverlayElementKinds.GamePart,
+        OffsetX = -320,
+        Customized = true,
+      },
+      Item("game-old"),
+    };
+    GameParts.Sync(layouts);
+    Check(
+      Pieces(layouts).Select(p => p.Id).SequenceEqual(GameParts.All),
+      "a piece Element no longer has loses its entry: " + string.Join(",", Pieces(layouts).Select(p => p.Id))
+    );
+    Check(Elements(layouts) == "a,game-old", "an element is kept, whatever its id: " + Elements(layouts));
+  }
+
   private static void OrderStepsIgnoreThePieces()
   {
     List<OverlayLayoutSettings> layouts = new() { Item("a"), Item("b") };
-    GameParts.AddMissing(layouts);
+    GameParts.Sync(layouts);
     Check(
       LayoutLayers.Step(layouts, new[] { "a" }, true, _ => true) && Elements(layouts) == "b,a",
       "one step forward passes the next element, not a piece of the game: " + Elements(layouts)
@@ -85,27 +108,27 @@ internal static class GamePartsTests
   private static void PiecesJoinNoGroup()
   {
     List<OverlayLayoutSettings> layouts = new() { Item("a"), Item("b") };
-    GameParts.AddMissing(layouts);
+    GameParts.Sync(layouts);
     Check(
-      LayoutGroups.Make(layouts, new[] { "a", GameParts.Difficulty }, "x") == null,
+      LayoutGroups.Make(layouts, new[] { "a", GameParts.DifficultyButton }, "x") == null,
       "an element and a piece make no group"
     );
-    string group = LayoutGroups.Make(layouts, new[] { "a", "b", GameParts.Difficulty }, "x");
+    string group = LayoutGroups.Make(layouts, new[] { "a", "b", GameParts.DifficultyButton }, "x");
     Check(group != null, "two elements still make one");
-    LayoutGroups.Assign(layouts, GameParts.Difficulty, group);
+    LayoutGroups.Assign(layouts, GameParts.DifficultyButton, group);
     Check(Pieces(layouts).All(p => string.IsNullOrEmpty(p.Group)), "no piece is in a group");
   }
 
   private static void ResetAllPutsThemBack()
   {
     List<OverlayLayoutSettings> layouts = new();
-    GameParts.AddMissing(layouts);
+    GameParts.Sync(layouts);
     OverlayLayoutSettings meter = layouts.Find(l => l.Id == GameParts.ErrorMeter);
     meter.OffsetX = 120;
     meter.OffsetY = -40;
     meter.Customized = true;
     meter.Visible = false;
-    layouts.Remove(layouts.Find(l => l.Id == GameParts.NoFail));
+    layouts.Remove(layouts.Find(l => l.Id == GameParts.NoFailButton));
     OverlayElementDefaults.Restore(layouts, null);
     meter = layouts.Find(l => l.Id == GameParts.ErrorMeter);
     Check(
@@ -118,7 +141,7 @@ internal static class GamePartsTests
   private static void PiecesAreNoElementsToCount()
   {
     List<OverlayLayoutSettings> layouts = new() { Item("a") };
-    GameParts.AddMissing(layouts);
+    GameParts.Sync(layouts);
     Check(GameParts.CountElements(layouts) == 1, "a profile counts its elements, not the game's pieces");
   }
 }

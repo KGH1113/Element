@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Element.Application.Layout;
+using Element.Domain.Layout;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Element.Infrastructure.Game.Hud;
 
@@ -26,9 +28,12 @@ internal sealed class GameHud : IGameHud, IDisposable
       {
         new BuildLabelPiece(),
         new ErrorMeterPiece(),
-        new AutoplayPiece(),
-        new DifficultyPiece(),
-        new NoFailPiece(),
+        new EditorButtonPiece(GameParts.Otto, editor => editor.autoImage),
+        new EditorButtonPiece(
+          GameParts.NoFailButton,
+          editor => editor.buttonNoFail != null ? editor.buttonNoFail.GetComponent<Image>() : null
+        ),
+        new DifficultyButtonPiece(),
       }
     )
       _pieces.Add(piece.Id, piece);

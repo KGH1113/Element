@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Defaults;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas;
 
@@ -21,9 +21,9 @@ internal static class GroupNames
           return layout.GroupName;
     return group switch
     {
-      OverlayElementDefaults.ProgressBarGroup => L("진행도 바", "Progress bar"),
-      OverlayElementDefaults.ComboGroup => L("콤보", "Combo"),
-      _ => L("묶음", "Group"),
+      OverlayElementDefaults.ProgressBarGroup => T.Group.ProgressBar,
+      OverlayElementDefaults.ComboGroup => T.Group.Combo,
+      _ => T.Group.Unnamed,
     };
   }
 }

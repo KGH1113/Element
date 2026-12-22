@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Element.Presentation.Localization;
 using System.Linq;
 using Element.Application.Layout;
 using Element.Configuration.Overlay;
@@ -50,7 +51,7 @@ namespace Element.Editor
         layers.Rows.All(row => !GameParts.All.Contains(row.Id)),
         "the game's pieces are not among the element cards"
       );
-      Assert(layers.GameRows.Length == 0 && layers.GameWhat == L("조각 2개", "2 pieces"), "the game's card says how many pieces it has, closed");
+      Assert(layers.GameRows.Length == 0 && layers.GameWhat == Strings.Canvas.Layers.GamePieces(2), "the game's card says how many pieces it has, closed");
       layers.ToggleGame();
       Call(editor, "UpdateFrames");
       Settle();

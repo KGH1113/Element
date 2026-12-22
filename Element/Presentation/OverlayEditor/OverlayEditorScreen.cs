@@ -5,6 +5,7 @@ using Element.Application.Layout;
 using Element.Configuration;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
@@ -27,8 +28,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using Object = UnityEngine.Object;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor;
 
@@ -803,12 +804,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       if (!_popovers.Commit())
         return;
       ClosePopovers();
-      font.Show(
-        L("오버레이 기본 폰트", "Overlay default font"),
-        _session.Preferences.OverlayFont ?? "",
-        L("메이플스토리", "MapleStory"),
-        L("기본 제공", "Built-in")
-      );
+      font.Show(Strings.Common.DefaultFont, _session.Preferences.OverlayFont ?? "", T.Font.MapleStory, T.Font.BuiltIn);
       _popovers.Stack.Opened(font);
       UpdatePopupPositions();
     }
@@ -860,7 +856,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   {
     if (CanvasSession.GameplayActive)
     {
-      _status.ShowNote(L("레벨을 일시 정지하면 띄워 볼 수 있어요.", "Pause the level to use Float view."));
+      _status.ShowNote(T.FloatView.PauseFirst);
       return;
     }
     if (_float == null)

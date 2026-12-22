@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using Element.Application.Layout;
@@ -62,7 +63,7 @@ namespace Element.Editor
         "a card per element, front-most first: the progress bar's group card, with 3, below the texts"
       );
       Assert(
-        rows[bar].Name == L("진행도 바", "Progress bar") && rows[combo].Name == L("콤보", "Combo"),
+        rows[bar].Name == Strings.Canvas.Group.ProgressBar && rows[combo].Name == Strings.Canvas.Group.Combo,
         "built-in groups are named in the player's language"
       );
       SaveFrame(camera, texture, canvases, name + "-layers");
@@ -118,7 +119,7 @@ namespace Element.Editor
         "a group's card picks the whole group"
       );
       Assert(
-        ElementBar(editor).Model is ArrangeViewModel arrange && arrange.GroupName.Value == L("콤보", "Combo"),
+        ElementBar(editor).Model is ArrangeViewModel arrange && arrange.GroupName.Value == Strings.Canvas.Group.Combo,
         "a picked group shows its name and Ungroup on the element toolbar"
       );
       SaveFrame(camera, texture, canvases, name + "-layers-group");
@@ -223,7 +224,7 @@ namespace Element.Editor
         "Group makes the two one group, still picked"
       );
       LayerRowViewModel madeCard = layers.Rows.Single(row => row.Header && row.Group == made);
-      Assert(madeCard.Name == L("묶음 1", "Group 1"), "a new group is named Group 1: " + madeCard.Name);
+      Assert(madeCard.Name == Strings.Canvas.Group.NewName(1), "a new group is named Group 1: " + madeCard.Name);
       layers.StartRename(madeCard);
       layers.RenameText = "Score";
       layers.EndRename(false);
@@ -243,7 +244,7 @@ namespace Element.Editor
       selection.SelectOnly(IndexOf(editor, host.LayoutTargets.Single(t => t.Id == "fps")));
       canvas.Arrange(true, false);
       Assert(
-        Status(editor).Text.Value == L("겹친 것 중 이미 맨 앞이에요.", "Already in front of what it overlaps."),
+        Status(editor).Text.Value == Strings.Canvas.Layers.AlreadyFront,
         "forward with nothing overlapping in front says so: " + Status(editor).Text.Value
       );
 

@@ -6,7 +6,7 @@ using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas.Toolbar;
 
@@ -219,18 +219,18 @@ internal sealed class ToolbarViewModel : ViewModel
   private string SelectionLabel(bool any, bool several, IOverlayLayoutTarget primary)
   {
     if (!any)
-      return L("요소 선택", "Select overlay");
+      return T.Toolbar.SelectElement;
     if (!several)
       return _kinds.Label(primary);
     // A whole group is named, not counted.
     string group = _selection.Group;
     if (group != null)
-      return L("묶음 · ", "Group · ") + GroupNames.Of(_session.Host.LayoutSettings, group);
+      return T.Toolbar.SelectedGroup(GroupNames.Of(_session.Host.LayoutSettings, group));
     int count = _selection.Count;
     if (count != _countShown)
     {
       _countShown = count;
-      _countLabel = L(count + "개 선택됨", count + " selected");
+      _countLabel = T.Toolbar.SelectedCount(count);
     }
     return _countLabel;
   }
@@ -286,9 +286,12 @@ internal sealed class ToolbarViewModel : ViewModel
       || percent > max
     )
     {
-      string range =
-        min.ToString("0.#", CultureInfo.InvariantCulture) + "–" + max.ToString("0.#", CultureInfo.InvariantCulture);
-      Status.ShowError(L(range + "%로 입력하세요", "Enter " + range + "%"));
+      Status.ShowError(
+        T.Toolbar.ScaleRange(
+          max: max.ToString("0.#", CultureInfo.InvariantCulture),
+          min: min.ToString("0.#", CultureInfo.InvariantCulture)
+        )
+      );
       _lastScale = -1;
       return false;
     }

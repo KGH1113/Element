@@ -2224,7 +2224,7 @@ namespace Element.Editor
     private static ProfileService PreviewProfiles(ElementSettings settings, PreviewDialogs dialogs)
     {
       bool korean = RDString.language == SystemLanguage.Korean;
-      ProfileLibrary library = new ProfileLibrary(settings, korean ? "기본" : "Default");
+      ProfileLibrary library = new ProfileLibrary(settings, () => Element.Presentation.Localization.Strings.Profiles.DefaultName);
       library.TryCreate(korean ? "방송용" : "Stream", out _, out _);
       library.TryCreate(korean ? "연습 · 느린 곡과 긴 이름의 프로필" : "Practice · slow songs and a long name", out _, out _);
       return new ProfileService(library, dialogs, new ProfileFileStore(), () => true, () => {}, () => {}, "1.2.0", (_, _) => {});

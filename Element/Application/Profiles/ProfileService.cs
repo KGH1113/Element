@@ -16,8 +16,6 @@ namespace Element.Application.Profiles;
 /// </summary>
 internal sealed class ProfileService : IProfiles
 {
-  private const string TypeName = "Element profile";
-
   private readonly ProfileLibrary _library;
   private readonly IFileDialogs _dialogs;
   private readonly IProfileFiles _files;
@@ -60,6 +58,8 @@ internal sealed class ProfileService : IProfiles
   public bool CanDelete => _library.CanDelete;
   public bool FilesSupported => _dialogs != null && _files != null;
 
+  public string NameOf(ElementProfile profile) => _library.NameOf(profile);
+
   public ProfileSummary Summarize(ElementProfile profile) => _library.Summarize(profile);
 
   public bool ValidateName(string name, string exceptId, out ProfileNameProblem problem) =>
@@ -71,18 +71,18 @@ internal sealed class ProfileService : IProfiles
     if (target == null)
       return ProfileOutcome.Fail(ProfileProblem.Missing);
     if (target == _library.Active)
-      return ProfileOutcome.Done(target.Name, true);
+      return ProfileOutcome.Done(NameOf(target), true);
     try
     {
       _library.Switch(id);
     }
     catch (Exception exception)
     {
-      _logError("Switch to profile '" + target.Name + "'", exception);
+      _logError("Switch to profile '" + NameOf(target) + "'", exception);
       return ProfileOutcome.Fail(ProfileProblem.Damaged);
     }
     _settingsReplaced();
-    return ProfileOutcome.Done(target.Name, _save());
+    return ProfileOutcome.Done(NameOf(target), _save());
   }
 
   public ProfileOutcome Create(string name)
@@ -90,7 +90,7 @@ internal sealed class ProfileService : IProfiles
     if (!_library.TryCreate(name, out ElementProfile profile, out ProfileNameProblem problem))
       return ProfileOutcome.InvalidName(problem);
     _settingsReplaced();
-    return ProfileOutcome.Done(profile.Name, _save());
+    return ProfileOutcome.Done(NameOf(profile), _save());
   }
 
   public ProfileOutcome Duplicate(string id, string name)
@@ -105,10 +105,10 @@ internal sealed class ProfileService : IProfiles
     }
     catch (Exception exception)
     {
-      _logError("Duplicate profile '" + source.Name + "'", exception);
+      _logError("Duplicate profile '" + NameOf(source) + "'", exception);
       return ProfileOutcome.Fail(ProfileProblem.Damaged);
     }
-    return ProfileOutcome.Done(copy.Name, _save());
+    return ProfileOutcome.Done(NameOf(copy), _save());
   }
 
   public ProfileOutcome Rename(string id, string name)
@@ -117,7 +117,7 @@ internal sealed class ProfileService : IProfiles
       return ProfileOutcome.Fail(ProfileProblem.Missing);
     if (!_library.TryRename(id, name, out ProfileNameProblem problem))
       return ProfileOutcome.InvalidName(problem);
-    return ProfileOutcome.Done(_library.Find(id).Name, _save());
+    return ProfileOutcome.Done(NameOf(_library.Find(id)), _save());
   }
 
   public ProfileOutcome Delete(string id)
@@ -135,15 +135,15 @@ internal sealed class ProfileService : IProfiles
     }
     catch (Exception exception)
     {
-      _logError("Delete profile '" + profile.Name + "'", exception);
+      _logError("Delete profile '" + NameOf(profile) + "'", exception);
       return ProfileOutcome.Fail(ProfileProblem.Damaged);
     }
     if (switched)
       _settingsReplaced();
-    return ProfileOutcome.Done(profile.Name, _save());
+    return ProfileOutcome.Done(NameOf(profile), _save());
   }
 
-  public ProfileOutcome Import(string dialogTitle)
+  public ProfileOutcome Import(string dialogTitle, string fileType)
   {
     FileDialogResult picked = Ask(dialogs =>
       dialogs.Open(
@@ -152,7 +152,7 @@ internal sealed class ProfileService : IProfiles
           Title = dialogTitle,
           Extension = ProfileFile.Extension,
           AlsoOpens = new[] { ProfileFile.LegacyExtension },
-          TypeName = TypeName,
+          TypeName = fileType,
         }
       )
     );
@@ -180,10 +180,10 @@ internal sealed class ProfileService : IProfiles
       return ProfileOutcome.Fail(ProfileProblem.Damaged);
     }
     _settingsReplaced();
-    return ProfileOutcome.Done(profile.Name, _save());
+    return ProfileOutcome.Done(NameOf(profile), _save());
   }
 
-  public Task<ProfileOutcome> Export(string id, string dialogTitle)
+  public Task<ProfileOutcome> Export(string id, string dialogTitle, string fileType)
   {
     ElementProfile profile = _library.Find(id);
     if (profile == null)
@@ -194,8 +194,8 @@ internal sealed class ProfileService : IProfiles
         {
           Title = dialogTitle,
           Extension = ProfileFile.Extension,
-          TypeName = TypeName,
-          FileName = FileName(profile.Name),
+          TypeName = fileType,
+          FileName = FileName(NameOf(profile)),
         }
       )
     );
@@ -212,10 +212,10 @@ internal sealed class ProfileService : IProfiles
     }
     catch (Exception exception)
     {
-      _logError("Export profile '" + profile.Name + "'", exception);
+      _logError("Export profile '" + NameOf(profile) + "'", exception);
       return Task.FromResult(ProfileOutcome.Fail(ProfileProblem.Damaged));
     }
-    string name = profile.Name;
+    string name = NameOf(profile);
     return Task.Run(() =>
     {
       Exception failure = _files.Write(path, file);

@@ -1,5 +1,6 @@
 using Element.Presentation.Settings.General;
 using Element.Presentation.Settings.Profiles;
+using Element.Presentation.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -52,8 +53,7 @@ namespace Element.Editor
       TMP_Text shortcutTitle = PageUi.Label(root, Strings.Settings.General.SettingsShortcut);
       Assert(link != null && shortcutTitle != null && PageUi.World(link).yMin > PageUi.World(shortcutTitle).yMax,
         "General starts with the profile link, above the shortcut card");
-      Assert(check.Model.Profiles.InUse.Contains(check.Features.Profiles.Active.Name)
-        && PageUi.Shows(root, check.Model.Profiles.InUse),
+      Assert(PageUi.Shows(root, Strings.Profiles.CurrentProfile(check.Features.Profiles.NameOf(check.Features.Profiles.Active))),
         "the profile link names the profile in use");
       string viewerInput = Strings.Settings.General.ViewerKeysOnly;
       Assert(PageUi.Switches(root).Length == 3
@@ -224,17 +224,17 @@ namespace Element.Editor
       GameObject root = check.Root;
       PageUi.Settle(check);
 
-      Assert(page.Cards.Length == profiles.Profiles.Count && profiles.Profiles.All(p => PageUi.CardOf(root, p.Name) != null),
+      Assert(page.Cards.Length == profiles.Profiles.Count && profiles.Profiles.All(p => PageUi.CardOf(root, profiles.NameOf(p)) != null),
         "one card per profile");
-      Rect[] rects = profiles.Profiles.Select(p => PageUi.World(PageUi.CardOf(root, p.Name))).ToArray();
+      Rect[] rects = profiles.Profiles.Select(p => PageUi.World(PageUi.CardOf(root, profiles.NameOf(p)))).ToArray();
       for (int i = 0; i < rects.Length; i++)
       {
         Assert(PageUi.Inside(check, rects[i]), "profile card fits the page: " + check.Width);
         for (int j = i + 1; j < rects.Length; j++)
           Assert(!rects[i].Overlaps(rects[j]), "profile cards do not overlap: " + check.Width);
       }
-      Rect import = PageUi.World(PageUi.ButtonWith(root, UiText("가져오기", "Import")));
-      Rect create = PageUi.World(PageUi.ButtonWith(root, UiText("새 프로필", "New profile")));
+      Rect import = PageUi.World(PageUi.ButtonWith(root, Strings.Common.Import));
+      Rect create = PageUi.World(PageUi.ButtonWith(root, Strings.Profiles.NewProfile));
       Assert(import.xMax <= create.xMin + .5f && Mathf.Abs(import.yMin - create.yMin) < .5f, "Import sits before New profile");
       Assert(PageUi.Shows(root, page.Count) && !PageUi.Label(root, page.Count).isTextTruncated, "the heading counts the profiles");
       Assert(!PageUi.Texts(root).Any(t => t.text.Contains("Each profile keeps") || t.text.Contains("프로필마다")),
@@ -247,19 +247,19 @@ namespace Element.Editor
       // Switching from a card: the card shows it; nothing above the cards moves.
       ElementProfile first = profiles.Profiles[0];
       var planets = settings.Gameplay.Planets;
-      Rect before = PageUi.World(PageUi.CardOf(root, first.Name));
-      PageUi.Press(PageUi.CardOf(root, first.Name));
+      Rect before = PageUi.World(PageUi.CardOf(root, profiles.NameOf(first)));
+      PageUi.Press(PageUi.CardOf(root, profiles.NameOf(first)));
       PageUi.Settle(check);
       Assert(profiles.Active == first && settings.Gameplay.Planets == planets, "a card switches profiles in place");
       Assert(page.Message == "" && !page.HasMessage.Value, "a switch shows on the card, not in a message");
-      Assert(PageUi.World(PageUi.CardOf(root, first.Name)) == before, "switching doesn't move the cards");
-      Assert(PageUi.Shows(root, UiText("사용 중", "In use")) && page.Cards[0].InUse, "the card says it is in use");
-      Assert(page.InUse.Contains(first.Name), "General names the new profile in use");
+      Assert(PageUi.World(PageUi.CardOf(root, profiles.NameOf(first))) == before, "switching doesn't move the cards");
+      Assert(PageUi.Shows(root, Strings.Profiles.Card.InUse) && page.Cards[0].InUse, "the card says it is in use");
+      Assert(page.InUse.Contains(profiles.NameOf(first)), "General names the new profile in use");
 
       // Every card renames, duplicates, exports and deletes with one press.
       foreach (ElementProfile profile in profiles.Profiles)
       {
-        Pressable card = PageUi.CardOf(root, profile.Name);
+        Pressable card = PageUi.CardOf(root, profiles.NameOf(profile));
         foreach (UiIconKind icon in new[] { UiIconKind.Edit, UiIconKind.Duplicate, UiIconKind.Export, UiIconKind.Delete })
         {
           Pressable action = PageUi.ActionOf(root, card, icon);
@@ -270,11 +270,11 @@ namespace Element.Editor
             Assert(PageUi.HitTarget(action) == action.gameObject,
               "the first profile's visible action wins the native raycast: " + icon);
         }
-        Rect title = PageUi.World(PageUi.Label(root, profile.Name));
+        Rect title = PageUi.World(PageUi.Label(root, profiles.NameOf(profile)));
         Rect rename = PageUi.World(PageUi.ActionOf(root, card, UiIconKind.Edit));
         Assert(title.xMax <= rename.xMin + .5f, "a card's name stops before its buttons: " + check.Width);
       }
-      Assert(PageUi.HitTarget(PageUi.Label(root, first.Name)) == PageUi.CardOf(root, first.Name).gameObject,
+      Assert(PageUi.HitTarget(PageUi.Label(root, profiles.NameOf(first))) == PageUi.CardOf(root, profiles.NameOf(first)).gameObject,
         "the profile title still routes to the card's switch action");
 
       // Rename on the card: the card says why a taken name won't do, and the old name stays.
@@ -286,7 +286,7 @@ namespace Element.Editor
       Assert(field != null && field.text == original && page.RenamingId == second.Id, "the pencil turns the card's name into a field holding it");
       Assert(profiles.Active == first, "the nested rename action does not also switch profiles");
       Assert(!field.onFocusSelectAll, "the caret goes after the name instead of selecting it");
-      field.text = profiles.Profiles[0].Name.ToUpperInvariant();
+      field.text = profiles.NameOf(profiles.Profiles[0]).ToUpperInvariant();
       PageUi.Settle(check);
       Assert(page.RenameProblem.Value.Length > 0 && PageUi.Shows(root, page.RenameProblem.Value) && page.Message == "",
         "a taken name is refused as it is typed, on the card");
@@ -297,7 +297,7 @@ namespace Element.Editor
       PageUi.Press(PageUi.ActionOf(root, PageUi.CardOf(root, original), UiIconKind.Edit));
       PageUi.Settle(check);
       field = root.GetComponentsInChildren<TMP_InputField>(false).Single();
-      field.text = profiles.Profiles[0].Name.ToUpperInvariant();
+      field.text = profiles.NameOf(profiles.Profiles[0]).ToUpperInvariant();
       field.onEndEdit.Invoke(field.text);
       PageUi.Settle(check);
       Assert(second.Name == original && page.RenamingId == null && page.Message.Length > 0 && page.MessageIsProblem,
@@ -334,7 +334,7 @@ namespace Element.Editor
       Pressable trash = PageUi.ActionOf(root, PageUi.CardOf(root, copy.Name), UiIconKind.Delete);
       PageUi.Press(trash);
       PageUi.Settle(check);
-      Assert(profiles.Profiles.Count == total && PageUi.Shows(root, UiText("한 번 더 누르면 삭제해요", "Press again to delete")),
+      Assert(profiles.Profiles.Count == total && PageUi.Shows(root, Strings.Profiles.Card.DeleteConfirm),
         "the first delete press only asks, on the card");
       Assert(profiles.Active == active, "arming deletion does not trigger the parent card");
       PageUi.Press(PageUi.ActionOf(root, PageUi.CardOf(root, copy.Name), UiIconKind.Delete));
@@ -354,7 +354,7 @@ namespace Element.Editor
       {
         page.Cards[0].Rename.TryExecute();
         PageUi.Settle(check);
-        Assert(root.GetComponentsInChildren<TMP_InputField>(false).Single().text == profiles.Profiles[0].Name, "the rename frame shows the name field");
+        Assert(root.GetComponentsInChildren<TMP_InputField>(false).Single().text == profiles.NameOf(profiles.Profiles[0]), "the rename frame shows the name field");
       }
       PageUi.Settle(check);
       count += PageUi.CheckFits(check, "Profiles");
@@ -373,20 +373,20 @@ namespace Element.Editor
       ProfilesViewModel page = check.Model.Profiles;
       IProfiles profiles = check.Features.Profiles;
       GameObject root = check.Root;
-      PageUi.Press(PageUi.ButtonWith(root, UiText("새 프로필", "New profile")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Profiles.NewProfile));
       PageUi.Settle(check);
-      TMP_Text hint = PageUi.Label(root, UiText("처음 설정으로 시작해요.", "Starts with the initial settings."));
+      TMP_Text hint = PageUi.Label(root, Strings.Profiles.NewPanel.Hint);
       Assert(page.Creating.Open && hint != null && check.Model.Current == page, "New profile opens a panel on the same page");
       TMP_InputField name = root.GetComponentsInChildren<TMP_InputField>(false).Single();
-      Pressable create = PageUi.ButtonWith(root, UiText("만들기", "Create"));
+      Pressable create = PageUi.ButtonWith(root, Strings.Profiles.NewPanel.Create);
       Assert(name.text == "" && !create.IsInteractable(), "a new profile starts unnamed");
       Rect panel = PageUi.World(hint).Union(PageUi.World(create));
       Assert(PageUi.Inside(check, panel), "the panel stays inside the window at " + check.Width);
-      name.text = profiles.Profiles[0].Name.ToUpperInvariant();
+      name.text = profiles.NameOf(profiles.Profiles[0]).ToUpperInvariant();
       PageUi.Settle(check);
       Assert(!create.IsInteractable() && page.Creating.Problem.Value.Length > 0 && PageUi.Shows(root, page.Creating.Problem.Value),
         "a taken name is refused as it is typed");
-      foreach (TMP_Text label in new[] { hint, PageUi.Label(root, page.Creating.Problem.Value), PageUi.Label(root, UiText("만들기", "Create")) })
+      foreach (TMP_Text label in new[] { hint, PageUi.Label(root, page.Creating.Problem.Value), PageUi.Label(root, Strings.Profiles.NewPanel.Create) })
       {
         label.ForceMeshUpdate();
         Assert(!label.isTextTruncated && PageUi.Inside(check, PageUi.World(label)), "the new profile panel fits at " + check.Width + ": " + label.text);
@@ -402,7 +402,7 @@ namespace Element.Editor
       PageUi.Settle(check);
       Assert(profiles.Profiles.Count == total + 1 && profiles.Active.Name == "Tournament",
         "Create adds the profile and switches to it");
-      Assert(!page.Creating.Open && PageUi.Label(root, UiText("처음 설정으로 시작해요.", "Starts with the initial settings.")) == null,
+      Assert(!page.Creating.Open && PageUi.Label(root, Strings.Profiles.NewPanel.Hint) == null,
         "Create closes the panel");
       Assert(check.Settings.HighlightColor == ElementSettings.DefaultHighlightColor && check.Settings.OverlayLayouts.Count > 0,
         "the new profile has the initial settings, default overlay included");
@@ -443,18 +443,18 @@ namespace Element.Editor
       for (int i = 0; i < 20 && page.Fonts.Checking; i++)
         page.Tick();
       PageUi.Settle(check);
-      string title = UiText("이 PC에 없는 폰트가 있어요", "Some fonts aren't on this PC");
+      string title = Strings.Profiles.Fonts.Title;
       Assert(page.Fonts.Visible.Value && page.Fonts.Rows.Length == 1 && PageUi.Shows(root, title),
         "an imported profile's missing font is offered once: " + page.Fonts.Rows.Length);
       Rect card = PageUi.World(PageUi.Label(root, title));
       Assert(card.yMax <= PageUi.Cards(root, check.Features.Profiles).Min(c => c.yMin) + .5f, "the font card sits below the cards");
-      foreach (string text in new[] { title, page.Fonts.Rows[0].Name, page.Fonts.Rows[0].State, UiText("폰트 고르기", "Choose font"), UiText("완료", "Done") })
+      foreach (string text in new[] { title, page.Fonts.Rows[0].Name, page.Fonts.Rows[0].State, Strings.Profiles.Fonts.Choose, Strings.Common.Done })
       {
         TMP_Text label = PageUi.Label(root, text);
         Assert(label != null && !label.isTextTruncated && PageUi.Inside(check, PageUi.World(label)), "the missing font card fits at " + check.Width + ": " + text);
       }
 
-      PageUi.Press(PageUi.ButtonWith(root, UiText("폰트 고르기", "Choose font")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Profiles.Fonts.Choose));
       PageUi.Settle(check);
       UiFontPopover list = FontListOf(root);
       Assert(page.Fonts.Rows[0].PickerOpen && list != null && list.Visible, "Choose font opens the font list");
@@ -468,7 +468,7 @@ namespace Element.Editor
       if (keepOpen)
         return count;
       Assert(PageUi.Escape(check) && !page.Fonts.Rows[0].PickerOpen && page.Fonts.PickerTick == null, "Escape closes the font list");
-      PageUi.Press(PageUi.ButtonWith(root, UiText("완료", "Done")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Common.Done));
       PageUi.Settle(check);
       Assert(!page.Fonts.Visible.Value && !PageUi.Shows(root, title), "Done puts the card away");
       page.Fonts.Offer();
@@ -639,7 +639,7 @@ namespace Element.Editor
 
     /// <summary>Every card's rect, by profile.</summary>
     public static IEnumerable<Rect> Cards(GameObject root, IProfiles profiles) =>
-      profiles.Profiles.Select(p => CardOf(root, p.Name)).Where(card => card != null).Select(card => World(card));
+      profiles.Profiles.Select(p => CardOf(root, profiles.NameOf(p))).Where(card => card != null).Select(card => World(card));
 
     public static IEnumerable<Pressable> IconButtons(GameObject root, UiIconKind kind) =>
       root.GetComponentsInChildren<UiIcon>(false).Where(icon => icon.Kind == kind).Select(icon => icon.GetComponentInParent<Pressable>()).Where(button => button != null);

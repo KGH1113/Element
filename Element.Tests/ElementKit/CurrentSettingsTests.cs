@@ -7,6 +7,7 @@ using Element.Configuration;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
+using Element.Presentation.Localization;
 using Element.Tests.Support;
 using ElementKit;
 using UnityEngine;
@@ -65,7 +66,7 @@ internal static class CurrentSettingsTests
   public static void Switch()
   {
     ElementSettings live = new();
-    var library = new ProfileLibrary(live, "First");
+    var library = new ProfileLibrary(live, () => Strings.Profiles.DefaultName);
     string first = live.ActiveProfileId;
     Check(!live.KeyViewerOnlyInput, "new users opt in");
     live.Gameplay.Editor.FineRotation = true;
@@ -76,7 +77,10 @@ internal static class CurrentSettingsTests
     live.OverlayLayouts.Add(new OverlayLayoutSettings { TemplateId = OverlayElementKinds.KeyViewer });
     live.KeyViewers.Tabs.Add(new KeyViewerTab { Id = "one", Keys = { new KeyViewerKey { Binding = "A" } } });
     var state = SettingsSnapshot.Capture(live, true, true, null);
-    Check(state.Profile.Id == first && state.Profile.Name == "First", "live profile");
+    Check(
+      state.Profile.Id == first && state.Profile.Name == Strings.Profiles.DefaultName,
+      "the unnamed profile is published by the name shown"
+    );
     var view = state.Settings;
     Check(state.KeyLimiter.Active && view.KeyViewerOnlyInput && view.AutomaticUpdates, "limiter and updates");
     Check(view.Gameplay.Editor.FineRotation && view.Tweaks == view.Gameplay, "editor tweaks");
@@ -104,7 +108,10 @@ internal static class CurrentSettingsTests
     Check(library.Switch(first) && live.KeyViewerOnlyInput, "back to first");
     Check(library.TryRename(first, "Renamed", out _), "rename");
     var renamed = SettingsSnapshot.Capture(live, true, true, edited);
-    Check(renamed.Profile.Name == "Renamed" && state.Profile.Name == "First", "old profile preserved");
+    Check(
+      renamed.Profile.Name == "Renamed" && state.Profile.Name == Strings.Profiles.DefaultName,
+      "old profile preserved"
+    );
     Check(renamed.Settings.Gameplay.Chatter.IgnoredKeys[0] == KeyCode.Space, "effective chatter state");
     var imported = library.Import(library.Export(first, "1.0"));
     Check(imported == library.Active && live.KeyViewerOnlyInput, "imported values are live");
@@ -116,7 +123,7 @@ internal static class CurrentSettingsTests
   {
     Kit.Publish(null, null);
     ElementSettings live = new();
-    var library = new ProfileLibrary(live, "First");
+    var library = new ProfileLibrary(live, () => Strings.Profiles.DefaultName);
     string first = live.ActiveProfileId;
     var profiles = new List<string>();
     int effects = 0,

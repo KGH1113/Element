@@ -92,7 +92,21 @@ internal static class SettingsMigrator
         KeyViewerGraphUpgrade.Run(profile.Content.KeyViewers, profile.Content.SettingsVersion);
         KeyViewerScale.RememberMatching(profile.Content.OverlayLayouts);
       }
+    // Element's own first profile used to be saved under the language of the moment.
+    if (version < 16)
+      UnnameDefaultProfile(settings.Profiles);
     settings.SettingsVersion = Math.Max(version, ElementSettings.CurrentSettingsVersion);
+  }
+
+  // Saved data from before 16, not texts: the names Element gave the first profile.
+  private const string SavedKoreanDefaultName = "기본",
+    SavedEnglishDefaultName = "Default";
+
+  private static void UnnameDefaultProfile(List<ElementProfile> profiles)
+  {
+    ElementProfile made = profiles.Find(profile => profile?.Name is SavedKoreanDefaultName or SavedEnglishDefaultName);
+    if (made != null)
+      made.Name = "";
   }
 
   /// <summary>Normalizes gameplay tweaks and runs their own versioned steps.</summary>

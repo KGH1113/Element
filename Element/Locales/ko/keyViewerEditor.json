@@ -11,7 +11,6 @@
   },
   "gallery": {
     "newViewer": "새 키뷰어",
-    "importJson": "JSON 가져오기",
     "importHint": "DM Note나 ElementNote에서 저장한 키뷰어를 가져와요",
     "pickerTitle": "DM Note 또는 ElementNote 키뷰어 가져오기"
   },
@@ -38,7 +37,7 @@
     "notes": {
       "images": "파일에 담긴 PNG·JPG 이미지만 가져와요.",
       "fonts": "이 컴퓨터에 없는 폰트는 기본 폰트로 보여요.",
-      "effects": "스크립트, 소리, 일부 꾸밈은 빠져요.",
+      "effects": "스크립트, 소리, 일부 효과는 빠져요.",
       "adjusted": "일부 모양과 위치는 다르게 보일 수 있어요.",
       "axis": "가져온 뒤 노브의 입력 축을 다시 지정해 주세요.",
       "binding": "인식하지 못한 키는 가져온 뒤 다시 지정해 주세요."

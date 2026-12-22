@@ -76,6 +76,7 @@ test('both languages have the same texts with the same places', () => {
   refused({ a: '가' }, { a: { b: 'B' } }, 'a text in one language and a group in the other');
   refused({ a: '{{count}}개' }, { a_one: '{{count}} file' }, 'needs both a_one and a_other');
   refused({ a_one: '가', a_other: '나' }, { a: 'A' }, 'Korean has no plural');
+  refused({ a: '{{count}}개' }, { a_one: '{{count}} picked', a_other: '{{count}} picked' }, 'reads the same for one and for many');
 });
 
 test('a text follows the way Element speaks', () => {

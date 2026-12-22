@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
@@ -61,7 +62,7 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
       (FooterIcon + FooterGap + FooterInset * 2) * 2
       + BetweenActions
       + TextWidth(T.Gallery.NewViewer, ActionFont)
-      + TextWidth(T.Gallery.ImportJson, ActionFont);
+      + TextWidth(Strings.Common.Import, ActionFont);
     return Math.Min(available, (float)Math.Ceiling(Math.Max(row, footer)) + ViewerGalleryViewModel.ListPadding * 2 + 2);
   }
 
@@ -163,7 +164,7 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
             spacing: BetweenActions / 2,
             FooterButton(UiIconKind.Plus, T.Gallery.NewViewer, "New viewer", VM.Add),
             Spacer(),
-            FooterButton(UiIconKind.Folder, T.Gallery.ImportJson, "Import viewer", VM.Import).Hint(T.Gallery.ImportHint)
+            FooterButton(UiIconKind.Folder, Strings.Common.Import, "Import viewer", VM.Import).Hint(T.Gallery.ImportHint)
           )
           .Padding(0, ViewerGalleryViewModel.ListPadding)
           .Frame(

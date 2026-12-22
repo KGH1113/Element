@@ -179,6 +179,8 @@ function join(groups, name, report) {
         if (language === 'ko') report(both.ko[written[0]].where, `"${key}": Korean has no plural; write one text`);
         else if (written.sort().join() !== 'one,other')
           report(both.en[written[0]].where, `"${key}" needs both ${key}_one and ${key}_other`);
+        else if (forms.en.one.source === forms.en.other.source)
+          report(both.en.one.where, `"${key}" reads the same for one and for many; write one text`);
     }
     const values = argumentsOf([...Object.values(forms.ko), ...Object.values(forms.en)].map(form => form.parts));
     for (const language of languages)

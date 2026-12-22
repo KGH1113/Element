@@ -11,7 +11,6 @@
   },
   "gallery": {
     "newViewer": "New key viewer",
-    "importJson": "Import",
     "importHint": "Import key viewers saved in DM Note or ElementNote",
     "pickerTitle": "Import a DM Note or ElementNote key viewer"
   },
@@ -32,8 +31,7 @@
     "hands": "Hands",
     "feet": "Feet",
     "chooseAnother": "Choose another file",
-    "confirm_one": "Import {{count}}",
-    "confirm_other": "Import {{count}}",
+    "confirm": "Import {{count}}",
     "done_one": "Imported {{count}} key viewer",
     "done_other": "Imported {{count}} key viewers",
     "doneWithoutImages": "Imported, but some images couldn't be saved",
@@ -63,9 +61,7 @@
       "maxKps": "Max KPS graph",
       "total": "Total graph"
     },
-    "selected_one": "{{count}} selected",
-    "selected_other": "{{count}} selected",
-    "moreBelow_one": "{{count}} more below",
-    "moreBelow_other": "{{count}} more below"
+    "selected": "{{count}} selected",
+    "moreBelow": "{{count}} more below"
   }
 }

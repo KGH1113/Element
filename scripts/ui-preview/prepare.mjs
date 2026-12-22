@@ -52,6 +52,8 @@ const files = [
   'Element/Domain/Tweaks/ChatterFilter.cs',
   'Element/Domain/Tweaks/PlanetColorRule.cs',
   'Element/Domain/Judgement/JudgementColors.cs',
+  'Element/Domain/Judgement/JudgementLimitPolicy.cs',
+  'Element/Domain/Judgement/JudgementLimitRule.cs',
   'Element/Application/Gameplay/IPlanetPreview.cs',
   // The values texts show; the value writers need the game.
   'Element/Presentation/Overlay/Values/NumberText.cs',

@@ -7,6 +7,19 @@
     "hideAll": "Hide all",
     "perfectPair": "Perfect − / +"
   },
+  "judgmentLimit": {
+    "title": "Judgment limit",
+    "detail": "Play with only the judgments you allow.",
+    "allowed": "Allowed",
+    "limited": "Limited",
+    "whenLimited": "When a limited judgment comes up",
+    "fail": "Fail",
+    "failDetail": "Says which judgment it was.",
+    "restart": "Restart",
+    "restartDetail": "Starts over right away, without a key press.",
+    "ignore": "Ignore",
+    "ignoreDetail": "The press doesn't count, so the planet stays on its tile."
+  },
   "planets": {
     "title": "Planets",
     "custom": "Custom planets",

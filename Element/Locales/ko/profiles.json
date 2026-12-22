@@ -22,8 +22,6 @@
     "hint": "가져온 프로필에서 쓰는 폰트예요. 대신 쓸 폰트를 고르면 바로 바뀌어요. 그대로 두면 폰트를 설치하거나 추가할 때까지 기본 폰트로 보여요.",
     "choose": "폰트 고르기",
     "listTitle": "대신 쓸 폰트",
-    "mapleStory": "메이플스토리",
-    "builtIn": "기본 제공",
     "overlayDefault": "오버레이 기본값",
     "showingDefault": "기본 폰트로 보이는 중",
     "changedToDefault": "기본 폰트로 바꿨어요",

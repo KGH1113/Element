@@ -11,8 +11,7 @@
     "key": "Key",
     "namedKey": "Key “{{name}}”",
     "keys_one": "{{count}} key",
-    "keys_other": "{{count}} keys",
-    "selected": "{{count}} selected"
+    "keys_other": "{{count}} keys"
   },
   "key": {
     "input": "Input",
@@ -39,7 +38,6 @@
     "animation": "Animation"
   },
   "knob": {
-    "title": "Knob",
     "axis": "Axis",
     "turn": "Turn a knob or wheel",
     "mouseWheel": "Mouse wheel",
@@ -51,8 +49,7 @@
   },
   "look": {
     "background": "Background",
-    "borderWidth": "Border width",
-    "style": "Style"
+    "borderWidth": "Border width"
   },
   "images": {
     "idle": "Idle",

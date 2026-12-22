@@ -2,7 +2,6 @@
   "toolbar": {
     "selectElement": "요소 선택",
     "selectedGroup": "묶음 · {{name}}",
-    "selectedCount": "{{count}}개 선택",
     "storageHint": "요소가 함께 쓰는 값과 조건",
     "resetAll": "전체 초기화",
     "larger": "크기 키우기",
@@ -25,10 +24,6 @@
     "pauseFirst": "띄워 보기는 레벨을 일시 정지하면 쓸 수 있어요",
     "trackpadControls": "요소를 위아래로 끌어 순서 바꾸기 · 두 손가락으로 회전 · 핀치로 확대 · 빈 곳을 두 번 눌러 시점 초기화",
     "mouseControls": "요소를 위아래로 끌어 순서 바꾸기 · 빈 곳을 끌어 회전 · 휠로 확대 · 빈 곳을 두 번 눌러 시점 초기화"
-  },
-  "font": {
-    "mapleStory": "메이플스토리",
-    "builtIn": "기본 제공"
   },
   "arrange": {
     "alignLeft": "왼쪽 정렬",

@@ -2,7 +2,6 @@
   "toolbar": {
     "selectElement": "Select an element",
     "selectedGroup": "Group · {{name}}",
-    "selectedCount": "{{count}} selected",
     "storageHint": "Values and conditions shared by all elements",
     "resetAll": "Reset all",
     "larger": "Increase size",
@@ -25,10 +24,6 @@
     "pauseFirst": "Pause the level to use Float view",
     "trackpadControls": "Drag elements up or down to reorder · Two fingers to orbit · Pinch to zoom · Double-click empty space to reset",
     "mouseControls": "Drag elements up or down to reorder · Drag empty space to orbit · Scroll to zoom · Double-click empty space to reset"
-  },
-  "font": {
-    "mapleStory": "MapleStory",
-    "builtIn": "Built-in"
   },
   "arrange": {
     "alignLeft": "Align left",

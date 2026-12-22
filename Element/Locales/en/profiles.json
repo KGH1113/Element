@@ -24,8 +24,6 @@
     "hint": "The imported profile uses these fonts. Pick another and it changes right away. Otherwise they show in the default font until you install or add them.",
     "choose": "Choose font",
     "listTitle": "Use instead",
-    "mapleStory": "MapleStory",
-    "builtIn": "Built-in",
     "overlayDefault": "Overlay default",
     "showingDefault": "Showing in the default font",
     "changedToDefault": "Changed to the default font",

@@ -52,7 +52,7 @@ internal sealed class ImageLibraryView : View<ImageLibraryViewModel>
         HStack(
           spacing: Gap,
           Tab(ImageTab.Image, Strings.Common.Image, VM.ShowImage),
-          Tab(ImageTab.Style, T.Images.Style, VM.ShowStyle)
+          Tab(ImageTab.Style, Strings.Common.Style, VM.ShowStyle)
         ),
         Switch(() => VM.Tab.Value, tab => tab == ImageTab.Style ? Style() : Pictures())
           .Frame(width: KeypadView.Width, height: Room, alignment: Alignment.TopLeading)

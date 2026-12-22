@@ -116,7 +116,7 @@ internal static class KeyViewerPartPages
       parts.FontRow(Strings.Common.Font, F.CounterFont, ghost),
       Slider(Strings.Common.Measure.Size, parts.Bind(F.CounterFontSize, ghost), 6, 72, 1),
       parts.Letters(
-        T.Counter.Style,
+        Strings.Common.Style,
         F.CounterBold,
         F.CounterItalic,
         F.CounterUnderline,
@@ -206,7 +206,7 @@ internal static class KeyViewerPartPages
         AddRow(T.Add.Key, UiIconKind.KeyCap, vm.AddKey, "Add key"),
         AddRow(T.Add.Stat, UiIconKind.Stat, () => vm.AddStat(KeyViewerStatKind.Kps), "Add stat"),
         AddRow(T.Add.Graph, UiIconKind.Graph, vm.AddGraph, "Add graph"),
-        AddRow(T.Add.Knob, UiIconKind.Knob, () => vm.AddVisual(KeyViewerVisualKind.Knob), "Add knob"),
+        AddRow(Strings.Common.Knob, UiIconKind.Knob, () => vm.AddVisual(KeyViewerVisualKind.Knob), "Add knob"),
         AddRow(Strings.Common.Image, UiIconKind.Image, () => vm.AddVisual(KeyViewerVisualKind.Image), "Add image")
       )
     );

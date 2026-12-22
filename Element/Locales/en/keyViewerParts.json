@@ -22,7 +22,6 @@
     "layout": "Layout",
     "ends": "Ends",
     "gap": "Gap",
-    "style": "Style",
     "motion": "Motion",
     "scale": "Scale",
     "duration": "Duration (ms)",
@@ -46,7 +45,6 @@
     "title": "Add an element",
     "key": "Key",
     "stat": "Stat",
-    "graph": "Graph",
-    "knob": "Knob"
+    "graph": "Graph"
   }
 }

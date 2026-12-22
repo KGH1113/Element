@@ -152,7 +152,7 @@ internal sealed class ShapeColors
     {
       ShapeColorTarget.Stroke => T.Border.Color,
       ShapeColorTarget.Tint => T.Image.Tint,
-      ShapeColorTarget.Shadow => T.Shadow.Color,
+      ShapeColorTarget.Shadow => Strings.Common.Shadow.Color,
       _ => Strings.Common.Paint.Fill,
     };
 

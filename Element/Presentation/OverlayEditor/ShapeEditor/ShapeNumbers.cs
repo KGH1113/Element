@@ -119,7 +119,7 @@ internal sealed class ShapeNumbers
     );
     return _shadowPlace = new PropertyButtonViewModel(
       "Shadow place",
-      T.Shadow.Offset,
+      Strings.Common.Shadow.Offset,
       () => _editor.Activate(ShadowXKey),
       field: OverlayValueType.Number,
       parts: new[] { _shadowX, _shadowY }
@@ -137,7 +137,7 @@ internal sealed class ShapeNumbers
   public PropertyButtonViewModel BuildShadowBlur() =>
     _shadowBlur = new PropertyButtonViewModel(
       "Shadow blur",
-      T.Shadow.Blur,
+      Strings.Common.Shadow.Blur,
       () => _editor.Activate(ShadowBlurKey),
       field: OverlayValueType.Number
     );
@@ -501,7 +501,7 @@ internal sealed class ShapeNumbers
   /// <summary>The open number's name in the dock.</summary>
   public string Name(string key) =>
     ShapeImage.Owns(key) ? ShapeImage.Name(key)
-    : key == GrowFrom.Key ? T.GrowFrom
+    : key == GrowFrom.Key ? Strings.Common.GrowFrom
     : ElementPlace.Owns(key) ? ElementPlace.Name(key)
     : _gradient.Name(Kind(key, out _))
       ?? Kind(key, out int index) switch
@@ -512,11 +512,11 @@ internal sealed class ShapeNumbers
         ShapeMeasures.RotationKey => Strings.Common.Measure.Rotation,
         "fill-opacity" => T.Fill.Opacity,
         "stroke-opacity" => T.Border.Opacity,
-        ShapeColors.ShadowOpacity => T.Shadow.Opacity,
-        ShadowXKey => T.Shadow.OffsetX,
-        ShadowYKey => T.Shadow.OffsetY,
-        ShadowSizeKey => T.Shadow.Thickness,
-        ShadowBlurKey => T.Shadow.BlurName,
+        ShapeColors.ShadowOpacity => Strings.Common.Shadow.Opacity,
+        ShadowXKey => Strings.Common.Shadow.OffsetX,
+        ShadowYKey => Strings.Common.Shadow.OffsetY,
+        ShadowSizeKey => Strings.Common.Shadow.Thickness,
+        ShadowBlurKey => Strings.Common.Shadow.BlurName,
         _ => T.Corner.RoundingOf(index + 1),
       };
 

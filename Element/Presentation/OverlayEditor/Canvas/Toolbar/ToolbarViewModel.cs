@@ -1,6 +1,7 @@
 using System.Globalization;
 using Element.Application.Layout;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.Ui.Theme;
@@ -230,7 +231,7 @@ internal sealed class ToolbarViewModel : ViewModel
     if (count != _countShown)
     {
       _countShown = count;
-      _countLabel = T.Toolbar.SelectedCount(count);
+      _countLabel = Strings.Common.SelectedCount(count);
     }
     return _countLabel;
   }

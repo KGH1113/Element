@@ -804,7 +804,12 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       if (!_popovers.Commit())
         return;
       ClosePopovers();
-      font.Show(Strings.Common.DefaultFont, _session.Preferences.OverlayFont ?? "", T.Font.MapleStory, T.Font.BuiltIn);
+      font.Show(
+        Strings.Common.DefaultFont,
+        _session.Preferences.OverlayFont ?? "",
+        Strings.Common.MapleStory,
+        Strings.Common.BuiltInFont
+      );
       _popovers.Stack.Opened(font);
       UpdatePopupPositions();
     }

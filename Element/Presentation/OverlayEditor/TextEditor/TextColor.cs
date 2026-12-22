@@ -241,7 +241,7 @@ internal sealed class TextColor
   {
     UiColorPicker picker = _picker.Picker;
     Cases.ShowingOwn();
-    Title = OwnTitle = T.Shadow.Color;
+    Title = OwnTitle = Strings.Common.Shadow.Color;
     picker.ExternalOpacity = true;
     picker.ShowSource(
       Title,

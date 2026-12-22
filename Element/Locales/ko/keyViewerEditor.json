@@ -53,9 +53,7 @@
   },
   "layers": {
     "title": "요소",
-    "selected": "{{count}}개 선택",
     "moreBelow": "아래에 {{count}}개 더",
-    "knob": "노브",
     "graphs": {
       "kps": "KPS 그래프",
       "averageKps": "평균 KPS 그래프",

@@ -6,21 +6,10 @@
   "selectedColor": "선택한 글자 색",
   "selectedValue": "선택한 값",
   "selectedLetters": "‘{{letters}}’",
-  "growFrom": "기준점",
   "mixedFonts": "여러 폰트",
   "valueWithSize": "{{words}} · 크기 {{size}}",
   "heading": {
     "value": "선택한 값 · {{words}}",
     "letters": "선택한 글자 · ‘{{letters}}’"
-  },
-  "shadow": {
-    "color": "그림자 색",
-    "offset": "위치",
-    "blur": "흐림",
-    "opacityName": "그림자 불투명도",
-    "offsetXName": "그림자 위치 →",
-    "offsetYName": "그림자 위치 ↓",
-    "thicknessName": "그림자 두께",
-    "blurName": "그림자 흐림"
   }
 }

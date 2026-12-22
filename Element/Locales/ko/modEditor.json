@@ -1,6 +1,5 @@
 {
   "title": "{{name}} 편집",
-  "growFrom": "기준점",
   "toolbar": {
     "editElement": "요소 편집",
     "editElementHint": "요소 편집 · 더블클릭, Enter"

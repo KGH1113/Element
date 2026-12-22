@@ -14,8 +14,8 @@
   },
   "shape": {
     "edit": "Edit shape",
-    "addHint": "A square, triangle or circle behind text",
-    "square": "Square",
+    "addHint": "A rectangle, triangle or circle behind text",
+    "square": "Rectangle",
     "triangle": "Triangle",
     "circle": "Circle"
   },

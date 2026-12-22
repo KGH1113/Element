@@ -19,7 +19,7 @@
     "resetViewer": "Reset key viewer",
     "inUse": "Used on the overlay",
     "onlyViewer": "Only key viewer",
-    "countsResetOnDone": "Press counts reset when you press Done",
+    "countsResetOnDone": "Press counts reset when you click Done",
     "deleteTitle": "Delete “{{name}}”?"
   },
   "import": {
@@ -36,15 +36,15 @@
     "done_other": "Imported {{count}} key viewers",
     "doneWithoutImages": "Imported, but some images couldn't be saved",
     "notes": {
-      "images": "Only PNG and JPG images inside the file come along.",
+      "images": "Only PNG and JPG images inside the file are imported.",
       "fonts": "Fonts not on this computer show in the default font.",
-      "effects": "Scripts, sounds and some extras are left out.",
+      "effects": "Scripts, sounds and some effects are left out.",
       "adjusted": "Some styles and positions may look different.",
       "axis": "After importing, set each knob's axis again.",
-      "binding": "After importing, set unrecognized keys again."
+      "binding": "After importing, reassign any unrecognized keys."
     },
     "errors": {
-      "dialog": "Couldn't open the file picker. Try again.",
+      "dialog": "Couldn't open the file dialog. Try again.",
       "read": "Couldn't read the file. Check that you can open it.",
       "tooLarge": "The file is too big. Save just one tab in the other app, then import that.",
       "invalidJson": "The file is damaged. Save it again in the app that made it.",

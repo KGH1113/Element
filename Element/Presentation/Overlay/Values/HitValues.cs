@@ -3,8 +3,8 @@ using Element.Domain.Overlay.Values;
 namespace Element.Presentation.Overlay.Values;
 
 /// <summary>
-/// The judgment just made, by the name its count goes by ("XPerfect",
-/// "Perfect −", "Miss"), so a condition can compare it with words.
+/// The judgment just made, by its word (<see cref="OverlayHitWords"/>), so a
+/// condition can compare it.
 /// </summary>
 internal sealed class HitValues
 {
@@ -14,23 +14,23 @@ internal sealed class HitValues
 
   public void Register(HitMargin hit)
   {
-    OverlayValueId? judgment = hit switch
+    string word = hit switch
     {
-      HitMargin.FailOverload => OverlayValueId.Overload,
-      HitMargin.TooEarly => OverlayValueId.TooEarly,
-      HitMargin.VeryEarly => OverlayValueId.VeryEarly,
-      HitMargin.EarlyPerfect => OverlayValueId.EarlyPerfect,
-      HitMargin.PerfectMinus => OverlayValueId.PerfectEarly,
-      HitMargin.XPerfect or HitMargin.Auto => OverlayValueId.XPerfect,
-      HitMargin.PerfectPlus => OverlayValueId.PerfectLate,
-      HitMargin.LatePerfect => OverlayValueId.LatePerfect,
-      HitMargin.VeryLate => OverlayValueId.VeryLate,
-      HitMargin.TooLate => OverlayValueId.TooLate,
-      HitMargin.FailMiss => OverlayValueId.Miss,
+      HitMargin.FailOverload => OverlayHitWords.Overload,
+      HitMargin.TooEarly => OverlayHitWords.TooEarly,
+      HitMargin.VeryEarly => OverlayHitWords.VeryEarly,
+      HitMargin.EarlyPerfect => OverlayHitWords.EarlyPerfect,
+      HitMargin.PerfectMinus => OverlayHitWords.PerfectMinus,
+      HitMargin.XPerfect or HitMargin.Auto => OverlayHitWords.XPerfect,
+      HitMargin.PerfectPlus => OverlayHitWords.PerfectPlus,
+      HitMargin.LatePerfect => OverlayHitWords.LatePerfect,
+      HitMargin.VeryLate => OverlayHitWords.VeryLate,
+      HitMargin.TooLate => OverlayHitWords.TooLate,
+      HitMargin.FailMiss => OverlayHitWords.Miss,
       _ => null,
     };
-    if (judgment.HasValue)
-      _values.Set(OverlayValueId.LastHit, OverlayValueCatalog.Get(judgment.Value).EnglishName);
+    if (word != null)
+      _values.Set(OverlayValueId.LastHit, word);
   }
 
   /// <summary>A level starts again: no judgment has been made yet.</summary>

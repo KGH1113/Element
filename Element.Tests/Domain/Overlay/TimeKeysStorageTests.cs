@@ -155,7 +155,7 @@ internal static class TimeKeysStorageTests
     Check(
       OverlayValueCatalog.TryGet("@combo/title|xp", out OverlayValueDefinition xp)
         && xp.IsStorage
-        && xp.KoreanName == "XP 콤보",
+        && xp.GivenName?.Korean == "XP 콤보",
       "a storage is a value, by its element and its key"
     );
     Check(values.TryGetNumber(xp.Id, out double start) && start == 0, "it starts at its first value");

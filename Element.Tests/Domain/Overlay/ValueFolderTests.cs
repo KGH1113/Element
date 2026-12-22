@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Localization;
+using Element.Presentation.Overlay.Values;
 using Element.Tests.Support;
 using static Element.Tests.Support.Assert;
 
@@ -40,8 +42,8 @@ internal static class ValueFolderTests
     );
     OverlayValueFolder judgement = folders.Single(folder => folder.Category == OverlayValueCategory.Judgement);
     Check(
-      judgement.KoreanName == "판정" && judgement.EnglishName == "Judgment" && judgement.Key == "Judgement",
-      "a category is named in both languages and kept by its kind"
+      ValueNames.Of(judgement) == Strings.Values.CategoryById("Judgement") && judgement.Key == "Judgement",
+      "a category is named by its kind and kept by it"
     );
   }
 
@@ -57,15 +59,12 @@ internal static class ValueFolderTests
     List<OverlayValueFolder> mods = OverlayValueCatalog.Folders().Where(folder => folder.IsMod).ToList();
     Check(mods.Count == 2, "two mods are two places, not one per group: " + mods.Count);
     OverlayValueFolder tuf = mods[0];
-    Check(
-      tuf.Source == "Tuf" && tuf.KoreanName == "TUF Overlay" && tuf.EnglishName == "TUF Overlay",
-      "a mod is named as the mod list names it"
-    );
+    Check(tuf.Source == "Tuf" && ValueNames.Of(tuf) == "TUF Overlay", "a mod is named as the mod list names it");
     Check(
       tuf.Sections.Count == 2 && tuf.Sections[0].Group == level && tuf.Sections[1].Group == live && tuf.Count == 3,
       "its groups stay in the order they arrived, under one place"
     );
-    Check(mods[1].KoreanName == "Hands" && mods[1].Key == "mod:Hands", "a mod with no name of its own goes by its id");
+    Check(mods[1].ModName == "Hands" && mods[1].Key == "mod:Hands", "a mod with no name of its own goes by its id");
   }
 
   private static void AWithdrawnModLeavesTheList()

@@ -85,8 +85,8 @@ internal static class OverlayElementMigration
 
   /// <summary>
   /// "바뀔 때 애니메이션" is gone: a value that grew when it changed keeps
-  /// growing as a storage and a size. The element gets a storage, "… 바뀐
-  /// 때", that takes the clock each time the value changes; the value's size
+  /// growing as a storage and a size. The element gets a storage,
+  /// named by its key, that takes the clock each time the value changes; the value's size
   /// grows by a third from that moment and settles back over half a second,
   /// the curve it grew by before, exactly its old size again once settled.
   /// A grow that held only under a condition grows only while it holds.
@@ -153,7 +153,7 @@ internal static class OverlayElementMigration
         new OverlayStorageSettings
         {
           Key = key,
-          Name = NameOf(value) + " 바뀐 때",
+          Name = key,
           Type = OverlayStorageTypes.Name(OverlayValueType.Time),
           Initial = "time(\"0:00\")",
           Rules =
@@ -191,12 +191,6 @@ internal static class OverlayElementMigration
 
   private static string Number(float value) =>
     Math.Round(value, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-  // A value as a storage's name says it: its own name, or "값" for a calculation.
-  private static string NameOf(OverlayVariable value) =>
-    value.Count == 1 && value[0].Kind == OverlayPieceKind.Value
-      ? OverlayValueCatalog.Get(value[0].Value).KoreanName
-      : "값";
 
   private static string FreeKey(List<OverlayStorageSettings> storages, string wanted)
   {

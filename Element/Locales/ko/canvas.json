@@ -40,9 +40,9 @@
     "distributeHorizontal": "가로 간격 맞추기 · 3개 이상",
     "distributeVertical": "세로 간격 맞추기 · 3개 이상",
     "alreadyAligned": "이미 정렬돼 있어요",
-    "alreadySpacedHorizontally": "가로 간격은 이미 같아요 · 세로는 옆 버튼으로 맞춰요",
-    "alreadySpacedVertically": "세로 간격은 이미 같아요 · 가로는 옆 버튼으로 맞춰요",
-    "oneGroup": "묶음 하나는 맞출 상대가 없어요 · 안의 요소는 한 번 더 눌러 고르세요"
+    "alreadySpacedHorizontally": "가로 간격은 이미 같아요 · 세로는 옆 버튼으로 맞춰 주세요",
+    "alreadySpacedVertically": "세로 간격은 이미 같아요 · 가로는 옆 버튼으로 맞춰 주세요",
+    "oneGroup": "묶음 하나로는 정렬할 수 없어요 · 한 번 더 눌러 안의 요소를 골라 주세요"
   },
   "group": {
     "make": "묶기",
@@ -51,7 +51,7 @@
     "ungroupHint": "묶음 풀기 · Cmd/Ctrl + Shift + G",
     "needTwo": "두 개 이상 골라야 묶을 수 있어요",
     "alreadyGrouped": "이미 한 묶음이에요",
-    "grouped": "묶었어요 · 한 번 더 누르면 안의 요소를 골라요",
+    "grouped": "묶었어요 · 한 번 더 누르면 안의 요소를 고를 수 있어요",
     "notGroup": "풀려면 묶음을 먼저 골라 주세요",
     "ungrouped": "묶음을 풀었어요 · 요소는 그 자리에 있어요",
     "newName": "묶음 {{number, number}}",
@@ -60,16 +60,16 @@
     "combo": "콤보"
   },
   "layers": {
-    "front": "앞",
+    "front": "맨 앞",
     "back": "맨 뒤",
     "game": "게임 화면",
-    "gamePieces": "조각 {{count}}개",
+    "gamePieces": "항목 {{count}}개",
     "alreadyFront": "겹친 것 중 이미 맨 앞이에요",
     "alreadyBack": "겹친 것 중 이미 맨 뒤예요",
-    "gameBehind": "게임 화면의 조각은 늘 요소 뒤에 있어요"
+    "gameBehind": "게임 화면의 항목은 늘 요소 뒤에 있어요"
   },
   "reset": {
     "title": "요소를 전부 초기화할까요?",
-    "body": "추가한 요소는 없어지고, 기본 요소는 삭제한 것까지 처음 상태가 돼요.\n초기화한 뒤에도 실행 취소할 수 있어요."
+    "body": "추가한 요소는 없어지고, 기본 요소는 삭제한 것까지 처음 상태로 돌아와요.\n초기화해도 실행 취소로 되돌릴 수 있어요."
   }
 }

@@ -22,7 +22,7 @@
   },
   "line": {
     "first": "{{name}} › 처음",
-    "condition": "{{name}} › {{number, number}} 만약"
+    "condition": "{{name}} › 만약 {{number, number}}"
   },
   "notice": {
     "full": "저장공간을 더 만들 수 없어요. 안 쓰는 저장공간을 삭제하고 얼불춤을 다시 켜 주세요.",

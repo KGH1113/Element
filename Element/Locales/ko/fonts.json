@@ -7,11 +7,11 @@
   "notInstalled": "설치 안 됨",
   "missing": "‘{{name}}’ 폰트가 이 컴퓨터에 없어 기본 폰트로 보여요. 설치하거나 파일을 추가해 주세요.",
   "loading": "설치된 폰트를 불러오고 있어요…",
-  "noMatch": "맞는 폰트가 없어요. 다른 이름으로 찾아 주세요.",
+  "noMatch": "검색 결과가 없어요. 다른 이름으로 검색해 주세요.",
   "keptIn": "추가한 폰트는 Mods/Element/Fonts에 보관돼요.",
   "chooseFiles": "폰트 파일 고르기 (TTF, OTF, TTC)",
   "folderOpened": "Fonts 폴더를 열었어요. 폰트 파일을 넣고 이 목록을 다시 열어 주세요.",
   "unreadable": "{{files}}에서 폰트를 읽지 못했어요. TTF, OTF, TTC 파일을 골라 주세요.",
-  "copyFailed": "{{files}}{{files|을/를}} Fonts 폴더에 복사하지 못했어요. 디스크 공간과 폴더 권한을 확인해 주세요.",
+  "copyFailed": "{{files}}{{files|을/를}} Fonts 폴더에 복사하지 못했어요. 저장 공간과 폴더 권한을 확인해 주세요.",
   "addedAndApplied": "폰트 {{count}}개를 추가하고 첫 번째를 적용했어요."
 }

@@ -8,10 +8,10 @@
     "style": "스타일",
     "fit": "맞추기",
     "fill": "채우기",
-    "stretch": "늘리기"
+    "stretch": "늘이기"
   },
   "header": {
-    "doneHint": "Cmd/Ctrl+Enter나 Esc로도 완료돼요"
+    "doneHint": "Cmd/Ctrl + Enter나 Esc로도 완료돼요"
   },
   "discard": {
     "title": "바뀐 내용을 버릴까요?",

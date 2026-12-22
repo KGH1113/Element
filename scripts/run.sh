@@ -22,6 +22,7 @@ Commands:
   build       Build the mod and its native libraries, test, and install it all
   mod-check   Build and test the mod without installing
   structure-check  Check that layers, file roles and folders follow docs/plans/data-flow-plan.md
+  texts-check  Check Element/Locales: both languages, the wording rules, no text left in the code
   ui-check    Render and verify the settings UI in the Unity editor without opening the game
   windows-install  Make build/Element-windows-install.zip; run its Install.ps1 on the Windows PC (game closed)
   install     Install the already verified mod payload
@@ -42,7 +43,7 @@ case "$command_name" in
     usage
     ;;
   assets | backslash | build | mod-check | ui-check | windows-install | \
-    install | package | version | release | check | hooks | mod-format | structure-check)
+    install | package | version | release | check | hooks | mod-format | structure-check | texts-check)
     exec "$WORKFLOWS_DIR/$command_name.sh" "${@:2}"
     ;;
   elementui-sync)

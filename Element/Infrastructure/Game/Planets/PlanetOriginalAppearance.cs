@@ -22,6 +22,8 @@ internal sealed class PlanetOriginalAppearance
   private Texture _texture;
   internal Texture SourceTexture => _texture;
   private PlanetSprite _sprite;
+  private PlanetSprite _whiteSprite;
+  private Texture _whiteTexture;
   private PlanetParticleColors _core,
     _tail,
     _explosion;
@@ -32,8 +34,23 @@ internal sealed class PlanetOriginalAppearance
     Capture();
   }
 
+  // LateUpdate animates rainbow colors without changing the body texture.
+  // PlanetSprite.sprite writes the material, so only do that again on an
+  // appearance change or when the game replaced the sprite or white texture.
+  internal void UseWhiteTexture(Texture texture, bool rainbowFrame)
+  {
+    var sprite = Renderer.sprite;
+    if (rainbowFrame && ReferenceEquals(_whiteSprite, sprite) && ReferenceEquals(_whiteTexture, texture))
+      return;
+    sprite.sprite = texture;
+    _whiteSprite = sprite;
+    _whiteTexture = texture;
+  }
+
   internal void Capture()
   {
+    _whiteSprite = null;
+    _whiteTexture = null;
     _sprite = Renderer.sprite;
     _texture = _sprite != null ? _sprite.sprite : null;
     BodySource = _sprite != null ? _sprite.color : Color.white;
@@ -63,6 +80,8 @@ internal sealed class PlanetOriginalAppearance
 
   internal void Restore()
   {
+    _whiteSprite = null;
+    _whiteTexture = null;
     if (_sprite != null)
     {
       _sprite.sprite = _texture;

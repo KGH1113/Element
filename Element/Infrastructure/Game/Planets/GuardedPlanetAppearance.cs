@@ -1,8 +1,8 @@
 using System;
 using Element.Configuration;
+using Element.Configuration.Gameplay;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Element.Configuration.Gameplay;
 
 namespace Element.Infrastructure.Game.Planets;
 
@@ -45,13 +45,13 @@ internal sealed class GuardedPlanetAppearance : IDisposable
     }
   }
 
-  public void BeforePlanetColor(PlanetRenderer renderer, string method, ref Color color)
+  public void BeforePlanetColor(PlanetRenderer renderer, PlanetColorPart part, ref Color color)
   {
     if (!On)
       return;
     try
     {
-      _planets.BeforeColor(renderer, method, ref color);
+      _planets.BeforeColor(renderer, part, ref color);
     }
     catch (Exception exception)
     {

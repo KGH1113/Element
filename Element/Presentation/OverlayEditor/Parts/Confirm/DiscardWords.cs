@@ -1,4 +1,4 @@
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Confirm;
 
@@ -8,11 +8,11 @@ namespace Element.Presentation.OverlayEditor.Parts.Confirm;
 /// </summary>
 internal static class DiscardWords
 {
-  public static string Title => L("바뀐 내용을 버릴까요?", "Discard your changes?");
+  public static string Title => T.Discard.Title;
 
   /// <summary>Throws the edit away.</summary>
-  public static string Discard => L("버리기", "Discard");
+  public static string Discard => T.Discard.Confirm;
 
   /// <summary>Leaves things as they are; focused, so Enter is safe.</summary>
-  public static string KeepEditing => L("계속 편집", "Keep editing");
+  public static string KeepEditing => T.Discard.Keep;
 }

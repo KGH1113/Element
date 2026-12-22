@@ -1,4 +1,5 @@
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
@@ -12,9 +13,9 @@ using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementUI;
 using TMPro;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock;
 
@@ -222,11 +223,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
         spacing: 10,
         HAlignment.Center,
         Image(ElementIcons.Of(UiIconKind.Keyboard), 46).Foreground(Colors.Muted),
-        UI.Text(L("키보드로 입력", "Type on the keyboard"))
-          .Font(Font.Caption.Sized(13))
-          .Foreground(Colors.Muted)
-          .LineLimit(1)
-          .Named("Input rest")
+        UI.Text(T.Dock.TypeHint).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1).Named("Input rest")
       )
       .Frame(width: KeypadView.Width, height: height, alignment: Alignment.Center);
 
@@ -236,7 +233,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
     HStack(
         spacing: 10,
         TypeMarks.Mark(OverlayValueType.Text, 20),
-        TextField(Binding.Create(() => VM.Words, value => VM.Words = value), L("글자", "Words"))
+        TextField(Binding.Create(() => VM.Words, value => VM.Words = value), Strings.Common.Text)
           .TextFieldStyle(TextFieldStyle.Plain)
           // What is there stays as the caret comes in after it, and Esc only lets go of the keys: each letter is kept as typed.
           .SelectAllOnFocus(false)
@@ -266,7 +263,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   }
 
   private View TrueOrFalse() =>
-    HStack(spacing: KeypadView.Gap, Choice(L("참", "True"), true), Choice(L("거짓", "False"), false));
+    HStack(spacing: KeypadView.Gap, Choice(Strings.Common.TrueValue, true), Choice(Strings.Common.FalseValue, false));
 
   private View Choice(string label, bool value) =>
     Button(
@@ -314,7 +311,7 @@ internal sealed class InputMethodView : View<InputDockViewModel>
   // "Contains", for words: a word on the key, as there is no sign for it.
   private View Contains() =>
     Button(
-        UI.Text(L("포함", "Contains"))
+        UI.Text(T.Dock.Contains)
           .Font(Font.Body.Sized(17))
           .Foreground(() => VM.CompareOn.Value == '~' ? VM.OnInk : VM.AccentInk)
           .LineLimit(1)

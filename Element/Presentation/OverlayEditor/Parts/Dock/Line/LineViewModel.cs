@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Line;
 
@@ -317,7 +317,7 @@ internal sealed class LineViewModel : ViewModel
       case OverlayPieceKind.Function:
         return FunctionNames.Label(piece);
       case OverlayPieceKind.Font:
-        return string.IsNullOrEmpty(piece.Text) ? L("기본 글꼴", "Default font") : piece.Text.Split('|')[0];
+        return string.IsNullOrEmpty(piece.Text) ? Strings.Common.DefaultFont : piece.Text.Split('|')[0];
       case OverlayPieceKind.Image:
         // Called by its file's name, as the folder has it.
         return piece.Text;

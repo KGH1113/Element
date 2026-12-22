@@ -1,8 +1,9 @@
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Grow;
 
@@ -20,7 +21,7 @@ internal sealed class GrowPopoverView : View<GrowPickerViewModel>
   public override View Body =>
     VStack(
         spacing: 8,
-        UI.Text(L("크기가 바뀔 때 고정할 점", "Point that stays when the size changes"))
+        UI.Text(T.Grow.Heading)
           .Font(Font.Caption.Sized(13))
           .LineLimit(1)
           .Frame(height: 22, alignment: Alignment.Leading),
@@ -31,7 +32,7 @@ internal sealed class GrowPopoverView : View<GrowPickerViewModel>
           VStack(
               spacing: 6,
               Button(
-                  UI.Text(L("자동", "Auto"))
+                  UI.Text(Strings.Common.Automatic)
                     .Font(Font.Caption.Sized(12))
                     .Foreground(() => VM.AutoInk.Value)
                     .LineLimit(1)

@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.ModEditor;
@@ -449,7 +450,7 @@ namespace Element.Editor
         Press(modGrowPopover.Root.GetComponentsInChildren<Pressable>(true).Single(point => point.name == "Grow from " + OverlayGrowth.BottomRight));
         Call(mods2, "FitPreview");
         Assert(Field<OverlayGrowth>(mods2, "_growth") == OverlayGrowth.BottomRight && modGrow.Value == GrowPickerViewModel.ShortName(OverlayGrowth.BottomRight)
-          && modGrowPopover.ViewModel.Caption.Value.Contains(L("오른쪽 아래", "bottom right")), "a point picks where the element grows from");
+          && modGrowPopover.ViewModel.Caption.Value.Contains(Strings.EditorParts.Grow.Point.BottomRight), "a point picks where the element grows from");
         mods2.Escape();
         Call(mods2, "FitPreview");
         Assert(mods2.IsOpen && !modGrowPopover.Visible && !modGrow.Active, "Esc closes the popover before the editor");

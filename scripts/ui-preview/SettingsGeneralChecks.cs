@@ -9,6 +9,7 @@ using Element.Configuration;
 using Element.Configuration.Effects;
 using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
@@ -47,17 +48,18 @@ namespace Element.Editor
       PageUi.Settle(check);
 
       // Profiles first, then the shortcut, viewer input, motion and updates.
-      TMP_Text link = PageUi.Label(root, UiText("프로필", "Profiles"));
-      TMP_Text shortcutTitle = PageUi.Label(root, UiText("설정 단축키", "Settings shortcut"));
+      TMP_Text link = PageUi.Label(root, Strings.Settings.General.Profiles);
+      TMP_Text shortcutTitle = PageUi.Label(root, Strings.Settings.General.SettingsShortcut);
       Assert(link != null && shortcutTitle != null && PageUi.World(link).yMin > PageUi.World(shortcutTitle).yMax,
         "General starts with the profile link, above the shortcut card");
-      Assert(PageUi.Shows(root, UiText("사용 중: ", "In use: ") + check.Features.Profiles.Active.Name),
+      Assert(check.Model.Profiles.InUse.Contains(check.Features.Profiles.Active.Name)
+        && PageUi.Shows(root, check.Model.Profiles.InUse),
         "the profile link names the profile in use");
-      string viewerInput = UiText("Element 키뷰어의 키만 입력 허용", "Allow only keys from Element viewers");
+      string viewerInput = Strings.Settings.General.ViewerKeysOnly;
       Assert(PageUi.Switches(root).Length == 3
         && PageUi.Shows(root, viewerInput)
-        && PageUi.Shows(root, UiText("움직임 줄이기", "Reduce motion"))
-        && PageUi.Shows(root, UiText("자동 업데이트", "Automatic updates")),
+        && PageUi.Shows(root, Strings.Settings.General.ReduceMotion)
+        && PageUi.Shows(root, Strings.Settings.General.AutomaticUpdates),
         "General has the shortcut, viewer input, motion and automatic update switches");
       Assert(PageUi.Shows(root, Element.Presentation.Notices.UpdateStatusText.For(check.Features.Updates)),
         "the update switch says what happened to updates");
@@ -69,8 +71,7 @@ namespace Element.Editor
       PageUi.Press(PageUi.SwitchBeside(root, viewerInput));
       PageUi.Settle(check);
       Assert(settings.KeyViewerOnlyInput != limited, "the viewer switch changes the active profile");
-      string noKeys = UiText("허용할 키가 없어 얼불춤 설정을 사용합니다. ElementNote의 키 리미터는 일시 중지됩니다.",
-        "No viewer keys. Using ADOFAI settings. ElementNote’s limiter is paused.");
+      string noKeys = Strings.Settings.General.NoViewerKeys;
       Assert(PageUi.Shows(root, noKeys), "no usable keys explains fallback to the game's settings");
       check.Features.HasViewerKeys = () => true;
       general.Shown();
@@ -81,21 +82,21 @@ namespace Element.Editor
       PageUi.Settle(check);
       Assert(settings.KeyViewerOnlyInput == limited, "the viewer switch can be undone");
       bool motion = settings.ReduceUiMotion;
-      PageUi.Press(PageUi.SwitchBeside(root, UiText("움직임 줄이기", "Reduce motion")));
+      PageUi.Press(PageUi.SwitchBeside(root, Strings.Settings.General.ReduceMotion));
       PageUi.Settle(check);
       Assert(settings.ReduceUiMotion == !motion, "the motion switch writes Reduce motion");
       Assert(ReferenceEquals(check.Model, check.Panel.GetType().GetField("_model",
           System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(check.Panel)),
         "changing Reduce motion preserves the window's retained models and editing state");
-      PageUi.Press(PageUi.SwitchBeside(root, UiText("움직임 줄이기", "Reduce motion")));
+      PageUi.Press(PageUi.SwitchBeside(root, Strings.Settings.General.ReduceMotion));
       PageUi.Settle(check);
       Assert(settings.ReduceUiMotion == motion, "the motion switch turns it back");
-      PageUi.Press(PageUi.SwitchBeside(root, UiText("자동 업데이트", "Automatic updates")));
+      PageUi.Press(PageUi.SwitchBeside(root, Strings.Settings.General.AutomaticUpdates));
       PageUi.Settle(check);
       Assert(!check.Features.Updates.AutomaticUpdates
         && PageUi.Shows(root, Element.Presentation.Notices.UpdateStatusText.For(check.Features.Updates)),
         "turning updates off says what to do instead");
-      PageUi.Press(PageUi.SwitchBeside(root, UiText("자동 업데이트", "Automatic updates")));
+      PageUi.Press(PageUi.SwitchBeside(root, Strings.Settings.General.AutomaticUpdates));
       PageUi.Settle(check);
       Assert(check.Features.Updates.AutomaticUpdates, "the update switch turns updates back on");
 
@@ -151,7 +152,7 @@ namespace Element.Editor
       owner.ShortcutKey = KeyCode.F6;
       PageUi.Press(capture);
       PageUi.Settle(check);
-      Assert(field.Recording && general.TickCapture() && PageUi.Shows(root, UiText("새 단축키를 입력하세요…", "Press a shortcut…")),
+      Assert(field.Recording && general.TickCapture() && PageUi.Shows(root, Strings.Settings.Shortcut.Prompt),
         "clicking the field records and takes the keyboard");
       Assert(!field.TryAssign(KeyCode.F6, KeyCode.None) && field.Recording && field.Hint.Contains(owner.Name)
         && settings.SettingsShortcutKey == ElementSettings.DefaultSettingsShortcutKey,
@@ -180,6 +181,24 @@ namespace Element.Editor
       PageUi.Settle(check);
       Assert(check.Model.Current == general, "Back returns to General");
       PageUi.Settle(check);
+
+      // The game's language changed while the window was closed: it opens in the new one, titles included.
+      SystemLanguage language = RDString.language;
+      void Reopen(SystemLanguage next)
+      {
+        check.Panel.HideForLayout();
+        RDString.language = next;
+        check.Panel.Open();
+        check.Panel.Resize(check.Width, check.Height);
+        check.Model = (Element.Presentation.Settings.Window.SettingsWindowViewModel)check.Panel.GetType().GetField("_model",
+          System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(check.Panel);
+        check.Model.Show(check.Model.General);
+        PageUi.Settle(check);
+      }
+      Reopen(language == SystemLanguage.Korean ? SystemLanguage.English : SystemLanguage.Korean);
+      Assert(check.Model.General.Title == Strings.Settings.General.Title
+        && PageUi.Shows(root, Strings.Settings.General.SettingsShortcut), "the window opens in the game's new language");
+      Reopen(language);
       count += PageUi.CheckFits(check, "General");
       return count;
     }

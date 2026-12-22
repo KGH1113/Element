@@ -1,0 +1,57 @@
+{
+  "title": "Settings",
+  "window": {
+    "retrySave": "Save again",
+    "saveFailed": "Couldn't save your settings. Check that the mod folder is writable, then save again."
+  },
+  "home": {
+    "overlay": "Overlay",
+    "overlayDetail": "Add elements over the game and style them.",
+    "overlayOpen": "Edit overlay",
+    "tweaksDetail": "Judgment visuals, planets, editor tweaks and more.",
+    "tweaksOpen": "Open tweaks",
+    "effects": "Effects",
+    "effectsDetail": "Keep only the level effects you want.",
+    "effectsOpen": "Choose a preset",
+    "generalDetail": "Shortcut, motion and updates.",
+    "generalDetailWithProfiles": "Profiles, shortcut, motion and updates.",
+    "generalOpen": "Open general"
+  },
+  "general": {
+    "title": "General",
+    "profiles": "Profiles",
+    "settingsShortcut": "Settings shortcut",
+    "viewerKeysOnly": "Only accept Element key viewer keys",
+    "viewerKeysOnlyDetail": "The game takes only the keys in your overlay's key viewers, except ghost keys. ElementNote's key limiter pauses.",
+    "noViewerKeys": "Your key viewers have no keys to allow, so ADOFAI's key limiter settings apply. ElementNote's limiter stays paused.",
+    "reduceMotion": "Reduce motion",
+    "reduceMotionDetail": "Menus and switches change instantly.",
+    "automaticUpdates": "Automatic updates"
+  },
+  "tweaks": {
+    "title": "Tweaks",
+    "editor": "Editor tweaks",
+    "editorDetail": "Selection info, fine rotation and event positions",
+    "judgment": "Judgment visuals",
+    "judgmentDetail": "Choose which judgments show on screen.",
+    "planets": "Planets",
+    "planetsDetail": "Ball, tail and ring color and opacity",
+    "chatter": "Chatter blocker",
+    "chatterDetail": "Stops a bouncing switch from counting one press twice.",
+    "recordMode": "Record mode",
+    "recordModeDetail": "Hides the game HUD and mod overlays.",
+    "trackpad": "macOS trackpad",
+    "trackpadDetail": "Pan with two fingers and pinch to zoom in the level and key viewer editors."
+  },
+  "shortcut": {
+    "prompt": "Press a shortcut…",
+    "recordHint": "Use a key with up to one modifier. Esc cancels.",
+    "oneModifier": "Hold only one modifier key, such as {{example}}.",
+    "takenBySettings": "This shortcut opens settings. Press another one.",
+    "takenByPreset": "“{{name}}” already uses this shortcut. Press another one."
+  },
+  "keys": {
+    "leftOf": "Left {{key}}",
+    "rightOf": "Right {{key}}"
+  }
+}

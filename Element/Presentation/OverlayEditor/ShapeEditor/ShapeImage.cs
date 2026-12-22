@@ -2,6 +2,7 @@ using Element.Application.Images;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Images;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts;
@@ -12,7 +13,7 @@ using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.ShapeEditor;
 
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
@@ -83,7 +84,7 @@ internal sealed class ShapeImage : IImageLibraryActions
   public bool Holds => OverlayImageUse.Holds(_context.Shape?.Fill);
 
   /// <summary>What the line says the image's style fields belong to.</summary>
-  public static string Whose => L("이미지", "Image");
+  public static string Whose => Strings.Common.Image;
 
   /// <summary>Whether <paramref name="key"/> is one of the image's true-or-false fields.</summary>
   public static bool Owns(string key) => key == FlipAcrossKey || key == FlipDownKey || key == KeepRatioKey;
@@ -102,9 +103,9 @@ internal sealed class ShapeImage : IImageLibraryActions
   public static string Name(string key) =>
     key switch
     {
-      FlipAcrossKey => L("좌우 뒤집기", "Flip across"),
-      FlipDownKey => L("상하 뒤집기", "Flip down"),
-      _ => L("이미지 비율 유지", "Keep the image's ratio"),
+      FlipAcrossKey => T.Image.FlipHorizontal,
+      FlipDownKey => T.Image.FlipVertical,
+      _ => T.Image.KeepRatio,
     };
 
   /// <summary>The style tab's fields: the flips, the ratio and the tint, each shown as what it holds.</summary>
@@ -130,7 +131,7 @@ internal sealed class ShapeImage : IImageLibraryActions
     );
     _tintRow = new PropertyButtonViewModel(
       "Image tint",
-      L("틴트", "Tint"),
+      T.Image.Tint,
       _colors.OpenTint,
       opens: true,
       field: OverlayValueType.Color
@@ -239,7 +240,7 @@ internal sealed class ShapeImage : IImageLibraryActions
     IOverlayImageLibrary library = _images?.Library;
     if (library == null)
       return;
-    OverlayImageImport added = library.ImportFiles(L("이미지 업로드", "Upload images"));
+    OverlayImageImport added = library.ImportFiles(T.Image.UploadTitle);
     if (added.Unreadable.Count > 0 || added.TooLarge.Count > 0 || added.Failed.Count > 0)
       _editor.Refuse();
     if (added.Added.Count > 0)

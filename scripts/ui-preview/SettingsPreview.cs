@@ -1,5 +1,6 @@
 using Element.Configuration.KeyViewer;
 using Element.Presentation.Overlay.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
@@ -538,14 +539,12 @@ namespace Element.Editor
       }
       PropertyButtonViewModel fillButton = ShapeColorsOf(shapes).FillButton, strokeButton = ShapeColorsOf(shapes).StrokeButton,
         strokeWidth = ShapeNumbersOf(shapes).StrokeWidth, shapeGrow = Grow(shapes).Button;
-      CheckEditorTopLine(shapes, "Shape editor", L("도형 편집", "Edit shape"));
+      CheckEditorTopLine(shapes, "Shape editor", Strings.ShapeEditor.Title.Shape);
       Assert(shapeGrow.Value.Contains(Korean(name) ? "자동" : "Auto"), "the grow button says where the shape grows from");
       PropertyButtonViewModel fillOpacity = ShapeColorsOf(shapes).FillOpacityButton, strokeOpacity = ShapeColorsOf(shapes).StrokeOpacityButton;
       PropertyButtonViewModel[] shapeBar = { fillButton, fillOpacity, strokeButton, strokeWidth, strokeOpacity, shapeGrow };
-      string[] shapeLabels = Korean(name)
-        ? new[] { "채우기", "불투명도", "색", "두께", "불투명도", "기준점" }
-        : new[] { "Fill", "Opacity", "Color", "Width", "Opacity", "Grow from" };
-      Assert(fillButton.Section.Value == L("채우기", "Fill") && strokeButton.Section.Value == L("테두리", "Border") && shapeGrow.Section.Value == L("요소", "Element")
+      string[] shapeLabels = { Strings.Common.Paint.Fill, Strings.Common.Paint.Opacity, Strings.Common.Paint.Color, Strings.Common.Measure.Thickness, Strings.Common.Paint.Opacity, Strings.ShapeEditor.GrowFrom };
+      Assert(fillButton.Section.Value == Strings.Common.Paint.Fill && strokeButton.Section.Value == Strings.Common.Paint.Border && shapeGrow.Section.Value == Strings.ShapeEditor.Section.Element
         && shapeBar.Count(row => row.Section.Value.Length > 0) == 3 && shapeBar.All(row => row.IsField),
         "the column is fields in three groups: the fill, the border and the element");
       for (int i = 0; i < shapeBar.Length; i++)
@@ -736,7 +735,7 @@ namespace Element.Editor
         "a solid color is picked in the keypad's place: " + pickerRect + " / " + keypadRect);
       Assert(Field<Element.Presentation.OverlayEditor.Parts.Inspector.InspectorPanel>(shapes, "_inspector").ViewModel.OpenTool == null, "the column keeps its fields while the color is picked");
       Assert(!pickerRect.Overlaps(ScreenRectOf(ShapeRect(shapes))) && dock.Owner == "color"
-        && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기" : "Fill"),
+        && dock.Vm.Line.Name.Contains(Strings.Common.Paint.Fill),
         "the shape stays in sight, and the dock points at the picked color: " + dock.Vm.Line.Name);
       Assert(picker.Model.FollowsHighlight && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root))
         && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0)
@@ -855,7 +854,7 @@ namespace Element.Editor
       Assert(!picker.Visible && !fillButton.Active && dock.Owner == null, "Enter puts the fill's picker away, and the dock rests");
       PressBar(shapes, strokeButton);
       Assert(picker.Visible && strokeButton.Active && !fillButton.Active && ScreenRectOf(picker.Root).center == ScreenRectOf(picker.Root).center
-        && picker.InCompactPlace && dock.Vm.Line.Name.Contains(Korean(name) ? "테두리 색" : "Border color"), "Border opens its picker in the same place");
+        && picker.InCompactPlace && dock.Vm.Line.Name.Contains(Strings.ShapeEditor.Border.Color), "Border opens its picker in the same place");
       Finish(shapes);
       Assert(!picker.Visible && !strokeButton.Active, "Enter puts it away; the fields stay");
 
@@ -896,7 +895,7 @@ namespace Element.Editor
       Select(editor, IndexOf(editor, shape));
       Pressable editContent = ToolbarButton(editor, "Edit element");
       Assert(ElementBar(editor).Root == null && Shown(editContent)
-        && editContent.GetComponentInChildren<TextMeshProUGUI>().text == (Korean(name) ? "도형 편집" : "Edit shape"),
+        && editContent.GetComponentInChildren<TextMeshProUGUI>().text == Strings.ShapeEditor.Title.Shape,
         "a selected shape offers Edit shape where the scale was");
       Press(editContent);
       Assert(shapes.IsOpen, "Edit shape opens the shape editor");

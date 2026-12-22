@@ -1,0 +1,39 @@
+{
+  "title": {
+    "shape": "Edit shape",
+    "image": "Edit image"
+  },
+  "section": {
+    "element": "Element"
+  },
+  "growFrom": "Grow from",
+  "corner": {
+    "rounding": "Rounding",
+    "roundingOf": "Corner {{number, number}} rounding"
+  },
+  "fill": {
+    "opacity": "Fill opacity"
+  },
+  "border": {
+    "color": "Border color",
+    "thickness": "Border thickness",
+    "opacity": "Border opacity"
+  },
+  "shadow": {
+    "color": "Shadow color",
+    "opacity": "Shadow opacity",
+    "offset": "Offset",
+    "offsetX": "Shadow offset →",
+    "offsetY": "Shadow offset ↓",
+    "thickness": "Shadow thickness",
+    "blur": "Blur",
+    "blurName": "Shadow blur"
+  },
+  "image": {
+    "tint": "Tint",
+    "flipHorizontal": "Flip horizontal",
+    "flipVertical": "Flip vertical",
+    "keepRatio": "Keep aspect ratio",
+    "uploadTitle": "Upload images"
+  }
+}

@@ -2,15 +2,16 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.KeyViewerEditor;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
@@ -37,8 +38,6 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
 
   private static readonly Font NameFont = Font.Body.Sized(14);
   private static readonly Font ActionFont = Font.Body.Sized(13);
-  internal static string NewTitle => L("새 키뷰어", "New viewer");
-  private static string ImportTitle => L("JSON 가져오기", "Import JSON");
 
   /// <summary>The miniature's size, and the room kept clear inside it.</summary>
   private const float ThumbWidth = 74,
@@ -56,13 +55,13 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
     }
     float longest = 0;
     foreach (var tab in tabs)
-      longest = Math.Max(longest, TextWidth(tab.Name, NameFont));
+      longest = Math.Max(longest, TextWidth(ViewerOverlayElement.NameOf(tab), NameFont));
     float row = RowInset * 2 + ThumbWidth + RowGap * 2 + longest + CheckSize + DotsGap + DotsSize;
     float footer =
       (FooterIcon + FooterGap + FooterInset * 2) * 2
       + BetweenActions
-      + TextWidth(NewTitle, ActionFont)
-      + TextWidth(ImportTitle, ActionFont);
+      + TextWidth(T.Gallery.NewViewer, ActionFont)
+      + TextWidth(T.Gallery.ImportJson, ActionFont);
     return Math.Min(available, (float)Math.Ceiling(Math.Max(row, footer)) + ViewerGalleryViewModel.ListPadding * 2 + 2);
   }
 
@@ -162,15 +161,9 @@ internal sealed class ViewerGalleryView : View<ViewerGalleryViewModel>
         Spacer().Frame(maxWidth: float.PositiveInfinity, height: 1).Background(Divider),
         HStack(
             spacing: BetweenActions / 2,
-            FooterButton(UiIconKind.Plus, NewTitle, "New viewer", VM.Add),
+            FooterButton(UiIconKind.Plus, T.Gallery.NewViewer, "New viewer", VM.Add),
             Spacer(),
-            FooterButton(UiIconKind.Folder, ImportTitle, "Import viewer", VM.Import)
-              .Hint(
-                L(
-                  "DM Note 또는 ElementNote에서 저장한 키뷰어를 가져와요",
-                  "Import key viewers saved by DM Note or ElementNote"
-                )
-              )
+            FooterButton(UiIconKind.Folder, T.Gallery.ImportJson, "Import viewer", VM.Import).Hint(T.Gallery.ImportHint)
           )
           .Padding(0, ViewerGalleryViewModel.ListPadding)
           .Frame(

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Element.Application.Layout;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.Ui.Theme;
@@ -26,6 +27,7 @@ internal sealed class ToolbarViewModel : ViewModel
   private float _lastScale = -1;
   private int _scaleSelection = -2;
   private int _countShown = -1;
+  private int _countLanguage;
   private string _countLabel = "";
   private int _highlightVersion = -1;
 
@@ -227,9 +229,10 @@ internal sealed class ToolbarViewModel : ViewModel
     if (group != null)
       return T.Toolbar.SelectedGroup(GroupNames.Of(_session.Host.LayoutSettings, group));
     int count = _selection.Count;
-    if (count != _countShown)
+    if (count != _countShown || _countLanguage != Locale.Version)
     {
       _countShown = count;
+      _countLanguage = Locale.Version;
       _countLabel = T.Toolbar.SelectedCount(count);
     }
     return _countLabel;

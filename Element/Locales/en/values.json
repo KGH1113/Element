@@ -58,10 +58,11 @@
     "valuesTab": "Values",
     "functionsTab": "Functions"
   },
-  "sample": {
-    "progressLabel": "Progress",
-    "accuracyLabel": "X-Accuracy",
-    "timeLabel": "Music time"
+  "label": {
+    "progress": "Progress",
+    "accuracy": "X-Accuracy",
+    "musicTime": "Music time",
+    "levelTime": "Level time"
   },
   "trueWord": "true",
   "falseWord": "false"

@@ -1,11 +1,11 @@
-using UnityEngine;
+using Element.Presentation.Localization;
 
 namespace Element.Presentation.Ui.Theme;
 
-/// <summary>Picks the Korean or English wording, following the game's language.</summary>
+/// <summary>Picks the Korean or English wording, following <see cref="Locale"/>.</summary>
 internal static class UiLocale
 {
-  public static bool Korean => RDString.language == SystemLanguage.Korean;
+  public static bool Korean => Locale.Korean;
 
   // Pure for ElementUI: screens may call it in watched expressions; a language change mounts them again.
   [ElementUI.Pure]

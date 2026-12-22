@@ -1,5 +1,6 @@
 using System;
-using Element.Configuration;
+using Element.Application.Gameplay;
+using Element.Application.Localization;
 using Element.Configuration.Gameplay;
 
 namespace Element.Infrastructure.Game.Editor;
@@ -15,9 +16,9 @@ internal sealed class EditorTweaksController : IDisposable
   private readonly EditorEventSync _events;
   private readonly EditorFineRotation _rotation;
 
-  public EditorTweaksController(EditorTweaksOptions settings)
+  public EditorTweaksController(EditorTweaksOptions settings, IEditorSelectionWords words, ILanguageSource language)
   {
-    _label = new EditorSelectionLabel(settings);
+    _label = new EditorSelectionLabel(settings, words, language);
     _events = new EditorEventSync(settings);
     _rotation = new EditorFineRotation(settings, _events);
   }

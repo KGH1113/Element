@@ -43,7 +43,7 @@ internal sealed class ModBodyPanel : IDisposable
   private UiHost _host;
   private Func<View> _make;
   private int _fontVersion;
-  private int _themeVersion;
+  private UiLook _look;
   private float _redrawnAt = float.NegativeInfinity;
 
   public ModBodyPanel(Transform parent, string name, OverlayFonts fonts)
@@ -89,7 +89,7 @@ internal sealed class ModBodyPanel : IDisposable
 
   /// <summary>
   /// Once a frame while shown: the edges follow <paramref name="pixelsPerUnit"/>,
-  /// and a new overlay font or highlight color draws the body anew. Null, or
+  /// and a new overlay font, highlight color or language draws the body anew. Null, or
   /// the error that stopped the new body.
   /// </summary>
   public Exception Tick(float pixelsPerUnit)
@@ -97,8 +97,9 @@ internal sealed class ModBodyPanel : IDisposable
     _scale.Set(pixelsPerUnit);
     if (_host == null || _make == null)
       return null;
-    bool stale = (_fonts?.Version ?? 0) != _fontVersion || UiTheme.Version != _themeVersion;
-    if (!stale || Time.unscaledTime - _redrawnAt < RedrawGap)
+    bool stale = (_fonts?.Version ?? 0) != _fontVersion || !_look.IsCurrent;
+    // Only a dragged color is held back; another language is drawn at once.
+    if (!stale || (_look.SpeaksNow && Time.unscaledTime - _redrawnAt < RedrawGap))
       return null;
     return Mount();
   }
@@ -120,7 +121,7 @@ internal sealed class ModBodyPanel : IDisposable
     global::ElementKit.Painting.Host ??= Parts;
     _redrawnAt = Time.unscaledTime;
     _fontVersion = _fonts?.Version ?? 0;
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _theme = new ModOverlayTheme(_fonts);
     UguiBackend backend = new(_theme) { NativeAccess = IsTrusted };
     GameObject holder = new(_name, typeof(RectTransform));

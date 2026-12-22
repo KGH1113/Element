@@ -29,8 +29,8 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   private long _seen;
   private int _settles = int.MinValue;
 
-  // The language the shown words (true, false) were written in.
-  private bool _korean;
+  // The language the kept values' words are in.
+  private int _language;
   public List<OverlayStorageSettings> Settings { get; private set; } = new();
 
   public OverlayStorages(OverlayValues values)
@@ -142,7 +142,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     if (_storages.Count == 0)
       return;
     // A level started or started again, or the words written again: a fresh start, not a change.
-    bool relabel = _korean != Locale.Korean;
+    bool relabel = _language != Locale.Version;
     if (relabel)
       Relabel();
     if (relabel || _settles != _values.Settles)
@@ -167,26 +167,6 @@ internal sealed class OverlayStorages : IOverlayChangeSource
       watch.Changed = false;
   }
 
-  // A storage's words are kept with its value, so another language writes them again.
-  private void Relabel()
-  {
-    _korean = Locale.Korean;
-    foreach (Storage storage in _storages)
-    {
-      if (!_values.TryGetDatum(storage.Id, out OverlayDatum kept))
-        continue;
-      _next.CopyFrom(kept);
-      _shown.Clear();
-      Show(_shown, _next);
-      _values.SetDatum(
-        storage.Id,
-        _next,
-        _shown,
-        _values.TryGetNumber(storage.Id, out double number) ? number : double.NaN
-      );
-    }
-  }
-
   public bool JustChanged(OverlayPiece changed)
   {
     foreach (Watch watch in _watches)
@@ -204,6 +184,18 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     return previous.Slots.Length == 1 ? previous.Slots[0] : null;
   }
 
+  // True and false are written in the language shown: what is kept is written again after a change.
+  private void Relabel()
+  {
+    _language = Locale.Version;
+    foreach (Storage storage in _storages)
+      if (_values.TryGetDatum(storage.Id, out OverlayDatum kept))
+      {
+        _next.CopyFrom(kept);
+        Put(storage, _next);
+      }
+  }
+
   private void Publish(Storage storage, OverlayDatum value, bool remember = true)
   {
     if (!OverlayVariableTypes.Fits(storage.Type, value.Type))
@@ -217,6 +209,11 @@ internal sealed class OverlayStorages : IOverlayChangeSource
       OverlayStorageValue.Write(storage.Settings.Current ??= new(), value);
       HasUnsavedValues = true;
     }
+    Put(storage, value);
+  }
+
+  private void Put(Storage storage, OverlayDatum value)
+  {
     _shown.Clear();
     Show(_shown, value);
     double number = value.Type switch

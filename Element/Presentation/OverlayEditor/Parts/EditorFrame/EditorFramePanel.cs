@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
@@ -133,13 +134,17 @@ internal sealed class EditorFramePanel : IDisposable
 
   /// <summary>Where the header and the input dock start, in frame units.</summary>
   public float ContentLeft { get; }
+
+  // The language its words were made in.
+  private readonly int _language = Locale.Version;
+
   public float Width { get; }
   public float Height { get; }
   public int ViewWidth { get; }
   public int ViewHeight { get; }
   public TextMeshProUGUI Measure { get; }
 
-  public bool ViewChanged => ViewWidth != Screen.width || ViewHeight != Screen.height;
+  public bool ViewChanged => ViewWidth != Screen.width || ViewHeight != Screen.height || _language != Locale.Version;
 
   /// <summary>The header: what is edited, a notice when no dock shows it, Cancel and Done.</summary>
   public EditorFrameViewModel ViewModel => _top;

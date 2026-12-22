@@ -59,5 +59,12 @@
     "ignoredKeysDetail": "이 키들은 아무리 빠르게 연타해도 막지 않아요.",
     "capturingDetail": "키를 누르면 목록에 넣고, 이미 있는 키는 빼요. 끝나면 ‘완료’나 Esc를 눌러 주세요.",
     "changeKeys": "키 바꾸기"
+  },
+  "selectionLabel": {
+    "angle": "{{number}}°",
+    "oneBeat": "1박",
+    "beats": "{{number}}박",
+    "tiles": "타일 {{count}}개",
+    "duration": "{{number}}초"
   }
 }

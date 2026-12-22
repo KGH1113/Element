@@ -30,6 +30,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   private Vector2 _size;
   private ModBodyPanel _placeholder;
   private string _placeholderLine;
+  private int _language;
 
   public ViewerOverlayElement(Transform parent, OverlayCanvasHost host)
     : base(parent, "Key viewer")
@@ -121,6 +122,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   // In the editor only: a viewer that draws nothing shows a labeled box, so it can still be found.
   private void ShowPlaceholder()
   {
+    _language = Locale.Version;
     string line =
       !_preview || !Enabled || Settings == null ? null
       : _tab == null ? T.KeyViewer.Missing
@@ -152,6 +154,9 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
 
   public override void Refresh(OverlayValueMask changes, bool settle)
   {
+    // The box's words; a viewer with no tab has nothing else to redraw.
+    if (_preview && _language != Locale.Version)
+      ShowPlaceholder();
     if (!Enabled || _play == null)
       return;
     FollowGrowth(changes, FieldValues);

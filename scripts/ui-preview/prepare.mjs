@@ -20,6 +20,8 @@ const folders = [
   'Element/Application/Settings',
   'Element/Application/Effects',
   'Element/Application/Input',
+  'Element/Application/Localization',
+  'Element/Presentation/Localization',
   'Element/Application/Fonts',
   'Element/Application/Images',
   'Element/Application/Layout',
@@ -55,8 +57,6 @@ const files = [
   // The values texts show; the value writers need the game.
   'Element/Presentation/Overlay/Values/NumberText.cs',
   'Element/Presentation/Overlay/Values/OverlayValues.cs',
-  'Element/Presentation/Overlay/Values/OverlayLabels.cs',
-  'Element/Presentation/Overlay/Values/OverlayLocalization.cs',
   'Element/Presentation/Overlay/Values/ValueNames.cs',
   // The clock, the keys held, the judgment just made and the storages: the editors read and preview them.
   ...['ChangeWatch', 'PreviousWatch', 'ClockValues', 'KeyValues', 'HitValues', 'OverlayStorages', 'StorageNames', 'OverlayKeyLabels']

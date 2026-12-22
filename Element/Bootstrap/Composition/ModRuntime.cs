@@ -74,9 +74,6 @@ internal sealed class ModRuntime : IDisposable
   private UiErrorLog _uiErrors;
   private Action _applySettings;
   private bool _settingsChanged;
-
-  // The language of the published snapshot: it carries the profile's shown name.
-  private bool _publishedKorean;
   private bool _sceneHooked;
   private bool _initialized;
   private bool _disposed;
@@ -102,6 +99,7 @@ internal sealed class ModRuntime : IDisposable
     {
       // Before any screen is made: what ElementUI catches reaches the log.
       _uiErrors ??= new UiErrorLog(_main.LogException);
+      Locale.Use(_main.LanguageSource.Current);
       InputGate.Connect(GameAsyncInput.Clear);
       _keyLimiter = new KeyLimiterService(new KeyLimiterKeyResolver(), () => _main.Settings.KeyViewerOnlyInput);
       _gameKeyLimiter = CreateGameKeyLimiter(_keyLimiter);
@@ -121,7 +119,12 @@ internal sealed class ModRuntime : IDisposable
       _overlayKeys.SetFocus(UnityEngine.Application.isFocused);
       UnityEngine.Application.focusChanged += _overlayKeys.SetFocus;
       GameHooks.OverlayKeys = _overlayKeys;
-      _editorTweaks = new GuardedEditorTweaks(_main.Settings.Gameplay.Editor, _main.LogException);
+      _editorTweaks = new GuardedEditorTweaks(
+        _main.Settings.Gameplay.Editor,
+        new EditorSelectionWords(),
+        _main.LanguageSource,
+        _main.LogException
+      );
       GameHooks.EditorTweaks = _editorTweaks;
       _planetAppearance = new GuardedPlanetAppearance(_main.Settings.Gameplay.Planets, _main.LogException);
       GameHooks.PlanetAppearance = _planetAppearance;
@@ -182,6 +185,7 @@ internal sealed class ModRuntime : IDisposable
         _offlineRender
       );
       _settingsUi.SettingsChanged += SettingsChanged;
+      Locale.Changed += LanguageChanged;
       _session = new GameplaySession(
         () => _main.Settings,
         _playState,
@@ -208,6 +212,8 @@ internal sealed class ModRuntime : IDisposable
       _applySettings = _session.ApplySettings;
       _frameLoop = new FrameLoop(
         _guard,
+        // Before every task that draws: each screen compares what it was drawn in.
+        new FrameTask("Follow ADOFAI's language", FollowLanguage),
         // Route precise scroll before the viewport considers Unity's legacy wheel.
         new FrameTask("Move the editor with the trackpad", () => _trackpad?.Tick()),
         // The ElementNoteMod window stands over everything; settings wait while it is open.
@@ -245,6 +251,16 @@ internal sealed class ModRuntime : IDisposable
     }
   }
 
+  private void FollowLanguage() => Locale.Use(_main.LanguageSource.Current);
+
+  // Screens draw themselves again. This is what keeps words outside them: the
+  // names in the published settings and the level editor's selection label.
+  private void LanguageChanged()
+  {
+    SettingsChanged();
+    _editorTweaks?.InvalidateEditor();
+  }
+
   /// <summary>UnityModManager's per-frame update, in every scene.</summary>
   public void Tick() => _frameLoop?.Tick();
 
@@ -272,13 +288,11 @@ internal sealed class ModRuntime : IDisposable
   {
     bool active = _gameKeyLimiter?.Active == true;
     CurrentElement current = Kit.Current;
-    bool korean = Locale.Korean;
-    if (!_settingsChanged && current != null && current.KeyLimiter.Active == active && korean == _publishedKorean)
+    if (!_settingsChanged && current != null && current.KeyLimiter.Active == active)
       return;
     if (_settingsUi.IsEditingLayout)
       return;
     _settingsChanged = false;
-    _publishedKorean = korean;
     Kit.Publish(
       SettingsSnapshot.Capture(_main.Settings, _main.Updates?.AutomaticUpdates == true, active, current),
       _main.LogException
@@ -349,6 +363,7 @@ internal sealed class ModRuntime : IDisposable
 
     _elementNoteModMove?.Dispose();
     _elementNoteModMove = null;
+    Locale.Changed -= LanguageChanged;
     if (_settingsUi != null)
       _settingsUi.SettingsChanged -= SettingsChanged;
     _settingsUi?.Dispose();

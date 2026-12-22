@@ -1,6 +1,7 @@
 using System.Text;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using UnityEngine;
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Element.Application.Localization;
 using Element.Application.Profiles;
 using Element.Application.Settings;
 using Element.Configuration;
@@ -13,7 +14,6 @@ using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Storage;
 using Element.Tests.Support;
-using UnityEngine;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Domain.Overlay;
@@ -27,11 +27,11 @@ internal static class StorageNameTests
   [Suite("storages Element made are saved without a name and called by what they do, in the language shown")]
   public static void Run()
   {
-    SystemLanguage language = RDString.language;
+    Language language = Locale.Current;
     try
     {
-      NewInstallsSaveNoName(SystemLanguage.English);
-      NewInstallsSaveNoName(SystemLanguage.Korean);
+      NewInstallsSaveNoName(Language.English);
+      NewInstallsSaveNoName(Language.Korean);
       TheMadeStorageWatchesItsValue();
       SavedNamesAreForgotten();
       ProfilesForgetThemToo();
@@ -41,15 +41,15 @@ internal static class StorageNameTests
     }
     finally
     {
-      RDString.language = language;
+      Locale.Use(language);
       OverlayValueCatalog.ForgetExtensions();
     }
   }
 
-  private static void NewInstallsSaveNoName(SystemLanguage language)
+  private static void NewInstallsSaveNoName(Language language)
   {
     OverlayValueCatalog.ForgetExtensions();
-    RDString.language = language;
+    Locale.Use(language);
     ElementSettings settings = new() { OverlayLayouts = new() };
     SettingsMigrator.Migrate(settings);
     OverlayStorageSettings storage = settings.OverlayStorages[0];
@@ -208,7 +208,7 @@ internal static class StorageNameTests
   private static void WordsFollowTheLanguage()
   {
     OverlayValueCatalog.ForgetExtensions();
-    RDString.language = SystemLanguage.English;
+    Locale.Use(Language.English);
     OverlayValues values = new();
     OverlayStorages runtime = new(values);
     runtime.Configure(
@@ -225,10 +225,10 @@ internal static class StorageNameTests
     runtime.Step();
     OverlayValueCatalog.TryGet("@global|flag", out OverlayValueDefinition flag);
     Check(Shown() == ValueNames.Truth(true), "true shows in English");
-    RDString.language = SystemLanguage.Korean;
+    Locale.Use(Language.Korean);
     runtime.Step();
     Check(Shown() == ValueNames.Truth(true), "and in Korean once the game is: " + Shown());
-    RDString.language = SystemLanguage.English;
+    Locale.Use(Language.English);
     runtime.Configure(runtime.Settings);
     Check(Shown() == ValueNames.Truth(true), "a rebuilt overlay writes them in the language of the moment");
 

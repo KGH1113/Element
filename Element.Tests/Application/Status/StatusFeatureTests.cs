@@ -82,7 +82,7 @@ internal static class StatusFeatureTests
     }
 
     public StatusSnapshot ReadMetrics(StatusSnapshot current) =>
-      current.WithMetrics((float)_startFloor / Floors, (float)(Planet + 1) / Floors, 1f, SystemLanguage.English);
+      current.WithMetrics((float)_startFloor / Floors, (float)(Planet + 1) / Floors, 1f);
 
     public StatusSnapshot ReadTime(StatusSnapshot current, int? framesPerSecond = null) => current;
   }

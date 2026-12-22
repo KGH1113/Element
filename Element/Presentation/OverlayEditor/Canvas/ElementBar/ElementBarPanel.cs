@@ -34,7 +34,7 @@ internal sealed class ElementBarPanel : IPopover
     _dragging;
   private Vector2 _position,
     _grab;
-  private int _themeVersion = -1;
+  private UiLook _look;
 
   public ElementBarPanel(
     CanvasSession session,
@@ -91,8 +91,8 @@ internal sealed class ElementBarPanel : IPopover
       Close();
       return;
     }
-    // Drawn in the highlight color it was made in; made again in a new one when it shows.
-    if (!hidden && _themeVersion != UiTheme.Version)
+    // Drawn in the highlight color and language it was made in; made again in others when it shows.
+    if (!hidden && !_look.IsCurrent)
       _stale = true;
     if (_selection.Multi)
     {
@@ -174,7 +174,7 @@ internal sealed class ElementBarPanel : IPopover
     _panel.Mount(backend, bar.View, bar.Model);
     _panel.Host.Root.Edited += bar.Model.Edited;
     _panel.Host.Root.Editing += bar.Model.Editing;
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
   }
 
   public void Place()

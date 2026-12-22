@@ -58,10 +58,11 @@
     "valuesTab": "값",
     "functionsTab": "함수"
   },
-  "sample": {
-    "progressLabel": "진행도",
-    "accuracyLabel": "절대정확도",
-    "timeLabel": "음악 시간"
+  "label": {
+    "progress": "진행도",
+    "accuracy": "절대정확도",
+    "musicTime": "음악 시간",
+    "levelTime": "레벨 시간"
   },
   "trueWord": "참",
   "falseWord": "거짓"

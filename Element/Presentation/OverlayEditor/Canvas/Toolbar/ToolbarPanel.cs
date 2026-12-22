@@ -36,9 +36,9 @@ internal sealed class ToolbarPanel
   private Vector2 _position,
     _grab;
   private Rect _lastBounds;
-  private int _themeVersion = -1,
-    _seenTheme = -1,
-    _themeHeld;
+  private UiLook _look,
+    _seenLook;
+  private int _lookHeld;
 
   public ToolbarPanel(CanvasSession session, CanvasSelection selection, CanvasStatusLine status, ElementKinds kinds)
   {
@@ -97,11 +97,11 @@ internal sealed class ToolbarPanel
     Mount();
   }
 
-  // Drawn in the highlight color as it is now.
+  // Drawn in the highlight color and the language as they are now.
   private void Mount()
   {
     _panel.Mount(_session.NewBackend(_status.Hint), new ToolbarView(ViewModel), null, Width);
-    _themeVersion = _seenTheme = UiTheme.Version;
+    _look = _seenLook = UiLook.Now;
     _controlsVersion = -1;
     _lastBounds = default;
   }
@@ -188,7 +188,7 @@ internal sealed class ToolbarPanel
   {
     if (_panel == null)
       return;
-    FollowHighlight();
+    FollowLook();
     Rect bounds = Bounds;
     if (bounds != _lastBounds)
     {
@@ -201,22 +201,30 @@ internal sealed class ToolbarPanel
     ViewModel.Sync(Typing);
   }
 
-  // The highlight color is drawn into the toolbar's buttons: once it holds
-  // still for a few frames (a drag on the color plane stopped, typing
-  // paused), the toolbar is drawn again in it, not on every step of a drag.
-  // Its dot follows at once.
-  private void FollowHighlight()
+  // The words and the highlight color are drawn into the toolbar. Another
+  // language draws it again at once; a highlight color once it holds still for
+  // a few frames (a drag on the color plane stopped, typing paused), not on
+  // every step of a drag. Its dot follows at once.
+  private void FollowLook()
   {
-    int version = UiTheme.Version;
-    if (version == _themeVersion)
+    // Texts measure only while shown.
+    if (_look.IsCurrent || !_panel.Root.gameObject.activeSelf)
       return;
-    if (version != _seenTheme)
+    if (!_look.SpeaksNow)
     {
-      _seenTheme = version;
-      _themeHeld = 0;
-      return;
+      if (ElementUI.DragSession.Active)
+        return;
+      // The status line holds words of the other language.
+      _status.Hint(null);
+      _status.Clear();
+      Mount();
     }
-    if (++_themeHeld >= ThemeSettleFrames)
+    else if (!_seenLook.IsCurrent)
+    {
+      _seenLook = UiLook.Now;
+      _lookHeld = 0;
+    }
+    else if (++_lookHeld >= ThemeSettleFrames)
       Mount();
   }
 

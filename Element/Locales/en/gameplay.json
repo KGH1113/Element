@@ -59,5 +59,13 @@
     "ignoredKeysDetail": "These keys are never blocked, however fast you press them.",
     "capturingDetail": "Press a key to add it, or a listed key to remove it. Press Done or Esc when you're finished.",
     "changeKeys": "Change keys"
+  },
+  "selectionLabel": {
+    "angle": "{{number}}°",
+    "oneBeat": "1 beat",
+    "beats": "{{number}} beats",
+    "tiles_one": "{{count}} tile",
+    "tiles_other": "{{count}} tiles",
+    "duration": "{{number}} s"
   }
 }

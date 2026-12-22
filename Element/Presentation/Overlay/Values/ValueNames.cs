@@ -30,9 +30,9 @@ internal static class ValueNames
   public static string Sample(OverlayValueDefinition value) =>
     value.Id switch
     {
-      OverlayValueId.ProgressLabel => T.Sample.ProgressLabel,
-      OverlayValueId.AccuracyLabel => T.Sample.AccuracyLabel,
-      OverlayValueId.TimeLabel => T.Sample.TimeLabel,
+      OverlayValueId.ProgressLabel => T.Label.Progress,
+      OverlayValueId.AccuracyLabel => T.Label.Accuracy,
+      OverlayValueId.TimeLabel => T.Label.MusicTime,
       _ => value.Sample,
     };
 

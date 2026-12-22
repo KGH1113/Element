@@ -393,7 +393,7 @@ internal static class KeyViewerGraphUpgradeTests
     Check(read.Ok, "the old file reads");
 
     ElementSettings live = Element.Tests.Application.Profiles.ProfileFixtures.Fresh();
-    ProfileLibrary library = new(live, "Default");
+    ProfileLibrary library = new(live, () => "Default");
     string home = library.Active.Id;
     ElementProfile imported = library.Import(read.File);
     Check(library.Active == imported, "the import is in use");
@@ -445,7 +445,7 @@ internal static class KeyViewerGraphUpgradeTests
     ProfileFileResult again = ProfileFileCodec.Read(new MemoryStream(Encoding.UTF8.GetBytes(exportedText)));
     Check(again.Ok, "the export reads");
     ElementSettings other = Element.Tests.Application.Profiles.ProfileFixtures.Fresh();
-    ProfileLibrary otherLibrary = new(other, "Default");
+    ProfileLibrary otherLibrary = new(other, () => "Default");
     otherLibrary.Import(again.File);
     Check(other.KeyViewers.SameAs(live.KeyViewers), "importing the export gives the same viewers");
     Check(

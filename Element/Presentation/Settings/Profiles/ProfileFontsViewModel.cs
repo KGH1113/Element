@@ -5,7 +5,8 @@ using Element.Configuration.Overlay;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using Strings = Element.Presentation.Localization.Strings;
+using T = Element.Presentation.Localization.Strings.Profiles;
 
 namespace Element.Presentation.Settings.Profiles;
 
@@ -158,10 +159,10 @@ internal sealed class ProfileFontsViewModel : ViewModel
       new()
       {
         Fonts = _owner.Fonts,
-        Title = L("대신 쓸 폰트", "Font to use instead"),
+        Title = T.Fonts.ListTitle,
         Current = Current,
-        DefaultName = Use.IsDefault ? L("메이플스토리", "MapleStory") : L("기본 폰트", "Default font"),
-        DefaultDetail = Use.IsDefault ? L("기본 제공", "Built-in") : L("오버레이 기본값", "Overlay default"),
+        DefaultName = Use.IsDefault ? T.Fonts.MapleStory : Strings.Common.DefaultFont,
+        DefaultDetail = Use.IsDefault ? T.Fonts.BuiltIn : T.Fonts.OverlayDefault,
         ReduceMotion = _owner._settings.ReduceUiMotion,
         Picked = Pick,
         Ticks = tick => _owner.PickerTick = tick,
@@ -175,9 +176,9 @@ internal sealed class ProfileFontsViewModel : ViewModel
       Current = current;
       Replaced = !OverlayFontKey.Same(current, Use.Key);
       State =
-        !Replaced ? L("기본 폰트로 보이는 중", "Showing in the default font")
-        : current.Length == 0 ? L("기본 폰트로 바꿨어요", "Changed to the default font")
-        : L(OverlayFonts.DisplayName(current) + "로 바꿨어요", "Changed to " + OverlayFonts.DisplayName(current));
+        !Replaced ? T.Fonts.ShowingDefault
+        : current.Length == 0 ? T.Fonts.ChangedToDefault
+        : T.Fonts.ChangedTo(OverlayFonts.DisplayName(current));
     }
   }
 }

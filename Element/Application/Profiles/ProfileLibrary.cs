@@ -17,11 +17,17 @@ internal sealed class ProfileLibrary
 {
   private readonly ElementSettings _settings;
 
-  /// <param name="defaultName">The name of the profile made for the settings a player already has.</param>
-  public ProfileLibrary(ElementSettings settings, string defaultName)
+  private readonly Func<string> _defaultName;
+
+  /// <param name="defaultName">
+  /// What the unnamed profile, the one made for the settings a player already
+  /// has, is called now. It is asked each time and never saved.
+  /// </param>
+  public ProfileLibrary(ElementSettings settings, Func<string> defaultName)
   {
     _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-    Repair(string.IsNullOrWhiteSpace(defaultName) ? "Default" : defaultName.Trim());
+    _defaultName = defaultName ?? throw new ArgumentNullException(nameof(defaultName));
+    Repair();
   }
 
   public IReadOnlyList<ElementProfile> Profiles => _settings.Profiles;
@@ -30,6 +36,9 @@ internal sealed class ProfileLibrary
 
   public ElementProfile Find(string id) =>
     string.IsNullOrEmpty(id) ? null : _settings.Profiles.Find(profile => profile.Id == id);
+
+  /// <summary>The name a profile is shown, compared and exported by.</summary>
+  public string NameOf(ElementProfile profile) => profile?.ShownName(_defaultName());
 
   public ProfileSummary Summarize(ElementProfile profile)
   {
@@ -111,7 +120,9 @@ internal sealed class ProfileLibrary
     ElementProfile profile = Find(id);
     if (!ValidateName(name, id, out string normalized, out problem) || profile == null)
       return false;
-    profile.Name = normalized;
+    // Keeping the shown name leaves Element's profile unnamed, so it follows the language.
+    if (profile.Name.Length > 0 || normalized != NameOf(profile))
+      profile.Name = normalized;
     return true;
   }
 
@@ -145,7 +156,7 @@ internal sealed class ProfileLibrary
     return new ProfileFile
     {
       ModVersion = modVersion ?? "",
-      Name = profile.Name,
+      Name = NameOf(profile),
       Content = profile.Content ?? ProfileContent.Capture(_settings),
     };
   }
@@ -190,9 +201,9 @@ internal sealed class ProfileLibrary
   }
 
   // Keeps the invariants the rest relies on, whatever an older or hand-edited
-  // settings file holds: unique ids and names, and exactly one profile in use,
-  // which is the one with no stored values.
-  private void Repair(string defaultName)
+  // settings file holds: unique ids and typed names, at most one unnamed profile,
+  // and exactly one profile in use, which is the one with no stored values.
+  private void Repair()
   {
     List<ElementProfile> profiles = _settings.Profiles ??= new List<ElementProfile>();
     HashSet<string> ids = new(StringComparer.Ordinal);
@@ -218,31 +229,46 @@ internal sealed class ProfileLibrary
     if (active == null)
     {
       // Settings from before profiles: what the player has becomes the first profile.
-      active = new ElementProfile { Name = defaultName };
+      active = new ElementProfile();
       profiles.Insert(0, active);
       _settings.ActiveProfileId = active.Id;
     }
-    string[] names = new string[profiles.Count];
-    for (int i = 0; i < profiles.Count; i++)
+    // Typed names are compared with each other only: what the unnamed profile
+    // is called changes with the language, and must not rename another.
+    bool unnamed = false;
+    HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
+    foreach (ElementProfile profile in profiles)
     {
-      string name = (profiles[i].Name ?? "").Trim();
-      names[i] = name.Length == 0 ? defaultName : name;
-      profiles[i].Name = "";
+      string name = (profile.Name ?? "").Trim();
+      if (name.Length == 0)
+      {
+        if (!unnamed)
+        {
+          unnamed = true;
+          profile.Name = "";
+          continue;
+        }
+        // A second one gets a name beside the first.
+        name = _defaultName();
+        names.Add(name);
+      }
+      profile.Name = FreeName(name, names.Contains);
+      names.Add(profile.Name);
     }
-    for (int i = 0; i < profiles.Count; i++)
-      profiles[i].Name = FreeName(names[i]);
   }
 
   // The name itself when free, otherwise the first free "name 2", "name 3"...
-  private string FreeName(string name)
+  private string FreeName(string name) => FreeName(name, candidate => NameTaken(candidate, null));
+
+  private string FreeName(string name, Func<string, bool> taken)
   {
     name = (name ?? "").Trim();
     if (name.Length == 0)
-      name = "Profile";
+      name = _defaultName();
     if (name.Length > ElementProfile.MaximumNameLength)
       name = name.Substring(0, ElementProfile.MaximumNameLength).TrimEnd();
     string candidate = name;
-    for (int suffix = 2; NameTaken(candidate, null); suffix++)
+    for (int suffix = 2; taken(candidate); suffix++)
     {
       string number = " " + suffix;
       candidate = name.Substring(0, Math.Min(name.Length, ElementProfile.MaximumNameLength - number.Length)) + number;
@@ -252,6 +278,6 @@ internal sealed class ProfileLibrary
 
   private bool NameTaken(string name, string exceptId) =>
     _settings.Profiles.Exists(profile =>
-      profile.Id != exceptId && string.Equals(profile.Name, name, StringComparison.OrdinalIgnoreCase)
+      profile.Id != exceptId && string.Equals(NameOf(profile), name, StringComparison.OrdinalIgnoreCase)
     );
 }

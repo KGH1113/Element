@@ -5,8 +5,9 @@ using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using Strings = Element.Presentation.Localization.Strings;
+using T = Element.Presentation.Localization.Strings.Profiles;
 
 namespace Element.Presentation.Settings.Profiles;
 
@@ -54,10 +55,10 @@ internal sealed class ProfilesView : View<ProfilesViewModel>
     View count = Text(() => VM.Count).Font(Font.Heading);
     // Import needs the system's file window; without it the button is left out.
     View import = VM.FilesSupported
-      ? Button(Text(L("가져오기", "Import")).Frame(maxWidth: float.PositiveInfinity), () => VM.Import).Frame(height: 44)
+      ? Button(Text(Strings.Common.Import).Frame(maxWidth: float.PositiveInfinity), () => VM.Import).Frame(height: 44)
       : null;
     View create = Button(
-        Text(L("새 프로필", "New profile")).Frame(maxWidth: float.PositiveInfinity),
+        Text(T.NewProfile).Frame(maxWidth: float.PositiveInfinity),
         () => VM.NewProfile,
         ButtonStyle.Prominent
       )
@@ -80,18 +81,16 @@ internal sealed class ProfilesView : View<ProfilesViewModel>
   private View NewProfilePanel() =>
     VStack(
         spacing: 0,
-        Text(L("처음 설정으로 시작해요.", "Starts with the initial settings."))
-          .Font(Font.Caption)
-          .Foreground(Colors.Muted),
+        Text(T.NewPanel.Hint).Font(Font.Caption).Foreground(Colors.Muted),
         HStack(
             spacing: 8,
-            TextField(Bind(() => VM.Creating.Name), L("프로필 이름", "Profile name"))
+            TextField(Bind(() => VM.Creating.Name), T.NewPanel.NamePlaceholder)
               .CharacterLimit(ElementProfile.MaximumNameLength)
               .OnSubmit(_ => VM.Creating.Submit())
               .FocusOn(() => VM.Creating.FocusName)
               .Frame(maxWidth: float.PositiveInfinity),
             Button(
-                Text(L("만들기", "Create")).Frame(maxWidth: float.PositiveInfinity),
+                Text(T.NewPanel.Create).Frame(maxWidth: float.PositiveInfinity),
                 () => VM.Creating.Create,
                 ButtonStyle.Prominent
               )
@@ -194,18 +193,11 @@ internal sealed class ProfilesView : View<ProfilesViewModel>
   private View FontCard() =>
     VStack(
         spacing: 12,
-        Text(L("이 PC에 없는 폰트가 있어요", "Some fonts aren't on this PC")).Font(Font.Heading.Sized(17)),
-        Text(
-            L(
-              "가져온 프로필이 쓰는 폰트예요. 대신 쓸 폰트를 고르면 바로 바뀝니다. 그대로 두면 폰트를 설치하거나 추가할 때까지 기본 폰트로 보여요.",
-              "The profile you imported uses these fonts. Pick one to use instead and it changes right away. Left as is, they show in the default font until you install or add them."
-            )
-          )
-          .Font(Font.Caption)
-          .Foreground(Colors.Muted),
+        Text(T.Fonts.Title).Font(Font.Heading.Sized(17)),
+        Text(T.Fonts.Hint).Font(Font.Caption).Foreground(Colors.Muted),
         // The rows touch; each brings its own space.
         VStack(spacing: 0, ForEach(() => VM.Fonts.Rows, row => row.Use.Key, FontRow)),
-        Button(Text(L("완료", "Done")).Frame(maxWidth: float.PositiveInfinity), () => VM.Fonts.Done)
+        Button(Text(Strings.Common.Done).Frame(maxWidth: float.PositiveInfinity), () => VM.Fonts.Done)
           .Frame(width: 120)
           .Padding(new Insets(4, 0, 0, 0))
       )
@@ -232,11 +224,7 @@ internal sealed class ProfilesView : View<ProfilesViewModel>
       .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading);
 
   private View ChooseFont(ItemSlot<ProfileFontsViewModel.Row> slot) =>
-    Button(
-        Text(L("폰트 고르기", "Choose font")).Frame(maxWidth: float.PositiveInfinity),
-        () => slot.Value.Choose,
-        ButtonStyle.Prominent
-      )
+    Button(Text(T.Fonts.Choose).Frame(maxWidth: float.PositiveInfinity), () => slot.Value.Choose, ButtonStyle.Prominent)
       .Frame(width: 140, height: 40)
       .Popover(Bind(() => slot.Value.PickerOpen), () => FontPicker(slot.Value));
 

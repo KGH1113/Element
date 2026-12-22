@@ -1,7 +1,8 @@
 using Element.Application.Profiles;
 using Element.Configuration.Profiles;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using Strings = Element.Presentation.Localization.Strings;
+using T = Element.Presentation.Localization.Strings.Profiles;
 
 namespace Element.Presentation.Settings.Profiles;
 
@@ -43,7 +44,7 @@ internal sealed class ProfileCardViewModel : ViewModel
   {
     Page = page;
     Id = profile.Id;
-    Show(profile, summary, inUse);
+    Show(page.NameOf(profile), summary, inUse);
     Armed = Computed(() => Page.DeleteArmedId == Id);
     Renaming = Computed(() => Page.RenamingId == Id);
     LineIsProblem = Computed(() => Renaming.Value && Page.RenameProblem.Value.Length > 0);
@@ -57,22 +58,16 @@ internal sealed class ProfileCardViewModel : ViewModel
   }
 
   /// <summary>Takes the profile's name and contents as they are now.</summary>
-  public void Show(ElementProfile profile, ProfileSummary summary, bool inUse)
+  public void Show(string name, ProfileSummary summary, bool inUse)
   {
-    Name = profile.Name;
+    Name = name;
     InUse = inUse;
-    Summary = L(
-      "요소 " + summary.Elements + "개 · 프리셋 " + summary.Presets + "개",
-      summary.Elements
-        + (summary.Elements == 1 ? " element · " : " elements · ")
-        + summary.Presets
-        + (summary.Presets == 1 ? " preset" : " presets")
-    );
+    Summary = T.Card.Summary(Strings.Common.Elements(summary.Elements), T.Card.Presets(summary.Presets));
   }
 
   [ElementUI.Pure]
   private static string StateOf(bool armed, bool inUse) =>
-    armed ? L("한 번 더 누르면 삭제해요", "Press again to delete")
-    : inUse ? L("사용 중", "In use")
-    : L("선택하여 전환", "Click to switch");
+    armed ? T.Card.DeleteConfirm
+    : inUse ? T.Card.InUse
+    : T.Card.SwitchHint;
 }

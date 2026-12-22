@@ -21,6 +21,7 @@ using Element.Infrastructure.Game.Settings;
 using Element.Infrastructure.Mods;
 using Element.Infrastructure.Storage;
 using Element.Infrastructure.TufReplay;
+using Element.Presentation.Localization;
 using Element.Presentation.Notices;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Ui.Declarative;
@@ -73,6 +74,9 @@ internal sealed class ModRuntime : IDisposable
   private UiErrorLog _uiErrors;
   private Action _applySettings;
   private bool _settingsChanged;
+
+  // The language of the published snapshot: it carries the profile's shown name.
+  private bool _publishedKorean;
   private bool _sceneHooked;
   private bool _initialized;
   private bool _disposed;
@@ -268,11 +272,13 @@ internal sealed class ModRuntime : IDisposable
   {
     bool active = _gameKeyLimiter?.Active == true;
     CurrentElement current = Kit.Current;
-    if (!_settingsChanged && current != null && current.KeyLimiter.Active == active)
+    bool korean = Locale.Korean;
+    if (!_settingsChanged && current != null && current.KeyLimiter.Active == active && korean == _publishedKorean)
       return;
     if (_settingsUi.IsEditingLayout)
       return;
     _settingsChanged = false;
+    _publishedKorean = korean;
     Kit.Publish(
       SettingsSnapshot.Capture(_main.Settings, _main.Updates?.AutomaticUpdates == true, active, current),
       _main.LogException

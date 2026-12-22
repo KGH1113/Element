@@ -58,7 +58,7 @@ internal static class ProfileFileTests
     source.Gameplay.Planets.Enabled = true;
     source.Effects.Presets[0].ShortcutKey = UnityEngine.KeyCode.F9;
     source.Effects.Presets[0].ShortcutModifier = UnityEngine.KeyCode.LeftAlt;
-    ProfileLibrary sourceLibrary = new(source, "Default");
+    ProfileLibrary sourceLibrary = new(source, () => "Default");
     ProfileFile exported = sourceLibrary.Export(sourceLibrary.Active.Id, "9.9.9");
     using MemoryStream stream = new();
     ProfileFileCodec.Write(stream, exported);
@@ -74,7 +74,7 @@ internal static class ProfileFileTests
 
     ElementSettings target = Fresh();
     target.Gameplay.Chatter.WindowMs = 77;
-    ProfileLibrary targetLibrary = new(target, "Default");
+    ProfileLibrary targetLibrary = new(target, () => "Default");
     ElementProfile imported = targetLibrary.Import(read.File);
     Check(imported.Name == "Default 2", "an import takes a free name: " + imported.Name);
     Check(targetLibrary.Active == imported && targetLibrary.Profiles.Count == 2, "the import is added and in use");
@@ -99,7 +99,7 @@ internal static class ProfileFileTests
     ElementSettings clash = Fresh();
     clash.SettingsShortcutKey = UnityEngine.KeyCode.F9;
     clash.SettingsShortcutModifier = UnityEngine.KeyCode.LeftAlt;
-    new ProfileLibrary(clash, "Default").Import(read.File);
+    new ProfileLibrary(clash, () => "Default").Import(read.File);
     Check(!clash.Effects.Presets[0].HasShortcut, "a preset shortcut that is this PC's settings shortcut is dropped");
     Check(target.Gameplay.Chatter.WindowMs == 77, "the import keeps this PC's chatter filter");
     Check(targetLibrary.Profiles[0].Content != null, "the profile that was in use keeps its values");
@@ -163,7 +163,7 @@ internal static class ProfileFileTests
       reloads = 0,
       saves = 0;
     ProfileService service = new(
-      new ProfileLibrary(settings, "Default"),
+      new ProfileLibrary(settings, () => "Default"),
       dialogs,
       new ProfileFileStore(),
       () =>
@@ -180,7 +180,7 @@ internal static class ProfileFileTests
     service.Rename(service.Active.Id, "Stream: main?");
 
     dialogs.Next = FileDialogResult.Chosen(Path.Combine(directory, "stream"));
-    ProfileOutcome exported = service.Export(service.Active.Id, "Export").Result;
+    ProfileOutcome exported = service.Export(service.Active.Id, "Export", "Type").Result;
     Check(
       exported.Ok && exported.Detail == "stream." + ProfileFile.Extension,
       "the extension is added: " + exported.Detail
@@ -201,7 +201,7 @@ internal static class ProfileFileTests
 
     dialogs.Next = FileDialogResult.Cancelled;
     Check(
-      service.Import("Import").Problem == ProfileProblem.Cancelled && backups == 0,
+      service.Import("Import", "Type").Problem == ProfileProblem.Cancelled && backups == 0,
       "closing the window changes nothing"
     );
 
@@ -209,13 +209,13 @@ internal static class ProfileFileTests
     File.WriteAllText(notProfile, "hello");
     dialogs.Next = FileDialogResult.Chosen(notProfile);
     Check(
-      service.Import("Import").Problem == ProfileProblem.NotProfile && backups == 0,
+      service.Import("Import", "Type").Problem == ProfileProblem.NotProfile && backups == 0,
       "a wrong file is refused before any backup"
     );
 
     int savesBefore = saves;
     dialogs.Next = FileDialogResult.Chosen(Path.Combine(directory, "stream." + ProfileFile.Extension));
-    ProfileOutcome imported = service.Import("Import");
+    ProfileOutcome imported = service.Import("Import", "Type");
     Check(
       imported.Ok && imported.Saved && imported.Name == "Stream: main? 2",
       "the import is named freely: " + imported.Name
@@ -230,13 +230,13 @@ internal static class ProfileFileTests
 
     dialogs.Throw = true;
     Check(
-      service.Import("Import").Problem == ProfileProblem.DialogUnavailable,
+      service.Import("Import", "Type").Problem == ProfileProblem.DialogUnavailable,
       "a file window that cannot open is reported"
     );
 
-    ProfileService noFiles = new(new ProfileLibrary(Fresh(), "Default"), null, null, null, null, null, "", null);
+    ProfileService noFiles = new(new ProfileLibrary(Fresh(), () => "Default"), null, null, null, null, null, "", null);
     Check(
-      !noFiles.FilesSupported && noFiles.Import("Import").Problem == ProfileProblem.DialogUnavailable,
+      !noFiles.FilesSupported && noFiles.Import("Import", "Type").Problem == ProfileProblem.DialogUnavailable,
       "no file windows, no import"
     );
   }
@@ -246,7 +246,7 @@ internal static class ProfileFileTests
     using TempFolder folder = new("element-profile-tests-");
     string directory = folder.Path;
     ElementSettings settings = Fresh();
-    new ProfileLibrary(settings, "Default");
+    new ProfileLibrary(settings, () => "Default");
     SettingsBackup backup = new(directory, () => settings);
     for (int i = 0; i < SettingsBackup.Kept + 3; i++)
       backup.Write();

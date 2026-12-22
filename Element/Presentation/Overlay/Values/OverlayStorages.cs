@@ -216,10 +216,10 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         output.Append(value.Rgba.ToHex());
         break;
       case OverlayValueType.Key:
-        output.Append(OverlayKeyLabels.Label(value.Words.ToString()));
+        output.Append(OverlayKeyLabels.Label(value.Text));
         break;
       case OverlayValueType.Point:
-        output.Append(value.Point.ToString());
+        output.Append(value.PointName);
         break;
       case OverlayValueType.List:
         for (int i = 0; i < value.Count; i++)

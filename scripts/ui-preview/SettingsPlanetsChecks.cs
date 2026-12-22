@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Element.Configuration.Gameplay;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
@@ -12,7 +13,6 @@ using ElementUI.Ugui;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Editor
 {
@@ -65,7 +65,7 @@ namespace Element.Editor
         && Sources(check).Length == 3 && Sources(check).All(button => !button.interactable),
         "with custom planets off, no part's color source or color can be edited");
       Assert(!Switches(check)[1].interactable, "with custom planets off, the planet's own switch is off too");
-      Assert(Caption(check) == L("미리보기 · 게임에는 적용 안 됨", "Preview · not applied"),
+      Assert(Caption(check) == Strings.Gameplay.Planets.PreviewNotApplied,
         "the preview says it isn't applied while custom planets are off");
       int before = preview.Calls;
       Press(Switches(check)[0]);
@@ -78,14 +78,14 @@ namespace Element.Editor
       }
       Assert(Swatches(check).All(button => button.interactable) && Sources(check).All(button => button.interactable),
         "with the planet customized, its body, trail and ring can be edited");
-      Assert(Caption(check) == L("색상 미리보기", "Color preview"), "the preview names what it shows");
+      Assert(Caption(check) == Strings.Gameplay.Planets.Preview, "the preview names what it shows");
 
       before = preview.Calls;
       Press(Sources(check)[0]);
       Frame();
       Assert(preview.Calls > before && !preview.Snapshot.Body.OverrideColor && !planets.Red.Body.OverrideColor,
         "switching Body to the map's color reaches the renderer at once");
-      Assert(Sources(check)[0].GetComponentInChildren<TextMeshProUGUI>().text == L("맵 색상", "Map color"),
+      Assert(Sources(check)[0].GetComponentInChildren<TextMeshProUGUI>().text == Strings.Gameplay.Planets.GameColor,
         "Body's source button says it follows the map");
 
       // Body: the picker opens under its button, over a layer that closes it.
@@ -94,7 +94,7 @@ namespace Element.Editor
       ColorPickerViewModel picker = Picker(host);
       Assert(picker != null && ColorPickerProbe.Shown(Input(host, "HEX color")) && host.Root.HasOverlay && Backdrop(check) != null,
         "Body's color opens the color picker with a layer behind it that closes it");
-      Assert(Title(host) == L("공 색상", "Body color") && picker.Title.Value == Title(host), "the picker names the part it colors");
+      Assert(Title(host) == Strings.Gameplay.Planets.BallColor && picker.Title.Value == Title(host), "the picker names the part it colors");
       Transform layer = Overlays(check);
       Assert(layer.GetSiblingIndex() == layer.parent.childCount - 1, "the open picker draws, and takes clicks, in front of the page");
       if (check.Name == "planets-ko-720")
@@ -114,7 +114,7 @@ namespace Element.Editor
       Assert(preview.Calls > before && preview.Snapshot.Body.ColorHex == "#2468AC"
         && preview.Snapshot.Body.Opacity == 50 && preview.Snapshot.Body.OverrideColor,
         "a new Body color becomes a custom color at once and keeps its opacity");
-      Assert(Sources(check)[0].GetComponentInChildren<TextMeshProUGUI>().text == L("직접 지정", "Custom color"),
+      Assert(Sources(check)[0].GetComponentInChildren<TextMeshProUGUI>().text == Strings.Gameplay.Planets.OwnColor,
         "Body's source button says the color is custom after a color is picked");
       Assert(Near(Dot(Swatches(check)[0]).color, new Color32(0x24, 0x68, 0xAC, 0xFF)),
         "Body's button shows the picked color, opaque");
@@ -184,7 +184,7 @@ namespace Element.Editor
       page.RefreshPreview();
       check.Settle();
       RawImage image = Image(check);
-      Assert(!image.enabled && image.texture == null && Caption(check) == L("공 미리보기를 불러올 수 없습니다.", "Planet preview is unavailable."),
+      Assert(!image.enabled && image.texture == null && Caption(check) == Strings.Gameplay.Planets.PreviewFailed,
         "without the game's drawing the preview clears and says it is unavailable");
       preview.Available = true;
       page.RefreshPreview();
@@ -351,7 +351,7 @@ namespace Element.Editor
 
     private static Pressable[] Tabs(SettingsCheck check)
     {
-      string[] names = { L("불", "Fire"), L("얼음", "Ice"), L("바람", "Wind") };
+      string[] names = { Strings.Gameplay.Planets.Fire, Strings.Gameplay.Planets.Ice, Strings.Gameplay.Planets.Wind };
       Pressable[] all = Active<Pressable>(check);
       return names.Select(name => all.Single(button => button.name == "Option " + name)).ToArray();
     }
@@ -359,8 +359,8 @@ namespace Element.Editor
     /// <summary>Each part's map/custom button, Body first.</summary>
     private static Pressable[] Sources(SettingsCheck check)
     {
-      string custom = L("직접 지정", "Custom color"),
-        map = L("맵 색상", "Map color");
+      string custom = Strings.Gameplay.Planets.OwnColor,
+        map = Strings.Gameplay.Planets.GameColor;
       return Active<TextMeshProUGUI>(check)
         .Where(text => text.text == custom || text.text == map)
         .Select(text => text.GetComponentInParent<Pressable>())
@@ -387,9 +387,9 @@ namespace Element.Editor
     {
       string[] captions =
       {
-        L("색상 미리보기", "Color preview"),
-        L("미리보기 · 게임에는 적용 안 됨", "Preview · not applied"),
-        L("공 미리보기를 불러올 수 없습니다.", "Planet preview is unavailable."),
+        Strings.Gameplay.Planets.Preview,
+        Strings.Gameplay.Planets.PreviewNotApplied,
+        Strings.Gameplay.Planets.PreviewFailed,
       };
       return Active<TextMeshProUGUI>(check).Single(text => captions.Contains(text.text));
     }
@@ -399,7 +399,7 @@ namespace Element.Editor
     /// <summary>The preview left of the rows: the planet's own switch row starts past the drawing.</summary>
     private static bool Beside(SettingsCheck check)
     {
-      TextMeshProUGUI label = Active<TextMeshProUGUI>(check).Single(text => text.text == L("이 행성에 적용", "Customize this planet"));
+      TextMeshProUGUI label = Active<TextMeshProUGUI>(check).Single(text => text.text == Strings.Gameplay.Planets.ApplyToThis);
       return Left(label.rectTransform) >= Right(Image(check).rectTransform) - .5f;
     }
 

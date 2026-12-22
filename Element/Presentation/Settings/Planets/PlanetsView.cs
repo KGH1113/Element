@@ -1,13 +1,13 @@
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.Planets;
 
 /// <summary>
 /// Custom planets on or off, a tab per planet, and for the picked planet its
-/// preview beside its body, trail and ring. The rows edit whichever planet is
+/// preview beside its ball, tail and ring. The rows edit whichever planet is
 /// picked. A narrow window puts the preview above the rows, and on a very
 /// narrow one each row's buttons go under its name.
 /// </summary>
@@ -26,17 +26,15 @@ internal sealed class PlanetsView : View<PlanetsViewModel>
           spacing: 16,
           VStack(
             spacing: 4,
-            Text(L("행성 꾸미기", "Custom planets")),
-            Text(L("행성별 색상과 불투명도를 직접 설정합니다.", "Set color and opacity for each planet."))
-              .Font(Font.Caption)
-              .Foreground(Colors.Muted)
+            Text(T.Planets.Custom),
+            Text(T.Planets.CustomDetail).Font(Font.Caption).Foreground(Colors.Muted)
           ),
           Spacer(),
           Toggle("", Bind(() => VM.Settings.Gameplay.Planets.Enabled))
         )
         .Padding(20, 16)
         .Background(Colors.Surface, 12),
-      Picker("", new[] { L("불", "Fire"), L("얼음", "Ice"), L("바람", "Wind") }, Bind(() => VM.Planet)),
+      Picker("", new[] { T.Planets.Fire, T.Planets.Ice, T.Planets.Wind }, Bind(() => VM.Planet)),
       ViewThatFits(
         Beside(268).Frame(minWidth: 760, maxWidth: float.PositiveInfinity),
         Beside(200).Frame(minWidth: 600, maxWidth: float.PositiveInfinity),
@@ -64,11 +62,11 @@ internal sealed class PlanetsView : View<PlanetsViewModel>
       .Padding(16)
       .Background(Colors.Surface, 12);
 
-  /// <summary>Whether the picked planet's own colors apply, then its body, trail and ring; off while custom planets are off.</summary>
+  /// <summary>Whether the picked planet's own colors apply, then its ball, tail and ring; off while custom planets are off.</summary>
   private View Rows() =>
     VStack(
       spacing: 8,
-      Toggle(L("이 행성에 적용", "Customize this planet"), Bind(() => VM.Picked.Value.Profile.Enabled))
+      Toggle(T.Planets.ApplyToThis, Bind(() => VM.Picked.Value.Profile.Enabled))
         .Disabled(() => !VM.Settings.Gameplay.Planets.Enabled)
         .Frame(maxWidth: float.PositiveInfinity, height: 56)
         .Padding(0, 16)
@@ -88,11 +86,7 @@ internal sealed class PlanetsView : View<PlanetsViewModel>
     PlanetPartViewModel kind = VM.Fire.Parts[index];
     View Source() =>
       Button(
-          Text(() =>
-              VM.Picked.Value.Parts[index].Appearance.OverrideColor
-                ? L("직접 지정", "Custom color")
-                : L("맵 색상", "Map color")
-            )
+          Text(() => VM.Picked.Value.Parts[index].Appearance.OverrideColor ? T.Planets.OwnColor : T.Planets.GameColor)
             .Frame(maxWidth: float.PositiveInfinity),
           () => VM.Picked.Value.Parts[index].ToggleSource
         )

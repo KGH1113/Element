@@ -1,0 +1,63 @@
+{
+  "judgment": {
+    "title": "판정 표시",
+    "hintLinked": "보여 줄 판정을 골라 주세요. 얼불춤의 ‘판정 텍스트 숨기기’와 함께 바뀌어요.",
+    "hintUnlinked": "보여 줄 판정을 골라 주세요. 경쟁 모드를 켜면 얼불춤 설정과 함께 바뀌어요.",
+    "showAll": "모두 보이기",
+    "hideAll": "모두 숨기기",
+    "perfectPair": "-정확 / 정확+"
+  },
+  "planets": {
+    "title": "행성",
+    "custom": "행성 꾸미기",
+    "customDetail": "행성마다 색과 불투명도를 직접 정해요.",
+    "fire": "불",
+    "ice": "얼음",
+    "wind": "바람",
+    "applyToThis": "이 행성에 적용",
+    "ball": "공",
+    "tail": "꼬리",
+    "ring": "고리",
+    "ballColor": "공 색",
+    "tailColor": "꼬리 색",
+    "ringColor": "고리 색",
+    "ownColor": "직접 지정",
+    "gameColor": "게임 색",
+    "preview": "색 미리보기",
+    "previewNotApplied": "미리보기 · 게임에는 적용 안 됨",
+    "previewFailed": "미리보기를 불러오지 못했어요. 계속 안 보이면 얼불춤을 다시 켜 주세요."
+  },
+  "editor": {
+    "title": "에디터 편의 기능",
+    "selectionTab": "선택 정보",
+    "editingTab": "편집 동작",
+    "tileAngle": "타일 각도",
+    "tileAngleDetail": "선택한 타일의 각도 합계",
+    "beatCount": "박자 수",
+    "beatCountDetail": "선택 구간의 박자 합계",
+    "tileCount": "타일 수",
+    "tileCountDetail": "선택한 타일의 개수",
+    "duration": "구간 시간",
+    "durationDetail": "선택 구간의 재생 시간",
+    "excludeLast": "마지막 간격 제외",
+    "excludeLastDetail": "각도·박자·시간을 선택 구간의 마지막 타일까지만 계산해요.",
+    "fineRotation": "정밀 회전",
+    "fineRotationDetail": "{{keys}} + 쉼표·마침표로 타일을 회전 각도만큼 돌려요.",
+    "stepAngle": "회전 각도",
+    "stepAngleError": "0.1°부터 180° 사이의 각도를 입력해 주세요.",
+    "moveEvents": "이벤트 위치 함께 바꾸기",
+    "moveEventsDetail": "타일을 뒤집거나 돌리면 그 타일의 카메라·길 이벤트 위치도 함께 바꿔요."
+  },
+  "chatter": {
+    "title": "채터 블로커",
+    "detail": "튀어서 두 번 들어온 입력은 한 번으로 쳐요.",
+    "threshold": "채터 기준 시간",
+    "thresholdDetail": "같은 키가 이 시간 안에 또 눌리면 무시해요. 빠르게 연타하는 키는 아래에 넣어 주세요.",
+    "blocked": "얼불춤을 켠 뒤 막은 입력: {{blocked, number}}",
+    "otherBlocker": "KeyboardChatterBlocker도 켜져 있어요. 입력이 두 번 걸러지지 않게 한쪽만 켜 주세요.",
+    "ignoredKeys": "막지 않을 키",
+    "ignoredKeysDetail": "이 키들은 아무리 빠르게 연타해도 막지 않아요.",
+    "capturingDetail": "키를 누르면 목록에 넣고, 이미 있는 키는 빼요. 끝나면 ‘완료’나 Esc를 눌러 주세요.",
+    "changeKeys": "키 바꾸기"
+  }
+}

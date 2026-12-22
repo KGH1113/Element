@@ -1,0 +1,63 @@
+{
+  "judgment": {
+    "title": "Judgment visuals",
+    "hintLinked": "Choose the popups to show. Synced with ADOFAI's Hide Judgment Text.",
+    "hintUnlinked": "Choose the popups to show. Turn on Competitive Mode to sync with ADOFAI.",
+    "showAll": "Show all",
+    "hideAll": "Hide all",
+    "perfectPair": "Perfect − / +"
+  },
+  "planets": {
+    "title": "Planets",
+    "custom": "Custom planets",
+    "customDetail": "Set your own color and opacity for each planet.",
+    "fire": "Fire",
+    "ice": "Ice",
+    "wind": "Wind",
+    "applyToThis": "Customize this planet",
+    "ball": "Ball",
+    "tail": "Tail",
+    "ring": "Ring",
+    "ballColor": "Ball color",
+    "tailColor": "Tail color",
+    "ringColor": "Ring color",
+    "ownColor": "Custom color",
+    "gameColor": "Game color",
+    "preview": "Color preview",
+    "previewNotApplied": "Preview · not applied",
+    "previewFailed": "Couldn't load the preview. If it stays blank, restart ADOFAI."
+  },
+  "editor": {
+    "title": "Editor tweaks",
+    "selectionTab": "Selection",
+    "editingTab": "Editing",
+    "tileAngle": "Tile angle",
+    "tileAngleDetail": "Total angle of the selected tiles",
+    "beatCount": "Beat count",
+    "beatCountDetail": "Beats in your selection",
+    "tileCount": "Tile count",
+    "tileCountDetail": "Number of selected tiles",
+    "duration": "Duration",
+    "durationDetail": "Playback time of your selection",
+    "excludeLast": "Exclude last interval",
+    "excludeLastDetail": "Counts angle, beats and time only up to the last selected tile.",
+    "fineRotation": "Fine rotation",
+    "fineRotationDetail": "{{keys}} + comma or period rotates tiles by the step angle.",
+    "stepAngle": "Step angle",
+    "stepAngleError": "Enter an angle from 0.1° to 180°.",
+    "moveEvents": "Move event positions too",
+    "moveEventsDetail": "Flipping or rotating a tile also moves the positions in its camera and track events."
+  },
+  "chatter": {
+    "title": "Chatter blocker",
+    "detail": "Counts a bouncing key press only once.",
+    "threshold": "Chatter threshold",
+    "thresholdDetail": "A key pressed again within this time is ignored. Add keys you repeat quickly to the list below.",
+    "blocked": "Blocked since ADOFAI started: {{blocked, number}}",
+    "otherBlocker": "KeyboardChatterBlocker is also on. Turn one of them off so input isn't filtered twice.",
+    "ignoredKeys": "Keys never blocked",
+    "ignoredKeysDetail": "These keys are never blocked, however fast you press them.",
+    "capturingDetail": "Press a key to add it, or a listed key to remove it. Press Done or Esc when you're finished.",
+    "changeKeys": "Change keys"
+  }
+}

@@ -25,6 +25,7 @@ using Element.Presentation.Ui.Widgets;
 using ElementUI.Ugui;
 using TMPro;
 using UnityEngine;
+using Element.Presentation.Localization;
 
 namespace Element.Editor
 {
@@ -59,7 +60,7 @@ namespace Element.Editor
       LinePieceViewModel made = dock.Vm.Line.Root.Pieces.Length == 1 ? dock.Vm.Line.Root.Pieces[0] : null;
       Assert(dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.If
         && formulas.Editing.Problem != null && document.Document[0].SizeFormula == sizeBefore
-        && made != null && made.Label == L("조건", "Condition") && made.IsFunction && made.Kind == LinePieceKind.Function
+        && made != null && made.Label == Strings.Functions.NameById(OverlayFunctions.If) && made.IsFunction && made.Kind == LinePieceKind.Function
         && made.Slots.Length == 5 && !made.Slots[OverlayFunctions.Sign].Empty && made.Slots.Count(slot => slot.Empty) == 4,
         "a condition starts with equality between two inputs and both answers empty: " + dock.FormulaText);
       Rect place = ScreenRectOf(dock.MethodRoot);
@@ -178,7 +179,7 @@ namespace Element.Editor
       SaveFrame(camera, texture, canvases, name + "-variable-nested");
       Press(ForkSlot(dock, OverlayFunctions.Left));
       Settle();
-      Assert(formulas.Editing.Depth == 2 && formulas.Editing.LineStep == 1 && dock.Vm.Line.Name == L("아니면", "Otherwise")
+      Assert(formulas.Editing.Depth == 2 && formulas.Editing.LineStep == 1 && dock.Vm.Line.Name == Strings.Functions.SlotById("otherwise")
         && dock.Vm.Morphing.Value && dock.Vm.Inner.Key.Value == OverlayFunctions.If
         && dock.Vm.Inner.In.Value == OverlayFunctions.Left && LineFunction(dock).Slots[OverlayFunctions.Left].Targeted,
         "a nested condition opens at its left operand");
@@ -268,7 +269,7 @@ namespace Element.Editor
       }
       SaveFrame(camera, texture, canvases, name + "-variable-color");
       SaveFrameLarge(camera, canvases, name + "-variable-color-2x");
-      CheckLineFunction(dock, OverlayFunctions.Otherwise, L("아니면", "Otherwise"), "the color's condition");
+      CheckLineFunction(dock, OverlayFunctions.Otherwise, Strings.Functions.SlotById("otherwise"), "the color's condition");
       Rect pickerPlace = ScreenRectOf(picker.Root), methodBottom = ScreenRectOf(dock.MethodRoot);
       Assert(picker.InCompactPlace && Mathf.Abs(pickerPlace.yMax - methodBottom.yMax) < 1 && pickerPlace.yMin >= methodBottom.yMin - .5f
         && Mathf.Abs(pickerPlace.height / methodBottom.height - 1) < .05f,

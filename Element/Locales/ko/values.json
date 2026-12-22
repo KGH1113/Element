@@ -27,7 +27,7 @@
     "make-round": "자릿수",
     "make-mix": "섞기",
     "make-tone": "색 조절",
-    "make-cut": "글자 자르기",
+    "make-cut": "텍스트 자르기",
     "clock": "현재 시각",
     "pressed-keys": "눌린 키",
     "hit-count": "판정 횟수",

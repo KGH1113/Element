@@ -11,6 +11,7 @@ using ElementUI;
 using UnityEngine;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -92,7 +93,7 @@ internal sealed class ConditionView : View<FunctionFormViewModel>
                 () => sign.Sign.Value,
                 op =>
                   op == '~'
-                    ? Text(UiLocale.L("포함", "has")).Font(Font.Caption.Sized(12)).Foreground(_accent)
+                    ? Text(T.Sign.Has).Font(Font.Caption.Sized(12)).Foreground(_accent)
                     : Image(ElementIcons.Of(IconOf(op)), _signIcon).Foreground(_accent)
               )
               .Frame(width: _sign, height: _sign),

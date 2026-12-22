@@ -125,8 +125,8 @@ internal sealed class StorageEntries : IStorageActions
     return field switch
     {
       InitialField => T.Line.First(whose),
-      NewRuleField => T.Line.Condition(whose, storage.Rules.Count + 1),
-      WhenField => T.Line.Condition(whose, rule + 1),
+      NewRuleField => T.Line.Condition(name: whose, number: storage.Rules.Count + 1),
+      WhenField => T.Line.Condition(name: whose, number: rule + 1),
       _ => whose + " › " + (rule + 1) + " →",
     };
   }

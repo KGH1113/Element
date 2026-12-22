@@ -696,7 +696,7 @@ namespace Element.Editor
       // A shape's number lays its condition out on the line the same way, and Esc steps back out of a slot before it closes the field.
       Press(DockChip(dock, "Value make-condition"));
       Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
-      CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
+      CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, Element.Presentation.Localization.Strings.Functions.SlotById("then"), "a shape's border width");
       Assert(LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Left].Pieces.Length == 1
         && LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Then].Empty,
         "the picked number is the left operand and the answer is ready to type");

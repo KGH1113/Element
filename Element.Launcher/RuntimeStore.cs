@@ -11,15 +11,6 @@ namespace Element.Launcher;
 /// <summary>Runtime/state.json and the version folders it refers to.</summary>
 internal sealed class RuntimeStore
 {
-  // Files the mod kept at its root before versioned runtimes.
-  private static readonly string[] LegacyFiles =
-  {
-    ModLayout.PayloadAssembly,
-    "Element.pdb",
-    "libElementTrackpad.dylib",
-  };
-  private static readonly string[] LegacyDirectories = { "native", "Assets" };
-
   private readonly string _install;
   private readonly string _statePath;
 
@@ -39,7 +30,7 @@ internal sealed class RuntimeStore
     if (!File.Exists(_statePath) && File.Exists(backup))
       File.Move(backup, _statePath);
     if (!File.Exists(_statePath))
-      throw new InvalidDataException("Runtime/state.json is missing. Reinstall Element.");
+      throw new InvalidDataException("Runtime/state.json is missing. Reinstall " + ModLayout.ModId + ".");
     RuntimeState state;
     try
     {
@@ -47,14 +38,14 @@ internal sealed class RuntimeStore
     }
     catch (JsonException exception)
     {
-      throw new InvalidDataException("Runtime/state.json is unreadable. Reinstall Element.", exception);
+      throw new InvalidDataException("Runtime/state.json is unreadable. Reinstall " + ModLayout.ModId + ".", exception);
     }
     if (
       state == null
       || state.SchemaVersion != RuntimeState.CurrentSchema
       || !SemanticVersion.TryParse(state.Current, out _)
     )
-      throw new InvalidDataException("Runtime/state.json is invalid. Reinstall Element.");
+      throw new InvalidDataException("Runtime/state.json is invalid. Reinstall " + ModLayout.ModId + ".");
     state.Failed ??= new List<string>();
 
     if (!string.IsNullOrWhiteSpace(state.Trial))
@@ -223,15 +214,16 @@ internal sealed class RuntimeStore
     }
   }
 
-  // Extracting a new package over an older install leaves its root payload behind.
+  // Extracting a new package over an install from before versioned runtimes leaves its root payload behind.
   private void CleanupLegacyPayload()
   {
-    foreach (string file in LegacyFiles)
+    TryDeleteFile(Path.Combine(_install, ModLayout.PayloadAssembly));
+    foreach (string file in ModIdentity.OldFiles)
       TryDeleteFile(Path.Combine(_install, file));
     // UMM's private copies of the DLL it used to load from the root.
     foreach (string cache in Directory.GetFiles(_install, ModLayout.PayloadAssembly + ".*.cache"))
       TryDeleteFile(cache);
-    foreach (string directory in LegacyDirectories)
+    foreach (string directory in ModIdentity.OldFolders)
       TryDeleteDirectory(Path.Combine(_install, directory));
   }
 

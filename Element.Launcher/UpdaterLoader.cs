@@ -12,6 +12,7 @@ namespace Element.Launcher;
 /// <summary>Runs the updater that shipped with the running version.</summary>
 internal static class UpdaterLoader
 {
+  // The same for every mod, whose updaters share these sources.
   private const string EntryType = "Element.Updater.EntryPoint";
   private const string EntryMethod = "Resolve";
 

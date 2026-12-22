@@ -97,6 +97,8 @@ namespace Element.Editor
       foreach (string font in new[] { GeorgiaFile, TypewriterFile })
         File.Copy(font, Path.Combine(_fonts, Path.GetFileName(font)));
       PrepareImages();
+      // The stub game starts in Korean; Element is told so, as its first frame would.
+      RDString.language = RDString.language;
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
       // UI_PREVIEW_ONLY=keyviewer draws only Element's own key viewers and checks their allocations.

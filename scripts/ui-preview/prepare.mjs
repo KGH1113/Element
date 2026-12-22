@@ -19,6 +19,8 @@ const folders = [
   'Element/Application/Settings',
   'Element/Application/Effects',
   'Element/Application/Input',
+  'Element/Application/Localization',
+  'Element/Presentation/Localization',
   'Element/Application/Fonts',
   'Element/Application/Images',
   'Element/Application/Layout',

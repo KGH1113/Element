@@ -21,6 +21,7 @@ using Element.Infrastructure.Game.Settings;
 using Element.Infrastructure.Mods;
 using Element.Infrastructure.Storage;
 using Element.Infrastructure.TufReplay;
+using Element.Presentation.Localization;
 using Element.Presentation.Notices;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Ui.Declarative;
@@ -98,6 +99,7 @@ internal sealed class ModRuntime : IDisposable
     {
       // Before any screen is made: what ElementUI catches reaches the log.
       _uiErrors ??= new UiErrorLog(_main.LogException);
+      Locale.Use(_main.LanguageSource.Current);
       InputGate.Connect(GameAsyncInput.Clear);
       _keyLimiter = new KeyLimiterService(new KeyLimiterKeyResolver(), () => _main.Settings.KeyViewerOnlyInput);
       _gameKeyLimiter = CreateGameKeyLimiter(_keyLimiter);
@@ -204,6 +206,8 @@ internal sealed class ModRuntime : IDisposable
       _applySettings = _session.ApplySettings;
       _frameLoop = new FrameLoop(
         _guard,
+        // Before every task that draws: each screen compares what it was drawn in.
+        new FrameTask("Follow ADOFAI's language", FollowLanguage),
         // Route precise scroll before the viewport considers Unity's legacy wheel.
         new FrameTask("Move the editor with the trackpad", () => _trackpad?.Tick()),
         // The ElementNoteMod window stands over everything; settings wait while it is open.
@@ -240,6 +244,8 @@ internal sealed class ModRuntime : IDisposable
       throw;
     }
   }
+
+  private void FollowLanguage() => Locale.Use(_main.LanguageSource.Current);
 
   /// <summary>UnityModManager's per-frame update, in every scene.</summary>
   public void Tick() => _frameLoop?.Tick();

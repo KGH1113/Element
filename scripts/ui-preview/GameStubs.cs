@@ -2,7 +2,22 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-public static class RDString { public static SystemLanguage language = SystemLanguage.Korean; }
+public static class RDString
+{
+  private static SystemLanguage _language = SystemLanguage.Korean;
+  // Element follows the game's language once a frame; here it follows as soon as a check picks one.
+  public static SystemLanguage language
+  {
+    get => _language;
+    set
+    {
+      _language = value;
+      Element.Presentation.Localization.Locale.Use(value == SystemLanguage.Korean
+        ? Element.Application.Localization.Language.Korean
+        : Element.Application.Localization.Language.English);
+    }
+  }
+}
 public static class ADOBase
 {
   public class Controller { public bool paused; }

@@ -28,7 +28,7 @@ public sealed class ElementSettings : UnityModManager.ModSettings
   public ElementNoteModNotice ElementNoteModNotice = ElementNoteModNotice.Pending;
 
   /// <summary>The version SettingsMigrator brings settings to. Raise it with each new migration step.</summary>
-  public const int CurrentSettingsVersion = 15;
+  public const int CurrentSettingsVersion = 16;
 
   public const string DefaultHighlightColor = "#BA712B";
 

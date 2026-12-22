@@ -4,6 +4,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.ColorPicker;
@@ -15,8 +16,8 @@ using Element.Presentation.OverlayEditor.Parts.Place;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.Graphics;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using NVector2 = System.Numerics.Vector2;
+using T = Element.Presentation.Localization.Strings.ShapeEditor;
 
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
@@ -96,7 +97,7 @@ internal sealed class ShapeNumbers
   public PropertyButtonViewModel BuildStrokeWidth() =>
     _strokeWidth = new PropertyButtonViewModel(
       "Border width",
-      L("두께", "Width"),
+      Strings.Common.Measure.Thickness,
       () => _editor.Activate(StrokeKey),
       field: OverlayValueType.Number
     );
@@ -118,7 +119,7 @@ internal sealed class ShapeNumbers
     );
     return _shadowPlace = new PropertyButtonViewModel(
       "Shadow place",
-      L("위치", "Offset"),
+      Strings.Common.Shadow.Offset,
       () => _editor.Activate(ShadowXKey),
       field: OverlayValueType.Number,
       parts: new[] { _shadowX, _shadowY }
@@ -128,7 +129,7 @@ internal sealed class ShapeNumbers
   public PropertyButtonViewModel BuildShadowSize() =>
     _shadowSize = new PropertyButtonViewModel(
       "Shadow size",
-      L("두께", "Thickness"),
+      Strings.Common.Measure.Thickness,
       () => _editor.Activate(ShadowSizeKey),
       field: OverlayValueType.Number
     );
@@ -136,7 +137,7 @@ internal sealed class ShapeNumbers
   public PropertyButtonViewModel BuildShadowBlur() =>
     _shadowBlur = new PropertyButtonViewModel(
       "Shadow blur",
-      L("흐림", "Blur"),
+      Strings.Common.Shadow.Blur,
       () => _editor.Activate(ShadowBlurKey),
       field: OverlayValueType.Number
     );
@@ -500,23 +501,23 @@ internal sealed class ShapeNumbers
   /// <summary>The open number's name in the dock.</summary>
   public string Name(string key) =>
     ShapeImage.Owns(key) ? ShapeImage.Name(key)
-    : key == GrowFrom.Key ? L("기준점", "Grow from")
+    : key == GrowFrom.Key ? Strings.Common.GrowFrom
     : ElementPlace.Owns(key) ? ElementPlace.Name(key)
     : _gradient.Name(Kind(key, out _))
       ?? Kind(key, out int index) switch
       {
-        ShapeMeasures.WidthKey => L("너비", "Width"),
-        ShapeMeasures.HeightKey => L("높이", "Height"),
-        StrokeKey => L("테두리 두께", "Border width"),
-        ShapeMeasures.RotationKey => L("회전", "Rotation"),
-        "fill-opacity" => L("채우기 불투명도", "Fill opacity"),
-        "stroke-opacity" => L("테두리 불투명도", "Border opacity"),
-        ShapeColors.ShadowOpacity => L("그림자 불투명도", "Shadow opacity"),
-        ShadowXKey => L("그림자 위치 →", "Shadow offset →"),
-        ShadowYKey => L("그림자 위치 ↓", "Shadow offset ↓"),
-        ShadowSizeKey => L("그림자 두께", "Shadow thickness"),
-        ShadowBlurKey => L("그림자 흐림", "Shadow blur"),
-        _ => L("꼭짓점 ", "Corner ") + (index + 1) + L(" 둥글기", " rounding"),
+        ShapeMeasures.WidthKey => Strings.Common.Measure.Width,
+        ShapeMeasures.HeightKey => Strings.Common.Measure.Height,
+        StrokeKey => T.Border.Thickness,
+        ShapeMeasures.RotationKey => Strings.Common.Measure.Rotation,
+        "fill-opacity" => T.Fill.Opacity,
+        "stroke-opacity" => T.Border.Opacity,
+        ShapeColors.ShadowOpacity => Strings.Common.Shadow.Opacity,
+        ShadowXKey => Strings.Common.Shadow.OffsetX,
+        ShadowYKey => Strings.Common.Shadow.OffsetY,
+        ShadowSizeKey => Strings.Common.Shadow.Thickness,
+        ShadowBlurKey => Strings.Common.Shadow.BlurName,
+        _ => T.Corner.RoundingOf(index + 1),
       };
 
   /// <summary>The open number's result as the dock shows it, with its unit.</summary>

@@ -21,6 +21,7 @@ using Element.Infrastructure.Game.Settings;
 using Element.Infrastructure.Mods;
 using Element.Infrastructure.Storage;
 using Element.Infrastructure.TufReplay;
+using Element.Presentation.Localization;
 using Element.Presentation.Notices;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Ui.Declarative;
@@ -98,6 +99,7 @@ internal sealed class ModRuntime : IDisposable
     {
       // Before any screen is made: what ElementUI catches reaches the log.
       _uiErrors ??= new UiErrorLog(_main.LogException);
+      Locale.Use(_main.LanguageSource.Current);
       InputGate.Connect(GameAsyncInput.Clear);
       _keyLimiter = new KeyLimiterService(new KeyLimiterKeyResolver(), () => _main.Settings.KeyViewerOnlyInput);
       _gameKeyLimiter = CreateGameKeyLimiter(_keyLimiter);
@@ -117,7 +119,12 @@ internal sealed class ModRuntime : IDisposable
       _overlayKeys.SetFocus(UnityEngine.Application.isFocused);
       UnityEngine.Application.focusChanged += _overlayKeys.SetFocus;
       GameHooks.OverlayKeys = _overlayKeys;
-      _editorTweaks = new GuardedEditorTweaks(_main.Settings.Gameplay.Editor, _main.LogException);
+      _editorTweaks = new GuardedEditorTweaks(
+        _main.Settings.Gameplay.Editor,
+        new EditorSelectionWords(),
+        _main.LanguageSource,
+        _main.LogException
+      );
       GameHooks.EditorTweaks = _editorTweaks;
       _planetAppearance = new GuardedPlanetAppearance(_main.Settings.Gameplay.Planets, _main.LogException);
       GameHooks.PlanetAppearance = _planetAppearance;
@@ -178,6 +185,7 @@ internal sealed class ModRuntime : IDisposable
         _offlineRender
       );
       _settingsUi.SettingsChanged += SettingsChanged;
+      Locale.Changed += LanguageChanged;
       _session = new GameplaySession(
         () => _main.Settings,
         _playState,
@@ -204,6 +212,8 @@ internal sealed class ModRuntime : IDisposable
       _applySettings = _session.ApplySettings;
       _frameLoop = new FrameLoop(
         _guard,
+        // Before every task that draws: each screen compares what it was drawn in.
+        new FrameTask("Follow ADOFAI's language", FollowLanguage),
         // Route precise scroll before the viewport considers Unity's legacy wheel.
         new FrameTask("Move the editor with the trackpad", () => _trackpad?.Tick()),
         // The ElementNoteMod window stands over everything; settings wait while it is open.
@@ -239,6 +249,16 @@ internal sealed class ModRuntime : IDisposable
       Dispose();
       throw;
     }
+  }
+
+  private void FollowLanguage() => Locale.Use(_main.LanguageSource.Current);
+
+  // Screens draw themselves again. This is what keeps words outside them: the
+  // names in the published settings and the level editor's selection label.
+  private void LanguageChanged()
+  {
+    SettingsChanged();
+    _editorTweaks?.InvalidateEditor();
   }
 
   /// <summary>UnityModManager's per-frame update, in every scene.</summary>
@@ -343,6 +363,7 @@ internal sealed class ModRuntime : IDisposable
 
     _elementNoteModMove?.Dispose();
     _elementNoteModMove = null;
+    Locale.Changed -= LanguageChanged;
     if (_settingsUi != null)
       _settingsUi.SettingsChanged -= SettingsChanged;
     _settingsUi?.Dispose();

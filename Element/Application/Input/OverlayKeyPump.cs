@@ -18,6 +18,9 @@ internal sealed class OverlayKeyPump
   // Never seed a regular placement from the editor's private test.
   internal IReadOnlyList<OverlayKeyEvent> Held => _tester == null ? _held : System.Array.Empty<OverlayKeyEvent>();
 
+  // A release still needs polling even when the held keys belong to a private test.
+  internal bool HasHeldKeys => _held.Count != 0;
+
   /// <summary>
   /// Counts up whenever the keys that <see cref="CollectBindings"/> would give may have changed: a subscriber that
   /// names its keys comes or goes, a test starts or ends, or a viewer says its keys changed.

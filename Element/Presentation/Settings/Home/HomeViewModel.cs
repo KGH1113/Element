@@ -1,6 +1,6 @@
 using Element.Presentation.Settings.Window;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.Home;
 
@@ -14,7 +14,7 @@ internal sealed class HomeViewModel : SettingsPageViewModel
   public Command OpenGeneral { get; }
 
   public HomeViewModel(SettingsWindowViewModel window)
-    : base(window, null, L("설정", "Settings"))
+    : base(window, null, T.Title)
   {
     HasProfiles = window.Features.Profiles != null;
     EditOverlay = Command(window.EditLayout);

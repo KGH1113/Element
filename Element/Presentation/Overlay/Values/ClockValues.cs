@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Text;
 using Element.Application.Rendering;
 using Element.Domain.Overlay.Values;
 
@@ -14,7 +13,6 @@ internal sealed class ClockValues
 {
   private readonly OverlayValues _values;
   private readonly OverlayClock _clock = new();
-  private readonly StringBuilder _shown = new(16);
 
   public ClockValues(OverlayValues values) => _values = values;
 
@@ -22,13 +20,16 @@ internal sealed class ClockValues
   public IRenderVideo Video { get; set; }
 
   public double Now => _clock.Now;
+  public int Frame => _clock.Frame;
 
   public void Tick(int frame)
   {
+    if (_clock.IsCurrent(frame))
+      return;
     int fps = Video is { IsRendering: true } ? Math.Max(1, Video.FramesPerSecond) : 0;
     double real = (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
-    if (!_clock.Advance(frame, real, DateTime.Now.TimeOfDay.TotalSeconds, fps))
-      return;
-    _values.Set(OverlayValueId.Clock, _shown.Clear().AppendClock(_clock.Now), _clock.Now);
+    // The wall clock only seeds the timeline. Stopwatch drives all later frames.
+    _clock.Advance(frame, real, _clock.Started ? 0 : DateTime.Now.TimeOfDay.TotalSeconds, fps);
+    _values.SetClock(_clock.Now);
   }
 }

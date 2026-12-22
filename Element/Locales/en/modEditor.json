@@ -1,0 +1,18 @@
+{
+  "title": "Edit {{name}}",
+  "toolbar": {
+    "editElement": "Edit element",
+    "editElementHint": "Edit element · Double-click or Enter"
+  },
+  "picker": {
+    "fontDefaultDetail": "Uses the overlay's default font",
+    "shortcutExample": "Left Alt + 1"
+  },
+  "failed": {
+    "opening": "{{mod}} had an error opening this element. Update the mod or tell its author.",
+    "layout": "{{mod}} had an error building its editor. Update the mod or tell its author.",
+    "drawing": "{{mod}} had an error drawing this element. Update the mod or tell its author.",
+    "applying": "{{mod}} had an error applying settings. Update the mod or tell its author.",
+    "saving": "{{mod}} had an error saving settings. Update the mod or tell its author."
+  }
+}

@@ -117,14 +117,7 @@ internal sealed class KeyViewerRainMesh : IDisposable
       if (note.Near >= track.Length || track.Width <= 0)
         continue;
       ref KeyViewerNote previous = ref _notes[drawn];
-      if (
-        _dirty
-        || drawn >= Drawn
-        || previous.Key != key
-        || previous.Ghost != note.Ghost
-        || previous.Near != note.Near
-        || previous.Far != note.Far
-      )
+      if (_dirty || drawn >= Drawn || !previous.SameAs(note))
       {
         previous = note;
         Put(drawn * 4, track, note, slot, Mathf.Max(paint.Glow, _feather));

@@ -1,6 +1,7 @@
 using Element.Presentation.Settings.Window;
 using Element.Presentation.Ui.Input;
 using ElementUI;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.Tweaks;
 
@@ -16,7 +17,7 @@ internal sealed class TweaksViewModel : SettingsPageViewModel
   public Command OpenChatter { get; }
 
   public TweaksViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, "Tweaks")
+    : base(window, parent, T.Tweaks.Title)
   {
     OpenEditor = Command(() => window.Show(window.EditorTweaks));
     OpenJudgment = Command(() => window.Show(window.Judgment));

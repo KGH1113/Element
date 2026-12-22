@@ -3,6 +3,7 @@ using System.Globalization;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.Overlay.Values;
@@ -12,7 +13,6 @@ using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -62,11 +62,11 @@ internal sealed class TextShadow
   public static string Name(string key) =>
     key switch
     {
-      OpacityKey => L("그림자 불투명도", "Shadow opacity"),
-      XKey => L("그림자 위치 →", "Shadow offset →"),
-      YKey => L("그림자 위치 ↓", "Shadow offset ↓"),
-      SizeKey => L("그림자 두께", "Shadow thickness"),
-      BlurKey => L("그림자 흐림", "Shadow blur"),
+      OpacityKey => Strings.Common.Shadow.Opacity,
+      XKey => Strings.Common.Shadow.OffsetX,
+      YKey => Strings.Common.Shadow.OffsetY,
+      SizeKey => Strings.Common.Shadow.Thickness,
+      BlurKey => Strings.Common.Shadow.BlurName,
       _ => null,
     };
 
@@ -88,15 +88,15 @@ internal sealed class TextShadow
   {
     _color = new PropertyButtonViewModel(
       "Text shadow",
-      L("색", "Color"),
+      Strings.Common.Paint.Color,
       openColor,
       opens: true,
       field: OverlayValueType.Color
     );
-    _color.Section.Value = L("그림자", "Shadow");
+    _color.Section.Value = Strings.Common.Paint.Shadow;
     _opacity = new PropertyButtonViewModel(
       "Text shadow opacity",
-      L("불투명도", "Opacity"),
+      Strings.Common.Paint.Opacity,
       () => _formulas.Activate(OpacityKey),
       field: OverlayValueType.Number
     );
@@ -114,20 +114,20 @@ internal sealed class TextShadow
     );
     _place = new PropertyButtonViewModel(
       "Text shadow offset",
-      L("위치", "Offset"),
+      Strings.Common.Shadow.Offset,
       () => _formulas.Activate(XKey),
       field: OverlayValueType.Number,
       parts: new[] { _x, _y }
     );
     _size = new PropertyButtonViewModel(
       "Text shadow size",
-      L("두께", "Thickness"),
+      Strings.Common.Measure.Thickness,
       () => _formulas.Activate(SizeKey),
       field: OverlayValueType.Number
     );
     _blur = new PropertyButtonViewModel(
       "Text shadow blur",
-      L("흐림", "Blur"),
+      Strings.Common.Shadow.Blur,
       () => _formulas.Activate(BlurKey),
       field: OverlayValueType.Number
     );

@@ -3,6 +3,7 @@ using Element.Presentation.Settings.PresetEditor;
 using System.Linq;
 using Element.Configuration;
 using Element.Configuration.Effects;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Input;
@@ -36,24 +37,24 @@ namespace Element.Editor
       GameObject root = check.Root;
       PageUi.Settle(check);
       int original = settings.Effects.Presets.Count;
-      Assert(effects.Cards.Length == original && settings.Effects.Presets.All(p => PageUi.CardOf(root, p.Name) != null),
+      Assert(effects.Cards.Length == original && settings.Effects.Presets.All(p => PageUi.CardOf(root, EffectPresetNames.Of(p)) != null),
         "Effects shows a card per preset: Remove All, No Filters, Only Tiles");
-      Assert(PageUi.Shows(root, UiText("끄면 맵의 원래 이펙트가 표시됩니다.", "Off · original map effects are shown.")),
+      Assert(PageUi.Shows(root, Strings.Effects.Status.Off),
         "with removal off the switch says the map's own effects show");
 
       // A new preset opens a draft with nothing to delete.
-      PageUi.Press(PageUi.ButtonWith(root, UiText("프리셋 추가", "New preset")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Effects.NewPreset));
       PageUi.Settle(check);
       Assert(check.Model.Current == editor && editor.IsNew && !editor.CanSave.Value && !PageUi.IconButtons(root, UiIconKind.Delete).Any()
-        && editor.Title == UiText("새 프리셋", "New preset"), "new preset opens a dedicated draft with no destructive action");
+        && editor.Title == Strings.Effects.NewPreset, "new preset opens a dedicated draft with no destructive action");
       TMP_InputField name = NameField(root);
-      name.text = " " + settings.Effects.Presets[0].Name.ToLowerInvariant() + " ";
+      name.text = " " + EffectPresetNames.Of(settings.Effects.Presets[0]).ToLowerInvariant() + " ";
       PageUi.Settle(check);
       Assert(!editor.CanSave.Value && editor.NameProblem.Value.Length > 0 && PageUi.Shows(root, editor.NameProblem.Value)
         && settings.Effects.Presets.Count == original, "preset names are unique after whitespace and case normalization");
       name.text = "Fixture calm";
       PageUi.Settle(check);
-      Assert(PageUi.Shows(root, UiText("이 프리셋에서 제거할 이펙트를 선택하세요.", "Choose the effects this preset removes.")),
+      Assert(PageUi.Shows(root, Strings.Effects.Editor.Intro),
         "a usable name shows the intro again");
       PageUi.Press(PageUi.SwitchBeside(root, editor.Camera.Title));
       Assert(editor.CanSave.Value && editor.DraftEffects != RemovedEffects.None, "draft effect choices are editable before a preset exists");
@@ -62,7 +63,7 @@ namespace Element.Editor
       Assert(check.Model.Current == effects && settings.Effects.Presets.Count == original,
         "leaving an unsaved preset draft does not mutate the gallery");
 
-      PageUi.Press(PageUi.ButtonWith(root, UiText("프리셋 추가", "New preset")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Effects.NewPreset));
       PageUi.Settle(check);
       Assert(editor.Name == "" && !editor.Camera.Removed && editor.Tab == (int)EffectGroup.Screen, "a new draft starts empty on Screen");
       name = NameField(root);
@@ -75,7 +76,7 @@ namespace Element.Editor
         "removing camera movement offers its zoom, starting at 250%");
       Rect camera = PageUi.World(PageUi.Label(root, editor.Camera.Title));
       Rect zoomRect = PageUi.World(zoom);
-      Rect zoomLabel = PageUi.World(PageUi.Label(root, UiText("카메라 확대", "Camera zoom")));
+      Rect zoomLabel = PageUi.World(PageUi.Label(root, Strings.Effects.Editor.CameraZoom));
       Assert(zoomLabel.yMax <= camera.yMin && zoomRect.yMax <= zoomLabel.yMin, "the zoom sits right under camera movement");
       foreach (EffectChoiceViewModel choice in editor.Groups[(int)EffectGroup.Screen])
         Assert(PageUi.World(PageUi.Label(root, choice.Title)).yMax <= zoomRect.yMin,
@@ -93,7 +94,7 @@ namespace Element.Editor
       zoom.onEndEdit.Invoke(zoom.text);
       PageUi.Settle(check);
       Assert(Mathf.Approximately(editor.Zoom, 300), "a typed zoom applies");
-      PageUi.Press(PageUi.ButtonWith(root, UiText("저장", "Save preset")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Common.Save));
       PageUi.Settle(check);
       EffectPreset created = settings.Effects.Presets.Single(preset => preset.Name == "Fixture calm");
       Assert(created.CameraZoom == 300, "saving keeps the preset's zoom");
@@ -102,14 +103,14 @@ namespace Element.Editor
 
       PageUi.Press(PageUi.CardOf(root, "Fixture calm"));
       PageUi.Settle(check);
-      Assert(settings.Effects.Enabled && settings.Effects.ActivePresetId == created.Id && PageUi.Shows(root, UiText("적용 중", "Active"))
-        && PageUi.Shows(root, UiText("적용 프리셋: ", "Active preset: ") + "Fixture calm"), "selecting a preset applies it and enables removal");
+      Assert(settings.Effects.Enabled && settings.Effects.ActivePresetId == created.Id && PageUi.Shows(root, Strings.Effects.Card.Active)
+        && PageUi.Shows(root, Strings.Effects.Status.Active(name: "Fixture calm")), "selecting a preset applies it and enables removal");
       // Turning removal off and on keeps every card where it was.
-      Rect[] cards = settings.Effects.Presets.Select(p => PageUi.World(PageUi.CardOf(root, p.Name))).ToArray();
-      Pressable removal = PageUi.SwitchBeside(root, UiText("이펙트 제거", "Effect removal"));
+      Rect[] cards = settings.Effects.Presets.Select(p => PageUi.World(PageUi.CardOf(root, EffectPresetNames.Of(p)))).ToArray();
+      Pressable removal = PageUi.SwitchBeside(root, Strings.Effects.Removal);
       PageUi.Press(removal);
       PageUi.Settle(check);
-      Assert(!settings.Effects.Enabled && settings.Effects.ActivePresetId == created.Id && PageUi.Shows(root, UiText("선택됨 · 꺼짐", "Selected · Off")),
+      Assert(!settings.Effects.Enabled && settings.Effects.ActivePresetId == created.Id && PageUi.Shows(root, Strings.Effects.Card.SelectedOff),
         "turning removal off preserves the selected preset");
       CheckCardRects(check, cards, "off", ref count);
       PageUi.Press(removal);
@@ -125,8 +126,8 @@ namespace Element.Editor
       settings.Effects.Toggle(other.Id);
       check.Panel.RefreshPresets();
       check.Settle();
-      Assert(effects.Cards[2].Selected.Value && effects.Cards[2].State.Value == UiText("적용 중", "Active")
-        && PageUi.Shows(root, UiText("적용 프리셋: ", "Active preset: ") + other.Name), "a preset applied from outside the window shows at once");
+      Assert(effects.Cards[2].Selected.Value && effects.Cards[2].State.Value == Strings.Effects.Card.Active
+        && PageUi.Shows(root, Strings.Effects.Status.Active(name: EffectPresetNames.Of(other))), "a preset applied from outside the window shows at once");
       settings.Effects.Toggle(other.Id);
       settings.Effects.Select(created.Id);
       check.Panel.RefreshPresets();
@@ -134,16 +135,16 @@ namespace Element.Editor
 
       PageUi.Press(PageUi.ActionOf(root, PageUi.CardOf(root, "Fixture calm"), UiIconKind.Edit));
       PageUi.Settle(check);
-      Assert(check.Model.Current == editor && !editor.IsNew && editor.Title == UiText("프리셋 편집", "Edit preset")
+      Assert(check.Model.Current == editor && !editor.IsNew && editor.Title == Strings.Effects.Editor.EditTitle
         && PageUi.IconButtons(root, UiIconKind.Delete).Count() == 1, "the pencil edits the preset, with Delete");
       name = NameField(root);
       Assert(name.text == "Fixture calm", "the draft holds the preset's name");
-      name.text = settings.Effects.Presets[0].Name;
+      name.text = EffectPresetNames.Of(settings.Effects.Presets[0]);
       PageUi.Settle(check);
       Assert(!editor.CanSave.Value && created.Name == "Fixture calm", "duplicate rename cannot mutate the existing preset");
       name.text = "Fixture renamed";
       PageUi.Settle(check);
-      PageUi.Press(PageUi.ButtonWith(root, UiText("저장", "Save preset")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Common.Save));
       PageUi.Settle(check);
       Assert(created.Name == "Fixture renamed" && settings.Effects.ActivePresetId == created.Id && PageUi.CardOf(root, "Fixture renamed") != null,
         "renaming keeps stable identity and selected state");
@@ -156,7 +157,7 @@ namespace Element.Editor
         "deleting the selected preset keeps a valid fallback without enabling removal");
 
       // Three columns on desktop, fewer on narrow windows, never overlapping.
-      Rect[] placed = settings.Effects.Presets.Select(p => PageUi.World(PageUi.CardOf(root, p.Name))).ToArray();
+      Rect[] placed = settings.Effects.Presets.Select(p => PageUi.World(PageUi.CardOf(root, EffectPresetNames.Of(p)))).ToArray();
       for (int i = 0; i < placed.Length; i++)
       {
         Assert(PageUi.Inside(check, placed[i]), "preset card fits the page at " + check.Width);
@@ -176,7 +177,7 @@ namespace Element.Editor
 
     private static void CheckCardRects(SettingsCheck check, Rect[] expected, string state, ref int count)
     {
-      Rect[] now = check.Settings.Effects.Presets.Select(p => PageUi.World(PageUi.CardOf(check.Root, p.Name))).ToArray();
+      Rect[] now = check.Settings.Effects.Presets.Select(p => PageUi.World(PageUi.CardOf(check.Root, EffectPresetNames.Of(p)))).ToArray();
       check.Assert(now.Length == expected.Length && now.SequenceEqual(expected), "effect toggle keeps every preset card in place: " + state);
       check.Assert(now.Distinct().Count() == now.Length, "effect toggle cannot pile preset cards onto one origin: " + state);
       count += 2;
@@ -197,30 +198,28 @@ namespace Element.Editor
       EffectPreset other = settings.Effects.Presets[0], target = settings.Effects.Presets[1];
       other.ShortcutKey = KeyCode.Alpha1;
       other.ShortcutModifier = KeyCode.LeftAlt;
-      PageUi.Press(PageUi.ActionOf(root, PageUi.CardOf(root, target.Name), UiIconKind.Edit));
+      PageUi.Press(PageUi.ActionOf(root, PageUi.CardOf(root, EffectPresetNames.Of(target)), UiIconKind.Edit));
       PageUi.Settle(check);
       Assert(editor.TabNames.Length == 6 && editor.TabNames.All(tab => TabButton(root, tab) != null),
         "the preset editor adds a Shortcut tab after the five effect groups");
       PageUi.Press(TabButton(root, editor.TabNames[PresetEditorViewModel.ShortcutTab]));
       PageUi.Settle(check);
       Assert(PageUi.Switches(root).Length == 0
-        && PageUi.Shows(root, UiText(
-          "누르면 이 프리셋을 적용하고, 한 번 더 누르면 이펙트 제거를 끕니다. 플레이 중에는 동작하지 않습니다.",
-          "Press it to apply this preset, and again to turn effect removal off. It does nothing during play.")),
+        && PageUi.Shows(root, Strings.Effects.Editor.ShortcutHint),
         "the Shortcut tab swaps the effect switches for the shortcut card");
       ShortcutFieldViewModel field = editor.Shortcut;
       Pressable remove = PageUi.IconButtons(root, UiIconKind.Close).Single();
-      Assert(!field.ShowsKeys.Value && PageUi.Shows(root, UiText("눌러서 단축키 지정", "Click to set a shortcut")) && !remove.IsInteractable(),
+      Assert(!field.ShowsKeys.Value && PageUi.Shows(root, Strings.Effects.Editor.ShortcutPrompt) && !remove.IsInteractable(),
         "a preset without a shortcut invites setting one and offers nothing to remove");
-      PageUi.Press(PageUi.ButtonWith(root, UiText("눌러서 단축키 지정", "Click to set a shortcut")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Effects.Editor.ShortcutPrompt));
       Assert(field.Recording && editor.TickCapture(), "clicking the field records");
       PageUi.Press(TabButton(root, editor.TabNames[PresetEditorViewModel.ShortcutTab]));
       PageUi.Settle(check);
       Assert(editor.Tab == PresetEditorViewModel.ShortcutTab && !field.Recording && !editor.TickCapture(),
         "pressing the already selected Shortcut tab cancels capture without switching tabs");
-      PageUi.Press(PageUi.ButtonWith(root, UiText("눌러서 단축키 지정", "Click to set a shortcut")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Effects.Editor.ShortcutPrompt));
       Assert(field.Recording, "shortcut capture can restart after reselecting its tab");
-      Assert(!field.TryAssign(KeyCode.Alpha1, KeyCode.LeftAlt) && field.Recording && field.Hint.Contains(other.Name),
+      Assert(!field.TryAssign(KeyCode.Alpha1, KeyCode.LeftAlt) && field.Recording && field.Hint.Contains(EffectPresetNames.Of(other)),
         "a shortcut another preset uses names that preset and keeps recording");
       Assert(!field.TryAssign(settings.SettingsShortcutKey, settings.SettingsShortcutModifier) && field.Recording,
         "the settings shortcut cannot apply a preset");
@@ -229,20 +228,18 @@ namespace Element.Editor
       Assert(field.ShowsKeys.Value && PageUi.Shows(root, "2") && remove.IsInteractable(), "a free shortcut shows as keycaps with remove available");
       Assert(!target.HasShortcut, "the shortcut waits in the draft until the preset is saved");
       Rect capture = PageUi.World(PageUi.CaptureButton(root, PageUi.Label(root, "2")));
-      Rect description = PageUi.World(PageUi.Label(root, UiText(
-        "누르면 이 프리셋을 적용하고, 한 번 더 누르면 이펙트 제거를 끕니다. 플레이 중에는 동작하지 않습니다.",
-        "Press it to apply this preset, and again to turn effect removal off. It does nothing during play.")));
+      Rect description = PageUi.World(PageUi.Label(root, Strings.Effects.Editor.ShortcutHint));
       Assert(PageUi.Inside(check, capture) && PageUi.Inside(check, PageUi.World(remove))
         && capture.xMin >= description.xMin - .5f && PageUi.World(remove).xMax <= description.xMin + description.width + 16.5f,
         "the shortcut field and its button fit the card at " + check.Width);
-      PageUi.Press(PageUi.ButtonWith(root, UiText("저장", "Save preset")));
+      PageUi.Press(PageUi.ButtonWith(root, Strings.Common.Save));
       PageUi.Settle(check);
       Assert(target.UsesShortcut(KeyCode.Alpha2, KeyCode.LeftAlt) && check.Model.Current == check.Model.Effects,
         "saving keeps the shortcut on the preset");
       TMP_Text label = PageUi.Label(root, ShortcutKeys.TextLabel(KeyCode.Alpha2, KeyCode.LeftAlt));
-      Assert(label != null && !label.isTextTruncated && PageUi.World(PageUi.CardOf(root, target.Name)).Contains(PageUi.World(label).center),
+      Assert(label != null && !label.isTextTruncated && PageUi.World(PageUi.CardOf(root, EffectPresetNames.Of(target))).Contains(PageUi.World(label).center),
         "the preset card shows its shortcut in full");
-      PageUi.Press(PageUi.ActionOf(root, PageUi.CardOf(root, target.Name), UiIconKind.Edit));
+      PageUi.Press(PageUi.ActionOf(root, PageUi.CardOf(root, EffectPresetNames.Of(target)), UiIconKind.Edit));
       PageUi.Settle(check);
       Assert(editor.Tab == (int)EffectGroup.Screen, "editing a preset again starts on its effects");
       PageUi.Press(TabButton(root, editor.TabNames[PresetEditorViewModel.ShortcutTab]));
@@ -279,9 +276,9 @@ namespace Element.Editor
       GameObject root = check.Root;
       editor.Edit(settings.Effects.Presets[0]);
       PageUi.Settle(check);
-      Assert(check.Model.Current == editor && editor.Title == UiText("프리셋 편집", "Edit preset") && PageUi.Shows(root, editor.Title),
+      Assert(check.Model.Current == editor && editor.Title == Strings.Effects.Editor.EditTitle && PageUi.Shows(root, editor.Title),
         "the editor is titled Edit preset");
-      Assert(NameField(root).text == settings.Effects.Presets[0].Name && editor.CanSave.Value,
+      Assert(NameField(root).text == EffectPresetNames.Of(settings.Effects.Presets[0]) && editor.CanSave.Value,
         "the editor opens a draft of the preset, ready to save");
       Assert(PageUi.IconButtons(root, UiIconKind.Delete).Count() == 1, "a saved preset can be deleted: " + PageUi.IconButtons(root, UiIconKind.Delete).Count());
       Assert(PageUi.Switches(root).Length == EffectCatalog.Entries.Count(entry => entry.Group == EffectGroup.Screen),
@@ -332,11 +329,9 @@ namespace Element.Editor
       return 3;
     }
 
-    private static TMP_InputField NameField(GameObject root) => PageUi.FieldWithPlaceholder(root, UiText("프리셋 이름", "Preset name"));
+    private static TMP_InputField NameField(GameObject root) => PageUi.FieldWithPlaceholder(root, Strings.Effects.Editor.NamePlaceholder);
 
     private static Pressable TabButton(GameObject root, string title) =>
       PageUi.Texts(root).Where(text => text.text == title).Select(text => text.GetComponentInParent<Pressable>()).FirstOrDefault(button => button != null);
-
-    private static string UiText(string ko, string en) => Element.Presentation.Ui.Theme.UiLocale.L(ko, en);
   }
 }

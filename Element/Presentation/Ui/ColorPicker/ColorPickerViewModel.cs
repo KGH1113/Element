@@ -4,7 +4,6 @@ using Element.Configuration.Overlay;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.Ui.ColorPicker;
 
@@ -19,6 +18,14 @@ namespace Element.Presentation.Ui.ColorPicker;
 /// </summary>
 internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
 {
+  /// <summary>What is wrong with what is typed.</summary>
+  internal enum Refusal
+  {
+    None,
+    Hex,
+    Opacity,
+  }
+
   private Action<Color> _changed;
   private Action<OverlayColorSettings> _sourceChanged;
   private Color _value,
@@ -26,7 +33,6 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   private float _h,
     _s,
     _v;
-  private int _rank;
   private bool _active,
     _allowOpacity,
     _hasDefault,
@@ -38,6 +44,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   public ColorPickerViewModel()
   {
     Reset = Command(ResetColor);
+    MakeGradient = Command(() => Gradient?.MakeGradient());
     Close = Command(() => CloseRequested?.Invoke());
   }
 
@@ -73,14 +80,17 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   /// <summary>The color is a gradient, shown on the color bar.</summary>
   public readonly State<bool> GradientOn = new(false);
 
+  /// <summary>A custom solid fill can be turned into a gradient in this picker.</summary>
+  public readonly State<bool> CanMakeGradient = new(false);
+
   /// <summary>The picked color of a gradient has a position its owner shows as a number.</summary>
   public readonly State<bool> PositionShown = new(false);
 
   /// <summary>The color bar's height, which grows with a gradient's kinds.</summary>
   public readonly State<float> BarHeight = new(0);
 
-  /// <summary>The opacity's name while following the highlight: a gradient's names the picked color.</summary>
-  public readonly State<string> OpacityLabel = new(L("불투명도", "Opacity"));
+  /// <summary>Which color of a gradient the opacity belongs to, counting from 1; 0 for a solid color.</summary>
+  public readonly State<int> OpacityRank = new(0);
 
   /// <summary>Hue, saturation and brightness, each 0–1.</summary>
   public readonly State<Vector3> Hsv = new(Vector3.zero);
@@ -97,8 +107,8 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   /// <summary>The opacity field's words, in percent.</summary>
   public readonly State<string> OpacityText = new("100");
 
-  /// <summary>Why the typed color can't be used; empty when it can.</summary>
-  public readonly State<string> Error = new("");
+  /// <summary>Why the typed color can't be used.</summary>
+  public readonly State<Refusal> Refused = new(Refusal.None);
 
   /// <summary>Goes up each time the HEX or the opacity field should take the keyboard to be corrected.</summary>
   public readonly State<int> FocusHex = new(0),
@@ -133,6 +143,9 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
 
   /// <summary>Puts the default color back.</summary>
   public Command Reset { get; }
+
+  /// <summary>Starts with two stops when the inspector has no formula dock.</summary>
+  public Command MakeGradient { get; }
 
   /// <summary>Asks the owner to close the picker.</summary>
   public Command Close { get; }
@@ -178,7 +191,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     }
   }
 
-  /// <summary>The color bar shows, in a picker laid out as two columns.</summary>
+  /// <summary>The picker can edit gradient stops in the color bar.</summary>
   public bool GradientShown
   {
     get => _gradientShown;
@@ -329,7 +342,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
       float alpha = _value.a;
       if (!_externalOpacity && !TryReadOpacity(OpacityText.Value, out alpha))
       {
-        Refuse(L("불투명도를 0–100%로 입력하세요", "Enter opacity from 0 to 100%"), FocusOpacity);
+        Refuse(Refusal.Opacity, FocusOpacity);
         return false;
       }
       Color accent = UiTheme.Accent;
@@ -339,7 +352,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     }
     if (!TryReadHex(HexText.Value, out Color color))
     {
-      Refuse(L("BA712B처럼 6자리로 입력하세요", "Use six hex digits, e.g. BA712B"), FocusHex);
+      Refuse(Refusal.Hex, FocusHex);
       return false;
     }
     color.a = _value.a;
@@ -347,7 +360,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     {
       if (!TryReadOpacity(OpacityText.Value, out float opacity))
       {
-        Refuse(L("불투명도를 0–100%로 입력하세요", "Enter opacity from 0 to 100%"), FocusOpacity);
+        Refuse(Refusal.Opacity, FocusOpacity);
         return false;
       }
       color.a = opacity;
@@ -356,9 +369,9 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     return true;
   }
 
-  private void Refuse(string reason, State<int> field)
+  private void Refuse(Refusal reason, State<int> field)
   {
-    Error.Value = reason;
+    Refused.Value = reason;
     field.Value++;
   }
 
@@ -390,7 +403,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   private void TypeHex(string text)
   {
     HexText.Value = text ?? "";
-    Error.Value = "";
+    Refused.Value = Refusal.None;
     if (!TryReadHex(text, out Color color))
       return;
     color.a = _value.a;
@@ -401,7 +414,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   private void TypeOpacity(string text)
   {
     OpacityText.Value = text ?? "";
-    Error.Value = "";
+    Refused.Value = Refusal.None;
     if (!TryReadOpacity(text, out float alpha))
       return;
     Color color = _value;
@@ -438,7 +451,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     Color opaque = color;
     opaque.a = 1;
     Swatch.Value = opaque;
-    Error.Value = "";
+    Refused.Value = Refusal.None;
     if (notify && _active)
     {
       _changed?.Invoke(color);
@@ -454,8 +467,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     Color.RGBToHSV(color, out _h, out _s, out _v);
     Apply(color, true, false);
     // Another color may be picked: the opacity names it.
-    if (_rank != (Gradient != null && Gradient.IsGradient ? Gradient.PickedRank : 0))
-      OpacityLabel.Value = OpacityName();
+    OpacityRank.Value = PickedRank();
   }
 
   // What shows follows the mode: source pickers add Highlight/Custom, and
@@ -470,9 +482,10 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     OpacityOutside.Value = _allowOpacity && _externalOpacity;
     ResetShown.Value = !_sourceMode && !_allowOpacity && _hasDefault;
     GradientOn.Value = gradient;
+    CanMakeGradient.Value = _sourceMode && _gradientShown && !_followsHighlight && !gradient;
     PositionShown.Value = gradient && Gradient.HasPosition;
     BarHeight.Value = Gradient?.Height ?? 0;
-    OpacityLabel.Value = OpacityName();
+    OpacityRank.Value = PickedRank();
     // The bar shows its kinds and pill only with a gradient, and only in an overlay color's picker.
     if (_gradientShown)
       Gradient?.Relayout();
@@ -481,16 +494,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
 
   // Following the highlight leaves only the opacity; a gradient's label names
   // the picked color.
-  private string OpacityName()
-  {
-    if (!_gradientShown || Gradient == null || !Gradient.IsGradient)
-    {
-      _rank = 0;
-      return L("불투명도", "Opacity");
-    }
-    _rank = Gradient.PickedRank;
-    return L(_rank + "번째 색 불투명도", "Color " + _rank + " opacity");
-  }
+  private int PickedRank() => _gradientShown && Gradient != null && Gradient.IsGradient ? Gradient.PickedRank : 0;
 
   public static bool TryReadHex(string text, out Color color)
   {

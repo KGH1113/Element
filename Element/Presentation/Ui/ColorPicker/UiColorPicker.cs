@@ -35,6 +35,7 @@ internal sealed class UiColorPicker : IDisposable
   private readonly List<TMP_InputField> _fields = new();
   private Shape _shape;
   private bool _column;
+  private bool _stackControls;
   private float _columnWidth = ColorPickerLayout.Column;
   private bool _stale = true;
 
@@ -71,7 +72,7 @@ internal sealed class UiColorPicker : IDisposable
     None,
     Card,
     Column,
-    TwoColumns,
+    GradientColumns,
 
     // An overlay color that can only be solid: Highlight/Custom over its own controls.
     SourceColumn,
@@ -182,12 +183,7 @@ internal sealed class UiColorPicker : IDisposable
   }
 
   /// <summary>The width as laid out now.</summary>
-  public float CurrentWidth =>
-    !_column ? Width
-    : GradientAvailable ? (Split ? _columnWidth : TwoColumnsWidth)
-    : _shape == Shape.SourceColumn ? ColorPickerLayout.Column
-    : _shape == Shape.Compact ? _compactWidth
-    : _columnWidth;
+  public float CurrentWidth => _column ? WidthOf(_shape) : Width;
 
   public bool Column => _column;
 
@@ -230,14 +226,17 @@ internal sealed class UiColorPicker : IDisposable
   /// bars on the left, and Highlight/Custom, the color bar and the numbers on
   /// the right, so it stays short; others are one column
   /// <paramref name="width"/> wide. Whoever places it names the color and
-  /// closes it.
+  /// closes it. With <paramref name="stackControls"/> the color square
+  /// sits above its values, keeping the panel the same width for gradients.
   /// </summary>
-  public void LayOutAsColumn(float width)
+  public void LayOutAsColumn(float width, bool stackControls = false, bool gradient = true)
   {
     _column = true;
+    _stackControls = stackControls;
     _columnWidth = width;
     // Its screen is made now, with the editor, not when it first opens.
-    Mount(Model.SourceMode || _shape == Shape.None ? Shape.TwoColumns : Shape.Column);
+    Shape source = gradient ? Shape.GradientColumns : Shape.SourceColumn;
+    Mount(Model.SourceMode || _shape == Shape.None ? source : Shape.Column);
   }
 
   public void SetDefault(Color color) => Model.SetDefault(color);
@@ -277,7 +276,7 @@ internal sealed class UiColorPicker : IDisposable
   private Shape SourceShape(OverlayColorSettings value, bool gradient) =>
     !_column ? Shape.Card
     : _compactHeight > 0 && (value == null || !value.IsGradient) ? Shape.Compact
-    : gradient ? Shape.TwoColumns
+    : gradient ? Shape.GradientColumns
     : Shape.SourceColumn;
 
   private void Opened()
@@ -299,8 +298,8 @@ internal sealed class UiColorPicker : IDisposable
     if (!Visible)
       return;
     // Made a gradient, or back to one color: the place it needs changes.
-    if (_compactHeight > 0 && _column && (_shape == Shape.Compact || _shape == Shape.TwoColumns))
-      Mount(value != null && value.IsGradient ? Shape.TwoColumns : Shape.Compact);
+    if (_compactHeight > 0 && _column && (_shape == Shape.Compact || _shape == Shape.GradientColumns))
+      Mount(value != null && value.IsGradient ? Shape.GradientColumns : Shape.Compact);
     Model.Refresh(value);
   }
 
@@ -331,13 +330,20 @@ internal sealed class UiColorPicker : IDisposable
     bool hidden = !Root.gameObject.activeSelf;
     if (hidden)
       Root.gameObject.SetActive(true);
-    Model.GradientShown = shape == Shape.TwoColumns;
-    bool split = shape == Shape.TwoColumns && Split;
+    Model.GradientShown = shape == Shape.GradientColumns;
+    bool split = shape == Shape.GradientColumns && Split;
+    bool stackedSource = _stackControls && shape == Shape.SourceColumn;
+    ColorPickerColumnsView.Arrangement layout =
+      stackedSource ? ColorPickerColumnsView.Arrangement.Stacked
+      : shape != Shape.GradientColumns ? ColorPickerColumnsView.Arrangement.Plain
+      : split ? ColorPickerColumnsView.Arrangement.SeparatePlane
+      : _stackControls ? ColorPickerColumnsView.Arrangement.Stacked
+      : ColorPickerColumnsView.Arrangement.SideBySide;
     View view =
       shape == Shape.Card ? new ColorPickerCardView(Model, _parts)
-      : shape == Shape.SourceColumn ? new ColorPickerSourceColumnView(Model, _parts)
+      : shape == Shape.SourceColumn && !stackedSource ? new ColorPickerSourceColumnView(Model, _parts)
       : shape == Shape.Compact ? new ColorPickerCompactView(Model, _parts, _compactWidth, _compactHeight)
-      : new ColorPickerColumnsView(Model, _parts, shape == Shape.TwoColumns, _columnWidth, split);
+      : new ColorPickerColumnsView(Model, _parts, layout, _columnWidth);
     _panel.Mount(NewBackend(), view, null, WidthOf(shape));
     if (split && _plane == null)
     {
@@ -361,7 +367,7 @@ internal sealed class UiColorPicker : IDisposable
   {
     if (_plane == null)
       return;
-    bool shown = Visible && _shape == Shape.TwoColumns && Split;
+    bool shown = Visible && _shape == Shape.GradientColumns && Split;
     if (_plane.Root.gameObject.activeSelf != shown)
       _plane.Root.gameObject.SetActive(shown);
     if (shown)
@@ -380,14 +386,15 @@ internal sealed class UiColorPicker : IDisposable
   }
 
   // Following the highlight there is no color to pick: one column, as wide as the keypad.
-  private float TwoColumnsWidth => Model.Custom.Value ? ColorPickerColumnsView.TwoColumnWidth : _columnWidth;
+  private float GradientWidth =>
+    Split || _stackControls || !Model.Custom.Value ? _columnWidth : ColorPickerColumnsView.TwoColumnWidth;
 
   private float WidthOf(Shape shape) =>
     shape switch
     {
       Shape.Card => Width,
-      Shape.TwoColumns => Split ? _columnWidth : TwoColumnsWidth,
-      Shape.SourceColumn => ColorPickerLayout.Column,
+      Shape.GradientColumns => GradientWidth,
+      Shape.SourceColumn => _stackControls ? _columnWidth : ColorPickerLayout.Column,
       Shape.Compact => _compactWidth,
       _ => _columnWidth,
     };

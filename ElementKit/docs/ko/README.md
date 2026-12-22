@@ -8,7 +8,7 @@
 - **오버레이 요소.** 모드가 그린 요소를 플레이어가 Element의 요소처럼 추가하고, 옮기고, 맞추고, 키웁니다. 레이아웃, 실행 취소, 프로필 저장은 Element가 맡습니다.
 - **툴바와 편집 화면.** 요소를 선택했을 때 뜨는 툴바와 요소 편집 화면은 모드가 원하는 대로 배치합니다. Element는 바, 요소 편집 버튼, 기준점, 미리보기, 속성 열 같은 부품을 주고, 취소·완료·되돌리기 같은 편집 동작을 지킵니다.
 
-보이는 것은 모두 [ElementUI](https://github.com/KGH1113/ElementUI)로 씁니다. `ApiVersion`은 3입니다. 게임에 적용된 프로필과 설정은 [`Kit.Current`와 `Kit.Watch`](reference.md#현재-설정-읽기와-구독)로 읽고 구독합니다.
+보이는 것은 모두 [ElementUI](https://github.com/KGH1113/ElementUI)로 씁니다. `ApiVersion`은 4입니다. 게임에 적용된 프로필과 설정은 [`Kit.Current`와 `Kit.Watch`](reference.md#현재-설정-읽기와-구독)로 읽고 구독합니다.
 
 ## 순서대로 읽기
 

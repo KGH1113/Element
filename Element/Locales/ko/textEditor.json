@@ -1,0 +1,15 @@
+{
+  "title": "텍스트 편집",
+  "element": "요소",
+  "wholeText": "텍스트 전체",
+  "color": "글자 색",
+  "selectedColor": "선택한 글자 색",
+  "selectedValue": "선택한 값",
+  "selectedLetters": "‘{{letters}}’",
+  "mixedFonts": "여러 폰트",
+  "valueWithSize": "{{words}} · 크기 {{size}}",
+  "heading": {
+    "value": "선택한 값 · {{words}}",
+    "letters": "선택한 글자 · ‘{{letters}}’"
+  }
+}

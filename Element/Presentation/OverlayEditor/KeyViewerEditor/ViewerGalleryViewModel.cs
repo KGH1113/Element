@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
+using Element.Presentation.Overlay.KeyViewer;
 using ElementUI;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
@@ -46,7 +47,7 @@ internal sealed class ViewerGalleryViewModel : ViewModel
   )
   {
     Tabs = tabs;
-    Names = tabs.ConvertAll(t => new State<string>(t.Name));
+    Names = tabs.ConvertAll(t => new State<string>(ViewerOverlayElement.NameOf(t)));
     Current = current;
     ListHeight = listHeight;
     Choose = choose;
@@ -78,7 +79,7 @@ internal sealed class ViewerGalleryViewModel : ViewModel
 
   public void Begin(KeyViewerTab tab)
   {
-    Name = tab.Name;
+    Name = ViewerOverlayElement.NameOf(tab);
     Editing.Value = tab.Id;
   }
 
@@ -91,8 +92,10 @@ internal sealed class ViewerGalleryViewModel : ViewModel
     if (cancelled || index < 0)
       return;
     var tab = Tabs[index];
-    _rename(tab, Name);
+    // An unnamed viewer's field starts with the words shown for it; leaving them does not make them its name.
+    if (Name != ViewerOverlayElement.NameOf(tab))
+      _rename(tab, Name);
     // The row stays mounted while its inline editor is visible.
-    Names[index].Value = tab.Name;
+    Names[index].Value = ViewerOverlayElement.NameOf(tab);
   }
 }

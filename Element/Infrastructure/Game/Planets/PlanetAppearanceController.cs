@@ -132,7 +132,7 @@ internal sealed class PlanetAppearanceController : IDisposable
       Render(state, profile);
   }
 
-  public void BeforeColor(PlanetRenderer renderer, string method, ref Color color)
+  public void BeforeColor(PlanetRenderer renderer, PlanetColorPart part, ref Color color)
   {
     if (_applying)
       return;
@@ -142,17 +142,17 @@ internal sealed class PlanetAppearanceController : IDisposable
     PlanetOriginalAppearance state = GetState(renderer);
     if (state == null || state.Depth > 0)
       return;
-    switch (method)
+    switch (part)
     {
-      case "SetPlanetColor":
+      case PlanetColorPart.Body:
         state.BodySource = color;
         break; // Nested core/ring/face calls must receive the original alpha.
-      case "SetTailColor":
+      case PlanetColorPart.Tail:
         state.TailSource = color;
         state.TailChanged = true;
         color = profile.Tail.Apply(color);
         break;
-      case "SetCoreColor":
+      case PlanetColorPart.Core:
         state.CoreSource = color;
         state.CoreChanged = true;
         if (renderer.glow != null)
@@ -164,11 +164,11 @@ internal sealed class PlanetAppearanceController : IDisposable
         }
         color = profile.Body.Apply(color);
         break;
-      case "SetRingColor":
+      case PlanetColorPart.Ring:
         state.RingSource = color;
         color = profile.Ring.Apply(color);
         break;
-      case "SetFaceColor":
+      case PlanetColorPart.Face:
         state.FaceSource = color;
         color = profile.Body.Apply(color);
         break;
@@ -194,16 +194,16 @@ internal sealed class PlanetAppearanceController : IDisposable
     // The game writes rainbow body RGB directly each frame; retain that source
     // while the normal color setters handle the other components without polling.
     state.BodySource = Color.HSVToRGB(PlanetRenderer.rainbowHue, 1, 1);
-    RenderBody(state, profile);
+    RenderBody(state, profile, rainbowFrame: true);
   }
 
-  private static void RenderBody(PlanetOriginalAppearance state, Profile profile)
+  private static void RenderBody(PlanetOriginalAppearance state, Profile profile, bool rainbowFrame = false)
   {
     PlanetRenderer renderer = state.Renderer;
     if (renderer.sprite == null)
       return;
     if (profile.Body.Override && ADOBase.gc != null)
-      renderer.sprite.sprite = ADOBase.gc.tex_planetWhite;
+      state.UseWhiteTexture(ADOBase.gc.tex_planetWhite, rainbowFrame);
     renderer.sprite.color = profile.Body.Apply(state.BodySource);
   }
 

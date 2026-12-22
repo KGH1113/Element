@@ -2,9 +2,9 @@ using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
 using static Element.Presentation.OverlayEditor.Parts.Dock.Functions.FunctionParts;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -32,7 +32,7 @@ internal sealed class ItemsView : View<FunctionFormViewModel>
           Switch(() => VM.Slots.Value.Length, count => Items(count)),
           ListParts.Bracket("]")
         ),
-        Text(() => VM.Slots.Value.Length + L("개", " items"))
+        Text(() => T.Items.Count(VM.Slots.Value.Length))
           .Font(Font.Caption.Sized(13))
           .Foreground(Muted)
           .LineLimit(1)

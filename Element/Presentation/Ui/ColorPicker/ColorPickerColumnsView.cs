@@ -1,11 +1,12 @@
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.Ui.ColorPicker;
 
@@ -16,7 +17,8 @@ namespace Element.Presentation.Ui.ColorPicker;
 /// color on the left (the square, hue and opacity), and on the right
 /// Highlight/Custom, the color bar once it is a gradient, and its numbers.
 /// Following the highlight there is no color to pick, so only the right column
-/// stays, with the opacity bar. Other colors take one column.
+/// stays, with the opacity bar. A tall inspector keeps all of them in a
+/// single stack. Other colors take one column.
 /// </summary>
 internal sealed class ColorPickerColumnsView : ColorPickerLayout
 {
@@ -28,30 +30,26 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
     PlaneHeight = Height - BarsHeight,
     ButtonHeight = 36;
 
-  private readonly bool _two;
-  private readonly bool _split;
+  internal enum Arrangement
+  {
+    Plain,
+    SideBySide,
+    SeparatePlane,
+    Stacked,
+  }
+
+  private readonly Arrangement _layout;
   private readonly float _width;
 
-  /// <param name="two">With the color bar: an overlay element's color.</param>
-  /// <param name="width">One column's width; its controls keep the color square's and center in it.</param>
-  /// <param name="split">The color's square stands elsewhere (<see cref="ColorPickerPlaneView"/>): only the controls show, one column wide.</param>
-  public ColorPickerColumnsView(
-    ColorPickerViewModel vm,
-    ColorPickerParts parts,
-    bool two,
-    float width,
-    bool split = false
-  )
+  public ColorPickerColumnsView(ColorPickerViewModel vm, ColorPickerParts parts, Arrangement layout, float width)
     : base(vm, parts)
   {
-    _two = two;
-    _split = split;
+    _layout = layout;
     _width = width;
   }
 
   public override View Body =>
-    _two && _split ? Controls().Frame(width: _width, alignment: Alignment.Top)
-    : _two
+    _layout == Arrangement.SideBySide
       ? HStack(
           spacing: 0,
           alignment: VAlignment.Top,
@@ -66,7 +64,9 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
           Controls().Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Top)
         )
         .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading)
-    : OwnColumn().Frame(width: Column).Frame(width: _width, height: Height, alignment: Alignment.Top);
+    : _layout == Arrangement.Plain
+      ? OwnColumn().Frame(width: Column).Frame(width: _width, height: Height, alignment: Alignment.Top)
+    : Controls().Frame(width: _width, alignment: Alignment.Top);
 
   // A color of its own: the square, large, over its hue and opacity.
   private View OwnColor() => VStack(spacing: 0, Plane(PlaneHeight), Hue().Padding(new Insets(8, 0, 0, 0)), Opacity());
@@ -87,13 +87,20 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
             Parts.Gradient.Layout
           ).Padding(new Insets(10, 0, 0, 0))
       ),
+      // The marker extends ten units outside the plane at its corners.
+      _layout == Arrangement.Stacked
+        ? If(() => VM.Custom.Value, () => OwnColor().Padding(new Insets(12, 10, 0, 10)))
+        : null,
       If(
         () => VM.Custom.Value,
         () =>
           VStack(
               spacing: 0,
               HexField().Frame(maxWidth: float.PositiveInfinity, height: FieldHeight),
-              If(() => VM.Error.Value.Length > 0, () => Error(14).Padding(new Insets(4, 0, 0, 0)))
+              If(
+                () => VM.Refused.Value != ColorPickerViewModel.Refusal.None,
+                () => Error(14).Padding(new Insets(4, 0, 0, 0))
+              )
             )
             .Padding(new Insets(12, 0, 0, 0)),
         () => Opacity().Padding(new Insets(10, 0, 0, 0))
@@ -111,6 +118,29 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
           )
         )
         .Frame(maxWidth: float.PositiveInfinity, height: FieldHeight)
-        .Padding(new Insets(8, 0, 0, 0))
+        .Padding(new Insets(8, 0, 0, 0)),
+      // Unlike the text and shape editors, a mod inspector has no formula dock
+      // from which to turn its first color into a gradient.
+      _layout == Arrangement.Stacked
+        ? If(
+          () => VM.CanMakeGradient.Value,
+          () =>
+            Button(
+                HStack(
+                    6,
+                    VAlignment.Center,
+                    Image(ElementIcons.Of(UiIconKind.Plus), 14),
+                    UI.Text(T.Gradient.Create).Font(Font.Caption).LineLimit(1)
+                  )
+                  .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity),
+                () => VM.MakeGradient,
+                ButtonStyle.Plain
+              )
+              .ButtonStyle(new ButtonSurfaceStyle(UiPalette.Surface, 8))
+              .Named("Make gradient")
+              .Frame(maxWidth: float.PositiveInfinity, height: ButtonHeight)
+              .Padding(new Insets(12, 0, 0, 0))
+        )
+        : null
     );
 }

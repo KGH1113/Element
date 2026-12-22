@@ -2,9 +2,9 @@ using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
 using static Element.Presentation.OverlayEditor.Parts.Dock.Functions.FunctionParts;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -25,14 +25,7 @@ internal sealed class TimeTextView : View<FunctionFormViewModel>
         spacing: 16,
         HAlignment.Center,
         Card(VM.Slot(0), 62, 0, true, Width - 40),
-        HStack(
-          spacing: 6,
-          Part(0, L("시", "h")),
-          Colon(),
-          Part(1, L("분", "m")),
-          Colon(),
-          Part(2, L("초", "s"))
-        ),
+        HStack(spacing: 6, Part(0, T.Clock.Hour), Colon(), Part(1, T.Clock.Minute), Colon(), Part(2, T.Clock.Second)),
         Text(() => VM.Solid.Value.Length > 0 ? "\"" + VM.Solid.Value + "\"" : "")
           .Font(Font.Caption.Sized(13))
           .Foreground(Muted)

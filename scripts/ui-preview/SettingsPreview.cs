@@ -1,5 +1,7 @@
+using Element.Presentation.Localization;
 using Element.Configuration.KeyViewer;
 using Element.Presentation.Overlay.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
@@ -26,6 +28,7 @@ using System.Reflection;
 using System.Collections.Generic;
 using Element.Configuration;
 using Element.Configuration.Effects;
+using Element.Presentation.Notices;
 using Element.Presentation.Ui.Popovers;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Elements;
@@ -97,9 +100,17 @@ namespace Element.Editor
       foreach (string font in new[] { GeorgiaFile, TypewriterFile })
         File.Copy(font, Path.Combine(_fonts, Path.GetFileName(font)));
       PrepareImages();
+      // The stub game starts in Korean; Element is told so, as its first frame would.
+      RDString.language = RDString.language;
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
       // UI_PREVIEW_ONLY=keyviewer draws only Element's own key viewers and checks their allocations.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "performance")
+      {
+        CheckOverlayPerformance();
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, overlay performance");
+        return;
+      }
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "rain")
       {
         CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
@@ -206,6 +217,7 @@ namespace Element.Editor
       RenderNotice(1280, 720, SystemLanguage.Korean, "notice-ko-720");
       RenderNotice(360, 720, SystemLanguage.English, "notice-en-compact");
       CheckElementNoteModMove();
+      CheckLanguageChange();
       UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
       ElementUI.Runtime.ErrorReported -= RecordUiError;
       ElementUI.Runtime.CheckPlacement = false;
@@ -270,7 +282,7 @@ namespace Element.Editor
         "a text shows Edit text where the scale was");
       TextMeshProUGUI editLabel = editContent.GetComponentInChildren<TextMeshProUGUI>();
       editLabel.ForceMeshUpdate();
-      Assert(editLabel.text == L("텍스트 편집", "Edit text") && !editLabel.isTextTruncated, "Edit text fits: " + editLabel.text);
+      Assert(editLabel.text == Strings.Elements.Text.Edit && !editLabel.isTextTruncated, "Edit text fits: " + editLabel.text);
       Rect fpsRect = host.LayoutTargets.Single(target => target.Id == "fps").Bounds;
       object[] hit = { fpsRect.max, null };
       int hitIndex = (int)typeof(CanvasDragInput).GetMethod("FindTarget").Invoke(Drag(editor), hit);
@@ -292,7 +304,7 @@ namespace Element.Editor
         "the fill starts at the track's left edge and follows the progress: " + fillRect);
       Func<ShapeOverlayElement, RectTransform> rectOf = shape => (RectTransform)typeof(OverlayElementTarget).GetProperty("Rect", Private).GetValue(shape);
       Assert(rectOf(edge).GetSiblingIndex() < rectOf(track).GetSiblingIndex() && rectOf(track).GetSiblingIndex() < rectOf(fill).GetSiblingIndex()
-        && edge.Label == (Korean(name) ? "진행도 바" : "Progress bar") && track.Label == (Korean(name) ? "진행도 바 배경" : "Progress bar track"),
+        && edge.Label == Strings.Elements.ProgressBar.Bar && track.Label == Strings.Elements.ProgressBar.Track,
         "the bar, track and fill draw in order, and the editor names them");
       Rect titleRect = host.LayoutTargets.Single(target => target.Id == "song-title").SelectionBounds;
       Assert(titleRect.yMin >= edgeRect.yMax, "the song title sits under the bar: " + titleRect + " / " + edgeRect);
@@ -308,7 +320,7 @@ namespace Element.Editor
       Assert(Shown(ScaleField(editor)) && !Shown(ToolbarButton(editor, "Edit element")),
         "the scale returns when no text or shape is selected");
       TextMeshProUGUI title = ByName<TextMeshProUGUI>(toolbarRect, "Selection");
-      Assert(title.text == L("요소 선택", "Select overlay"), "with nothing selected the toolbar asks for a selection: " + title.text);
+      Assert(title.text == Strings.Canvas.Toolbar.SelectElement, "with nothing selected the toolbar asks for a selection: " + title.text);
       RectTransform grip = ByName<RectTransform>(toolbarRect, "Drag panel");
       Assert(Mathf.Abs(CenterIn(grip, toolbarRect).y - CenterIn(title.rectTransform, toolbarRect).y) < .5f,
         "move grip and title share the same vertical center");
@@ -410,8 +422,8 @@ namespace Element.Editor
       Assert(modal.IsOpen && editor.NativeExclusionBounds == new Rect(0, 0, screenWidth, screenHeight),
         "Reset all asks first, covering external layers");
       Settle();
-      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == L("오버레이를 처음 상태로 되돌릴까요?", "Reset all overlays?"))
-        && ByName<Pressable>(modal.Dialog, "Confirm").GetComponentInChildren<TextMeshProUGUI>().text == L("전체 초기화", "Reset all"),
+      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == Strings.Canvas.Reset.Title)
+        && ByName<Pressable>(modal.Dialog, "Confirm").GetComponentInChildren<TextMeshProUGUI>().text == Strings.Canvas.Toolbar.ResetAll,
         "the dialog says what Reset all does, with Cancel and Reset all");
       foreach (TextMeshProUGUI label in modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
@@ -439,9 +451,9 @@ namespace Element.Editor
       Settle();
       Assert(editor.IsOpen && modal.IsOpen, "with changes, Cancel asks first; the editor stays open");
       Pressable keep = ByName<Pressable>(modal.Dialog, "Cancel"), discardAll = ByName<Pressable>(modal.Dialog, "Confirm");
-      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == L("바뀐 내용을 버릴까요?", "Discard your changes?"))
-        && keep.GetComponentInChildren<TextMeshProUGUI>().text == L("계속 편집", "Keep editing")
-        && discardAll.GetComponentInChildren<TextMeshProUGUI>().text == L("버리기", "Discard")
+      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == Strings.EditorParts.Discard.Title)
+        && keep.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Keep
+        && discardAll.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Confirm
         && (EventSystem.current == null || EventSystem.current.currentSelectedGameObject == keep.gameObject),
         "it asks as the full-screen editors do: Keep editing, focused, and Discard");
       foreach (TextMeshProUGUI label in modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false))
@@ -532,14 +544,12 @@ namespace Element.Editor
       }
       PropertyButtonViewModel fillButton = ShapeColorsOf(shapes).FillButton, strokeButton = ShapeColorsOf(shapes).StrokeButton,
         strokeWidth = ShapeNumbersOf(shapes).StrokeWidth, shapeGrow = Grow(shapes).Button;
-      CheckEditorTopLine(shapes, "Shape editor", L("도형 편집", "Edit shape"));
-      Assert(shapeGrow.Value.Contains(Korean(name) ? "자동" : "Auto"), "the grow button says where the shape grows from");
+      CheckEditorTopLine(shapes, "Shape editor", Strings.ShapeEditor.Title.Shape);
+      Assert(shapeGrow.Value.Contains(Strings.Common.Automatic), "the grow button says where the shape grows from");
       PropertyButtonViewModel fillOpacity = ShapeColorsOf(shapes).FillOpacityButton, strokeOpacity = ShapeColorsOf(shapes).StrokeOpacityButton;
       PropertyButtonViewModel[] shapeBar = { fillButton, fillOpacity, strokeButton, strokeWidth, strokeOpacity, shapeGrow };
-      string[] shapeLabels = Korean(name)
-        ? new[] { "채우기", "불투명도", "색", "두께", "불투명도", "기준점" }
-        : new[] { "Fill", "Opacity", "Color", "Width", "Opacity", "Grow from" };
-      Assert(fillButton.Section.Value == L("채우기", "Fill") && strokeButton.Section.Value == L("테두리", "Border") && shapeGrow.Section.Value == L("요소", "Element")
+      string[] shapeLabels = { Strings.Common.Paint.Fill, Strings.Common.Paint.Opacity, Strings.Common.Paint.Color, Strings.Common.Measure.Thickness, Strings.Common.Paint.Opacity, Strings.Common.GrowFrom };
+      Assert(fillButton.Section.Value == Strings.Common.Paint.Fill && strokeButton.Section.Value == Strings.Common.Paint.Border && shapeGrow.Section.Value == Strings.ShapeEditor.Section.Element
         && shapeBar.Count(row => row.Section.Value.Length > 0) == 3 && shapeBar.All(row => row.IsField),
         "the column is fields in three groups: the fill, the border and the element");
       for (int i = 0; i < shapeBar.Length; i++)
@@ -687,7 +697,7 @@ namespace Element.Editor
       // A shape's number lays its condition out on the line the same way, and Esc steps back out of a slot before it closes the field.
       Press(DockChip(dock, "Value make-condition"));
       Press(DockSlot(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then));
-      CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, L("이면", "Then"), "a shape's border width");
+      CheckLineFunction(dock, Element.Domain.Overlay.Functions.OverlayFunctions.Then, Element.Presentation.Localization.Strings.Functions.SlotById("then"), "a shape's border width");
       Assert(LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Left].Pieces.Length == 1
         && LineFunction(dock).Slots[Element.Domain.Overlay.Functions.OverlayFunctions.Then].Empty,
         "the picked number is the left operand and the answer is ready to type");
@@ -730,7 +740,7 @@ namespace Element.Editor
         "a solid color is picked in the keypad's place: " + pickerRect + " / " + keypadRect);
       Assert(Field<Element.Presentation.OverlayEditor.Parts.Inspector.InspectorPanel>(shapes, "_inspector").ViewModel.OpenTool == null, "the column keeps its fields while the color is picked");
       Assert(!pickerRect.Overlaps(ScreenRectOf(ShapeRect(shapes))) && dock.Owner == "color"
-        && dock.Vm.Line.Name.Contains(Korean(name) ? "채우기" : "Fill"),
+        && dock.Vm.Line.Name.Contains(Strings.Common.Paint.Fill),
         "the shape stays in sight, and the dock points at the picked color: " + dock.Vm.Line.Name);
       Assert(picker.Model.FollowsHighlight && !ColorPickerProbe.Shown(ColorPickerProbe.Plane(picker.Root))
         && !picker.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text.Length > 0)
@@ -849,7 +859,7 @@ namespace Element.Editor
       Assert(!picker.Visible && !fillButton.Active && dock.Owner == null, "Enter puts the fill's picker away, and the dock rests");
       PressBar(shapes, strokeButton);
       Assert(picker.Visible && strokeButton.Active && !fillButton.Active && ScreenRectOf(picker.Root).center == ScreenRectOf(picker.Root).center
-        && picker.InCompactPlace && dock.Vm.Line.Name.Contains(Korean(name) ? "테두리 색" : "Border color"), "Border opens its picker in the same place");
+        && picker.InCompactPlace && dock.Vm.Line.Name.Contains(Strings.ShapeEditor.Border.Color), "Border opens its picker in the same place");
       Finish(shapes);
       Assert(!picker.Visible && !strokeButton.Active, "Enter puts it away; the fields stay");
 
@@ -860,7 +870,7 @@ namespace Element.Editor
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(point => point.name == "Grow from " + OverlayGrowth.TopLeft));
       Settle();
       Assert(Field<UiCapsuleGraphic>(Grow(shapes), "_mark").gameObject.activeSelf, "the preview marks the point that stays put");
-      Assert(!shapeGrow.Value.Contains("Auto") && !shapeGrow.Value.Contains("자동"), "the field names the chosen point");
+      Assert(!shapeGrow.Value.Contains(Strings.Common.Automatic), "the field names the chosen point");
       SaveFrame(camera, texture, canvases, name + "-shape-grow");
       Call(shapes, "CloseOpen");
       Call(shapes, "Render");
@@ -890,7 +900,7 @@ namespace Element.Editor
       Select(editor, IndexOf(editor, shape));
       Pressable editContent = ToolbarButton(editor, "Edit element");
       Assert(ElementBar(editor).Root == null && Shown(editContent)
-        && editContent.GetComponentInChildren<TextMeshProUGUI>().text == (Korean(name) ? "도형 편집" : "Edit shape"),
+        && editContent.GetComponentInChildren<TextMeshProUGUI>().text == Strings.ShapeEditor.Title.Shape,
         "a selected shape offers Edit shape where the scale was");
       Press(editContent);
       Assert(shapes.IsOpen, "Edit shape opens the shape editor");
@@ -910,8 +920,8 @@ namespace Element.Editor
       Assert(Mathf.Abs(questionRect.center.x - Screen.width / 2f) < 2 && Mathf.Abs(questionRect.center.y - Screen.height / 2f) < 2 && InsideScreen(questionRect),
         "the question stands in the middle of the screen: " + questionRect);
       Pressable keepEditing = ByName<Pressable>(question, "Cancel"), discard = ByName<Pressable>(question, "Confirm");
-      Assert(keepEditing.GetComponentInChildren<TextMeshProUGUI>().text == L("계속 편집", "Keep editing")
-        && discard.GetComponentInChildren<TextMeshProUGUI>().text == L("버리기", "Discard")
+      Assert(keepEditing.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Keep
+        && discard.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Confirm
         && UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject == keepEditing.gameObject,
         "it offers Keep editing, focused so Enter is safe, and Discard");
       Color discardInk = discard.GetComponentInChildren<TextMeshProUGUI>().color, keepInk = keepEditing.GetComponentInChildren<TextMeshProUGUI>().color;
@@ -1079,7 +1089,7 @@ namespace Element.Editor
       Assert(root.GetComponentsInChildren<CanvasOutlineGraphic>(false).All(outline => !Field<bool>(outline, "_handles")),
         "several selected show no resize handles");
       Settle();
-      Assert(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "Selection").text == (Korean(name) ? "2개 선택됨" : "2 selected"), "the toolbar counts the selection");
+      Assert(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "Selection").text == Strings.Common.SelectedCount(2), "the toolbar counts the selection");
       TMP_InputField scaleInput = ScaleField(editor);
       Assert(!Shown(ToolbarButton(editor, "Edit element")) && Shown(scaleInput) && !scaleInput.interactable
         && scaleInput.text == "—" && !Shown(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "%"))
@@ -1102,7 +1112,7 @@ namespace Element.Editor
       Pressable groupButton = bar.GetComponentsInChildren<Pressable>(false).Single(button => button.name == "Group");
       TextMeshProUGUI groupWord = groupButton.GetComponentInChildren<TextMeshProUGUI>();
       groupWord.ForceMeshUpdate();
-      Assert(!groupWord.isTextTruncated && groupWord.text == L("묶기", "Group"),
+      Assert(!groupWord.isTextTruncated && groupWord.text == Strings.Canvas.Group.Make,
         "the Group button says its whole word: " + groupWord.text + " " + groupWord.GetPreferredValues().x + " in " + groupWord.rectTransform.rect.width);
       object[] hit = { texts[0].Bounds.center, null };
       Assert((int)typeof(CanvasDragInput).GetMethod("FindTarget").Invoke(Drag(editor), hit) == a && (LayoutHandle)hit[1] == LayoutHandle.Move,
@@ -1339,7 +1349,7 @@ namespace Element.Editor
       RectTransform box = ByName<RectTransform>(element.Rect, "Placeholder");
       Assert(element.TabId == "empty-check" && box != null && box.gameObject.activeInHierarchy,
         "a viewer with no keys shows a box in the editor");
-      Assert(box.GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text == L("Empty · 키 없음", "Empty · No keys")),
+      Assert(box.GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text == Strings.Elements.KeyViewer.NoKeys("Empty")),
         "the box names the viewer and says it has no keys");
       Assert(element.Bounds.height > 20 && Mathf.Abs(element.Bounds.width / element.Bounds.height - 3) < .05f,
         "the empty viewer takes the box's size, to pick and move: " + element.Bounds);
@@ -1373,7 +1383,7 @@ namespace Element.Editor
       TextEditorScreen text = (TextEditorScreen)Kind<TextKind>(editor).Editor;
       Assert(text.IsOpen && editor.NativeExclusionBounds == new Rect(0, 0, Screen.width, Screen.height), "Edit text opens the editor over everything");
       EditorFramePanel screen = Field<EditorFramePanel>(text, "_frame");
-      TextMeshProUGUI[] titles = screen.Root.GetComponentsInChildren<TextMeshProUGUI>(true).Where(label => label.text == "텍스트 편집" || label.text == "Edit text").ToArray();
+      TextMeshProUGUI[] titles = screen.Root.GetComponentsInChildren<TextMeshProUGUI>(true).Where(label => label.text == Strings.TextEditor.Title).ToArray();
       Assert(titles.Length == 1 && titles[0].transform.IsChildOf(ByName<RectTransform>(screen.Frame, "Header")),
         "the editor's name shows once, in its header: no title card");
       CanvasGroup editorFade = screen.Root.GetComponent<CanvasGroup>();
@@ -1386,7 +1396,7 @@ namespace Element.Editor
       DockProbe dock = DockOf(text);
       Assert(dock.Root.gameObject.activeInHierarchy && dock.MethodRoot.gameObject.activeInHierarchy && dock.Owner == null && !dock.Vm.Line.Open,
         "the input dock is always there, its line clear while nothing is open");
-      CheckEditorTopLine(text, "Text editor", L("텍스트 편집", "Edit text"));
+      CheckEditorTopLine(text, "Text editor", Strings.TextEditor.Title);
       RectTransform format = EditorBarRoot(text);
       PropertyButtonViewModel sizeButton = Field<TextSize>(text, "_size").Button, colorButton = TextColorOf(text).Button,
         textGrow = Grow(text).Button, fontButton = Field<TextFonts>(text, "_fonts").Button,
@@ -1402,15 +1412,17 @@ namespace Element.Editor
           .All(part => barButtons.Any(button => button.name == part))
         && textPlace.MoveButton.Parts.Length == 2,
         "size, color, opacity, font, the shadow, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
-      Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
+      Assert(sizeButton.Section.Value == Strings.TextEditor.WholeText && textGrow.Section.Value == Strings.TextEditor.Element
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));
       Assert(Mathf.Abs(formatRect.xMin - keypadColumn.xMin) < 1 && Mathf.Abs(formatRect.xMax - keypadColumn.xMax) < 1 && formatRect.yMin > keypadColumn.yMax,
         "the properties stand in a column above the keypad, as wide as it: " + formatRect + " / " + keypadColumn);
       Assert(ScreenRectOf(TextPreviewOf(text).Text.rectTransform).xMax < formatRect.xMin, "the text stays left of the column");
-      string[] textLabels = Korean(name)
-        ? new[] { "크기", "글자 색", "불투명도", "폰트", "기준점" }
-        : new[] { "Size", "Text color", "Opacity", "Font", "Grow from" };
+      string[] textLabels =
+      {
+        Strings.Common.Measure.Size, Strings.TextEditor.Color, Strings.Common.Paint.Opacity, Strings.Common.Font,
+        Strings.Common.GrowFrom,
+      };
       for (int i = 0; i < textBar.Length; i++)
       {
         Pressable drawn = BarButton(text, textBar[i]);
@@ -1514,7 +1526,7 @@ namespace Element.Editor
         "a click on the value in the text lands on it");
       Frames(() => QuietFrame(text), 3);
       Assert(!dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Any(key => key.name == "Key ×")
-        && dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Input rest" && label.text == L("키보드로 입력", "Type on the keyboard"))
+        && dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Input rest" && label.text == Strings.EditorParts.Dock.TypeHint)
         && dock.MethodRoot.GetComponentsInChildren<UiIcon>(false).Any(icon => icon.Kind == UiIconKind.Keyboard),
         "with only the caret in the text there is no keypad: a keyboard and three words say where the typing goes");
       Rect restPlace = ScreenRectOf(dock.MethodRoot),
@@ -1647,7 +1659,7 @@ namespace Element.Editor
       Assert(!DockListed(dock, "Value custom-color"), "a value in the text lists no colors");
       // With the value picked, the color field colors it alone.
       PressBar(text, colorButton);
-      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == L("선택한 글자 색", "Selected text color"),
+      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == Strings.TextEditor.SelectedColor,
         "the color field opens on the picked value");
       PickOwnColor(dock, picker);
       Settle();
@@ -1662,7 +1674,7 @@ namespace Element.Editor
         && document[0].Color.Hex == "#40C0FF", "one undo takes back the value's color, not the selection's before it");
       SetField(TextDocumentOf(text), "_anchor", 2); SetField(TextDocumentOf(text), "_caretIndex", 2);
       Call(text, "Render");
-      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == L("글자 색", "Text color"),
+      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == Strings.TextEditor.Color,
         "a click that selects nothing keeps the picker open, now on the whole text's color");
       text.Escape();
       Assert(text.IsOpen && !picker.Visible, "Esc still closes it");
@@ -1738,7 +1750,7 @@ namespace Element.Editor
       UiColorPicker controls = Field<UiColorPicker>(popover, "_picker");
       Settle();
       Assert(popover.Visible && !ColorPickerProbe.Shown(ColorPickerProbe.Segment(controls.Root, 0))
-        && ColorPickerProbe.Title(controls.Root).text == L("하이라이트 색상", "Highlight color") && ColorPickerProbe.Shown(ColorPickerProbe.Close(controls.Root))
+        && ColorPickerProbe.Title(controls.Root).text == Strings.Common.Paint.Highlight && ColorPickerProbe.Shown(ColorPickerProbe.Close(controls.Root))
         && ColorPickerProbe.Shown(ColorPickerProbe.Default(controls.Root)) && !ColorPickerProbe.Shown(ColorPickerProbe.Alpha(controls.Root)),
         "the highlight color itself has a title, close and Default, no opacity and no Highlight/Custom choice");
       TMP_InputField hex = ColorPickerProbe.Hex(controls.Root);
@@ -1856,7 +1868,7 @@ namespace Element.Editor
       PropertyButtonViewModel textFont = Field<TextFonts>(text, "_fonts").Button;
       Assert(textFont.Value.StartsWith("American") && textFont.Active, "the row takes the selection's font, lit while the list is open: " + textFont.Value);
       Assert(DockOf(text).Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts
-        && DockOf(text).Vm.Line.Name == L("폰트", "Font") && DockOf(text).Vm.Line.Whose == "“FPS” ›"
+        && DockOf(text).Vm.Line.Name == Strings.Common.Font && DockOf(text).Vm.Line.Whose == Strings.TextEditor.SelectedLetters("FPS") + " ›"
         && DockListed(DockOf(text), "Value make-condition") && !DockListed(DockOf(text), "Value make-steps")
         && DockListed(DockOf(text), "Value default-font") && !DockListed(DockOf(text), "Value custom-color"),
         "the line holds the font, and the list offers the default font and the functions that give fonts: " + DockOf(text).Vm.Line.Whose);
@@ -1873,9 +1885,9 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 3);
       SetField(TextDocumentOf(text), "_caretIndex", 5);
       Call(text, "Render");
-      Assert(textFonts.Visible && textFont.Active && textFont.Value == L("기본 글꼴", "Default font")
+      Assert(textFonts.Visible && textFont.Active && textFont.Value == Strings.Common.DefaultFont
         && Field<string>(textFonts, "_current") == "", "another selection keeps the font list open, marking its font: " + textFont.Value);
-      Assert(DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
+      Assert(DockOf(text).Vm.Line.Whose.StartsWith(Strings.TextEditor.SelectedLetters("").Substring(0, 1)), "the line names the new selection's font");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       Assert(TextDocumentOf(text).Document[3].Font.Length > 0 && TextDocumentOf(text).Document[5].Font == "",
         "the font goes to the new selection");
@@ -1885,7 +1897,7 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 0);
       Call(text, "Render");
-      Assert(textFonts.Visible && DockOf(text).Vm.Line.Whose == L("글 전체 ›", "Whole text ›"), "a click that selects nothing keeps the list open, now the whole text's");
+      Assert(textFonts.Visible && DockOf(text).Vm.Line.Whose == Strings.TextEditor.WholeText + " ›", "a click that selects nothing keeps the list open, now the whole text's");
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
       Call(text, "Render");
@@ -2216,7 +2228,7 @@ namespace Element.Editor
     private static ProfileService PreviewProfiles(ElementSettings settings, PreviewDialogs dialogs)
     {
       bool korean = RDString.language == SystemLanguage.Korean;
-      ProfileLibrary library = new ProfileLibrary(settings, korean ? "기본" : "Default");
+      ProfileLibrary library = new ProfileLibrary(settings, () => Element.Presentation.Localization.Strings.Profiles.DefaultName);
       library.TryCreate(korean ? "방송용" : "Stream", out _, out _);
       library.TryCreate(korean ? "연습 · 느린 곡과 긴 이름의 프로필" : "Practice · slow songs and a long name", out _, out _);
       return new ProfileService(library, dialogs, new ProfileFileStore(), () => true, () => {}, () => {}, "1.2.0", (_, _) => {});
@@ -2562,9 +2574,8 @@ namespace Element.Editor
       UiTheme.SetHighlight(new ElementSettings().HighlightColor);
       var notice = new UiToast(font, () => true);
       Assert(notice.Root == null, "the notice builds nothing until it is first shown");
-      bool korean = language == SystemLanguage.Korean;
-      notice.Show((korean ? "이펙트 프리셋: " : "Effect preset: ") + "Remove All",
-        korean ? "레벨을 시작하거나 재시작하면 반영됩니다." : "Takes effect when a level starts or restarts.");
+      (string title, string detail) = EffectPresetShortcutNotice.For(new EffectSettings().Presets[0], true, true);
+      notice.Show(title, detail);
       notice.Resize(width, height);
       GameObject root = notice.Root;
       Canvas canvas = root.GetComponent<Canvas>();

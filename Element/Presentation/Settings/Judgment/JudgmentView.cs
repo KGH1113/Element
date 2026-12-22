@@ -1,6 +1,7 @@
+using Element.Presentation.Localization;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.Judgment;
 
@@ -23,25 +24,15 @@ internal sealed class JudgmentView : View<JudgmentViewModel>
     );
 
   private View Hint() =>
-    Text(() =>
-        VM.TextLinked
-          ? L(
-            "표시할 판정을 선택하세요. 얼불춤의 판정 텍스트 숨기기와 함께 바뀌어요.",
-            "Choose the popups to show. Synced with ADOFAI's Hide Judgment Text."
-          )
-          : L(
-            "표시할 판정을 선택하세요. 경쟁 모드를 켜면 얼불춤 설정과 함께 바뀌어요.",
-            "Choose the popups to show. Turn on Competitive Mode to sync with ADOFAI."
-          )
-      )
+    Text(() => VM.TextLinked ? T.Judgment.HintLinked : T.Judgment.HintUnlinked)
       .Font(Font.Callout)
       .Foreground(Colors.Muted);
 
   private View Actions() =>
     HStack(
       spacing: 12,
-      Button(Text(L("모두 표시", "Show all")), () => VM.ShowAll),
-      Button(Text(L("모두 숨김", "Hide all")), () => VM.HideAll)
+      Button(Text(T.Judgment.ShowAll), () => VM.ShowAll),
+      Button(Text(T.Judgment.HideAll), () => VM.HideAll)
     );
 
   private View[] Tiles()
@@ -62,7 +53,7 @@ internal sealed class JudgmentView : View<JudgmentViewModel>
           VStack(
             spacing: 6,
             Text(choice.Name).Foreground(() => choice.Hidden.Value ? Colors.Muted : Colors.Foreground),
-            Text(() => choice.Hidden.Value ? L("숨김", "Hidden") : L("표시", "Shown"))
+            Text(() => choice.Hidden.Value ? Strings.Common.Hidden : Strings.Common.Shown)
               .Font(Font.Caption)
               .Foreground(() => choice.Hidden.Value ? Colors.Muted : Colors.Accent)
           )

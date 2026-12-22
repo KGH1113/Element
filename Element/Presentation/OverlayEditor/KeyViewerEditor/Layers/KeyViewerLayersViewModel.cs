@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.KeyViewerEditor;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 
@@ -140,7 +141,7 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     if (!same || picked != _pickedShown)
     {
       _pickedShown = picked;
-      Set(ref SelectionText, picked == 0 ? "" : L(picked + "개 선택", picked + " picked"));
+      Set(ref SelectionText, picked == 0 ? "" : Strings.Common.SelectedCount(picked));
     }
     // A pick made somewhere else (the canvas, undo) is brought into view; a click in the list stays where it is.
     int hash = SelectionHash();
@@ -316,7 +317,7 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     if (rows == Below)
       return;
     Below = rows;
-    BelowText = rows == 0 ? "" : L("아래에 " + rows + "개 더", rows + " more below");
+    BelowText = rows == 0 ? "" : T.Layers.MoreBelow(rows);
     Runtime.Probe();
   }
 
@@ -372,8 +373,8 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
       ref row.Name,
       !string.IsNullOrWhiteSpace(stat.LayerName) ? stat.LayerName.Trim()
         : row.Kind == KeyViewerLayerKind.Graph ? GraphName(stat.Kind)
-        : row.Kind == KeyViewerLayerKind.Knob ? L("노브", "Knob")
-        : row.Kind == KeyViewerLayerKind.Image ? L("이미지", "Image")
+        : row.Kind == KeyViewerLayerKind.Knob ? Strings.Common.Knob
+        : row.Kind == KeyViewerLayerKind.Image ? Strings.Common.Image
         : !string.IsNullOrEmpty(label) ? label
         : KeyViewerKeyNames.Stat(stat.Kind)
     );
@@ -439,10 +440,10 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
   private static string GraphName(KeyViewerStatKind kind) =>
     kind switch
     {
-      KeyViewerStatKind.KpsAverage => L("평균 KPS 그래프", "Average KPS Graph"),
-      KeyViewerStatKind.KpsMax => L("최대 KPS 그래프", "Max KPS Graph"),
-      KeyViewerStatKind.Total => L("합계 그래프", "Total Graph"),
-      _ => L("KPS 그래프", "KPS Graph"),
+      KeyViewerStatKind.KpsAverage => T.Layers.Graphs.AverageKps,
+      KeyViewerStatKind.KpsMax => T.Layers.Graphs.MaxKps,
+      KeyViewerStatKind.Total => T.Layers.Graphs.Total,
+      _ => T.Layers.Graphs.Kps,
     };
 
   // ---- The pick ----

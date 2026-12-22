@@ -20,8 +20,8 @@ internal static class PlanetRendererPatches
 
     [HarmonyPrefix]
     [HarmonyPriority(Priority.Last)]
-    private static void Prefix(PlanetRenderer __instance, MethodBase __originalMethod, ref Color color) =>
-      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, __originalMethod.Name, ref color);
+    private static void Prefix(PlanetRenderer __instance, ref Color color) =>
+      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, PlanetColorPart.Body, ref color);
 
     [HarmonyPostfix]
     [HarmonyPriority(Priority.Last)]
@@ -37,8 +37,8 @@ internal static class PlanetRendererPatches
 
     [HarmonyPrefix]
     [HarmonyPriority(Priority.Last)]
-    private static void Prefix(PlanetRenderer __instance, MethodBase __originalMethod, ref Color color) =>
-      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, __originalMethod.Name, ref color);
+    private static void Prefix(PlanetRenderer __instance, ref Color color) =>
+      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, PlanetColorPart.Core, ref color);
   }
 
   [HarmonyPatch]
@@ -49,8 +49,8 @@ internal static class PlanetRendererPatches
 
     [HarmonyPrefix]
     [HarmonyPriority(Priority.Last)]
-    private static void Prefix(PlanetRenderer __instance, MethodBase __originalMethod, ref Color color) =>
-      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, __originalMethod.Name, ref color);
+    private static void Prefix(PlanetRenderer __instance, ref Color color) =>
+      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, PlanetColorPart.Tail, ref color);
   }
 
   [HarmonyPatch]
@@ -61,8 +61,8 @@ internal static class PlanetRendererPatches
 
     [HarmonyPrefix]
     [HarmonyPriority(Priority.Last)]
-    private static void Prefix(PlanetRenderer __instance, MethodBase __originalMethod, ref Color color) =>
-      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, __originalMethod.Name, ref color);
+    private static void Prefix(PlanetRenderer __instance, ref Color color) =>
+      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, PlanetColorPart.Ring, ref color);
   }
 
   [HarmonyPatch]
@@ -73,8 +73,8 @@ internal static class PlanetRendererPatches
 
     [HarmonyPrefix]
     [HarmonyPriority(Priority.Last)]
-    private static void Prefix(PlanetRenderer __instance, MethodBase __originalMethod, ref Color color) =>
-      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, __originalMethod.Name, ref color);
+    private static void Prefix(PlanetRenderer __instance, ref Color color) =>
+      GameHooks.PlanetAppearance?.BeforePlanetColor(__instance, PlanetColorPart.Face, ref color);
   }
 
   [HarmonyPatch]

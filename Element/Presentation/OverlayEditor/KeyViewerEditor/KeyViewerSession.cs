@@ -87,14 +87,10 @@ internal sealed class KeyViewerSession
     return true;
   }
 
-  public void Add(KeyViewerLimb limb, string name)
+  /// <summary>An empty viewer. It has no name until the player types one, so no language is saved.</summary>
+  public void Add(KeyViewerLimb limb)
   {
-    Tab = new()
-    {
-      Id = Guid.NewGuid().ToString("N"),
-      Name = name,
-      Limb = limb,
-    };
+    Tab = new() { Id = Guid.NewGuid().ToString("N"), Limb = limb };
     Working.Tabs.Add(Tab);
     Edited(null, 0);
   }
@@ -139,8 +135,11 @@ internal sealed class KeyViewerSession
     return complete;
   }
 
+  // A copy of an unnamed viewer stays unnamed rather than being called just a number.
   private string CopyName(string stem)
   {
+    if (string.IsNullOrWhiteSpace(stem))
+      return "";
     for (int number = 2; ; number++)
     {
       string suffix = " " + number;

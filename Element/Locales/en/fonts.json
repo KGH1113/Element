@@ -1,0 +1,18 @@
+{
+  "addFile": "Add file",
+  "folder": "Folder",
+  "search": "Search by name",
+  "added": "Added fonts",
+  "installed": "Installed fonts",
+  "notInstalled": "Not installed",
+  "missing": "“{{name}}” isn't on this computer, so the default font shows. Install it or add its file.",
+  "loading": "Loading installed fonts…",
+  "noMatch": "No font matches. Try another name.",
+  "keptIn": "Added fonts are kept in Mods/Element/Fonts.",
+  "chooseFiles": "Choose font files (TTF, OTF, TTC)",
+  "folderOpened": "Opened the Fonts folder. Put font files in it, then open this list again.",
+  "unreadable": "Couldn't read a font from {{files}}. Choose TTF, OTF or TTC files.",
+  "copyFailed": "Couldn't copy {{files}} to the Fonts folder. Check free disk space and folder permissions.",
+  "addedAndApplied_one": "Added {{count}} font and applied it.",
+  "addedAndApplied_other": "Added {{count}} fonts and applied the first."
+}

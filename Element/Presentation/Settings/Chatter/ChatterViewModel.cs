@@ -6,7 +6,7 @@ using Element.Presentation.Ui.Input;
 using ElementUI;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.Chatter;
 
@@ -24,7 +24,7 @@ internal sealed class ChatterViewModel : SettingsPageViewModel
   /// <summary>While true, each key pressed goes onto the ignored keys or comes off them.</summary>
   public bool Capturing;
 
-  /// <summary>The ignored keys as words, such as "Space · X", or "None".</summary>
+  /// <summary>The ignored keys by name, such as "Space · X"; empty when there are none.</summary>
   public string IgnoredKeysLabel = "";
 
   public bool HasIgnoredKeys;
@@ -38,7 +38,7 @@ internal sealed class ChatterViewModel : SettingsPageViewModel
   public Command ClearKeys { get; }
 
   public ChatterViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, L("채터 블로커", "Chatter blocker"))
+    : base(window, parent, T.Chatter.Title)
   {
     CanChangeKeys = Computed(() => Settings.Gameplay.Chatter.Enabled);
     CanClearKeys = Computed(() => Settings.Gameplay.Chatter.Enabled && !Capturing && HasIgnoredKeys);
@@ -140,7 +140,7 @@ internal sealed class ChatterViewModel : SettingsPageViewModel
     HasIgnoredKeys = keys != null && keys.Count > 0;
     if (!HasIgnoredKeys)
     {
-      IgnoredKeysLabel = L("없음", "None");
+      IgnoredKeysLabel = "";
       return;
     }
     var names = new string[keys.Count];

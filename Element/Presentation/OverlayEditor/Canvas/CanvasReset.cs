@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Element.Domain.Overlay.Defaults;
 using Element.Presentation.OverlayEditor.Canvas.Confirm;
 using Element.Presentation.OverlayEditor.Kinds;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas;
 
@@ -40,17 +40,7 @@ internal sealed class CanvasReset
   {
     if (!_canvas.Settle())
       return;
-    _modal.Confirm(
-      "Reset all confirmation",
-      L("오버레이를 처음 상태로 되돌릴까요?", "Reset all overlays?"),
-      L(
-        "삭제한 기본 요소를 복원하고 추가한 요소를 제거합니다.\n기본 요소의 글자와 위치, 크기도 처음으로 돌아갑니다.\n초기화 후에도 실행 취소할 수 있습니다.",
-        "Restore deleted default elements and remove added ones.\nDefault texts, positions and sizes return to the start.\nYou can undo this reset."
-      ),
-      L("전체 초기화", "Reset all"),
-      Restore,
-      Confirm
-    );
+    _modal.Confirm("Reset all confirmation", T.Reset.Title, T.Reset.Body, T.Toolbar.ResetAll, Restore, Confirm);
   }
 
   private void Restore()

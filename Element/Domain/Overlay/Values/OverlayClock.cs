@@ -17,6 +17,12 @@ internal sealed class OverlayClock
   private bool _started;
   private bool _rendering;
 
+  public bool Started => _started;
+
+  public int Frame => _frame;
+
+  public bool IsCurrent(int frame) => _started && frame == _frame;
+
   /// <summary>The time now, in seconds of the day the game started on.</summary>
   public double Now { get; private set; }
 
@@ -31,7 +37,7 @@ internal sealed class OverlayClock
   /// </summary>
   public bool Advance(int frame, double realSeconds, double secondsOfDay, int renderFps)
   {
-    if (_started && frame == _frame)
+    if (IsCurrent(frame))
       return false;
     _frame = frame;
     if (!_started)

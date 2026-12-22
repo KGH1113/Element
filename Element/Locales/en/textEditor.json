@@ -1,0 +1,15 @@
+{
+  "title": "Edit text",
+  "element": "Element",
+  "wholeText": "Whole text",
+  "color": "Text color",
+  "selectedColor": "Selected text color",
+  "selectedValue": "Selected value",
+  "selectedLetters": "“{{letters}}”",
+  "mixedFonts": "Mixed",
+  "valueWithSize": "{{words}} · size {{size}}",
+  "heading": {
+    "value": "Selected value · {{words}}",
+    "letters": "Selected letters · “{{letters}}”"
+  }
+}

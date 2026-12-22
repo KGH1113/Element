@@ -1,4 +1,5 @@
 using Element.Configuration.Overlay;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Inspector;
@@ -8,9 +9,9 @@ using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Images;
 
@@ -50,8 +51,8 @@ internal sealed class ImageLibraryView : View<ImageLibraryViewModel>
         spacing: Gap,
         HStack(
           spacing: Gap,
-          Tab(ImageTab.Image, L("이미지", "Image"), VM.ShowImage),
-          Tab(ImageTab.Style, L("스타일", "Style"), VM.ShowStyle)
+          Tab(ImageTab.Image, Strings.Common.Image, VM.ShowImage),
+          Tab(ImageTab.Style, Strings.Common.Style, VM.ShowStyle)
         ),
         Switch(() => VM.Tab.Value, tab => tab == ImageTab.Style ? Style() : Pictures())
           .Frame(width: KeypadView.Width, height: Room, alignment: Alignment.TopLeading)
@@ -103,7 +104,7 @@ internal sealed class ImageLibraryView : View<ImageLibraryViewModel>
             4,
             ImageTileView.Action(
               VM.CanPickFiles ? UiIconKind.Upload : UiIconKind.Folder,
-              VM.CanPickFiles ? L("업로드", "Upload") : L("폴더 열기", "Open folder"),
+              VM.CanPickFiles ? Strings.Common.Upload : Strings.Common.OpenFolder,
               VM.Upload,
               "Upload images"
             ),
@@ -142,9 +143,9 @@ internal sealed class ImageLibraryView : View<ImageLibraryViewModel>
       spacing: Gap,
       HStack(
         spacing: Gap,
-        FitKey(OverlayImageFit.Fit, L("맞추기", "Fit"), VM.PickFit),
-        FitKey(OverlayImageFit.Fill, L("채우기", "Fill"), VM.PickFill),
-        FitKey(OverlayImageFit.Stretch, L("늘리기", "Stretch"), VM.PickStretch)
+        FitKey(OverlayImageFit.Fit, T.Images.Fit, VM.PickFit),
+        FitKey(OverlayImageFit.Fill, T.Images.Fill, VM.PickFill),
+        FitKey(OverlayImageFit.Stretch, T.Images.Stretch, VM.PickStretch)
       ),
       VStack(
         spacing: InspectorRowStyle.Gap,

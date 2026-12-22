@@ -13,7 +13,7 @@ namespace Element.Editor
   {
     // Read real canvas pixels from a full-length hold and a separate ghost tap. The GPU uses the
     // same style rows after idle, a layout change and a reversal, even if the note list is unchanged.
-    private static void CheckRainPixels(RectTransform overlay, OverlayCanvasHost host, Camera camera, RenderTexture target)
+    private static void CheckRainPixels(RectTransform overlay, OverlayCanvasHost host, Camera camera, RenderTexture target, bool gpu)
     {
       var tab = new KeyViewerTab { Id = "rain-pixels" };
       var key = new KeyViewerKey { Id = "X", Binding = "X", Width = 80 };
@@ -29,7 +29,7 @@ namespace Element.Editor
       key.Ghost.Note.Opacity = 100;
       key.Ghost.Note.OffsetX = 120;
       var notes = new KeyViewerNoteSettings { Speed = 300, TrackHeight = 240, FadeTop = 0, ReverseFadeBottom = 0 };
-      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, gpu ? host.ViewerRainShader : null);
       var play = new KeyViewerPlay(tab, notes);
       view.Show(tab, notes, 0);
       view.Root.anchoredPosition = new Vector2(140, -100);
@@ -44,7 +44,7 @@ namespace Element.Editor
       Tick(1);
       Color center = ViewerPaint(view, camera, target, 40, -120);
       Assert(Mathf.Abs(center.r - .68f) < .02f && Mathf.Abs(center.g - .34f) < .02f
-        && Mathf.Abs(center.b - .136f) < .02f, "the packaged shader adds the glow inside its note: " + center);
+        && Mathf.Abs(center.b - .136f) < .02f, "the glow adds color inside its note: " + center);
       Color glow = ViewerPaint(view, camera, target, 84, -120);
       Assert(glow.r > camera.backgroundColor.r + .05f && glow.r < .4f, "the outer glow fades: " + glow);
       int held = view.NotesDrawnVersion;

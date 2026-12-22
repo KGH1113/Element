@@ -317,7 +317,7 @@ internal sealed class CanvasDragInput
         CanvasSession.ToBounds(selected.Bounds),
         pointer.x,
         pointer.y,
-        sized ? 0 : 10 * _session.UiScale
+        sized ? 0 : _session.HandleReach
       );
       // Elements sized in their editor only move.
       if (bestHandle != LayoutHandle.None && sized)
@@ -343,7 +343,7 @@ internal sealed class CanvasDragInput
         CanvasSession.ToBounds(bounds),
         pointer.x,
         pointer.y,
-        resizable ? 10 * _session.UiScale : 0
+        resizable ? _session.HandleReach : 0
       );
       if (!resizable && handle != LayoutHandle.None)
         handle = LayoutHandle.Move;

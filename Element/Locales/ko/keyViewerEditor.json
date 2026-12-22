@@ -1,0 +1,64 @@
+{
+  "screen": {
+    "title": "키뷰어 편집"
+  },
+  "chooser": {
+    "sharedHint": "이 키뷰어를 쓰는 요소가 모두 바뀌어요. 이 요소만 바꾸려면 복제해서 편집해 주세요.",
+    "switchHint": "키뷰어 바꾸기",
+    "testKeys": "키 테스트",
+    "stopTesting": "테스트 끝내기",
+    "testHint": "키를 눌러 확인해 보세요. Esc를 누르면 편집으로 돌아가요."
+  },
+  "gallery": {
+    "newViewer": "새 키뷰어",
+    "importHint": "DM Note나 ElementNote에서 저장한 키뷰어를 가져와요",
+    "pickerTitle": "DM Note 또는 ElementNote 키뷰어 가져오기"
+  },
+  "actions": {
+    "resetCounts": "누른 횟수 초기화",
+    "resetViewer": "키뷰어 초기화",
+    "inUse": "오버레이에서 사용 중",
+    "onlyViewer": "마지막 키뷰어",
+    "countsResetOnDone": "완료하면 누른 횟수가 0이 돼요",
+    "deleteTitle": "‘{{name}}’ 키뷰어를 삭제할까요?"
+  },
+  "import": {
+    "title": "키뷰어 가져오기",
+    "reading": "키뷰어를 읽고 있어요…",
+    "failed": "키뷰어를 가져오지 못했어요",
+    "selectAll": "모두 선택",
+    "deselectAll": "모두 해제",
+    "hands": "손",
+    "feet": "발",
+    "chooseAnother": "다른 파일 고르기",
+    "confirm": "{{count}}개 가져오기",
+    "done": "키뷰어 {{count}}개를 가져왔어요",
+    "doneWithoutImages": "키뷰어는 가져왔지만 일부 이미지를 저장하지 못했어요",
+    "notes": {
+      "images": "파일에 담긴 PNG·JPG 이미지만 가져와요.",
+      "fonts": "이 컴퓨터에 없는 폰트는 기본 폰트로 보여요.",
+      "effects": "스크립트, 소리, 일부 기능은 빠져요.",
+      "adjusted": "일부 모양과 위치는 다르게 보일 수 있어요.",
+      "axis": "가져온 뒤 노브의 입력 축을 다시 지정해 주세요.",
+      "binding": "인식하지 못한 키는 가져온 뒤 다시 지정해 주세요."
+    },
+    "errors": {
+      "dialog": "파일 선택 창을 열지 못했어요. 다시 시도해 주세요.",
+      "read": "파일을 읽지 못했어요. 열 수 있는 파일인지 확인해 주세요.",
+      "tooLarge": "파일이 너무 커요. 원래 앱에서 탭 하나만 저장해서 가져와 주세요.",
+      "invalidJson": "파일이 손상돼서 읽을 수 없어요. 원래 앱에서 다시 저장해 주세요.",
+      "invalidLayout": "파일 속 키뷰어를 읽을 수 없어요. 원래 앱에서 다시 저장해 주세요.",
+      "notPreset": "DM Note나 ElementNote에서 저장한 키뷰어 파일을 골라 주세요."
+    }
+  },
+  "layers": {
+    "title": "요소",
+    "moreBelow": "아래에 {{count}}개 더",
+    "graphs": {
+      "kps": "KPS 그래프",
+      "averageKps": "평균 KPS 그래프",
+      "maxKps": "최대 KPS 그래프",
+      "total": "합계 그래프"
+    }
+  }
+}

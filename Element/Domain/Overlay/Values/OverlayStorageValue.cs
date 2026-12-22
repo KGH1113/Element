@@ -35,7 +35,7 @@ internal static class OverlayStorageValue
         target.Number = value.Rgba.A;
         break;
       case OverlayValueType.Point:
-        target.Text = value.Point.ToString();
+        target.Text = value.PointName;
         break;
       case OverlayValueType.List:
         target.Items ??= new();
@@ -49,7 +49,7 @@ internal static class OverlayStorageValue
           target.Items.RemoveRange(value.Count, target.Items.Count - value.Count);
         break;
       default:
-        target.Text = value.Words.ToString();
+        target.Text = value.Text;
         break;
     }
   }

@@ -1,10 +1,10 @@
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
 
@@ -42,7 +42,7 @@ internal sealed class GrowKeysView : View<GrowPickerViewModel>
         // Square, as the box they are the points of.
         Grid(3, Gap, Keys()).Frame(width: _key * 3 + Gap * 2),
         Button(
-            UI.Text(L("자동", "Auto"))
+            UI.Text(Strings.Common.Automatic)
               .Font(Font.Body.Sized(15))
               .LineLimit(1)
               .TextAlignment(TextAlign.Center)

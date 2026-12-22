@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using System.Linq;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Canvas;
@@ -67,7 +68,7 @@ namespace Element.Editor
       Press(moveX);
       Settle();
       DockProbe dock = DockOf(text);
-      Assert(dock.Vm.Line.Name == L("이동 →", "Move →") && dock.Vm.Method.Value == DockMethod.Keypad && place.MoveXButton.Edge.Value.Literal.a > 0,
+      Assert(dock.Vm.Line.Name == Strings.EditorParts.Place.MoveX && dock.Vm.Method.Value == DockMethod.Keypad && place.MoveXButton.Edge.Value.Literal.a > 0,
         "→ opens in the dock as a number, its part lit: " + dock.Vm.Line.Name);
       foreach (string key in new[] { "Key 3", "Key 0" })
         Press(DockKey(dock, key));
@@ -79,7 +80,7 @@ namespace Element.Editor
       // 보이기 set to 거짓 with its two keys.
       Press(visible);
       Settle();
-      Assert(dock.Vm.Line.Name == L("보이기", "Visible") && dock.Vm.Method.Value == DockMethod.Switch,
+      Assert(dock.Vm.Line.Name == Strings.EditorParts.Place.Visible && dock.Vm.Method.Value == DockMethod.Switch,
         "보이기 opens with the true and false keys: " + dock.Vm.Method.Value);
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Switch false"));
       Settle();

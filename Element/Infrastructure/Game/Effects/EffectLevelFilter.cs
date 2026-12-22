@@ -174,7 +174,7 @@ internal static class EffectLevelFilter
     if (kept == null || !IsDecorationEvent(item.eventType))
       return false;
     // Decorations that gameplay conditions or input events drive stay under every option.
-    if (MatchesTags(item, "tag", kept.GameplayTags) || MatchesTags(item, "eventTag", kept.GameplayTags))
+    if (kept.Matches(item, "tag", kept.GameplayTags) || kept.Matches(item, "eventTag", kept.GameplayTags))
       return false;
     // A hitbox kills the planet or fires events, so only its own option removes it.
     if (IsHitboxDecoration(item))
@@ -182,7 +182,7 @@ internal static class EffectLevelFilter
     if (!Has(effects, RemovedEffects.Decorations))
       return false;
     // Keep the moves of kept hitbox decorations: where a hitbox is decides where the planet dies.
-    return kept.HitboxTags == null || !MatchesTags(item, "tag", kept.HitboxTags);
+    return kept.HitboxTags == null || !kept.Matches(item, "tag", kept.HitboxTags);
   }
 
   /// <summary>
@@ -193,6 +193,49 @@ internal static class EffectLevelFilter
   {
     public HashSet<string> GameplayTags;
     public HashSet<string> HitboxTags;
+    private Dictionary<string, string[]> _parts;
+
+    // This cache belongs to one filtering pass. Keep its size independent
+    // of the number of distinct tag combinations in a large chart.
+    public string[] Parts(string value)
+    {
+      _parts ??= new Dictionary<string, string[]>(StringComparer.Ordinal);
+      if (!_parts.TryGetValue(value, out string[] parts))
+      {
+        parts = value.Split(TagSeparator, StringSplitOptions.RemoveEmptyEntries);
+        if (_parts.Count < 1024)
+          _parts.Add(value, parts);
+      }
+      return parts;
+    }
+
+    public bool Matches(LevelEvent item, string property, HashSet<string> tags) =>
+      tags.Count != 0 && Matches(item.GetString(property), tags);
+
+    public bool Matches(string value, HashSet<string> tags)
+    {
+      if (string.IsNullOrEmpty(value))
+        return false;
+      if (value.IndexOf(' ') < 0)
+        return tags.Contains(value);
+      foreach (string part in Parts(value))
+        if (tags.Contains(part))
+          return true;
+      return false;
+    }
+
+    public void Follow(string targets, HashSet<string> tags, Queue<string> pending = null)
+    {
+      if (targets.IndexOf(' ') < 0)
+      {
+        if (tags.Add(targets))
+          pending?.Enqueue(targets);
+        return;
+      }
+      foreach (string target in Parts(targets))
+        if (tags.Add(target))
+          pending?.Enqueue(target);
+    }
 
     public static KeptDecorations For(
       RemovedEffects effects,
@@ -202,14 +245,15 @@ internal static class EffectLevelFilter
     {
       if ((effects & DecorationEffects) == 0)
         return null;
-      return new KeptDecorations
+      var kept = new KeptDecorations
       {
-        GameplayTags = GameplayDecorationTags(events),
         HitboxTags =
           Has(effects, RemovedEffects.Decorations) && !Has(effects, RemovedEffects.HitboxDecorations)
             ? HitboxDecorationTags(decorations)
             : null,
       };
+      kept.GameplayTags = GameplayDecorationTags(events, kept);
+      return kept;
     }
   }
 
@@ -297,7 +341,7 @@ internal static class EffectLevelFilter
         destination[name] = source[name];
   }
 
-  private static HashSet<string> GameplayDecorationTags(IEnumerable<LevelEvent> events)
+  private static HashSet<string> GameplayDecorationTags(IEnumerable<LevelEvent> events, KeptDecorations kept)
   {
     var tags = new HashSet<string>(StringComparer.Ordinal);
     foreach (LevelEvent item in events)
@@ -308,68 +352,100 @@ internal static class EffectLevelFilter
         if (property.Key.EndsWith("Tag", StringComparison.OrdinalIgnoreCase) && property.Value is string value)
           AddTags(value, tags);
     }
-    if (tags.Count == 0)
+    if (tags.Count == 0 || FollowInOrder(events, kept, tags))
       return tags;
-    // Follow references in linear time; a long chain must not repeatedly rescan
-    // a large map. The same tag can reference several decoration events.
-    var references = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-    // Many decoration events repeat the same tag strings; split each value once.
-    var splits = new Dictionary<string, string[]>(StringComparer.Ordinal);
-    foreach (LevelEvent item in events)
+
+    // Store a single target directly. Repeated moves commonly name exactly
+    // the same pair of tags, regardless of how many tiles a level has.
+    var references = new Dictionary<string, (string First, HashSet<string> More)>(StringComparer.Ordinal);
+    void Link(string trigger, string targets)
     {
-      if (!IsDecorationEvent(item.eventType) || !item.ContainsKey("eventTag") || !item.ContainsKey("tag"))
-        continue;
-      string eventTags = item.GetString("eventTag");
-      string decorationTags = item.GetString("tag");
-      if (string.IsNullOrWhiteSpace(eventTags) || string.IsNullOrWhiteSpace(decorationTags))
-        continue;
-      string[] targets = SplitTags(decorationTags, splits);
-      foreach (string trigger in SplitTags(eventTags, splits))
+      if (!references.TryGetValue(trigger, out var links))
+        references.Add(trigger, (targets, null));
+      else if (links.First != targets)
       {
-        if (!references.TryGetValue(trigger, out List<string> list))
-          references.Add(trigger, list = new List<string>());
-        list.AddRange(targets);
+        if (links.More == null)
+        {
+          links.More = new HashSet<string>(StringComparer.Ordinal);
+          references[trigger] = links;
+        }
+        links.More.Add(targets);
       }
     }
+    foreach (LevelEvent item in events)
+    {
+      if (!IsDecorationEvent(item.eventType))
+        continue;
+      string triggers = item.GetString("eventTag");
+      if (string.IsNullOrWhiteSpace(triggers))
+        continue;
+      string targets = item.GetString("tag");
+      if (string.IsNullOrWhiteSpace(targets))
+        continue;
+      if (triggers.IndexOf(' ') < 0)
+        Link(triggers, targets);
+      else
+        foreach (string trigger in kept.Parts(triggers))
+          Link(trigger, targets);
+    }
+    // Split targets only when reachable. Visiting each tag once also bounds
+    // work for loops and long chains of conditional decoration events.
     var pending = new Queue<string>(tags);
     while (pending.Count > 0)
-      if (references.TryGetValue(pending.Dequeue(), out List<string> targets))
-        foreach (string target in targets)
-          if (tags.Add(target))
-            pending.Enqueue(target);
+      if (references.TryGetValue(pending.Dequeue(), out var links))
+      {
+        kept.Follow(links.First, tags, pending);
+        if (links.More != null)
+          foreach (string more in links.More)
+            kept.Follow(more, tags, pending);
+      }
     return tags;
   }
 
-  private static bool MatchesTags(LevelEvent item, string property, HashSet<string> tags)
+  // When all reachable events occur in dependency order, skip indexing
+  // unrelated moves. A new tag after a missed trigger could make an earlier
+  // event reachable. Fall back to the full graph once, never rescan per tag.
+  private static bool FollowInOrder(IEnumerable<LevelEvent> events, KeptDecorations kept, HashSet<string> tags)
   {
-    if (!item.ContainsKey(property) || tags.Count == 0)
-      return false;
-    string value = item.GetString(property);
-    if (string.IsNullOrEmpty(value))
-      return false;
-    // Most decorations carry a single tag: look it up without splitting.
-    if (value.IndexOf(' ') < 0)
-      return tags.Contains(value);
-    foreach (string part in value.Split(TagSeparator, StringSplitOptions.RemoveEmptyEntries))
-      if (tags.Contains(part))
-        return true;
-    return false;
+    string skipped = null;
+    foreach (LevelEvent item in events)
+    {
+      if (!IsDecorationEvent(item.eventType))
+        continue;
+      string triggers = item.GetString("eventTag");
+      // Repeated triggers stay unreachable until the set grows. From
+      // that point on we switch to the graph and no longer use this hint.
+      if (triggers == skipped || string.IsNullOrWhiteSpace(triggers))
+        continue;
+      if (!kept.Matches(triggers, tags))
+      {
+        skipped = triggers;
+        continue;
+      }
+      string targets = item.GetString("tag");
+      if (string.IsNullOrWhiteSpace(targets))
+        continue;
+      int before = tags.Count;
+      kept.Follow(targets, tags);
+      if (skipped != null && before != tags.Count)
+        return false;
+    }
+    return true;
   }
 
   private static void AddTags(string value, HashSet<string> tags)
   {
     if (string.IsNullOrWhiteSpace(value))
       return;
+    if (value.IndexOf(' ') < 0)
+    {
+      if (!NoneTags.Contains(value))
+        tags.Add(value);
+      return;
+    }
     foreach (string part in value.Split(TagSeparator, StringSplitOptions.RemoveEmptyEntries))
       if (!NoneTags.Contains(part))
         tags.Add(part);
-  }
-
-  private static string[] SplitTags(string value, Dictionary<string, string[]> cache)
-  {
-    if (!cache.TryGetValue(value, out string[] parts))
-      cache.Add(value, parts = value.Split(TagSeparator, StringSplitOptions.RemoveEmptyEntries));
-    return parts;
   }
 
   private static bool IsDecorationEvent(LevelEventType type) =>

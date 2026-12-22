@@ -20,6 +20,11 @@ internal static class EffectFilterTests
     IgnoresTheGamesNoneTag();
     FollowingCameraUsesTheChosenZoom();
     HitboxDecorationsHaveTheirOwnOption();
+    FollowChangesAndCycles();
+    FollowReverseReferences();
+    MixedReferences();
+    FilterLargeDecorationSet(false);
+    FilterLargeDecorationSet(true);
     TrackAnimationsKeepTheOpeningAppearanceAndHidePassedTiles();
   }
 
@@ -139,6 +144,171 @@ internal static class EffectFilterTests
       display.Count == 1 && ReferenceEquals(display[0], linked),
       "The default NONE tag must not keep unrelated decorations."
     );
+  }
+
+  private static void FollowChangesAndCycles()
+  {
+    var start = Fixture(LevelEventType.SetInputEvent, ("inputTag", "root"));
+    var source = new LevelData(false)
+    {
+      levelEvents = new EventsArray<LevelEvent>
+      {
+        start,
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "root"), ("tag", "A")),
+        Fixture(LevelEventType.SetText, ("eventTag", "root    spare"), ("tag", "B C")),
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "root"), ("tag", "D")),
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "C"), ("tag", "E")),
+        Fixture(LevelEventType.SetObject, ("eventTag", "E"), ("tag", "root")),
+      },
+      decorations = new DecorationsArray<LevelEvent>(),
+    };
+    foreach (string tag in new[] { "A", "B", "C", "D", "E", "a", "other" })
+      ((List<LevelEvent>)source.decorations).Add(Fixture(LevelEventType.AddDecoration, ("tag", tag)));
+    var display = new List<LevelEvent>(source.decorations);
+    EffectLevelFilter.FilterEditorDecorations(display, source, RemovedEffects.Decorations);
+    Check(display.Count == 5 && display[4].GetString("tag") == "E", "Follow branches and cycles with ordinal tags");
+    start.GetData()["inputTag"] = "other";
+    display = new List<LevelEvent>(source.decorations);
+    EffectLevelFilter.FilterEditorDecorations(display, source, RemovedEffects.Decorations);
+    Check(display.Count == 1 && display[0].GetString("tag") == "other", "Re-read edited events on the next pass");
+  }
+
+  private static void FollowReverseReferences()
+  {
+    const int depth = 512;
+    var source = new LevelData(false)
+    {
+      levelEvents = new EventsArray<LevelEvent>
+      {
+        Fixture(LevelEventType.SetInputEvent, ("inputTag", "t0")),
+        Fixture(LevelEventType.SetText, ("eventTag", "t150 spare"), ("tag", "branch tail")),
+        Fixture(LevelEventType.AddObject, ("eventTag", "t150"), ("tag", "sibling")),
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "tail"), ("tag", "t0")),
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "unreachable"), ("tag", "unrelated")),
+      },
+      decorations = new DecorationsArray<LevelEvent>(),
+    };
+    for (int i = depth; i > 0; i--)
+      ((List<LevelEvent>)source.levelEvents).Add(
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "t" + (i - 1)), ("tag", "t" + i))
+      );
+    var display = new List<LevelEvent>();
+    foreach (string tag in new[] { "branch", "tail", "sibling", "t512", "t513", "unrelated", "spare", "T512" })
+      display.Add(Fixture(LevelEventType.AddDecoration, ("tag", tag)));
+    EffectLevelFilter.FilterEditorDecorations(display, source, RemovedEffects.Decorations);
+    Check(
+      display.Count == 4 && display[3].GetString("tag") == "t512",
+      "Follow out-of-order targets through branches and cycles without adding sibling triggers"
+    );
+  }
+
+  // A small independent fixed-point calculation covers both the ordered path
+  // and the graph fallback, with unrelated moves, cycles and repeated tags.
+  private static void MixedReferences()
+  {
+    var random = new System.Random(9331);
+    const int count = 24;
+    for (int sample = 0; sample < 128; sample++)
+    {
+      var events = new EventsArray<LevelEvent> { Fixture(LevelEventType.SetInputEvent, ("inputTag", "t0  t1")) };
+      var edges = new List<(int Triggers, int Targets)>();
+      var source = new LevelData(false) { levelEvents = events, decorations = new DecorationsArray<LevelEvent>() };
+      for (int i = 0; i < sample % 65; i++)
+      {
+        int a = random.Next(count),
+          b = i % 3 == 0 ? random.Next(count) : a;
+        int c = random.Next(count),
+          d = i % 5 == 0 ? random.Next(count) : c;
+        string from = a == b ? $"t{a}" : $" t{a}  t{b} ";
+        string to = c == d ? $"t{c}" : $"t{c} t{d} t{c}";
+        ((List<LevelEvent>)events).Add(Fixture(LevelEventType.MoveDecorations, ("eventTag", from), ("tag", to)));
+        edges.Add(((1 << a) | (1 << b), (1 << c) | (1 << d)));
+      }
+      int expected = 3,
+        previous;
+      do
+      {
+        previous = expected;
+        foreach (var edge in edges)
+          if ((edge.Triggers & expected) != 0)
+            expected |= edge.Targets;
+      } while (expected != previous);
+
+      var display = new List<LevelEvent>();
+      for (int i = 0; i < count; i++)
+        display.Add(Fixture(LevelEventType.AddDecoration, ("tag", "t" + i)));
+      EffectLevelFilter.FilterEditorDecorations(display, source, RemovedEffects.Decorations);
+      int kept = 0;
+      foreach (var item in display)
+        kept |= 1 << int.Parse(item.GetString("tag").Substring(1));
+      Check(kept == expected, $"preserve exactly the reachable decorations for mixed graph {sample}");
+    }
+  }
+
+  private static void FilterLargeDecorationSet(bool unique)
+  {
+    const int count = 8192;
+    var source = new LevelData(false)
+    {
+      levelEvents = new EventsArray<LevelEvent>
+      {
+        Fixture(LevelEventType.SetConditionalEvents, ("perfectTag", "hit")),
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "hit"), ("tag", "reaction")),
+        Fixture(LevelEventType.MoveDecorations, ("eventTag", "reaction"), ("tag", "feedback")),
+      },
+      decorations = new DecorationsArray<LevelEvent>
+      {
+        Fixture(LevelEventType.AddDecoration, ("tag", "spike"), ("hitbox", HitboxType.Kill)),
+      },
+    };
+    var moves = new List<LevelEvent>(count);
+    var display = new List<LevelEvent>(count);
+    for (int i = 0; i < count; i++)
+    {
+      string tags = (i % 4) switch
+      {
+        0 => "glow hit",
+        1 => "glow hitbox spike",
+        2 => "  feedback  fx  ",
+        _ => "hitbox spiked",
+      };
+      string eventTag = unique ? "pulse" + i : "pulse cycle";
+      var move = Fixture(LevelEventType.MoveDecorations, ("eventTag", eventTag), ("tag", tags));
+      moves.Add(move);
+      source.levelEvents.Add(move);
+    }
+    void Filter()
+    {
+      display.Clear();
+      display.AddRange(moves);
+      EffectLevelFilter.FilterEditorDecorations(display, source, RemovedEffects.Decorations);
+    }
+    Filter();
+    long before = System.GC.GetAllocatedBytesForCurrentThread();
+    Filter();
+    long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+    if (System.Environment.GetEnvironmentVariable("ELEMENT_BENCHMARK") == "1")
+    {
+      var timer = new System.Diagnostics.Stopwatch();
+      var times = new double[11];
+      for (int i = 0; i < times.Length; i++)
+      {
+        timer.Restart();
+        Filter();
+        timer.Stop();
+        times[i] = timer.Elapsed.TotalMilliseconds;
+      }
+      System.Array.Sort(times);
+      System.Console.WriteLine(
+        $"Decoration filter: {count} events, unique={unique}, {allocated} bytes, median {times[5]:F3} ms"
+      );
+    }
+    // These chains resolve in order. The thousands of unreachable triggers
+    // do not need to be indexed even when every one has a distinct name.
+    Check(allocated < 65536, $"Decoration tag index grew to {allocated} B");
+    Check(display.Count == count / 4 * 3, "Keep hitboxes and all reachable gameplay tags");
+    for (int i = 0; i < display.Count; i++)
+      Check(ReferenceEquals(display[i], moves[i + i / 3]), "Multi-tag filtering keeps source order and whole tokens");
   }
 
   private static LevelEvent Track(float opacity, bool disabled)

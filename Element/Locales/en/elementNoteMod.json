@@ -1,0 +1,88 @@
+{
+  "titles": {
+    "ask": "ElementNote's key viewer\nmoved to ElementNoteMod",
+    "installing": "Installing ElementNoteMod",
+    "stopped": "ElementNoteMod install stopped",
+    "installed": "ElementNoteMod is installed",
+    "restart": "Restart ADOFAI"
+  },
+  "steps": {
+    "download": "Get ElementNoteMod",
+    "viewers": "Restore key viewers",
+    "restart": "Restart ADOFAI"
+  },
+  "status": {
+    "handAndFoot": "Hand · Foot",
+    "hand": "Hand",
+    "foot": "Foot",
+    "connecting": "Connecting",
+    "reconnecting": "Reconnecting {{attempt, number}}/2",
+    "checking": "Checking",
+    "unpacking": "Unpacking",
+    "received": "{{received}} / {{total}} MB",
+    "receivedAgain": "Retrying · {{received}} / {{total}} MB",
+    "size": "{{size}} MB"
+  },
+  "places": {
+    "internet": "Internet",
+    "noNetwork": "No network",
+    "thisComputer": "This computer",
+    "clock": "Clock",
+    "modsFolder": "Mods folder",
+    "downloadedFile": "Downloaded file",
+    "antivirus": "Antivirus",
+    "drive": "Drive {{letter}}",
+    "thisMac": "This Mac"
+  },
+  "failures": {
+    "offline": "You're offline",
+    "siteBlocked": "Couldn't reach GitHub",
+    "clockWrong": "Your computer's clock is off",
+    "interrupted": "The download was cut off",
+    "siteTrouble": "GitHub is having trouble",
+    "notPublished": "ElementNoteMod isn't out yet",
+    "noMatchingVersion": "No ElementNoteMod for this Element yet",
+    "elementTooOld": "Update Element to get it",
+    "damaged": "The downloaded file is damaged",
+    "diskFull": "Not enough disk space",
+    "folderLocked": "Can't write to the Mods folder",
+    "antivirusRemoved": "Your antivirus removed ElementNoteMod",
+    "layoutNotSaved": "Couldn't save key viewer positions",
+    "unknown": "Couldn't install ElementNoteMod"
+  },
+  "advice": {
+    "offline": "It resumes as soon as you're connected.",
+    "siteBlocked": "Try another Wi-Fi network or a hotspot.",
+    "clockWrong": "Fix the date and time, then download it.",
+    "interrupted": "{{size}} MB is saved. You can resume from there.",
+    "siteTrouble": "Try again in a moment.",
+    "notPublished": "Once it's out, we'll tell you when ADOFAI starts.",
+    "noMatchingVersion": "We'll tell you once a matching one is out.",
+    "elementTooOld": "Restart ADOFAI to update Element.",
+    "damaged": "You can download it again from the start.",
+    "diskFullDrive": "Free up {{amount}} MB on drive {{drive}} to install.",
+    "diskFullMac": "Free up {{amount}} MB on this Mac to install.",
+    "folderLockedWindows": "Run ADOFAI as administrator to add the files.",
+    "folderLockedMac": "Allow writing to the Mods folder to add the files.",
+    "antivirusRemoved": "Allow it in your antivirus, then try again.",
+    "layoutNotSaved": "Only the positions need saving again.",
+    "unknown": "If it keeps failing, copy the error and ask for help."
+  },
+  "times": {
+    "seconds": "Try again in {{seconds, number}} s.",
+    "minutes": "Try again in {{minutes, number}} min.",
+    "minutesAndSeconds": "Try again in {{minutes, number}} min {{seconds, number}} s."
+  },
+  "buttons": {
+    "later": "Later",
+    "install": "Install ElementNoteMod",
+    "continue": "Continue",
+    "retry": "Try again",
+    "retryIn": "Try again {{time}}",
+    "resume": "Resume",
+    "redownload": "Download again",
+    "quit": "Quit ADOFAI",
+    "resave": "Save again",
+    "copyError": "Copy error"
+  }
+}

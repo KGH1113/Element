@@ -124,8 +124,56 @@ internal sealed class ViewerDrawingCover
     }
   }
 
-  internal static void Trace(KeyViewerNoteMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target) =>
-    Trace(mesh.Positions, mesh.Colors, mesh.Triangles, matrix, height, target);
+  internal static void Trace(KeyViewerNoteMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target)
+  {
+    // KeyViewerNoteMesh emits a grid, in row order. The two triangles of a
+    // cell share a diagonal. Only cells straddling the alpha cut need it.
+    var indices = mesh.Triangles;
+    var vertices = mesh.Positions;
+    var colors = mesh.Colors;
+    for (int i = 0; i < indices.Count; i += 6)
+    {
+      int a = indices[i],
+        b = indices[i + 1],
+        c = b + 1,
+        d = a + 1;
+      int alpha = colors[a].a,
+        beta = colors[b].a,
+        gamma = colors[c].a,
+        delta = colors[d].a;
+      if (alpha <= 8 && beta <= 8 && gamma <= 8 && delta <= 8)
+        continue;
+      Point p = ToScreen(matrix, vertices[a], height);
+      Point q = ToScreen(matrix, vertices[b], height);
+      // Keep tilted cells triangulated. Rounding a longer tilted edge
+      // can move a pixel center to the other side of the boundary.
+      if (
+        alpha > 8
+        && beta > 8
+        && gamma > 8
+        && delta > 8
+        && p.X == q.X
+        && p.Y == ToScreen(matrix, vertices[d], height).Y
+      )
+      {
+        // Combine adjoining opaque cells, stopping at the edge of this row.
+        while (i + 6 < indices.Count && indices[i + 6] == d && colors[c + 1].a > 8 && colors[d + 1].a > 8)
+        {
+          i += 6;
+          c++;
+          d++;
+        }
+        target.FillQuad(p, q, ToScreen(matrix, vertices[c], height), ToScreen(matrix, vertices[d], height));
+        continue;
+      }
+      Point r = ToScreen(matrix, vertices[c], height);
+      Point s = ToScreen(matrix, vertices[d], height);
+      if (alpha > 8 || beta > 8 || gamma > 8)
+        TraceTriangle(p, q, r, alpha, beta, gamma, target);
+      if (alpha > 8 || gamma > 8 || delta > 8)
+        TraceTriangle(p, r, s, alpha, gamma, delta, target);
+    }
+  }
 
   internal static void Trace(KeyViewerGraphMesh mesh, Matrix4x4 matrix, int height, ViewerCoverRuns target) =>
     Trace(mesh.Positions, mesh.Colors, mesh.Triangles, matrix, height, target);
@@ -153,15 +201,20 @@ internal sealed class ViewerDrawingCover
       Point p = ToScreen(matrix, positions[a], height);
       Point q = ToScreen(matrix, positions[b], height);
       Point r = ToScreen(matrix, positions[c], height);
-      if (alpha > 8 && beta > 8 && gamma > 8)
-        target.FillQuad(p, q, r, r);
-      else if ((beta > 8) == (gamma > 8))
-        Clip(p, q, r, alpha, beta, gamma, target);
-      else if ((alpha > 8) == (gamma > 8))
-        Clip(q, r, p, beta, gamma, alpha, target);
-      else
-        Clip(r, p, q, gamma, alpha, beta, target);
+      TraceTriangle(p, q, r, alpha, beta, gamma, target);
     }
+  }
+
+  private static void TraceTriangle(Point p, Point q, Point r, int alpha, int beta, int gamma, ViewerCoverRuns target)
+  {
+    if (alpha > 8 && beta > 8 && gamma > 8)
+      target.FillQuad(p, q, r, r);
+    else if ((beta > 8) == (gamma > 8))
+      Clip(p, q, r, alpha, beta, gamma, target);
+    else if ((alpha > 8) == (gamma > 8))
+      Clip(q, r, p, beta, gamma, alpha, target);
+    else
+      Clip(r, p, q, gamma, alpha, beta, target);
   }
 
   // Only p is on the other side of the opacity threshold from q and r.

@@ -14,6 +14,7 @@ internal sealed class ViewerKeyRecovery
   private readonly Func<KeyCode, ushort, bool?> _read;
   private readonly HashSet<string> _bindings = new(StringComparer.OrdinalIgnoreCase);
   private readonly List<KeyCode> _watched = new();
+  private readonly bool[] _sampled = new bool[(int)KeyCode.Mouse0];
   private readonly ViewerKeyState[] _state = new ViewerKeyState[(int)KeyCode.Mouse0];
   private int _version = -1;
 
@@ -67,13 +68,27 @@ internal sealed class ViewerKeyRecovery
         state = default;
     }
     _watched.Clear();
+    Array.Clear(_sampled, 0, _sampled.Length);
     foreach (var key in keyboard)
     {
       if (key != KeyNames.MacPhysicalKey(key))
         continue;
       if (_bindings.Remove(KeyNames.Binding(key)))
+      {
         _watched.Add(key);
+        _sampled[(int)key] = true;
+      }
     }
+  }
+
+  // A sampled release can suppress a lagging physical press even before
+  // we have seen a down. A folded left modifier can release its right twin.
+  public bool MayRelease(KeyCode code)
+  {
+    var key = KeyNames.MacPhysicalKey(code);
+    return _sampled[(int)key]
+      || _state[(int)key].Down
+      || key is KeyCode.LeftShift or KeyCode.LeftControl or KeyCode.LeftAlt or KeyCode.LeftMeta;
   }
 
   // Unity can report the left modifier when only its right twin moved.

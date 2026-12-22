@@ -1,0 +1,28 @@
+{
+  "title": {
+    "shape": "Edit shape",
+    "image": "Edit image"
+  },
+  "section": {
+    "element": "Element"
+  },
+  "corner": {
+    "rounding": "Rounding",
+    "roundingOf": "Corner {{number, number}} rounding"
+  },
+  "fill": {
+    "opacity": "Fill opacity"
+  },
+  "border": {
+    "color": "Border color",
+    "thickness": "Border thickness",
+    "opacity": "Border opacity"
+  },
+  "image": {
+    "tint": "Tint",
+    "flipHorizontal": "Flip horizontal",
+    "flipVertical": "Flip vertical",
+    "keepRatio": "Keep aspect ratio",
+    "uploadTitle": "Upload images"
+  }
+}

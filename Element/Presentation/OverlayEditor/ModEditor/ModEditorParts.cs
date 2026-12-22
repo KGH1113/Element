@@ -10,8 +10,8 @@ using Element.Presentation.Ui.Theme;
 using ElementKit;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using Strings = Element.Presentation.Localization.Strings;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -54,20 +54,28 @@ internal sealed class ModEditorParts : IEditorParts
     float left = _surface.ContentLeft,
       content = _surface.ContentWidth,
       margin = EditorFramePanel.Margin;
-    float columnX = left + content - ModEditorColumn.Width,
-      columnY = EditorFramePanel.TopBar + InspectorPanel.Gap;
-    float barY = EditorFramePanel.TopBar + 8,
+    float columnY = EditorFramePanel.TopBar + InspectorPanel.Gap,
+      barY = EditorFramePanel.TopBar + 8,
       previewY = barY + EditorBarPanel.Height + 24;
-    float previewWidth = Mathf.Max(80, columnX - 24 - margin),
-      previewHeight = Mathf.Max(80, _surface.Height - previewY - margin);
+    float previewHeight = Mathf.Max(80, _surface.Height - previewY - margin);
     return ZStack(
         Alignment.TopLeading,
         Header().Frame(width: content).Padding(new Insets(0, left, 0, 0)),
-        GrowFromButton().Frame(width: previewWidth).Padding(new Insets(barY, margin, 0, 0)),
-        Preview().Frame(width: previewWidth, height: previewHeight).Padding(new Insets(previewY, margin, 0, 0)),
-        Inspector(rows)
-          .Frame(width: ModEditorColumn.Width, height: Mathf.Max(80, _surface.Height - columnY - BottomGap))
-          .Padding(new Insets(columnY, columnX, 0, 0))
+        HStack(
+            24,
+            VAlignment.Top,
+            ZStack(
+                Alignment.TopLeading,
+                GrowFromButton().Frame(maxWidth: float.PositiveInfinity).Padding(new Insets(barY, 0, 0, 0)),
+                Preview().Frame(height: previewHeight).Padding(new Insets(previewY, 0, 0, 0))
+              )
+              .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.TopLeading),
+            Inspector(rows)
+              .Frame(height: Mathf.Max(80, _surface.Height - columnY - BottomGap))
+              .Padding(new Insets(columnY, 0, 0, 0))
+          )
+          .Frame(width: left + content - margin, alignment: Alignment.TopLeading)
+          .Padding(new Insets(0, margin, 0, 0))
       )
       .Frame(width: _surface.Width, height: _surface.Height, alignment: Alignment.TopLeading);
   }
@@ -89,13 +97,13 @@ internal sealed class ModEditorParts : IEditorParts
   public View UndoButton()
   {
     ModHistoryViewModel history = _surface.Commands;
-    return EditorControls.IconButton(UiIconKind.Undo, "Undo", L("실행 취소", "Undo"), () => history.Undo, 36);
+    return EditorControls.IconButton(UiIconKind.Undo, "Undo", Strings.Common.Undo, () => history.Undo, 36);
   }
 
   public View RedoButton()
   {
     ModHistoryViewModel history = _surface.Commands;
-    return EditorControls.IconButton(UiIconKind.Redo, "Redo", L("다시 실행", "Redo"), () => history.Redo, 36);
+    return EditorControls.IconButton(UiIconKind.Redo, "Redo", Strings.Common.Redo, () => history.Redo, 36);
   }
 
   public View Preview() =>
@@ -106,15 +114,13 @@ internal sealed class ModEditorParts : IEditorParts
 
   // One view is the column's content as the mod wrote it; several stand one under another.
   public View Inspector(View[] rows) =>
-    new ModInspectorView(_surface, rows.Length == 1 ? rows[0] : VStack(rows)).Frame(
-      maxHeight: float.PositiveInfinity
-    );
+    new ModInspectorView(_surface, rows.Length == 1 ? rows[0] : VStack(rows)).Frame(maxHeight: float.PositiveInfinity);
 
   public View ColorPicker(string label, Binding<Color> color, bool opacity) =>
     ModParts.ColorPicker(label, color, opacity, _surface.Pickers);
 
-  public View PaintPicker(string label, Binding<ElementKit.Paint> paint) =>
-    ModParts.PaintPicker(label, paint, _surface.Pickers);
+  public View PaintPicker(string label, Binding<ElementKit.Paint> paint, bool gradient) =>
+    ModParts.PaintPicker(label, paint, _surface.Pickers, gradient);
 
   public View FontPicker(string label, Binding<string> font) => ModParts.FontPicker(label, font, _surface.Pickers);
 
@@ -126,6 +132,8 @@ internal sealed class ModEditorParts : IEditorParts
 
   private static InvalidOperationException ToolbarOnly(string part) =>
     new(
-      "EditorParts." + part + "() belongs in a toolbar: use it inside OverlayElement<T>.Toolbar, not on the editing screen."
+      "EditorParts."
+        + part
+        + "() belongs in a toolbar: use it inside OverlayElement<T>.Toolbar, not on the editing screen."
     );
 }

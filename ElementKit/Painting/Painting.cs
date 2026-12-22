@@ -44,6 +44,17 @@ public static class Painting
   }
 
   /// <summary>
+  /// Adds a crisp edge to a single Text. Width is a percentage of glyph size,
+  /// from 0 (normal overlay text) to 5. The paint supplies one solid color.
+  /// </summary>
+  public static View TextOutline(this View view, Expression<Func<Paint>> color, Expression<Func<float>> width) =>
+    Parts.TextOutline(
+      view ?? throw new ArgumentNullException(nameof(view)),
+      color ?? throw new ArgumentNullException(nameof(color)),
+      width ?? throw new ArgumentNullException(nameof(width))
+    );
+
+  /// <summary>
   /// <paramref name="paint"/> as one color: the player's highlight color worked
   /// out, a gradient's first color. Reading it in an expression follows the highlight.
   /// </summary>
@@ -61,4 +72,5 @@ public static class Painting
 internal interface IOverlayParts
 {
   View Fill(Shape shape, Expression<Func<Paint>> paint);
+  View TextOutline(View view, Expression<Func<Paint>> color, Expression<Func<float>> width);
 }

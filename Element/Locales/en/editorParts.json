@@ -1,0 +1,47 @@
+{
+  "dock": {
+    "idle": "Click a field to edit",
+    "typeHint": "Type on the keyboard",
+    "contains": "Contains"
+  },
+  "images": {
+    "fit": "Fit",
+    "fill": "Fill",
+    "stretch": "Stretch"
+  },
+  "header": {
+    "doneHint": "Cmd/Ctrl + Enter or Esc also works"
+  },
+  "discard": {
+    "title": "Discard your changes?",
+    "confirm": "Discard",
+    "keep": "Keep editing"
+  },
+  "field": {
+    "empty": "Empty",
+    "mixed": "Mixed",
+    "calculation": "Calculation"
+  },
+  "place": {
+    "move": "Move",
+    "moveX": "Move →",
+    "moveY": "Move ↓",
+    "visible": "Visible"
+  },
+  "grow": {
+    "heading": "Point that stays when the size changes",
+    "automaticCaption": "Auto: follows where it sits. Now: {{point}}.",
+    "fixedCaption": "{{point}} stays put. It grows the way the arrows point.",
+    "point": {
+      "topLeft": "Top left",
+      "top": "Top center",
+      "topRight": "Top right",
+      "left": "Left center",
+      "center": "Center",
+      "right": "Right center",
+      "bottomLeft": "Bottom left",
+      "bottom": "Bottom center",
+      "bottomRight": "Bottom right"
+    }
+  }
+}

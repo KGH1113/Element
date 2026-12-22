@@ -9,6 +9,8 @@ public sealed class ElementProfile
   public const int MaximumNameLength = 40;
 
   public string Id = Guid.NewGuid().ToString("N");
+
+  /// <summary>The name the player typed; empty for the profile Element made, which is called in the language shown.</summary>
   public string Name = "";
 
   /// <summary>
@@ -16,4 +18,7 @@ public sealed class ElementProfile
   /// use, whose values are the live settings.
   /// </summary>
   public ProfileContent Content;
+
+  /// <summary>The typed name, or <paramref name="defaultName"/> for the unnamed profile.</summary>
+  internal string ShownName(string defaultName) => string.IsNullOrEmpty(Name) ? defaultName : Name;
 }

@@ -65,7 +65,7 @@ internal static class KeyViewerSessionTests
     Equal(1f, edit.Working.Notes.Speed);
 
     edit = Open();
-    edit.Add(KeyViewerLimb.Foot, "Extra");
+    edit.Add(KeyViewerLimb.Foot);
     string id = edit.Tab.Id;
     edit.Rename(edit.Tab, "1234567890xx");
     Equal("1234567890", edit.Tab.Name);
@@ -73,7 +73,7 @@ internal static class KeyViewerSessionTests
     Undo();
     Equal(id, edit.Tab.Id);
     Undo();
-    Equal("Extra", edit.Tab.Name);
+    Equal("", edit.Tab.Name);
     Undo();
     Check(!edit.Dirty && edit.Tab.Id == KeyViewerFirstRun.HandTab, "undo new viewer");
     Redo();

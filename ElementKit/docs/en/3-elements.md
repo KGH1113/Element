@@ -85,6 +85,8 @@ Make a `Poll`'s answer something cheap to compare, such as a number, a string or
 ## Paint and text
 
 - **`Paint`** is the color Element's elements use: the highlight color (it follows the color the player picked), a solid color or a gradient. Paint shapes with `Capsule().Fill(() => e.Settings.Fill)` and text with `.Foreground(() => e.Settings.Fill)` (`Painting`, from `using ElementKit;`). For one color inside an expression, use `Painting.Solid(paint)`.
+- For text or outlines that draw a single color, use `EditorParts.ColorPicker("Name color", Bind(() => vm.Settings.NameColor), gradient: false)`. Players keep the highlight, custom color and opacity controls. For shape fills, the default picker also lets them create gradients.
+- **Text edges** are available on a single `Text` with `.TextOutline(() => e.Settings.Edge, () => 5f)`. Use a `Paint` for `Edge` and a width from 0 to 5 percent of the glyph size. Zero restores the normal text.
 - **Text** is drawn in the overlay font (the default font the player picked), at a default size of 25, the same as Element's texts. Use a font picked with `FontPicker` through `.Font(() => Font.Custom(e.Settings.Font, 25))`. An empty name is the default font.
 
 ## ElementUI only

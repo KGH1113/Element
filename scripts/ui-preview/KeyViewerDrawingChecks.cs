@@ -52,7 +52,8 @@ namespace Element.Editor
         KeyViewerSettings settings = KeyViewerFirstRun.Settings();
         KeyViewerTab hand = settings.Find(KeyViewerFirstRun.HandTab);
         KeyViewerTab foot = settings.Find(KeyViewerFirstRun.FootTab);
-        CheckRainPixels(overlay, host, camera, target);
+        CheckRainPixels(overlay, host, camera, target, true);
+        CheckRainPixels(overlay, host, camera, target, false);
         if (Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "rain")
         {
           MeasureRain(overlay, host, hand, settings, camera, target);
@@ -238,6 +239,24 @@ namespace Element.Editor
       Assert(!keys.Find("Key 8").gameObject.activeSelf, "a key that is see-through while held is gone while held");
       Assert(view.Root.Find("Counts Outside/Key 3 Count").gameObject.activeSelf, "counts outside the box draw on their own layer");
       Frame(camera, target, "keyviewer-features");
+      TextMeshProUGUI outside = view.Root.Find("Counts Outside/Key 3 Count").GetComponent<TextMeshProUGUI>();
+      Assert(outside.text == "42" && Mathf.Abs(outside.rectTransform.rect.width - Mathf.Max(top.Width, outside.preferredWidth)) < .1f,
+        "the visible outside counter measures its own digits");
+      top.Counter.Placement = KeyViewerCounterPlacement.Inside;
+      view.Show(tab, settings.Notes, settings.Padding);
+      view.Tick(play);
+      var inside = keys.Find("Key 3/Content/Count").GetComponent<TextMeshProUGUI>();
+      Assert(inside.gameObject.activeSelf && inside.text == "42" && !outside.gameObject.activeSelf,
+        "switching sides keeps the latest count without another press");
+      top.Counter.Placement = KeyViewerCounterPlacement.Outside;
+      var previousSide = top.Counter.Side;
+      top.Counter.Side = KeyViewerCounterSide.Right;
+      view.Show(tab, settings.Notes, settings.Padding);
+      view.Tick(play);
+      Assert(outside.gameObject.activeSelf && outside.text == "42" && !inside.gameObject.activeSelf &&
+        Mathf.Abs(outside.rectTransform.rect.width - outside.preferredWidth) < .1f,
+        "returning the count outside restores the correct label");
+      top.Counter.Side = previousSide;
       TextMeshProUGUI count = keys.Find("Key 5/Content/Count").GetComponent<TextMeshProUGUI>();
       Material Stroke() => count.fontSharedMaterial;
       Assert(Stroke().GetFloat(ShaderUtilities.ID_OutlineWidth) > 0, "a configured counter has its own outline");

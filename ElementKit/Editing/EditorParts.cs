@@ -123,7 +123,14 @@ public static class EditorParts
   /// A color swatch that opens Element's color picker with all it offers: the
   /// player's highlight color, a color of their own with opacity, or a gradient.
   /// </summary>
-  public static View ColorPicker(string label, Binding<Paint> paint) => Parts.PaintPicker(label, paint);
+  public static View ColorPicker(string label, Binding<Paint> paint) => Parts.PaintPicker(label, paint, true);
+
+  /// <summary>
+  /// Pass <c>gradient: false</c> for a text foreground or outline. It keeps
+  /// highlight and opacity controls and only offers the single color the text uses.
+  /// </summary>
+  public static View ColorPicker(string label, Binding<Paint> paint, bool gradient) =>
+    Parts.PaintPicker(label, paint, gradient);
 
   /// <summary>
   /// A font from the ones on this PC or added to Element; empty for the
@@ -194,7 +201,7 @@ internal interface IEditorParts
 
   View ColorPicker(string label, Binding<Color> color, bool opacity);
 
-  View PaintPicker(string label, Binding<Paint> paint);
+  View PaintPicker(string label, Binding<Paint> paint, bool gradient);
 
   View FontPicker(string label, Binding<string> font);
 

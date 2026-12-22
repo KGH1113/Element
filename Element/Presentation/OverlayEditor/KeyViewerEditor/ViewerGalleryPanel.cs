@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
+using Element.Presentation.Localization;
+using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Popovers;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.KeyViewerEditor;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
@@ -105,9 +107,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
       Preview(new KeyViewerPreset { Problem = KeyViewerPresetProblem.Dialog });
       return;
     }
-    var pending = _import.Open(
-      L("DM Note 또는 ElementNote 키뷰어 가져오기", "Import a DM Note or ElementNote key viewer")
-    );
+    var pending = _import.Open(T.Gallery.PickerTitle);
     if (pending == null)
       return;
     if (pending.IsCompleted)
@@ -157,18 +157,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
     bool complete = _session.Import(preset, chosen, _import.Images);
     Hide();
     _changed();
-    _frame.ViewModel.Notice(
-      complete
-        ? L(
-          $"키뷰어 {chosen.Count}개를 가져왔어요",
-          chosen.Count == 1 ? "Imported 1 key viewer" : $"Imported {chosen.Count} key viewers"
-        )
-        : L(
-          "키뷰어를 가져왔지만 일부 이미지를 저장하지 못했어요",
-          "Imported key viewers. Some images could not be saved."
-        ),
-      !complete
-    );
+    _frame.ViewModel.Notice(complete ? T.Import.Done(chosen.Count) : T.Import.DoneWithoutImages, !complete);
   }
 
   // Brings a layout's row into view: now if the list is laid out, else on the next frame.
@@ -226,7 +215,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
   public void Create(KeyViewerTab source)
   {
     if (source == null)
-      _session.Add(_session.Tab?.Limb ?? KeyViewerLimb.Hand, ViewerGalleryView.NewTitle);
+      _session.Add(_session.Tab?.Limb ?? KeyViewerLimb.Hand);
     else
       _session.Duplicate(source);
     _changed();
@@ -268,7 +257,7 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
         {
           _session.ResetCounts(tab);
           _renamed();
-          _frame.ViewModel.Notice(L("저장하면 누른 횟수가 0이 돼요", "Counts reset on save"), false);
+          _frame.ViewModel.Notice(T.Actions.CountsResetOnDone, false);
           Hide();
         },
         () =>
@@ -289,9 +278,9 @@ internal sealed class ViewerGalleryPanel : IPopover, IDisposable
                 _session.Delete(tab);
                 _changed();
               },
-              L($"‘{tab.Name}’ 키뷰어를 지울까요?", $"Delete “{tab.Name}”?"),
-              L("지우기", "Delete"),
-              L("취소", "Cancel")
+              T.Actions.DeleteTitle(ViewerOverlayElement.NameOf(tab)),
+              Strings.Common.Delete,
+              Strings.Common.Cancel
             );
           },
         used

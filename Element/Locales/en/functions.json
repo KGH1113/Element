@@ -1,0 +1,98 @@
+{
+  "nameById": {
+    "if": "Condition",
+    "cmp": "Comparison",
+    "all": "All true",
+    "any": "Any true",
+    "round": "Round",
+    "floor": "Round down",
+    "ceil": "Round up",
+    "map": "Map range",
+    "mod": "Remainder",
+    "mix": "Mix",
+    "tone": "Adjust color",
+    "cut": "Shorten",
+    "steps": "By range",
+    "timetext": "Write time",
+    "has": "Includes",
+    "changed": "Just changed",
+    "prev": "Previous",
+    "list": "List",
+    "count": "Count"
+  },
+  "slotById": {
+    "left": "left",
+    "sign": "sign",
+    "right": "right",
+    "then": "then",
+    "otherwise": "otherwise",
+    "answer": "answer",
+    "value": "value",
+    "from": "from",
+    "to": "to",
+    "newFrom": "new from",
+    "newTo": "new to",
+    "amount": "amount",
+    "color": "color",
+    "bound": "from",
+    "decimals": "decimals",
+    "wholeDigits": "whole digits",
+    "commas": "commas",
+    "text": "text",
+    "longest": "max",
+    "hue": "hue",
+    "saturation": "saturation",
+    "brightness": "brightness",
+    "divisor": "divide by",
+    "comparison": "comparison",
+    "time": "time",
+    "list": "list",
+    "sought": "find",
+    "item": "item",
+    "watch": "watch"
+  },
+  "group": "group",
+  "formula": {
+    "if": "if",
+    "and": "and",
+    "or": "or",
+    "yes": "true",
+    "no": "false"
+  },
+  "sign": {
+    "contains": "contains",
+    "has": "has"
+  },
+  "label": {
+    "comparisons_one": "{{count}} comparison",
+    "comparisons_other": "{{count}} comparisons",
+    "more": "{{name}} +{{count}}"
+  },
+  "typeName": {
+    "number": "a number",
+    "text": "text",
+    "color": "a color",
+    "truth": "true or false",
+    "sign": "a sign",
+    "point": "a point",
+    "image": "an image",
+    "paint": "color or image",
+    "font": "a font",
+    "comparable": "a value",
+    "time": "a time",
+    "key": "a key",
+    "list": "a list",
+    "any": "anything"
+  },
+  "items": {
+    "count_one": "{{count}} item",
+    "count_other": "{{count}} items",
+    "one": "item",
+    "many": "items"
+  },
+  "clock": {
+    "hour": "h",
+    "minute": "m",
+    "second": "s"
+  }
+}

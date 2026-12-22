@@ -7,6 +7,7 @@ using Element.Domain.Overlay.Images;
 using Element.Domain.Overlay.Shape;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Migration;
@@ -14,8 +15,8 @@ using Element.Presentation.Overlay.Text;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using NVector2 = System.Numerics.Vector2;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.Overlay.Shape;
 
@@ -35,7 +36,7 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   private readonly OverlayShapeSettings _resolved = new();
   private readonly OverlayShapeResolver _formulas = new();
 
-  private int _themeVersion = -1;
+  private UiLook _look;
   private float _resolvedScale = -1;
   private bool _preview;
   private bool _usesImages;
@@ -53,15 +54,15 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   public override string Label =>
     Id switch
     {
-      OverlayElementDefaults.ProgressBarId => L("진행도 바", "Progress bar"),
-      OverlayElementDefaults.ProgressTrackId => L("진행도 바 배경", "Progress bar track"),
-      OverlayElementDefaults.ProgressFillId => L("진행도 바 채우기", "Progress bar fill"),
+      OverlayElementDefaults.ProgressBarId => T.ProgressBar.Bar,
+      OverlayElementDefaults.ProgressTrackId => T.ProgressBar.Track,
+      OverlayElementDefaults.ProgressFillId => T.ProgressBar.Fill,
       _ when IsImage => ImageName(Shape.Fill),
       _ => Shape?.Kind switch
       {
-        OverlayShapeKind.Triangle => L("삼각형", "Triangle"),
-        OverlayShapeKind.Circle => L("원", "Circle"),
-        _ => L("사각형", "Square"),
+        OverlayShapeKind.Triangle => T.Shape.Triangle,
+        OverlayShapeKind.Circle => T.Shape.Circle,
+        _ => T.Shape.Square,
       },
     };
 
@@ -74,7 +75,7 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   public static bool HoldsImages(OverlayColorSettings fill) => OverlayImageUse.Holds(fill);
 
   // An image element is called by its picture's file name.
-  private static string ImageName(OverlayColorSettings fill) => fill.IsImage ? fill.Image : L("이미지", "Image");
+  private static string ImageName(OverlayColorSettings fill) => fill.IsImage ? fill.Image : Strings.Common.Image;
 
   /// <summary>The images shapes are filled with.</summary>
   internal OverlayImages Images => _images;
@@ -153,7 +154,7 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   {
     if (Shape == null)
       return;
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _resolvedScale = EffectiveScale;
     IOverlayNumberSource source = _preview ? _values?.WithSamples : _values;
     _formulas.Resolve(Shape, source, _resolvedScale, _resolved);
@@ -186,13 +187,13 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
       ContentSizeChanged();
   }
 
-  /// <summary>Redraws when its values, the highlight color or (for formulas) its scale changed; a mask test otherwise.</summary>
+  /// <summary>Redraws when its values, the highlight color, the language or (for formulas) its scale changed; a mask test otherwise.</summary>
   public override void Refresh(OverlayValueMask changes, bool settle = false)
   {
     FollowGrowth(changes, _preview ? _values?.WithSamples : _values);
     FollowFields(changes);
     if (
-      _themeVersion != UiTheme.Version
+      !_look.IsCurrent
       || changes.Overlaps(_formulas.Mask)
       || (_usesImages && _images != null && _images.Version != _imagesVersion)
       || (!_formulas.Mask.IsEmpty && !Mathf.Approximately(_resolvedScale, EffectiveScale))

@@ -1,0 +1,33 @@
+{
+  "newName": "Storage {{number, number}}",
+  "unnamed": "Unnamed storage",
+  "whenChanged": "{{name}} changed",
+  "whenValueChanged": "Value changed",
+  "type": {
+    "number": "Number",
+    "boolean": "True or false",
+    "color": "Color",
+    "time": "Time",
+    "key": "Key",
+    "list": "List"
+  },
+  "panel": {
+    "emptyHint": "Click + to add a value every element can use."
+  },
+  "card": {
+    "first": "Start",
+    "ifLabel": "If",
+    "addCondition": "Condition",
+    "carriedCondition": "If {{number, number}}"
+  },
+  "line": {
+    "first": "{{name}} › Start",
+    "condition": "{{name}} › If {{number, number}}"
+  },
+  "notice": {
+    "full": "No room for more storages. Delete unused ones, then restart ADOFAI.",
+    "inUse": "Used by {{users}}. Remove this storage there first.",
+    "storageUser": "storage “{{name}}”",
+    "checkField": "Check the highlighted field."
+  }
+}

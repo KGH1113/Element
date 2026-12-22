@@ -111,13 +111,22 @@ internal static class ElementKitTests
   private static void ProblemsAreReportedAndSkipped(List<string> reports)
   {
     string all = string.Join(" | ", reports);
-    Check(reports.Any(r => r.Contains("\"Left Keys\"") && r.Contains("left-keys")), "a key texts can't save is explained: " + all);
+    Check(
+      reports.Any(r => r.Contains("\"Left Keys\"") && r.Contains("left-keys")),
+      "a key texts can't save is explained: " + all
+    );
     Check(reports.Any(r => r.Contains("Two values use the key \"left-keys\"")), "a repeated key is explained");
     Check(reports.Any(r => r.Contains("\"empty\"") && r.Contains("example")), "a missing example is explained");
     Check(reports.Any(r => r.Contains("NotAValue") && r.Contains("Boolean")), "a field of another type is explained");
-    Check(reports.Any(r => r.Contains("Loose.Value") && r.Contains("[ValueGroup(")), "a value without a heading says how to show it");
+    Check(
+      reports.Any(r => r.Contains("Loose.Value") && r.Contains("[ValueGroup(")),
+      "a value without a heading says how to show it"
+    );
     Check(reports.Any(r => r.Contains("Broken") && r.Contains("no values today")), "a class that fails is named");
-    Check(reports.Any(r => r.Contains("Future") && r.Contains("ElementKit 99")), "values built for a newer Element wait for it");
+    Check(
+      reports.Any(r => r.Contains("Future") && r.Contains("ElementKit 99")),
+      "values built for a newer Element wait for it"
+    );
     Value left = Accepted().SingleOrDefault(value => value.Key == "left-keys");
     Check(left != null && left.FullKey == "Sample/left-keys", "values learn their mod's id");
     Check(
@@ -127,8 +136,9 @@ internal static class ElementKitTests
   }
 
   private static IEnumerable<Value> Accepted() =>
-    KitRegistry.Snapshot.Single(mod => mod.Id == "Sample").Groups
-      .Where(group => group.KoreanName == "예시")
+    KitRegistry
+      .Snapshot.Single(mod => mod.Id == "Sample")
+      .Groups.Where(group => group.KoreanName == "예시")
       .SelectMany(group => group.Values)
       .Where(value => value.Accepted);
 
@@ -137,7 +147,10 @@ internal static class ElementKitTests
     OverlayValueSection section = OverlayValueCatalog
       .Sections()
       .Single(s => s.Group != null && s.Group.Source == "Sample");
-    Check(section.Group.KoreanName == "예시" && section.Group.EnglishName == "Sample", "the group names its heading");
+    Check(
+      section.Group.Heading.Korean == "예시" && section.Group.Heading.English == "Sample",
+      "the group names its heading"
+    );
     Check(
       section
         .Values.Select(value => value.Key)
@@ -163,7 +176,7 @@ internal static class ElementKitTests
     Check(SampleGroup().SourceName == "Sample Mod", "a mod's name reaches the dock");
     Check(
       OverlayValueCatalog.Folders().Count(folder => folder.Source == "Sample") == 1
-        && OverlayValueCatalog.Folders().Single(folder => folder.Source == "Sample").KoreanName == "Sample Mod",
+        && OverlayValueCatalog.Folders().Single(folder => folder.Source == "Sample").ModName == "Sample Mod",
       "and names its place there"
     );
   }
@@ -202,7 +215,8 @@ internal static class ElementKitTests
     ModFields.Rest = null;
     feed.Pump(values);
     Check(
-      !values.TryGet(left, out _) && !values.TryGet(Definition("Sample/pattern").Id, out _)
+      !values.TryGet(left, out _)
+        && !values.TryGet(Definition("Sample/pattern").Id, out _)
         && !values.TryGet(Definition("Sample/rest").Id, out _),
       "NaN, null and a null time clear the value"
     );
@@ -302,7 +316,10 @@ internal static class ElementKitTests
     mods.Add(new ModAssembly("Sample", typeof(ElementKitTests).Assembly, () => _active, "Sample Mod"));
     ModFields.LeftKeys = 7;
     feed.Pump(values);
-    Check(Text(values, "Sample/left-keys") == "7" && SampleGroup().SourceName == "Sample Mod", "a loaded mod's values show with no call from it");
+    Check(
+      Text(values, "Sample/left-keys") == "7" && SampleGroup().SourceName == "Sample Mod",
+      "a loaded mod's values show with no call from it"
+    );
     mods.Remove("Sample");
     feed.Pump(values);
     Check(!Definition("Sample/left-keys").Available, "and step aside when the mod goes");

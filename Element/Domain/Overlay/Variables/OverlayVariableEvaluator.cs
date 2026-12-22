@@ -850,9 +850,12 @@ internal static class OverlayVariableEvaluator
       case OverlayValueType.Text:
       {
         StringBuilder words = Words(depth, 1);
-        if (!AppendText(words.Clear(), variable, source, depth))
+        if (!AppendText(words.Clear(), variable, source, depth, out string literal))
           return false;
-        into.SetWords(OverlayValueType.Text, words);
+        if (literal != null)
+          into.SetWords(OverlayValueType.Text, literal);
+        else
+          into.SetWords(OverlayValueType.Text, words);
         return true;
       }
       case OverlayValueType.Bool:
@@ -965,14 +968,31 @@ internal static class OverlayVariableEvaluator
     return _words[index] ??= new StringBuilder(64);
   }
 
-  private static bool AppendText(StringBuilder output, OverlayVariable variable, IOverlayNumberSource source, int depth)
+  private static bool AppendText(
+    StringBuilder output,
+    OverlayVariable variable,
+    IOverlayNumberSource source,
+    int depth
+  ) => AppendText(output, variable, source, depth, out _);
+
+  // A conditional may choose a literal. Carry it through to the saved value so
+  // the same labels can alternate every frame without copying their strings.
+  private static bool AppendText(
+    StringBuilder output,
+    OverlayVariable variable,
+    IOverlayNumberSource source,
+    int depth,
+    out string literal
+  )
   {
+    literal = null;
     if (variable == null || variable.Count != 1 || depth > MaxDepth)
       return false;
     OverlayPiece only = variable[0];
     switch (only.Kind)
     {
       case OverlayPieceKind.Text:
+        literal = only.Text;
         output.Append(only.Text);
         return true;
       case OverlayPieceKind.Value when OverlayValueCatalog.Get(only.Value).Kind == OverlayValueKind.Text:
@@ -988,19 +1008,26 @@ internal static class OverlayVariableEvaluator
         return true;
       case OverlayPieceKind.Value
         when Kept(only.Value, source, out OverlayDatum kept) && kept.Type == OverlayValueType.Key:
-        ((IOverlayDatumSource)source).AppendKey(kept.Words.ToString(), output);
+        ((IOverlayDatumSource)source).AppendKey(kept.Text, output);
         return true;
       case OverlayPieceKind.Group:
-        return AppendText(output, only.Slots[0], source, depth + 1);
+        return AppendText(output, only.Slots[0], source, depth + 1, out literal);
       case OverlayPieceKind.Function:
-        return FunctionText(output, only, source, depth);
+        return FunctionText(output, only, source, depth, out literal);
       default:
         return false;
     }
   }
 
-  private static bool FunctionText(StringBuilder output, OverlayPiece piece, IOverlayNumberSource source, int depth)
+  private static bool FunctionText(
+    StringBuilder output,
+    OverlayPiece piece,
+    IOverlayNumberSource source,
+    int depth,
+    out string literal
+  )
   {
+    literal = null;
     OverlayFunction function = OverlayFunctions.Of(piece);
     if (function == null)
       return false;
@@ -1008,7 +1035,7 @@ internal static class OverlayVariableEvaluator
     {
       OverlayVariable chosen = Chosen(piece, source, depth);
       // An empty answer writes nothing, as it shows nothing.
-      return chosen != null && (chosen.IsEmpty || AppendText(output, chosen, source, depth + 1));
+      return chosen != null && (chosen.IsEmpty || AppendText(output, chosen, source, depth + 1, out literal));
     }
     OverlayVariable[] slots = piece.Slots;
     switch (function.Key)

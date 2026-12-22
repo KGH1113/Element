@@ -9,6 +9,7 @@ using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Infrastructure.Storage;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.OverlayEditor.KeyViewerEditor;
@@ -134,11 +135,11 @@ namespace Element.Editor
         CheckViewerGallery(screen, camera, texture, name);
         settings.OverlayLayouts.Remove(placed);
         CheckViewerImport(screen, picker, camera, texture, name);
-        Assert(Words(panel.Root).Contains(L(language, "키뷰어 설정", "Key viewer settings")) && Words(panel.Root).Contains(L(language, "레이닝", "Notes")), name + ": nothing picked shows the whole viewer");
+        Assert(Words(panel.Root).Contains(Strings.KeyViewerParts.Viewer.Title) && Words(panel.Root).Contains(Strings.KeyViewerParts.Viewer.Notes), name + ": nothing picked shows the whole viewer");
         screen.Select(new[] { two });
         Shot("key");
         TMP_InputField label = panel.Root.GetComponentsInChildren<TMP_InputField>(false)
-          .First(input => input.name == "Text " + L(language, "표시 글자", "Label"));
+          .First(input => input.name == "Text " + Strings.KeyViewerKeys.Key.Caption);
         Assert(Field<object>(label, "m_TextViewportRectMask") != null, name + ": TMP initialized with a wired text viewport");
         if (caretOnly)
         {
@@ -148,7 +149,7 @@ namespace Element.Editor
           Press(panel.Root.GetComponentsInChildren<Pressable>(false).First(button => button.name == "Count"));
           Shot("count");
           TMP_InputField number = panel.Root.GetComponentsInChildren<TMP_InputField>(false)
-            .Last(field => field.name == "Number " + L(language, "누른 횟수", "Presses"));
+            .Last(field => field.name == "Number " + Strings.KeyViewerParts.Counter.Presses);
           CheckViewerCaret(number, camera, texture, name + "-number", number: true);
           Assert(number.text == "1287" && screen.CountOf(two) == 1287 && saved[countKey] == 1287,
             name + ": focusing and selecting a counter never changes the saved or draft count");
@@ -159,7 +160,7 @@ namespace Element.Editor
         Press(panel.Root.GetComponentsInChildren<Pressable>(false).First(button => button.name == "Count"));
         Shot("count");
         TMP_InputField presses = panel.Root.GetComponentsInChildren<TMP_InputField>(false)
-          .Last(field => field.name == "Number " + L(language, "누른 횟수", "Presses"));
+          .Last(field => field.name == "Number " + Strings.KeyViewerParts.Counter.Presses);
         Assert(presses.text == "1287", name + ": the count shows the saved one: " + presses.text);
         presses.text = "0";
         Assert(screen.CountOf(two) == 0 && saved[countKey] == 1287, name + ": 0 starts the count over, kept for Done");
@@ -515,7 +516,7 @@ namespace Element.Editor
         // One key: its rows.
         Assert(vm.Page.Value == (int)KeyViewerColumnPage.Rows, name + ": a picked key shows its rows");
         Frame("key");
-        Assert(Words(panel.Root).Contains(L("입력", "Input")) && Words(panel.Root).Contains("2"), name + ": the input row shows the key it is bound to");
+        Assert(Words(panel.Root).Contains(Strings.KeyViewerKeys.Key.Input) && Words(panel.Root).Contains("2"), name + ": the input row shows the key it is bound to");
 
         Tap("Place");
         Frame("place");
@@ -577,7 +578,7 @@ namespace Element.Editor
         Assert(Words(panel.Root).Contains("W"), name + ": the ghost's input shows W");
         Tap("Ghost look");
         Frame("ghost-look");
-        panel.Root.GetComponentsInChildren<SliderDrag>(false).First(slider => slider.name == "Slider " + L("테두리 두께", "Border width")).Moved(.35f, true);
+        panel.Root.GetComponentsInChildren<SliderDrag>(false).First(slider => slider.name == "Slider " + Strings.KeyViewerKeys.Look.BorderWidth).Moved(.35f, true);
         Assert(key.Ghost.Style.BorderWidth == 7 && key.Style.BorderWidth != 7, name + ": the ghost's slider moves the ghost's border, not its key's: "
           + key.Ghost.Style.BorderWidth);
         Back();
@@ -587,7 +588,7 @@ namespace Element.Editor
         // The fixture has no keyboard to read: while waiting, the column isn't ticked.
         Press(Row("Input"));
         Settle();
-        Assert(panel.Recording && panel.Typing && Words(panel.Root).Contains(L("키를 누르세요", "Press a key")), name + ": the input row waits for a key");
+        Assert(panel.Recording && panel.Typing && Words(panel.Root).Contains(Strings.KeyViewerKeys.Key.Press), name + ": the input row waits for a key");
         _refresh = Settle;
         SaveFrame(camera, texture, canvases, name + "-key-recording");
         CheckKeyViewerRows(panel, area, name + " key-recording");
@@ -618,7 +619,7 @@ namespace Element.Editor
         Tap("Count");
         Frame("stat-count");
         Assert(Row("Color Count fill") != null && Row("Color Count fill pressed") == null &&
-          Shown<TMP_InputField>(panel.Root, "Number " + L("누른 횟수", "Presses")) == null,
+          Shown<TMP_InputField>(panel.Root, "Number " + Strings.KeyViewerParts.Counter.Presses) == null,
           name + ": stats style one live value and never offer a saved count");
         Back();
 
@@ -627,7 +628,7 @@ namespace Element.Editor
         panel.Refresh();
         Frame("viewer");
         Frame("viewer-notes");
-        TMP_InputField speed = Shown<TMP_InputField>(panel.Root, "Number " + L("속도", "Speed"));
+        TMP_InputField speed = Shown<TMP_InputField>(panel.Root, "Number " + Strings.KeyViewerParts.Viewer.Speed);
         speed.text = "800";
         Assert(screen.Tab.OwnNotes && screen.Tab.Notes.Speed == 800 && screen.Viewers.Notes.Speed != 800,
           name + ": a viewer's speed becomes its own");
@@ -670,7 +671,7 @@ namespace Element.Editor
           name + ": Add key adds one, and the canvas picks it");
         panel.Refresh();
         Settle();
-        Assert(vm.Page.Value == (int)KeyViewerColumnPage.Rows && Words(panel.Root).Contains(L("입력", "Input")),
+        Assert(vm.Page.Value == (int)KeyViewerColumnPage.Rows && Words(panel.Root).Contains(Strings.KeyViewerKeys.Key.Input),
           name + ": the new key's rows show");
       }
       finally

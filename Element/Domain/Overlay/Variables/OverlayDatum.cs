@@ -15,6 +15,7 @@ internal sealed class OverlayDatum
 {
   private readonly List<OverlayDatum> _items = new();
   private OverlayPiece _piece;
+  private string _text;
 
   /// <summary>What it holds; <see cref="OverlayValueType.Any"/> while it holds nothing.</summary>
   public OverlayValueType Type { get; private set; } = OverlayValueType.Any;
@@ -30,8 +31,36 @@ internal sealed class OverlayDatum
 
   public OverlayGrowth Point { get; private set; }
 
+  // Keep the same enum spelling in both the saved snapshot and the displayed list.
+  public string PointName =>
+    Point switch
+    {
+      OverlayGrowth.Auto => nameof(OverlayGrowth.Auto),
+      OverlayGrowth.TopLeft => nameof(OverlayGrowth.TopLeft),
+      OverlayGrowth.Top => nameof(OverlayGrowth.Top),
+      OverlayGrowth.TopRight => nameof(OverlayGrowth.TopRight),
+      OverlayGrowth.Left => nameof(OverlayGrowth.Left),
+      OverlayGrowth.Center => nameof(OverlayGrowth.Center),
+      OverlayGrowth.Right => nameof(OverlayGrowth.Right),
+      OverlayGrowth.BottomLeft => nameof(OverlayGrowth.BottomLeft),
+      OverlayGrowth.Bottom => nameof(OverlayGrowth.Bottom),
+      OverlayGrowth.BottomRight => nameof(OverlayGrowth.BottomRight),
+      _ => Point.ToString(),
+    };
+
   /// <summary>Words; an image's file name, a font's key or a key's Unity name.</summary>
   public StringBuilder Words { get; } = new(16);
+
+  /// <summary>Use the original literal or key name when an immutable string is needed.</summary>
+  public string Text
+  {
+    get
+    {
+      if (_text == null || !SameExact(Words, _text))
+        _text = Words.ToString();
+      return _text;
+    }
+  }
 
   /// <summary>How many items a list holds.</summary>
   public int Count { get; private set; }
@@ -42,6 +71,7 @@ internal sealed class OverlayDatum
   {
     Type = OverlayValueType.Any;
     Count = 0;
+    _text = null;
     Words.Clear();
   }
 
@@ -85,6 +115,7 @@ internal sealed class OverlayDatum
   {
     Clear();
     Type = type;
+    _text = words;
     Words.Append(words);
   }
 
@@ -117,6 +148,7 @@ internal sealed class OverlayDatum
     Bool = other.Bool;
     Rgba = other.Rgba;
     Point = other.Point;
+    _text = other._text;
     Words.Append(other.Words);
     for (int i = 0; i < other.Count; i++)
       AddItem().CopyFrom(other._items[i]);
@@ -187,15 +219,15 @@ internal sealed class OverlayDatum
       {
         case OverlayValueType.Image:
           if (_piece == null || _piece.Kind != OverlayPieceKind.Image || !SameExact(Words, _piece.Text))
-            _piece = OverlayPiece.ImagePiece(Words.ToString());
+            _piece = OverlayPiece.ImagePiece(Text);
           return _piece;
         case OverlayValueType.Font:
           if (_piece == null || _piece.Kind != OverlayPieceKind.Font || !SameExact(Words, _piece.Text))
-            _piece = OverlayPiece.FontPiece(Words.ToString());
+            _piece = OverlayPiece.FontPiece(Text);
           return _piece;
         case OverlayValueType.Key:
           if (_piece == null || _piece.Kind != OverlayPieceKind.Key || !SameExact(Words, _piece.Text))
-            _piece = OverlayPiece.KeyPiece(Words.ToString());
+            _piece = OverlayPiece.KeyPiece(Text);
           return _piece;
         case OverlayValueType.Point:
           if (_piece == null || _piece.Kind != OverlayPieceKind.Point)

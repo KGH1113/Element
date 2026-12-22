@@ -9,9 +9,9 @@ using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
 using static Element.Presentation.OverlayEditor.Parts.Dock.Functions.FunctionParts;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -90,7 +90,7 @@ internal static class FunctionMorphBands
               () => sign.Sign.Value,
               shown =>
                 shown == '~'
-                  ? Text(L("포함", "has")).Font(Font.Caption.Sized(11)).Foreground(Accent).LineLimit(1)
+                  ? Text(T.Sign.Has).Font(Font.Caption.Sized(11)).Foreground(Accent).LineLimit(1)
                   : Image(ElementIcons.Of(ConditionView.IconOf(shown)), 18).Foreground(shown == '\0' ? Muted : Accent)
             )
             .Frame(width: Sign, height: Sign),
@@ -315,11 +315,11 @@ internal static class FunctionMorphBands
         40,
         HStack(
           spacing: 2,
-          ClockPart(vm, 0, L("시", "h"), box),
+          ClockPart(vm, 0, T.Clock.Hour, box),
           Colon(),
-          ClockPart(vm, 1, L("분", "m"), box),
+          ClockPart(vm, 1, T.Clock.Minute, box),
           Colon(),
-          ClockPart(vm, 2, L("초", "s"), box)
+          ClockPart(vm, 2, T.Clock.Second, box)
         )
       ),
     };
@@ -385,7 +385,10 @@ internal static class FunctionMorphBands
               .Font(Font.Body.Sized(22).Bolded())
               .LineLimit(1)
               .Named("Count result"),
-            Text(L("개", "items")).Font(Font.Caption.Sized(12)).Foreground(Muted).LineLimit(1)
+            Text(() => vm.Solid.Value == "1" ? T.Items.One : T.Items.Many)
+              .Font(Font.Caption.Sized(12))
+              .Foreground(Muted)
+              .LineLimit(1)
           )
           .MovingPart(vm, FunctionMotion.Result)
       ),

@@ -1,4 +1,5 @@
-using static Element.Presentation.Ui.Theme.UiLocale;
+using Element.Presentation.Localization;
+using T = Element.Presentation.Localization.Strings.KeyViewerKeys;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -8,20 +9,20 @@ internal static class KeyViewerPageNames
   public static string Of(KeyViewerColumnPage page, bool ghost)
   {
     string name = Name(page);
-    return ghost && page != KeyViewerColumnPage.Ghost ? L("고스트 키", "Ghost key") + " · " + name : name;
+    return ghost && page != KeyViewerColumnPage.Ghost ? T.Page.Ghost + " · " + name : name;
   }
 
   public static string Name(KeyViewerColumnPage page) =>
     page switch
     {
-      KeyViewerColumnPage.Place => L("위치 · 크기", "Position · Size"),
-      KeyViewerColumnPage.Look => L("모양과 색", "Look"),
-      KeyViewerColumnPage.Images => L("이미지", "Images"),
-      KeyViewerColumnPage.Words => L("글자", "Text"),
-      KeyViewerColumnPage.Notes => L("레이닝", "Notes"),
-      KeyViewerColumnPage.Counter => L("횟수", "Count"),
-      KeyViewerColumnPage.Ghost => L("고스트 키", "Ghost key"),
-      KeyViewerColumnPage.ViewerNotes => L("레이닝", "Notes"),
+      KeyViewerColumnPage.Place => T.Page.Place,
+      KeyViewerColumnPage.Look => T.Page.Look,
+      KeyViewerColumnPage.Images => T.Page.Images,
+      KeyViewerColumnPage.Words => Strings.Common.Text,
+      KeyViewerColumnPage.Notes => T.Page.Notes,
+      KeyViewerColumnPage.Counter => T.Page.Count,
+      KeyViewerColumnPage.Ghost => T.Page.Ghost,
+      KeyViewerColumnPage.ViewerNotes => T.Page.Notes,
       _ => "",
     };
 }

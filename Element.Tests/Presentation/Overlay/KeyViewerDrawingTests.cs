@@ -25,6 +25,7 @@ internal static class KeyViewerDrawingTests
     NoteShape();
     NoteColorsAndFades();
     NoteGlowAndBorder();
+    NoteMirrors();
     NotesWithoutAllocating();
   }
 
@@ -236,6 +237,54 @@ internal static class KeyViewerDrawingTests
     );
   }
 
+  private static void NoteMirrors()
+  {
+    KeyViewerNoteMesh mesh = new();
+    foreach (var side in Enum.GetValues<KeyViewerNoteBorderSide>())
+    foreach (float width in new[] { 50f, 3.002f, .005f })
+    foreach (bool reverse in new[] { false, true })
+    {
+      KeyViewerNotePaint paint = new(
+        new KeyViewerNoteStyle
+        {
+          Gradient = true,
+          GradientTop = Color.red,
+          GradientBottom = Color.blue,
+          OpacityTop = 90,
+          OpacityBottom = 60,
+          Radius = 1.5f,
+          BorderWidth = 1.5f,
+          BorderColor = Color.green,
+          BorderSide = side,
+          Glow = true,
+          GlowSize = 5,
+          GlowOpacity = 70,
+        }
+      );
+      var track = new KeyViewerTrack(Vector2.zero, new Vector2(0, -1), 80, width);
+      mesh.Clear();
+      // Include both the first row of a new mesh and an offset into it.
+      mesh.Add(track, paint, -2, 10, reverse, 12, 12, .5f);
+      mesh.Add(track, paint, 65, 83, reverse, 12, 12, .5f);
+      int start = 0,
+        pairs = 0;
+      while (start < mesh.Positions.Count)
+      {
+        int end = start + 1;
+        while (end < mesh.Positions.Count && mesh.Positions[end].y == mesh.Positions[start].y)
+          end++;
+        for (int i = start, j = end - 1; i < j; i++, j--)
+        {
+          Check(mesh.Positions[i].x == -mesh.Positions[j].x, "Grid positions mirror across the track");
+          Check(mesh.Colors[i].Equals(mesh.Colors[j]), "Mirrored borders and glow share the same color");
+          pairs++;
+        }
+        start = end;
+      }
+      Check(pairs > 0 && mesh.Drawn == 2, "Two clipped notes have paired grid lines");
+    }
+  }
+
   private static void NotesWithoutAllocating()
   {
     KeyViewerNoteMesh mesh = new();
@@ -256,11 +305,35 @@ internal static class KeyViewerDrawingTests
       .ToArray();
     Build(mesh, tracks, paint, 0);
     Check(mesh.Drawn == 300, "300 notes fit one mesh: " + mesh.Drawn + " (" + mesh.Positions.Count + " vertices)");
+    // The warm-up grows three large mesh buffers. A background collection
+    // from that growth can finish during frame 1, moving the allocation
+    // counter even when no buffer grows. Isolate the entire 200-frame run.
+    GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
     long before = GC.GetAllocatedBytesForCurrentThread();
     for (int frame = 1; frame <= 200; frame++)
       Build(mesh, tracks, paint, frame);
     long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
     Check(allocated == 0, "building 300 moving notes allocated " + allocated + " bytes over 200 frames");
+    if (Environment.GetEnvironmentVariable("ELEMENT_BENCHMARK") == "1")
+    {
+      var timer = new System.Diagnostics.Stopwatch();
+      var samples = new double[9];
+      for (int run = 0; run < samples.Length; run++)
+      {
+        timer.Restart();
+        for (int frame = 1; frame <= 32; frame++)
+          Build(mesh, tracks, paint, frame);
+        timer.Stop();
+        samples[run] = timer.Elapsed.TotalMilliseconds / 32;
+      }
+      Array.Sort(samples);
+      uint signature = 0;
+      foreach (var c in mesh.Colors)
+        signature = unchecked(signature * 31u + ((uint)c.a << 24 | (uint)c.b << 16 | (uint)c.g << 8 | c.r));
+      Console.WriteLine(
+        $"Key viewer CPU mesh: {mesh.Drawn} notes, {mesh.Colors.Count} vertices, {signature:X8}, median {samples[4]:F3} ms/frame"
+      );
+    }
     // A full mesh says so and keeps what it has: the next note goes into another mesh.
     mesh.Clear();
     int added = 0;

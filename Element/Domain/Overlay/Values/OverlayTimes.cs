@@ -63,10 +63,7 @@ internal static class OverlayTimes
     return Two(output, whole % 60);
   }
 
-  private static StringBuilder Two(StringBuilder output, long value)
-  {
-    if (value < 10)
-      output.Append('0');
-    return output.Append(value);
-  }
+  // These fields are always 0..59. Append(long) creates a string on Unity Mono.
+  private static StringBuilder Two(StringBuilder output, long value) =>
+    output.Append((char)('0' + value / 10)).Append((char)('0' + value % 10));
 }

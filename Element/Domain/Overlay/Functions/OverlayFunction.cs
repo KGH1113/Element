@@ -17,8 +17,6 @@ internal sealed class OverlayFunction
   public OverlayFunction(
     string key,
     OverlayValueId? maker,
-    string korean,
-    string english,
     OverlayValueType gives,
     OverlayFunctionSlot[] head,
     OverlayFunctionSlot[] repeat = null,
@@ -31,8 +29,6 @@ internal sealed class OverlayFunction
     NeedsClock = needsClock;
     Key = key;
     Maker = maker;
-    Korean = korean;
-    English = english;
     Gives = gives;
     Head = head ?? Array.Empty<OverlayFunctionSlot>();
     Repeat = repeat ?? Array.Empty<OverlayFunctionSlot>();
@@ -46,10 +42,6 @@ internal sealed class OverlayFunction
 
   /// <summary>The dock entry, or null for a saved formula with no standalone button.</summary>
   public readonly OverlayValueId? Maker;
-
-  public readonly string Korean;
-
-  public readonly string English;
 
   /// <summary>What comes out; <see cref="OverlayValueType.Any"/> for the type of the place it sits in.</summary>
   public readonly OverlayValueType Gives;

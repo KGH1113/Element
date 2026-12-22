@@ -3,8 +3,8 @@ using System.Linq.Expressions;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.Home;
 
@@ -19,37 +19,14 @@ internal sealed class HomeView : View<HomeViewModel>
       minColumnWidth: 232,
       spacing: 16,
       maxColumns: 2,
-      Category(
-        UiIconKind.Overlay,
-        "Overlay",
-        L("요소를 추가하고 색상과 배치를 편집합니다.", "Add elements and adjust their color and layout."),
-        L("오버레이 설정", "Edit overlays"),
-        () => VM.EditOverlay
-      ),
-      Category(
-        UiIconKind.Tweaks,
-        "Tweaks",
-        L("판정 표시와 게임플레이 동작을 설정합니다.", "Adjust judgment display and gameplay behavior."),
-        L("게임플레이 설정", "Open tweaks"),
-        () => VM.OpenTweaks
-      ),
-      Category(
-        UiIconKind.Effects,
-        "Effects",
-        L("필요한 이펙트만 남기는 나만의 프리셋.", "Keep the effects you want with personal presets."),
-        L("프리셋 선택", "Choose a preset"),
-        () => VM.OpenEffects
-      ),
+      Category(UiIconKind.Overlay, T.Home.Overlay, T.Home.OverlayDetail, T.Home.OverlayOpen, () => VM.EditOverlay),
+      Category(UiIconKind.Tweaks, T.Tweaks.Title, T.Home.TweaksDetail, T.Home.TweaksOpen, () => VM.OpenTweaks),
+      Category(UiIconKind.Effects, T.Home.Effects, T.Home.EffectsDetail, T.Home.EffectsOpen, () => VM.OpenEffects),
       Category(
         UiIconKind.General,
-        L("일반", "General"),
-        VM.HasProfiles
-          ? L(
-            "프로필, 설정 단축키, UI 움직임, 업데이트를 설정합니다.",
-            "Profiles, your shortcut, motion and update preferences."
-          )
-          : L("설정 단축키, UI 움직임, 업데이트를 설정합니다.", "Set your shortcut, motion and update preferences."),
-        L("일반 설정", "Open general"),
+        T.General.Title,
+        VM.HasProfiles ? T.Home.GeneralDetailWithProfiles : T.Home.GeneralDetail,
+        T.Home.GeneralOpen,
         () => VM.OpenGeneral
       )
     );

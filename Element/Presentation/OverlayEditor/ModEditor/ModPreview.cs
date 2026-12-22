@@ -2,6 +2,7 @@ using System;
 using Element.Application.Mods;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.Ui.Theme;
@@ -9,7 +10,6 @@ using Element.Presentation.Ui.Widgets;
 using ElementKit;
 using ElementKit.Hosting;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -46,7 +46,7 @@ internal sealed class ModPreview
   /// <summary>The rect its Preview part laid out, which it draws in; null while the screen has none.</summary>
   public RectTransform Place => _place;
 
-  /// <summary>The room it fits in, inside its place (frame units); the editor narrows it while a tool reaches over.</summary>
+  /// <summary>The local room allocated to its place by the editor layout, in frame units.</summary>
   public Rect Area
   {
     get => _area;
@@ -68,7 +68,7 @@ internal sealed class ModPreview
       () =>
       {
         instance.RunLoad(data);
-        instance.RunShow(true, Korean);
+        instance.RunShow(true, Locale.Korean);
       }
     );
   }

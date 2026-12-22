@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Element.Configuration;
+using Element.Presentation.Localization;
 using ElementKit;
 
 namespace Element.Bootstrap.Composition;
@@ -20,7 +21,7 @@ internal static partial class SettingsSnapshot
     foreach (var profile in settings.Profiles)
       if (profile != null && profile.Id == settings.ActiveProfileId)
       {
-        name = profile.Name ?? string.Empty;
+        name = profile.ShownName(Strings.Profiles.DefaultName);
         break;
       }
     var active = previous?.Profile;

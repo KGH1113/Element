@@ -1,0 +1,88 @@
+{
+  "titles": {
+    "ask": "ElementNote 키뷰어가\nElementNoteMod로 옮겨졌어요",
+    "installing": "ElementNoteMod 설치 중",
+    "stopped": "ElementNoteMod 설치가 멈췄어요",
+    "installed": "ElementNoteMod를 설치했어요",
+    "restart": "얼불춤을 다시 켜 주세요"
+  },
+  "steps": {
+    "download": "ElementNoteMod 받기",
+    "viewers": "쓰던 자리에 키뷰어 놓기",
+    "restart": "얼불춤 다시 켜기"
+  },
+  "status": {
+    "handAndFoot": "손 · 발",
+    "hand": "손",
+    "foot": "발",
+    "connecting": "연결 중",
+    "reconnecting": "다시 연결 중 {{attempt, number}}/2",
+    "checking": "확인 중",
+    "unpacking": "압축 푸는 중",
+    "received": "{{received}} / {{total}} MB",
+    "receivedAgain": "다시 받는 중 · {{received}} / {{total}} MB",
+    "size": "{{size}} MB"
+  },
+  "places": {
+    "internet": "인터넷",
+    "noNetwork": "연결 없음",
+    "thisComputer": "이 컴퓨터",
+    "clock": "시계",
+    "modsFolder": "Mods 폴더",
+    "downloadedFile": "받은 파일",
+    "antivirus": "백신",
+    "drive": "{{letter}} 드라이브",
+    "thisMac": "이 Mac"
+  },
+  "failures": {
+    "offline": "인터넷이 끊겨 있어요",
+    "siteBlocked": "GitHub에 연결하지 못했어요",
+    "clockWrong": "컴퓨터 시계가 맞지 않아요",
+    "interrupted": "받는 중에 연결이 끊겼어요",
+    "siteTrouble": "GitHub에 잠깐 문제가 생겼어요",
+    "notPublished": "아직 ElementNoteMod가 올라오지 않았어요",
+    "noMatchingVersion": "이 Element에 맞는 파일이 아직 없어요",
+    "elementTooOld": "Element를 업데이트하면 받을 수 있어요",
+    "damaged": "받은 파일이 손상됐어요",
+    "diskFull": "디스크 공간이 모자라요",
+    "folderLocked": "Mods 폴더에 파일을 넣을 수 없어요",
+    "antivirusRemoved": "백신이 ElementNoteMod 파일을 지웠어요",
+    "layoutNotSaved": "키뷰어 위치를 저장하지 못했어요",
+    "unknown": "ElementNoteMod를 설치하지 못했어요"
+  },
+  "advice": {
+    "offline": "연결되면 바로 이어서 받아요.",
+    "siteBlocked": "다른 와이파이나 핫스팟에서 다시 시도할 수 있어요.",
+    "clockWrong": "날짜와 시간을 맞추면 받을 수 있어요.",
+    "interrupted": "{{size}} MB까지 받아 두었어요. 이어서 받을 수 있어요.",
+    "siteTrouble": "잠시 뒤에 다시 받을 수 있어요.",
+    "notPublished": "올라오면 얼불춤을 켤 때 다시 알려 드려요.",
+    "noMatchingVersion": "맞는 ElementNoteMod가 올라오면 다시 알려 드려요.",
+    "elementTooOld": "얼불춤을 다시 켜면 새 Element로 바뀌어요.",
+    "damaged": "처음부터 다시 받을 수 있어요.",
+    "diskFullDrive": "{{drive}} 드라이브를 {{amount}} MB 비우면 설치할 수 있어요.",
+    "diskFullMac": "이 Mac에서 {{amount}} MB를 비우면 설치할 수 있어요.",
+    "folderLockedWindows": "얼불춤을 관리자 권한으로 켜면 넣을 수 있어요.",
+    "folderLockedMac": "Mods 폴더에 쓰기 권한을 주면 넣을 수 있어요.",
+    "antivirusRemoved": "백신에서 ElementNoteMod를 허용하면 설치할 수 있어요.",
+    "layoutNotSaved": "위치만 다시 저장할 수 있어요.",
+    "unknown": "계속 안 되면 오류 내용을 복사해서 물어볼 수 있어요."
+  },
+  "times": {
+    "seconds": "{{seconds, number}}초 뒤에 다시 받을 수 있어요.",
+    "minutes": "{{minutes, number}}분 뒤에 다시 받을 수 있어요.",
+    "minutesAndSeconds": "{{minutes, number}}분 {{seconds, number}}초 뒤에 다시 받을 수 있어요."
+  },
+  "buttons": {
+    "later": "나중에",
+    "install": "ElementNoteMod 설치",
+    "continue": "계속하기",
+    "retry": "다시 시도",
+    "retryIn": "다시 시도 {{time}}",
+    "resume": "이어 받기",
+    "redownload": "다시 받기",
+    "quit": "얼불춤 끄기",
+    "resave": "위치 다시 저장",
+    "copyError": "오류 내용 복사"
+  }
+}

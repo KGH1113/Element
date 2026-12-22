@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.Settings.Chatter;
 using Element.Presentation.Settings.EditorTweaks;
 using Element.Presentation.Settings.Effects;
@@ -11,8 +12,8 @@ using Element.Presentation.Settings.Tweaks;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.Window;
 
@@ -34,11 +35,11 @@ internal sealed class SettingsWindowView : View<SettingsWindowViewModel>
               spacing: 12,
               If(
                 () => VM.CanGoBack.Value,
-                () => IconButton(UiIconKind.PageBack, () => VM.Back).Hint(L("뒤로", "Back"))
+                () => IconButton(UiIconKind.PageBack, () => VM.Back).Hint(Strings.Common.Back)
               ),
               Text(() => VM.Current.Title).Font(Font.Title).LineLimit(1),
               Spacer(),
-              IconButton(UiIconKind.WindowClose, () => VM.Close).Hint(L("닫기", "Close"))
+              IconButton(UiIconKind.WindowClose, () => VM.Close).Hint(Strings.Common.Close)
             )
             .Frame(height: 48)
         )
@@ -65,7 +66,7 @@ internal sealed class SettingsWindowView : View<SettingsWindowViewModel>
                 spacing: 16,
                 Text(() => VM.SaveError).Foreground(Colors.Danger).Font(Font.Caption),
                 Spacer(),
-                Button(Text(L("다시 저장", "Retry save")), () => VM.RetrySave)
+                Button(Text(T.Window.RetrySave), () => VM.RetrySave)
               )
             )
             .Padding(new Insets(12, 0, 16, 0))

@@ -5,7 +5,7 @@ using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Input;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Ui.Declarative.Controls;
 
@@ -83,7 +83,7 @@ internal sealed class ShortcutFieldViewModel : ViewModel
     HasShortcut = Computed(() => Key.Value != KeyCode.None);
     ShowsKeys = Computed(() => !Recording && Key.Value != KeyCode.None);
     HasModifier = Computed(() => Modifier.Value != KeyCode.None);
-    Prompt = Computed(() => Recording ? L("새 단축키를 입력하세요…", "Press a shortcut…") : EmptyLabel);
+    Prompt = Computed(() => Recording ? T.Shortcut.Prompt : EmptyLabel);
     KeyText = Computed(() => KeyName(Key.Value));
     ModifierText = Computed(() => ModifierName(Modifier.Value));
     ModifierSymbol = Computed(() => DrawsSymbol(Modifier.Value));
@@ -102,10 +102,7 @@ internal sealed class ShortcutFieldViewModel : ViewModel
   private void Start()
   {
     Recording = true;
-    Hint = L(
-      "보조 키 하나와 일반 키를 함께 누를 수 있어요. Esc로 취소합니다.",
-      "Use a key with up to one modifier. Esc cancels."
-    );
+    Hint = T.Shortcut.RecordHint;
     // The click or Enter that started recording must not be recorded.
     _startedFrame = Time.frameCount;
   }
@@ -140,8 +137,7 @@ internal sealed class ShortcutFieldViewModel : ViewModel
       KeyCode modifier = ShortcutKeys.HeldModifier(out int count);
       if (count > 1)
       {
-        Hint =
-          L("보조 키는 하나만 선택해주세요. 예: ", "Choose one modifier, for example ") + _modifierExample + L("", ".");
+        Hint = T.Shortcut.OneModifier(example: _modifierExample);
         Runtime.Probe();
         return true;
       }

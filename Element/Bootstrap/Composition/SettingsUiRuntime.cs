@@ -16,6 +16,7 @@ using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementUI.Ugui;
 using TMPro;
+using T = Element.Presentation.Localization.Strings.Profiles;
 
 namespace Element.Bootstrap.Composition;
 
@@ -88,14 +89,13 @@ internal sealed class SettingsUiRuntime : IDisposable
       OverlayFonts = () => _canvas?.Fonts,
     };
 
-  // Built with the window, after the game has loaded its language: the first
-  // profile is named in it.
+  // Built with the window; the first profile is made here for settings without one.
   private IProfiles CreateProfiles()
   {
     try
     {
       var profiles = new ProfileService(
-        new ProfileLibrary(_main.Settings, ProfileNames.Default),
+        new ProfileLibrary(_main.Settings, () => T.DefaultName),
         SystemFileDialogs.Create(_main.RuntimePath),
         new ProfileFileStore(),
         Save,
@@ -151,5 +151,6 @@ internal sealed class SettingsUiRuntime : IDisposable
     _screens.Dispose();
     _toast.Dispose();
     _tufReplayInput.Dispose();
+    UiFonts.ReleaseMaterials();
   }
 }

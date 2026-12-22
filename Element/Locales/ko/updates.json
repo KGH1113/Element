@@ -1,0 +1,25 @@
+{
+  "status": {
+    "unavailable": "이 설치에서는 자동 업데이트를 쓸 수 없어요.",
+    "off": "자동 업데이트가 꺼져 있어요. 새 버전은 GitHub Releases에서 받아 설치해 주세요.",
+    "updated": "이번에 게임을 켜면서 {{version}} 버전으로 업데이트했어요.",
+    "latest": "{{version}} 버전이 최신이에요. 게임을 켤 때마다 확인해요.",
+    "downloading": "{{version}} 버전을 받고 있어요. 다음에 게임을 켜면 적용돼요.",
+    "ready": "{{version}} 버전을 받았어요. 얼불춤을 다시 켜면 적용돼요.",
+    "skipped": "{{failed}} 버전이 켜지지 않아 {{current}} 버전을 계속 써요. 다음 버전부터는 다시 자동으로 업데이트해요.",
+    "turnedOn": "다음에 게임을 켤 때부터 새 버전을 확인해요.",
+    "development": "개발 빌드는 자동으로 업데이트하지 않아요.",
+    "unchecked": "다음에 게임을 켜면 새 버전을 확인해요.",
+    "offline": "업데이트를 받지 못했어요. 인터넷 연결을 확인하고 얼불춤을 다시 켜 주세요.",
+    "damaged": "받은 업데이트 파일이 손상돼 설치하지 않았어요. 얼불춤을 다시 켜면 새로 받아요.",
+    "notSaved": "업데이트를 저장하지 못했어요. 디스크 공간과 모드 폴더 권한을 확인해 주세요.",
+    "failed": "업데이트하지 못했어요. UMM 로그의 [Update] 줄에서 이유를 볼 수 있어요."
+  },
+  "keyLimiter": {
+    "value": "Element 키",
+    "description": "Element 키뷰어의 일반 키만 입력돼요. Element → 일반에서 끌 수 있어요."
+  },
+  "modManager": {
+    "openSettings": "설정 열기"
+  }
+}

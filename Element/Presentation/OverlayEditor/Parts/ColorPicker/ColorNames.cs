@@ -1,6 +1,7 @@
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Variables;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using Element.Presentation.Localization;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.OverlayEditor.Parts.ColorPicker;
 
@@ -15,9 +16,9 @@ internal static class ColorNames
     if (!string.IsNullOrEmpty(color.Formula))
       return Variable(OverlayVariable.Parse(color.Formula));
     if (color.IsGradient)
-      return L("그라데이션", "Gradient");
+      return Strings.Common.Paint.Gradient;
     if (color.Highlight)
-      return L("하이라이트", "Highlight");
+      return T.Source.Highlight;
     string hex = string.IsNullOrEmpty(color.Hex) ? "#FFFFFF" : color.Hex.ToUpperInvariant();
     return hex[0] == '#' ? hex : "#" + hex;
   }
@@ -25,5 +26,5 @@ internal static class ColorNames
   private static string Variable(OverlayVariable variable) =>
     variable.Count == 1 && variable[0].Kind == OverlayPieceKind.Function
       ? Formula.FunctionNames.Label(variable[0])
-      : L("값", "Value");
+      : T.Row.Value;
 }

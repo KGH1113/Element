@@ -1,7 +1,7 @@
 using ElementUI;
 using static Element.Presentation.Ui.Declarative.Controls.SwitchCards;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.EditorTweaks;
 
@@ -11,7 +11,7 @@ internal sealed class EditorTweaksView : View<EditorTweaksViewModel>
     : base(vm) { }
 
   public override View Body =>
-    Tabs(Tab("selection", L("선택 정보", "Selection"), Selection), Tab("editing", L("편집 동작", "Editing"), Editing));
+    Tabs(Tab("selection", T.Editor.SelectionTab, Selection), Tab("editing", T.Editor.EditingTab, Editing));
 
   /// <summary>What the selection info shows.</summary>
   private View Selection() =>
@@ -20,11 +20,8 @@ internal sealed class EditorTweaksView : View<EditorTweaksViewModel>
       // Two columns where two fit; 305 keeps the widest window (936) at two.
       Grid(minColumnWidth: 305, spacing: 12, Shown()),
       SwitchCard(
-        L("마지막 간격 제외", "Exclude last interval"),
-        L(
-          "각도·박자·시간 계산에서 마지막 타일 다음 간격을 뺍니다.",
-          "Count angle, beats and time up to the last selected tile."
-        ),
+        T.Editor.ExcludeLast,
+        T.Editor.ExcludeLastDetail,
         Bind(() => VM.Settings.Gameplay.Editor.ExcludeLastInterval),
         () => VM.CanExcludeLastInterval.Value
       )
@@ -33,44 +30,21 @@ internal sealed class EditorTweaksView : View<EditorTweaksViewModel>
   private View[] Shown() =>
     new[]
     {
-      SwitchCard(
-        L("타일 각도", "Tile angle"),
-        L("선택한 타일의 각도 합계", "Total angle of selected tiles"),
-        Bind(() => VM.Settings.Gameplay.Editor.ShowAngle)
-      ),
-      SwitchCard(
-        L("박자 수", "Beat count"),
-        L("선택 구간의 박자 합계", "Beats in your selection"),
-        Bind(() => VM.Settings.Gameplay.Editor.ShowBeats)
-      ),
-      SwitchCard(
-        L("타일 수", "Tile count"),
-        L("선택한 타일의 개수", "Number of selected tiles"),
-        Bind(() => VM.Settings.Gameplay.Editor.ShowCount)
-      ),
-      SwitchCard(
-        L("구간 시간", "Duration"),
-        L("선택 구간의 재생 시간", "Playback time of the selection"),
-        Bind(() => VM.Settings.Gameplay.Editor.ShowDuration)
-      ),
+      SwitchCard(T.Editor.TileAngle, T.Editor.TileAngleDetail, Bind(() => VM.Settings.Gameplay.Editor.ShowAngle)),
+      SwitchCard(T.Editor.BeatCount, T.Editor.BeatCountDetail, Bind(() => VM.Settings.Gameplay.Editor.ShowBeats)),
+      SwitchCard(T.Editor.TileCount, T.Editor.TileCountDetail, Bind(() => VM.Settings.Gameplay.Editor.ShowCount)),
+      SwitchCard(T.Editor.Duration, T.Editor.DurationDetail, Bind(() => VM.Settings.Gameplay.Editor.ShowDuration)),
     };
 
   /// <summary>Fine rotation with its step, and moving event positions with the tiles.</summary>
   private View Editing() =>
     VStack(
       spacing: 12,
-      SwitchCard(
-        L("정밀 회전", "Fine rotation"),
-        VM.FineRotationDetail,
-        Bind(() => VM.Settings.Gameplay.Editor.FineRotation)
-      ),
+      SwitchCard(T.Editor.FineRotation, VM.FineRotationDetail, Bind(() => VM.Settings.Gameplay.Editor.FineRotation)),
       RotationStep(),
       SwitchCard(
-        L("이벤트 좌표 함께 변환", "Transform event positions"),
-        L(
-          "타일을 뒤집거나 회전할 때 카메라·타일 좌표도 맞춥니다.",
-          "Keep camera and track event positions aligned when flipping or rotating tiles."
-        ),
+        T.Editor.MoveEvents,
+        T.Editor.MoveEventsDetail,
         Bind(() => VM.Settings.Gameplay.Editor.SyncEventPositions)
       )
     );
@@ -81,7 +55,7 @@ internal sealed class EditorTweaksView : View<EditorTweaksViewModel>
       spacing: 8,
       VStack(
           spacing: 8,
-          Text(L("회전 각도", "Step angle")).Font(Font.Caption).Foreground(Colors.Muted),
+          Text(T.Editor.StepAngle).Font(Font.Caption).Foreground(Colors.Muted),
           Flow(
             8,
             ForEach(

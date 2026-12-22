@@ -13,6 +13,9 @@ internal interface IProfiles
 
   /// <summary>False where the mod has no system file window, so import and export are hidden.</summary>
   bool FilesSupported { get; }
+
+  /// <summary>The name a profile is shown and exported by.</summary>
+  string NameOf(ElementProfile profile);
   ProfileSummary Summarize(ElementProfile profile);
   bool ValidateName(string name, string exceptId, out ProfileNameProblem problem);
   ProfileOutcome Switch(string id);
@@ -26,7 +29,8 @@ internal interface IProfiles
   ProfileOutcome Delete(string id);
 
   /// <summary>Asks for a profile file, then adds it and switches to it.</summary>
-  ProfileOutcome Import(string dialogTitle);
+  /// <param name="fileType">What the file window calls a profile file.</param>
+  ProfileOutcome Import(string dialogTitle, string fileType);
 
-  Task<ProfileOutcome> Export(string id, string dialogTitle);
+  Task<ProfileOutcome> Export(string id, string dialogTitle, string fileType);
 }

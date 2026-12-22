@@ -9,7 +9,7 @@ namespace ElementKit
 {
     public static class Kit
     {
-        public const int ApiVersion = 3;
+        public const int ApiVersion = 4;
         public static CurrentElement Current { get; }
         public static IDisposable Watch<T>(Func<CurrentElement, T> part, Action<T, T> changed);
     }
@@ -115,6 +115,7 @@ namespace ElementKit
         public static View GrowFromButton();
         public static View ColorPicker(string label, Binding<Color> color, bool opacity = true);
         public static View ColorPicker(string label, Binding<Paint> paint);
+        public static View ColorPicker(string label, Binding<Paint> paint, bool gradient);
         public static View FontPicker(string label, Binding<string> font);
         public static View AnchorPicker(string label, Binding<Anchor> anchor);
         public static View ShortcutField(string label, Binding<Shortcut> shortcut);
@@ -137,6 +138,7 @@ namespace ElementKit
     {
         public static View Fill(this Shape shape, Expression<Func<Paint>> paint);
         public static View Foreground(this View view, Expression<Func<Paint>> paint);
+        public static View TextOutline(this View view, Expression<Func<Paint>> color, Expression<Func<float>> width);
         public static Color Solid(Paint paint);    // [Pure]: as one color, in an expression
     }
 

@@ -1,5 +1,7 @@
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
+using Element.Presentation.Overlay.Values;
 using static Element.Tests.Domain.Overlay.OverlayFixtures;
 using static Element.Tests.Support.Assert;
 
@@ -38,9 +40,8 @@ internal static class OverlayFormulaTests
       "a plain number stays a number"
     );
     Check(
-      OverlayVariable
-        .Parse("{time-total}-{time-current}")
-        .Describe(value => value.EnglishName, OverlayVariableWords.Plain) == "Total time − Elapsed time",
+      OverlayVariable.Parse("{time-total}-{time-current}").Describe(ValueNames.Of, OverlayVariableWords.Plain)
+        == Strings.Values.NameById("time-total") + " − " + Strings.Values.NameById("time-current"),
       "formulas read as words"
     );
   }

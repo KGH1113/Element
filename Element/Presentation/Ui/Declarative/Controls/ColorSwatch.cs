@@ -13,7 +13,7 @@ namespace Element.Presentation.Ui.Declarative.Controls;
 /// </summary>
 /// <example>
 /// <code>
-/// ColorSwatch.Of(L("공 색상", "Body color"), Bind(() =&gt; part.Color), opacity: true,
+/// ColorSwatch.Of(Strings.Common.Paint.Color, Bind(() =&gt; part.Color), opacity: true,
 ///     caption: Text(() =&gt; part.Appearance.Opacity, format: "{0}%", number: "0"))
 /// </code>
 /// </example>

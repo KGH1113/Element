@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Shape;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.Graphics;
@@ -10,8 +11,8 @@ using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using UnityEngine;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using NVector2 = System.Numerics.Vector2;
+using T = Element.Presentation.Localization.Strings.ShapeEditor;
 
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
@@ -62,8 +63,8 @@ internal sealed class ShapeMeasures
     _radiusFields.Clear();
     _radiusKeys.Clear();
     _arcs.Clear();
-    _widthField = Field(screen, "Width", WidthKey, L("너비", "Width"), activate, reduceMotion);
-    _heightField = Field(screen, "Height", HeightKey, L("높이", "Height"), activate, reduceMotion);
+    _widthField = Field(screen, "Width", WidthKey, Strings.Common.Measure.Width, activate, reduceMotion);
+    _heightField = Field(screen, "Height", HeightKey, Strings.Common.Measure.Height, activate, reduceMotion);
     _rotationField = new FormulaFieldView(
       screen.Ui,
       screen.Frame,
@@ -71,7 +72,7 @@ internal sealed class ShapeMeasures
       "°",
       () => activate(RotationKey),
       reduceMotion,
-      L("회전", "Rotation")
+      Strings.Common.Measure.Rotation
     );
     int corners = OverlayShapeGeometry.DefaultPoints(kind).Count;
     for (int i = 0; i < corners; i++)
@@ -82,20 +83,13 @@ internal sealed class ShapeMeasures
         ShapeCornerArcGraphic.Create(
           screen.Ui,
           screen.Frame,
-          L("꼭짓점 둥글기 ", "Corner rounding ") + (i + 1),
+          "Corner rounding " + (i + 1),
           () => activate(key),
           reduceMotion
         )
       );
       _radiusFields.Add(
-        Field(
-          screen,
-          L("꼭짓점 둥글기 값 ", "Corner radius ") + (i + 1),
-          key,
-          L("둥글기", "Radius"),
-          activate,
-          reduceMotion
-        )
+        Field(screen, "Corner rounding value " + (i + 1), key, T.Corner.Rounding, activate, reduceMotion)
       );
     }
   }

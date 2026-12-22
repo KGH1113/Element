@@ -40,6 +40,8 @@ internal sealed class KeyViewerDrawing : IDisposable
   // A single mesh for rain. The CPU fallback can spill into extra meshes.
   private readonly List<KeyViewerNotesGraphic> _noteGraphics = new();
   private int _noteGraphicsUsed;
+  private KeyViewerNote[] _cpuNotes;
+  private int _cpuCount = -1;
 
   // Every box in one parent, back to front by the viewer's draw order; the counts outside the boxes above them follow it too.
   private readonly RectTransform _boxesLayer,
@@ -62,7 +64,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   private bool _bouncing;
   private bool _notesShown;
   private float _pixelsPerUnit;
-  private int _themeVersion;
+  private UiLook _look;
   private int _fontsVersion = -1,
     _imagesVersion = -1;
 
@@ -116,7 +118,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   public void Show(KeyViewerTab tab, KeyViewerNoteSettings notes, float padding)
   {
     _animatedStats.Clear();
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _tab = tab;
     notes ??= new KeyViewerNoteSettings();
     _sharedNotes = notes;
@@ -200,6 +202,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   {
     Measure();
     _noteGraphics[0].Rain?.Invalidate();
+    _cpuCount = -1;
     for (int i = 0; i < _tab.Keys.Count; i++)
     {
       var key = _tab.Keys[i];
@@ -415,9 +418,13 @@ internal sealed class KeyViewerDrawing : IDisposable
     if (_rainStylesChanged)
     {
       first.Configure(_rainShader, _paints, _noteSettings, feather);
+      if (first.Rain == null)
+        _cpuNotes ??= new KeyViewerNote[KeyViewerNotes.Capacity];
+      _cpuCount = -1;
       _rainStylesChanged = false;
     }
 
+    _notesShown = count > 0;
     int used = 1;
     if (first.Rain != null)
     {
@@ -425,7 +432,11 @@ internal sealed class KeyViewerDrawing : IDisposable
         first.Commit();
     }
     else
-      used = DrawOnCpu(live, feather);
+    {
+      if (!ReadCpuNotes(live, count))
+        return;
+      used = DrawOnCpu(feather);
+    }
 
     // Meshes that held notes last frame and none now are emptied once.
     for (int i = used; i < _noteGraphicsUsed; i++)
@@ -434,24 +445,47 @@ internal sealed class KeyViewerDrawing : IDisposable
       _noteGraphics[i].Commit();
     }
     _noteGraphicsUsed = used;
-    _notesShown = count > 0;
   }
 
-  private int DrawOnCpu(IKeyViewerLive live, float feather)
+  // Paused previews and full-length holds keep the current meshes. Store
+  // just the visible notes; the fallback never allocates per moving note.
+  private bool ReadCpuNotes(IKeyViewerLive live, int count)
   {
-    int count = live.NoteCount;
+    int drawn = 0;
+    bool changed = false;
+    for (int i = 0; i < count; i++)
+    {
+      KeyViewerNote note = live.Note(i);
+      int key = note.Key;
+      if (
+        (uint)key >= (uint)_tab.Keys.Count
+        || _tab.Keys[key].Hidden
+        || !_paints[2 * key + (note.Ghost ? 1 : 0)].Visible
+      )
+        continue;
+      if (drawn >= _cpuCount || !_cpuNotes[drawn].SameAs(note))
+      {
+        _cpuNotes[drawn] = note;
+        changed = true;
+      }
+      drawn++;
+    }
+    changed |= drawn != _cpuCount;
+    _cpuCount = drawn;
+    return changed;
+  }
+
+  private int DrawOnCpu(float feather)
+  {
     int used = 0;
     KeyViewerNoteMesh mesh = _noteGraphics[0].Notes;
     mesh.Clear();
     float length = _noteSettings.TrackHeight;
     float fadeTop = Mathf.Min(_noteSettings.ActiveFadeTop, length),
       fadeBottom = Mathf.Min(_noteSettings.ActiveFadeBottom, length);
-    int keyCount = _tab.Keys.Count;
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < _cpuCount; i++)
     {
-      KeyViewerNote note = live.Note(i);
-      if (note.Key < 0 || note.Key >= keyCount || _tab.Keys[note.Key].Hidden)
-        continue;
+      KeyViewerNote note = _cpuNotes[i];
       KeyViewerTrack track = _tracks.Track(note.Key, note.Ghost);
       KeyViewerNotePaint paint = _paints[2 * note.Key + (note.Ghost ? 1 : 0)];
       bool reverse = _noteSettings.Reverse;
@@ -507,9 +541,9 @@ internal sealed class KeyViewerDrawing : IDisposable
   {
     int fonts = _fonts?.Version ?? 0,
       images = _images?.Version ?? 0;
-    bool themeChanged = _themeVersion != UiTheme.Version;
+    bool lookChanged = !_look.IsCurrent;
     bool assetsChanged = fonts != _fontsVersion || images != _imagesVersion;
-    if (!themeChanged && !assetsChanged)
+    if (!lookChanged && !assetsChanged)
       return;
     bool first = _fontsVersion < 0;
     _fontsVersion = fonts;
@@ -519,14 +553,14 @@ internal sealed class KeyViewerDrawing : IDisposable
       Show(_tab, _sharedNotes, _padding);
       return;
     }
-    if (themeChanged)
+    if (lookChanged)
       RefreshHighlight();
   }
 
   // Moving the global color slider must not measure the whole viewer again.
   private void RefreshHighlight()
   {
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _rainStylesChanged = true;
     for (int i = 0; i < _tab.Keys.Count; i++)
     {

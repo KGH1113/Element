@@ -1,0 +1,79 @@
+{
+  "page": {
+    "place": "Position · size",
+    "look": "Look",
+    "images": "Images",
+    "notes": "Notes",
+    "count": "Count",
+    "ghost": "Ghost key"
+  },
+  "heading": {
+    "key": "Key",
+    "namedKey": "Key “{{name}}”",
+    "keys_one": "{{count}} key",
+    "keys_other": "{{count}} keys"
+  },
+  "key": {
+    "input": "Input",
+    "press": "Press a key",
+    "caption": "Label"
+  },
+  "stat": {
+    "kind": "Type",
+    "average": "Average",
+    "max": "Max",
+    "total": "Total",
+    "averageKps": "Average KPS",
+    "maxKps": "Max KPS"
+  },
+  "graph": {
+    "title": "Graph",
+    "metric": "Metric",
+    "plot": "Chart",
+    "line": "Line",
+    "bar": "Bars",
+    "color": "Graph color",
+    "span": "Time span",
+    "averageLine": "Average line",
+    "animation": "Animation"
+  },
+  "knob": {
+    "axis": "Axis",
+    "turn": "Turn a knob or wheel",
+    "mouseWheel": "Mouse wheel",
+    "sensitivity": "Sensitivity",
+    "reverse": "Reverse"
+  },
+  "place": {
+    "layerName": "Name"
+  },
+  "look": {
+    "background": "Background",
+    "borderWidth": "Border thickness"
+  },
+  "images": {
+    "idle": "Idle",
+    "pressed": "Pressed",
+    "idleTitle": "Image · Idle",
+    "pressedTitle": "Image · Pressed",
+    "hideKey": "Hide key",
+    "count_one": "{{count}} image",
+    "count_other": "{{count}} images",
+    "upload": "Upload images",
+    "noFolder": "Couldn't open the Images folder."
+  },
+  "counter": {
+    "inside": "Inside",
+    "outside": "Outside"
+  },
+  "arrange": {
+    "left": "Align left",
+    "center": "Align horizontal centers",
+    "right": "Align right",
+    "top": "Align top",
+    "middle": "Align vertical centers",
+    "bottom": "Align bottom",
+    "across": "Distribute horizontally",
+    "down": "Distribute vertically"
+  }
+}

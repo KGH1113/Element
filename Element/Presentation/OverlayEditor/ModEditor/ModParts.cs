@@ -12,10 +12,11 @@ using Element.Presentation.Ui.Theme;
 using ElementKit;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
 using Row = Element.Presentation.OverlayEditor.Parts.Inspector.InspectorRowStyle;
+using Strings = Element.Presentation.Localization.Strings;
+using T = Element.Presentation.Localization.Strings.ModEditor;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -35,7 +36,7 @@ internal static class ModParts
   /// <summary>A swatch with its HEX (and opacity) that opens Element's color picker.</summary>
   public static View ColorPicker(string label, Binding<Color> color, bool opacity, ModPickerContext context)
   {
-    string title = Title(label, L("색", "Color"));
+    string title = Title(label, Strings.Common.Paint.Color);
     return Opener(
       context,
       "Color " + label,
@@ -52,25 +53,26 @@ internal static class ModParts
   }
 
   /// <summary>A swatch that opens the full picker: the highlight color, a color of one's own, or a gradient.</summary>
-  public static View PaintPicker(string label, Binding<Paint> paint, ModPickerContext context)
+  public static View PaintPicker(string label, Binding<Paint> paint, ModPickerContext context, bool gradient)
   {
-    string title = Title(label, L("색", "Color"));
+    string title = Title(label, Strings.Common.Paint.Color);
     return Opener(
       context,
       "Paint " + label,
       _ => new SwatchDot(() => SwatchOf(paint.Value), () => NoGradient()),
       title,
-      environment => Row.Value(() => PaintCaption(paint.Value), () => Ink(environment.IsEnabled)),
-      _ => new ModPaintPickerView(title, paint),
-      ModPaintPickerView.Width
+      environment => Row.Value(() => PaintCaption(paint.Value, gradient), () => Ink(environment.IsEnabled)),
+      _ => new ModPaintPickerView(title, paint, gradient),
+      ModPaintPickerView.PopoverWidth(gradient),
+      columnTool: _ => new ModPaintPickerView(title, paint, gradient, stacked: true)
     );
   }
 
-  /// <summary>The font's name (or that it is missing on this PC) that opens Element's font list.</summary>
+  /// <summary>The font's name (or that it is missing on this computer) that opens Element's font list.</summary>
   public static View FontPicker(string label, Binding<string> font, ModPickerContext context)
   {
     OverlayFonts fonts = context.Fonts;
-    string title = Title(label, L("폰트", "Font"));
+    string title = Title(label, Strings.Common.Font);
     return Opener(
       context,
       "Font " + label,
@@ -85,8 +87,8 @@ internal static class ModParts
           // The column's back row names the list.
           Title = "",
           Current = OverlayFontKey.Normalize(font.Value),
-          DefaultName = L("기본 폰트", "Default font"),
-          DefaultDetail = L("오버레이 기본 폰트를 따라가요", "Follows the overlay's default font"),
+          DefaultName = Strings.Common.DefaultFont,
+          DefaultDetail = T.Picker.FontDefaultDetail,
           ReduceMotion = context.ReduceMotion,
           Bare = true,
           Picked = key => PickFont(font, key, context),
@@ -110,7 +112,7 @@ internal static class ModParts
     Func<GrowPickerViewModel> points
   )
   {
-    string title = Title(label, L("위치", "Point"));
+    string title = Title(label, Strings.Common.Measure.Position);
     return Opener(
       context,
       "Anchor " + label,
@@ -145,7 +147,7 @@ internal static class ModParts
 
   public static View ShortcutField(string label, ShortcutFieldViewModel model, ModPickerContext context)
   {
-    string title = Title(label, L("단축키", "Shortcut"));
+    string title = Title(label, Strings.Common.Shortcut);
     return Opener(
       context,
       "Shortcut " + label,
@@ -163,7 +165,7 @@ internal static class ModParts
           () => Ink(on.IsEnabled)
         ),
       _ =>
-        new ShortcutField(model, UiIconKind.Close, L("지우기", "Clear"), "Shortcut field " + label).Padding(
+        new ShortcutField(model, UiIconKind.Close, Strings.Common.Clear, "Shortcut field " + label).Padding(
           new Insets(2, 0, 0, 0)
         )
     );
@@ -186,8 +188,8 @@ internal static class ModParts
         return null;
       },
       () => shortcut.Value = default,
-      L("왼쪽 Alt + 1", "Left Alt + 1"),
-      L("없음", "None"),
+      T.Picker.ShortcutExample,
+      Strings.Common.None,
       actNeedsShortcut: true
     );
     context.Track(model);
@@ -200,7 +202,8 @@ internal static class ModParts
   /// turns the row off (each gets whether it is on). In a property column the
   /// tool opens in it, as the text editor's rows do; anywhere else on a mod's
   /// screen it opens in a popover beside the row. <paramref name="tool"/>
-  /// makes the tool each time it opens.
+  /// makes the tool each time it opens. A <paramref name="columnTool"/> can use
+  /// the column's normal width and scroll instead of asking for a wide popover.
   /// </summary>
   public static View Opener(
     ModPickerContext context,
@@ -210,7 +213,8 @@ internal static class ModParts
     Func<EnvironmentValues, View> value,
     Func<ModCommandsViewModel, View> tool,
     float width = float.NaN,
-    ToolHeight height = ToolHeight.Own
+    ToolHeight height = ToolHeight.Own,
+    Func<ModCommandsViewModel, View> columnTool = null
   )
   {
     return EnvironmentReader(environment =>
@@ -224,12 +228,27 @@ internal static class ModParts
       );
       IModToolOpener toolbar = environment.Get(ModToolOpener.Key);
       if (toolbar != null)
-        return Compact(name, title, lead?.Invoke(environment), value(environment), () => toolbar.Open(title, tool, width, height));
+        return Compact(
+          name,
+          title,
+          lead?.Invoke(environment),
+          value(environment),
+          () => toolbar.Open(title, tool, width, height)
+        );
       ModEditorColumn column = environment.Get(ModEditorColumn.Key) ?? context.Column;
       if (column != null)
-        return Button(row, () => column.Open(title, tool, width, height), ButtonStyle.Plain)
+      {
+        void OpenColumn()
+        {
+          if (columnTool != null)
+            column.Open(title, columnTool, height: ToolHeight.Scroll);
+          else
+            column.Open(title, tool, width, height);
+        }
+        return Button(row, OpenColumn, ButtonStyle.Plain)
           .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
           .Named(name);
+      }
       State<bool> open = new(false);
       return Button(row, () => open.Value = !open.Value, ButtonStyle.Plain)
         .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
@@ -240,10 +259,7 @@ internal static class ModParts
 
   // In a toolbar: what leads the row and its value on a button as tall as the bar's, its name on the status line.
   private static View Compact(string name, string title, View lead, View value, Action open) =>
-    Button(
-        HStack(spacing: 8, lead, value).Padding(new Insets(0, 12, 0, 12)).Frame(minWidth: 44),
-        open
-      )
+    Button(HStack(spacing: 8, lead, value).Padding(new Insets(0, 12, 0, 12)).Frame(minWidth: 44), open)
       .Named(name)
       .Hint(title)
       .Frame(height: 40);
@@ -310,13 +326,13 @@ internal static class ModParts
   private static OverlayResolvedGradient NoGradient() => null;
 
   [ElementUI.Pure]
-  private static string PaintCaption(Paint paint)
+  private static string PaintCaption(Paint paint, bool gradient)
   {
     paint ??= Paint.Solid(Color.white);
-    if (paint.IsGradient)
-      return L("그라디언트", "Gradient");
+    if (gradient && paint.IsGradient)
+      return Strings.Common.Paint.Gradient;
     return paint.Highlight
-      ? L("하이라이트", "Highlight") + Percent(paint.Color.a)
+      ? Strings.Common.Paint.Highlight + Percent(paint.Color.a)
       : "#" + ColorUtility.ToHtmlStringRGB(paint.Color) + Percent(paint.Color.a);
   }
 
@@ -326,10 +342,10 @@ internal static class ModParts
   {
     string key = OverlayFontKey.Normalize(font);
     if (key.Length == 0)
-      return L("기본", "Default");
+      return Strings.Common.Default;
     string name = OverlayFonts.DisplayName(key);
     if (StatusOf(key, fonts) == OverlayFontStatus.Missing)
-      return L("이 PC에 없음", "Not on this PC");
+      return Strings.Common.NotOnThisComputer;
     return name.Length > FontNameLength ? name.Substring(0, FontNameLength - 1).TrimEnd() + "…" : name;
   }
 
@@ -350,7 +366,7 @@ internal static class ModParts
 
   [ElementUI.Pure]
   private static string ShortcutCaption(bool has, bool modifier, string modifierText, string key) =>
-    !has ? L("없음", "None")
+    !has ? Strings.Common.None
     : modifier ? modifierText + " + " + key
     : key;
 

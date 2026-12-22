@@ -19,7 +19,7 @@ internal sealed class ValueTabViewModel : ViewModel
 
   public readonly ValueTab Tab;
 
-  /// <summary>"게임 값", "함수".</summary>
+  /// <summary>The name written on the entry.</summary>
   public readonly string Label;
 
   /// <summary>Names the drawn entry, for the checks: "Values tab Functions".</summary>

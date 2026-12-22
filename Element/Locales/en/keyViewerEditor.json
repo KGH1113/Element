@@ -1,0 +1,65 @@
+{
+  "screen": {
+    "title": "Edit key viewer"
+  },
+  "chooser": {
+    "sharedHint": "Changes show on every element that uses this key viewer. To change only this one, edit a copy.",
+    "switchHint": "Switch key viewer",
+    "testKeys": "Test keys",
+    "stopTesting": "Stop testing",
+    "testHint": "Press your keys to try them. Esc returns to editing."
+  },
+  "gallery": {
+    "newViewer": "New key viewer",
+    "importHint": "Import key viewers saved in DM Note or ElementNote",
+    "pickerTitle": "Import a DM Note or ElementNote key viewer"
+  },
+  "actions": {
+    "resetCounts": "Reset press counts",
+    "resetViewer": "Reset key viewer",
+    "inUse": "Used on the overlay",
+    "onlyViewer": "Only key viewer",
+    "countsResetOnDone": "Press counts reset when you click Done",
+    "deleteTitle": "Delete “{{name}}”?"
+  },
+  "import": {
+    "title": "Import key viewers",
+    "reading": "Reading key viewers…",
+    "failed": "Couldn't import key viewers",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "hands": "Hands",
+    "feet": "Feet",
+    "chooseAnother": "Choose another file",
+    "confirm": "Import {{count}}",
+    "done_one": "Imported {{count}} key viewer",
+    "done_other": "Imported {{count}} key viewers",
+    "doneWithoutImages": "Imported, but some images couldn't be saved",
+    "notes": {
+      "images": "Only PNG and JPG images inside the file are imported.",
+      "fonts": "Fonts not on this computer show in the default font.",
+      "effects": "Scripts, sounds and some effects are left out.",
+      "adjusted": "Some styles and positions may look different.",
+      "axis": "After importing, set each knob's axis again.",
+      "binding": "After importing, reassign any unrecognized keys."
+    },
+    "errors": {
+      "dialog": "Couldn't open the file dialog. Try again.",
+      "read": "Couldn't read the file. Check that you can open it.",
+      "tooLarge": "The file is too big. Save just one tab in the other app, then import that.",
+      "invalidJson": "The file is damaged. Save it again in the app that made it.",
+      "invalidLayout": "Couldn't read a key viewer in this file. Save it again in the app that made it.",
+      "notPreset": "Choose a key viewer file saved in DM Note or ElementNote."
+    }
+  },
+  "layers": {
+    "title": "Elements",
+    "graphs": {
+      "kps": "KPS graph",
+      "averageKps": "Average KPS graph",
+      "maxKps": "Max KPS graph",
+      "total": "Total graph"
+    },
+    "moreBelow": "{{count}} more below"
+  }
+}

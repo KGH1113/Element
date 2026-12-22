@@ -1,15 +1,16 @@
 using System.Collections.Generic;
 using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.KeyViewerEditor;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
@@ -31,7 +32,7 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
   private View ContentView()
   {
     if (VM.Preset == null)
-      return Text(L("키뷰어를 읽고 있어요…", "Reading key viewers…"))
+      return Text(T.Import.Reading)
         .Font(Font.Body.Sized(14))
         .Foreground(UiPalette.Muted)
         .Frame(width: Width, height: 62);
@@ -40,8 +41,7 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
         spacing: 0,
         VStack(
             spacing: 0,
-            Title(L("키뷰어를 가져오지 못했어요", "Couldn’t import key viewers"))
-              .Frame(width: Content, height: 48, alignment: Alignment.Leading),
+            Title(T.Import.Failed).Frame(width: Content, height: 48, alignment: Alignment.Leading),
             Text(ViewerImportViewModel.Message(VM.Preset.Problem))
               .Font(Font.Body.Sized(14))
               .Foreground(UiPalette.Muted)
@@ -77,12 +77,9 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
     HStack(
         spacing: 4,
         VAlignment.Center,
-        Title(L("키뷰어 가져오기", "Import key viewers"))
-          .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
+        Title(T.Import.Title).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
         Button(
-            Text(() =>
-                VM.Count.Value == VM.Selected.Length ? L("모두 해제", "Deselect all") : L("모두 선택", "Select all")
-              )
+            Text(() => VM.Count.Value == VM.Selected.Length ? T.Import.DeselectAll : T.Import.SelectAll)
               .Font(Font.Body.Sized(13))
               .Foreground(UiPalette.SoftAccent)
               .LineLimit(1)
@@ -119,9 +116,8 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
 
   private View Row(KeyViewerTab tab, int index)
   {
-    string limb = tab.Limb == KeyViewerLimb.Foot ? L("발", "Feet") : L("손", "Hands");
-    int count = tab.Keys.Count + tab.Stats.Count;
-    string detail = limb + " · " + L("요소 " + count + "개", count == 1 ? "1 element" : count + " elements");
+    string limb = tab.Limb == KeyViewerLimb.Foot ? T.Import.Feet : T.Import.Hands;
+    string detail = limb + " · " + Strings.Common.Elements(tab.Keys.Count + tab.Stats.Count);
     return Button(
         HStack(
             spacing: 12,
@@ -169,7 +165,7 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
           spacing: 8,
           VAlignment.Center,
           Button(
-              Text(L("취소", "Cancel"))
+              Text(Strings.Common.Cancel)
                 .Font(Font.Body.Sized(14))
                 .Foreground(UiPalette.Foreground)
                 .Frame(width: 112, height: 36),
@@ -180,11 +176,7 @@ internal sealed class ViewerImportView : View<ViewerImportViewModel>
             .Named("Viewer import cancel")
             .Frame(width: 112, height: 36),
           Button(
-              Text(() =>
-                  retry
-                    ? L("다른 파일 선택", "Choose another file")
-                    : L(VM.Count.Value + "개 가져오기", "Import " + VM.Count.Value)
-                )
+              Text(() => retry ? T.Import.ChooseAnother : T.Import.Confirm(VM.Count.Value))
                 .Font(Font.Body.Sized(14).Bolded())
                 .LineLimit(1)
                 .Foreground(UiPalette.OnAction)

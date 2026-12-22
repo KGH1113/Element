@@ -19,6 +19,7 @@ internal static class PerformanceTests
   {
     FormatsNumbersLikeTheOriginalStrings();
     AppendsWithoutAllocating();
+    ClockKeepsFractionsWithoutAllocating();
     FormulasWorkOutWithoutAllocating();
     ChatterFilterDropsPressesWithinTheThreshold();
     ChatterFilterFollowsSettings();
@@ -54,6 +55,37 @@ internal static class PerformanceTests
       Fill(builder);
     long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
     Check(allocated == 0, "overlay number formatting allocated " + allocated + " bytes");
+  }
+
+  private static void ClockKeepsFractionsWithoutAllocating()
+  {
+    var values = new OverlayValues();
+    const OverlayValueId clock = OverlayValueId.Clock;
+    var shown = new StringBuilder(16);
+    void At(double seconds, string expected)
+    {
+      values.SetClock(seconds);
+      Check(values.TryGetNumber(clock, out double number) && number == seconds, "clock lost precision");
+      Check(values.TryAppendText(clock, shown.Clear()), "clock has display text");
+      Equal(expected, shown.ToString());
+    }
+
+    At(86399.25, "23:59:59");
+    long stamp = values.StampOf(clock);
+    At(86399.25, "23:59:59");
+    Equal(stamp, values.StampOf(clock));
+    At(86399.875, "23:59:59");
+    Check(values.StampOf(clock) > stamp, "a formula still advances within a second");
+    At(86400, "00:00:00");
+    values.Clear(clock);
+    At(86400.125, "00:00:00");
+    At(90061.5, "01:01:01");
+    At(-0.125, "23:59:59");
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    for (int frame = 0; frame < 24000; frame++)
+      values.SetClock(86399 + frame / 240d);
+    long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+    Check(allocated == 0, "clock updates allocated " + allocated + " bytes");
   }
 
   // A text with a formula works it out every frame; its numbers were read when it was parsed.

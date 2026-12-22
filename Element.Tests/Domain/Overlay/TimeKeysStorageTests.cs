@@ -30,6 +30,7 @@ internal static class TimeKeysStorageTests
     NewStoragesStartFromTheirType();
     SharedStorageHistoryAndUsage();
     StoredTypesSurviveReload();
+    ReusedSnapshotStrings();
     ChangedOutsideStorage();
     PreviousValues();
     PreviousInStorage();
@@ -154,7 +155,7 @@ internal static class TimeKeysStorageTests
     Check(
       OverlayValueCatalog.TryGet("@combo/title|xp", out OverlayValueDefinition xp)
         && xp.IsStorage
-        && xp.KoreanName == "XP 콤보",
+        && xp.GivenName?.Korean == "XP 콤보",
       "a storage is a value, by its element and its key"
     );
     Check(values.TryGetNumber(xp.Id, out double start) && start == 0, "it starts at its first value");
@@ -379,6 +380,58 @@ internal static class TimeKeysStorageTests
     OverlayValueCatalog.ForgetExtensions();
   }
 
+  private static void ReusedSnapshotStrings()
+  {
+    var datum = new OverlayDatum();
+    var saved = new OverlayStoredValue();
+    var restored = new OverlayDatum();
+    foreach (OverlayGrowth point in System.Enum.GetValues(typeof(OverlayGrowth)))
+    {
+      datum.SetPoint(point);
+      OverlayStorageValue.Write(saved, datum);
+      Check(
+        saved.Text == point.ToString() && OverlayStorageValue.Read(saved, restored) && restored.Point == point,
+        "each growth point keeps its settings spelling"
+      );
+    }
+
+    // The same slot may hold very different colors over the course of a level.
+    for (int i = 0; i <= 4095; i++)
+    {
+      int rgb = (i * 4097) & 0xFFFFFF;
+      string hex = rgb.ToString("X6");
+      OverlayRgba color = OverlayRgba.Parse(hex, .25f);
+      datum.SetColor(color);
+      OverlayStorageValue.Write(saved, datum);
+      Check(
+        saved.Text == "#" + hex && saved.Number == .25 && color.WithAlpha(1).ToHex() == saved.Text,
+        "color keeps all RGB bits and a separate alpha"
+      );
+    }
+    Check(new OverlayRgba(-1, .5f, 2, 0).ToHex() == "#0080FF", "channels keep their rounding and limits");
+    Check(OverlayRgba.Parse("#aBCdEf").ToHex() == "#ABCDEF", "canonical color spelling");
+    Check(OverlayRgba.Parse("##23456").ToHex() == "#FFFFFF", "unreadable colors fall back to white");
+
+    var values = new OverlayValues();
+    var selection = OverlayVariable.Parse("if(all({combo}=1);\"한글\";\"Other\")");
+    var buffer = new StringBuilder("1");
+    values.Set(OverlayValueId.Combo, buffer, 1);
+    Check(OverlayVariableEvaluator.TryDatum(selection, values, datum), "conditional text");
+    OverlayStorageValue.Write(saved, datum);
+    var first = saved.Clone();
+    values.Set(OverlayValueId.Combo, buffer.Clear().Append('2'), 2);
+    Check(OverlayVariableEvaluator.TryDatum(selection, values, datum), "other text branch");
+    OverlayStorageValue.Write(saved, datum);
+    Check(first.Text == "한글" && saved.Text == "Other", "a live update leaves the old snapshot intact");
+    restored.CopyFrom(datum);
+    restored.Words[0] = 'A';
+    Check(restored.Text == "Ather" && datum.Text == "Other", "a mutable copy cannot retain stale words");
+    datum.SetWords(OverlayValueType.Key, "K");
+    Check(datum.Text == "K", "a key may replace text");
+    datum.SetWords(OverlayValueType.Text, buffer);
+    Check(datum.Text == "2", "generated words may replace a literal");
+  }
+
   private static void StoredTypesSurviveReload()
   {
     OverlayDatum list = new();
@@ -475,7 +528,10 @@ internal static class TimeKeysStorageTests
     Check(Read() == 10, "the same value again changes nothing");
     values.Set(OverlayValueId.Combo, new StringBuilder("0"), 0);
     values.TakeChanges();
-    Check(Read() == 11 && fell.TryNumber(values, out double down, out _) && down == 1, "a fall reads below what it was");
+    Check(
+      Read() == 11 && fell.TryNumber(values, out double down, out _) && down == 1,
+      "a fall reads below what it was"
+    );
     values.Settle();
     values.Set(OverlayValueId.Combo, new StringBuilder("3"), 3);
     values.TakeChanges();
@@ -485,7 +541,10 @@ internal static class TimeKeysStorageTests
     values.Set(OverlayValueId.LastHit, "Perfect");
     OverlayVariableEvaluator.TryAppendText(text, words, values);
     values.Set(OverlayValueId.LastHit, "Early");
-    Check(OverlayVariableEvaluator.TryAppendText(text.Clear(), words, values) && text.ToString() == "Perfect", "words too: " + text);
+    Check(
+      OverlayVariableEvaluator.TryAppendText(text.Clear(), words, values) && text.ToString() == "Perfect",
+      "words too: " + text
+    );
     OverlayVariable keys = OverlayVariable.Parse("prev({pressed-keys})");
     OverlayVariable heldK = OverlayVariable.Parse("has(prev({pressed-keys});key(\"K\"))");
     OverlayVariable count = OverlayVariable.Parse("count(prev({pressed-keys}))");
@@ -522,7 +581,10 @@ internal static class TimeKeysStorageTests
         Key = "before",
         Name = "Before",
         Initial = "0",
-        Rules = { new OverlayStorageRule { When = "all(changed({combo}))", Value = "prev({combo})" } },
+        Rules =
+        {
+          new OverlayStorageRule { When = "all(changed({combo}))", Value = "prev({combo})" },
+        },
       }
     );
     List<OverlayStorageSettings> entries = new();

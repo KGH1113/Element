@@ -10,6 +10,7 @@ using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Formula;
+using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
@@ -128,7 +129,7 @@ internal sealed class FunctionFormViewModel : ViewModel
   public readonly State<FamilyKey[]> Family = new(Array.Empty<FamilyKey>());
 
   /// <summary>Shakes it when finishing is refused.</summary>
-  public readonly EditorShake Shake = new();
+  public readonly RefusalShake Shake = new();
 
   // ---- What the values read now, for bars and knobs ----
 

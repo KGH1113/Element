@@ -6,7 +6,7 @@ using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts.Formula;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Storage;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -121,13 +121,13 @@ internal sealed class StorageEntries : IStorageActions
   {
     if (!Owns(key) || !Parse(key, out OverlayStorageSettings storage, out string field, out int rule))
       return null;
-    string whose = NameOf(storage) + " › ";
+    string whose = StorageNames.Of(storage);
     return field switch
     {
-      InitialField => whose + L("처음", "First"),
-      NewRuleField => whose + (storage.Rules.Count + 1) + " " + L("만약", "If"),
-      WhenField => whose + (rule + 1) + " " + L("만약", "If"),
-      _ => whose + (rule + 1) + " →",
+      InitialField => T.Line.First(whose),
+      NewRuleField => T.Line.Condition(whose, storage.Rules.Count + 1),
+      WhenField => T.Line.Condition(whose, rule + 1),
+      _ => whose + " › " + (rule + 1) + " →",
     };
   }
 
@@ -173,7 +173,7 @@ internal sealed class StorageEntries : IStorageActions
           this
         );
       _cards.Add(
-        new StorageCardViewModel(key, NameOf(storage), type, Field(Key(key, InitialField), type), rules, this)
+        new StorageCardViewModel(key, StorageNames.Of(storage), type, Field(Key(key, InitialField), type), rules, this)
       );
     }
     return _cards;
@@ -241,12 +241,7 @@ internal sealed class StorageEntries : IStorageActions
   {
     if (OverlayValueCatalog.Count >= OverlayValueCatalog.Capacity)
     {
-      _notice(
-        L(
-          "값 목록이 가득 찼어요. 사용하지 않는 값을 정리한 뒤 게임을 다시 시작해 주세요.",
-          "The value list is full. Remove unused values and restart the game."
-        )
-      );
+      _notice(T.Notice.Full);
       return;
     }
     OverlayStorageSettings storage = new()
@@ -263,11 +258,10 @@ internal sealed class StorageEntries : IStorageActions
 
   private string NewName()
   {
-    string prefix = L("저장공간", "Storage") + " ";
     int suffix = Entries.Count + 1;
-    while (Entries.Exists(item => item.Name == prefix + suffix))
+    while (Entries.Exists(item => item.Name == T.NewName(suffix)))
       suffix++;
-    return prefix + suffix;
+    return T.NewName(suffix);
   }
 
   public void ChangeType(string storage, OverlayValueType type)
@@ -289,7 +283,9 @@ internal sealed class StorageEntries : IStorageActions
     OverlayStorageSettings renamed = Find(storage);
     if (renamed == null || string.IsNullOrWhiteSpace(name))
       return;
-    Write(() => renamed.Name = name.Trim());
+    string typed = name.Trim();
+    // Typing the name it has without one keeps it following what it does.
+    Write(() => renamed.Name = typed == StorageNames.Automatic(renamed) ? "" : typed);
   }
 
   public void Remove(string storage)
@@ -303,16 +299,10 @@ internal sealed class StorageEntries : IStorageActions
     }
     foreach (OverlayStorageSettings other in Entries)
       if (OverlayStorageUse.Reads(other, storage))
-        users.Add(L("저장공간 ", "Storage ") + NameOf(other));
+        users.Add(T.Notice.StorageUser(StorageNames.Of(other)));
     if (users.Count > 0)
     {
-      string names = string.Join(", ", users);
-      _notice(
-        L(
-          names + "에서 사용 중이에요. 먼저 해당 수식에서 이 저장공간을 빼 주세요.",
-          "Used by " + names + ". Remove this storage from those formulas first."
-        )
-      );
+      _notice(T.Notice.InUse(string.Join(", ", users)));
       return;
     }
     OverlayStorageSettings entry = Find(storage);
@@ -400,7 +390,4 @@ internal sealed class StorageEntries : IStorageActions
   }
 
   private static string NewKey() => OverlayValueCatalog.StorageKey("global", Guid.NewGuid().ToString("N"));
-
-  private static string NameOf(OverlayStorageSettings storage) =>
-    string.IsNullOrWhiteSpace(storage.Name) ? L("이름 없는 저장공간", "Unnamed storage") : storage.Name.Trim();
 }

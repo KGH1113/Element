@@ -279,7 +279,9 @@ internal sealed class OverlayValues
         output.Append('[');
         OverlayTextComposer.AppendLiteral(
           output,
-          RDString.language == SystemLanguage.Korean ? value.KoreanName : value.EnglishName
+          value.IsStorage ? StorageNames.Of(value)
+            : RDString.language == SystemLanguage.Korean ? value.KoreanName
+            : value.EnglishName
         );
         output.Append(']');
         break;

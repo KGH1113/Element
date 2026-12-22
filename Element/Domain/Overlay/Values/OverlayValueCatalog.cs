@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Element.Domain.Overlay.Variables;
 
 namespace Element.Domain.Overlay.Values;
 
@@ -338,8 +339,13 @@ internal static class OverlayValueCatalog
     return bar > 1 && bar < key.Length - 1 && key.IndexOf('}') < 0 && key.IndexOf(':', bar) < 0;
   }
 
-  /// <summary>Publish or update a profile storage by its stable key.</summary>
-  public static OverlayValueDefinition RegisterStorage(string key, string name, OverlayValueKind kind)
+  /// <summary>Publish or update a profile storage by its stable key; <paramref name="name"/> is empty unless typed.</summary>
+  public static OverlayValueDefinition RegisterStorage(
+    string key,
+    string name,
+    OverlayValueKind kind,
+    OverlayVariable keepsChangeOf = null
+  )
   {
     OverlayValueId id;
     if (ByKey.TryGetValue(key, out OverlayValueDefinition existing))
@@ -356,9 +362,16 @@ internal static class OverlayValueCatalog
       name,
       name,
       string.Empty,
-      double.NaN
+      double.NaN,
+      keepsChangeOf: keepsChangeOf
     );
-    if (existing != null && existing.Available && existing.Kind == kind && existing.KoreanName == name)
+    if (
+      existing != null
+      && existing.Available
+      && existing.Kind == kind
+      && existing.KoreanName == name
+      && existing.KeepsChangeOf?.Serialize() == keepsChangeOf?.Serialize()
+    )
       return existing;
     if (existing != null)
       Replace(definition);
@@ -376,7 +389,7 @@ internal static class OverlayValueCatalog
       || !value.Available
     )
       return;
-    Replace(MissingStorage(value.Id, key, value.Group, value.KoreanName, value.Kind));
+    Replace(MissingStorage(value.Id, key, value.Group, value.KoreanName, value.Kind, value.KeepsChangeOf));
   }
 
   /// <summary>
@@ -644,9 +657,22 @@ internal static class OverlayValueCatalog
     string key,
     OverlayValueGroup owner,
     string name,
-    OverlayValueKind kind = OverlayValueKind.Any
+    OverlayValueKind kind = OverlayValueKind.Any,
+    OverlayVariable keepsChangeOf = null
   ) =>
-    new(id, key, OverlayValueCategory.Storage, kind, name ?? key, name ?? key, string.Empty, double.NaN, owner, false);
+    new(
+      id,
+      key,
+      OverlayValueCategory.Storage,
+      kind,
+      name ?? key,
+      name ?? key,
+      string.Empty,
+      double.NaN,
+      owner,
+      false,
+      keepsChangeOf: keepsChangeOf
+    );
 
   private static string ClockText(double seconds)
   {

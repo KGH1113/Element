@@ -1,4 +1,5 @@
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Overlay.Values;
 using Element.Presentation.Ui.Theme;
 
 namespace Element.Presentation.OverlayEditor.Parts;
@@ -14,5 +15,7 @@ internal static class ValueSectionNames
 
   /// <summary>A value's name in the language shown: on its chip, in a formula, on a dragged value.</summary>
   public static string ValueName(OverlayValueDefinition value) =>
-    UiLocale.Korean ? value.KoreanName : value.EnglishName;
+    value.IsStorage ? StorageNames.Of(value)
+    : UiLocale.Korean ? value.KoreanName
+    : value.EnglishName;
 }

@@ -5,6 +5,7 @@ using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 
 namespace Element.Presentation.Overlay.Values;
@@ -27,6 +28,9 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   private readonly StringBuilder _shown = new(64);
   private long _seen;
   private int _settles = int.MinValue;
+
+  // The language the shown words (true, false) were written in.
+  private bool _korean;
   public List<OverlayStorageSettings> Settings { get; private set; } = new();
 
   public OverlayStorages(OverlayValues values)
@@ -58,8 +62,9 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         continue;
       OverlayValueDefinition value = OverlayValueCatalog.RegisterStorage(
         item.Key,
-        string.IsNullOrWhiteSpace(item.Name) ? item.Key : item.Name.Trim(),
-        KindOf(OverlayStorageTypes.Of(item))
+        (item.Name ?? "").Trim(),
+        KindOf(OverlayStorageTypes.Of(item)),
+        OverlayChangeTime.Watched(item)
       );
       if (value == null)
         continue;
@@ -115,6 +120,8 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         CollectWatches(put, 0);
       }
     }
+    // A value already held keeps its words, which may be in the language before.
+    Relabel();
     Reset();
   }
 
@@ -134,8 +141,11 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   {
     if (_storages.Count == 0)
       return;
-    // A level started or started again: a fresh start, not a change.
-    if (_settles != _values.Settles)
+    // A level started or started again, or the words written again: a fresh start, not a change.
+    bool relabel = _korean != Locale.Korean;
+    if (relabel)
+      Relabel();
+    if (relabel || _settles != _values.Settles)
     {
       Reset();
       return;
@@ -155,6 +165,26 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         Publish(storage, _next);
     foreach (Watch watch in _watches)
       watch.Changed = false;
+  }
+
+  // A storage's words are kept with its value, so another language writes them again.
+  private void Relabel()
+  {
+    _korean = Locale.Korean;
+    foreach (Storage storage in _storages)
+    {
+      if (!_values.TryGetDatum(storage.Id, out OverlayDatum kept))
+        continue;
+      _next.CopyFrom(kept);
+      _shown.Clear();
+      Show(_shown, _next);
+      _values.SetDatum(
+        storage.Id,
+        _next,
+        _shown,
+        _values.TryGetNumber(storage.Id, out double number) ? number : double.NaN
+      );
+    }
   }
 
   public bool JustChanged(OverlayPiece changed)
@@ -210,7 +240,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         output.AppendClock(value.Number);
         break;
       case OverlayValueType.Bool:
-        output.Append(value.Bool ? Ui.Theme.UiLocale.L("참", "true") : Ui.Theme.UiLocale.L("거짓", "false"));
+        output.Append(value.Bool ? Strings.Common.TrueValue : Strings.Common.FalseValue);
         break;
       case OverlayValueType.Color:
         output.Append(value.Rgba.ToHex());

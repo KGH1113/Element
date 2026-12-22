@@ -10,6 +10,8 @@ namespace Element.Configuration.Overlay;
 public sealed class OverlayStorageSettings
 {
   public string Key = string.Empty;
+
+  // What the player typed; empty to be called by what the storage does.
   public string Name = string.Empty;
   public string Type = string.Empty;
   public string Initial = string.Empty;

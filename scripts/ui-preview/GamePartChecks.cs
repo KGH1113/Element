@@ -3,6 +3,7 @@ using System.Linq;
 using Element.Application.Layout;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Hud;
 using Element.Presentation.OverlayEditor;
@@ -56,9 +57,9 @@ namespace Element.Editor
       LayerRowViewModel[] rows = layers.GameRows;
       Assert(
         rows.Length == 2
-          && rows[0].Name == L("빌드 표시", "Build label")
-          && rows[1].Name == L("판정선", "Hit error meter")
-          && rows.All(row => row.What == L("게임", "Game") && row.Game),
+          && rows[0].Name == Strings.Elements.Game.BuildLabel
+          && rows[1].Name == Strings.Elements.Game.ErrorMeter
+          && rows.All(row => row.What == Strings.Elements.Game.Kind && row.Game),
         "opened, the game's card lists its pieces on this screen, each named"
       );
       Assert(layers.DragOf(rows[0]) == null, "a piece's card carries nothing: it stays behind the elements");

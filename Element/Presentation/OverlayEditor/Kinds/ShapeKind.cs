@@ -1,5 +1,6 @@
 using Element.Application.Layout;
 using Element.Configuration.Overlay;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Shape;
 using Element.Presentation.OverlayEditor.Canvas;
@@ -8,7 +9,7 @@ using Element.Presentation.OverlayEditor.ShapeEditor;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Popovers;
 using Element.Presentation.Ui.Theme;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.OverlayEditor.Kinds;
 
@@ -30,18 +31,11 @@ internal sealed class ShapeKind : ContentElementKind<ShapeOverlayElement>
 
   public override string Label(IOverlayLayoutTarget target) => ((ShapeOverlayElement)target).Label;
 
-  public override string KindName(IOverlayLayoutTarget target) => L("도형", "Shape");
+  public override string KindName(IOverlayLayoutTarget target) => Strings.Common.Shape;
 
-  public override string EditCaption => L("도형 편집", "Edit shape");
+  public override string EditCaption => T.Shape.Edit;
 
-  public override AddMenuRow Row() =>
-    new(
-      UiIconKind.Shape,
-      L("도형", "Shape"),
-      L("사각형·삼각형·원으로 글자 뒤 배경을 깔아요", "A square, triangle or circle behind text"),
-      true,
-      ToggleMenu
-    );
+  public override AddMenuRow Row() => new(UiIconKind.Shape, Strings.Common.Shape, T.Shape.AddHint, true, ToggleMenu);
 
   // Square, triangle or circle, beside the add menu's Shape row.
   private void ToggleMenu()
@@ -55,9 +49,9 @@ internal sealed class ShapeKind : ContentElementKind<ShapeOverlayElement>
       _menu,
       new[]
       {
-        Row(OverlayShapeKind.Square, UiIconKind.Square, L("사각형", "Square")),
-        Row(OverlayShapeKind.Triangle, UiIconKind.Triangle, L("삼각형", "Triangle")),
-        Row(OverlayShapeKind.Circle, UiIconKind.Circle, L("원", "Circle")),
+        Row(OverlayShapeKind.Square, UiIconKind.Square, T.Shape.Square),
+        Row(OverlayShapeKind.Triangle, UiIconKind.Triangle, T.Shape.Triangle),
+        Row(OverlayShapeKind.Circle, UiIconKind.Circle, T.Shape.Circle),
       }
     );
   }

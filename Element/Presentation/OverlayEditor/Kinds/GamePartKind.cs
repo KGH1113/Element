@@ -3,7 +3,7 @@ using Element.Domain.Layout;
 using Element.Presentation.Overlay.Hud;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
 using Element.Presentation.OverlayEditor.Canvas.ElementBar;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.OverlayEditor.Kinds;
 
@@ -21,15 +21,15 @@ internal sealed class GamePartKind : IElementKind
   public static string NameOf(string id) =>
     id switch
     {
-      GameParts.BuildLabel => L("빌드 표시", "Build label"),
-      GameParts.ErrorMeter => L("판정선", "Hit error meter"),
-      GameParts.Otto => L("Otto", "Otto"),
-      GameParts.NoFailButton => L("No Fail 버튼", "No Fail button"),
-      GameParts.DifficultyButton => L("난이도 버튼", "Difficulty button"),
+      GameParts.BuildLabel => T.Game.BuildLabel,
+      GameParts.ErrorMeter => T.Game.ErrorMeter,
+      GameParts.Otto => T.Game.Otto,
+      GameParts.NoFailButton => T.Game.NoFailButton,
+      GameParts.DifficultyButton => T.Game.DifficultyButton,
       _ => id ?? "",
     };
 
-  public string KindName(IOverlayLayoutTarget target) => L("게임", "Game");
+  public string KindName(IOverlayLayoutTarget target) => T.Game.Kind;
 
   // It only moves: the game sets its size.
   public bool SizedInEditor(IOverlayLayoutTarget target) => true;

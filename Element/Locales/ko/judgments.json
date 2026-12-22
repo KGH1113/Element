@@ -1,0 +1,15 @@
+{
+  "nameById": {
+    "overload": "과부하",
+    "too-early": "너무 빠름",
+    "very-early": "빠름!",
+    "early-perfect": "빠름",
+    "perfect-early": "-정확",
+    "pure-perfect": "절대정확",
+    "perfect-late": "정확+",
+    "late-perfect": "느림",
+    "very-late": "느림!",
+    "too-late": "너무 느림",
+    "miss": "놓침"
+  }
+}

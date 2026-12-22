@@ -1,0 +1,15 @@
+{
+  "nameById": {
+    "overload": "Overload",
+    "too-early": "Too Early",
+    "very-early": "Very Early",
+    "early-perfect": "Early Perfect",
+    "perfect-early": "Perfect −",
+    "pure-perfect": "XPerfect",
+    "perfect-late": "Perfect +",
+    "late-perfect": "Late Perfect",
+    "very-late": "Very Late",
+    "too-late": "Too Late",
+    "miss": "Miss"
+  }
+}

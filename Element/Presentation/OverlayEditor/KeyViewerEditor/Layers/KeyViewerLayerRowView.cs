@@ -1,4 +1,5 @@
 using System;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
@@ -6,7 +7,6 @@ using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
 
@@ -135,7 +135,7 @@ internal sealed class KeyViewerLayerRowView : View<KeyViewerLayerRowViewModel>
         ButtonStyle.Plain
       )
       .ButtonStyle(SurfaceHover.Of(14))
-      .Hint(() => VM.Hidden ? L("보이기", "Show") : L("숨기기", "Hide"))
+      .Hint(() => VM.Hidden ? Strings.Common.Show : Strings.Common.Hide)
       .Named("Layer eye " + VM.Key)
       .Frame(width: 28, height: 28);
 

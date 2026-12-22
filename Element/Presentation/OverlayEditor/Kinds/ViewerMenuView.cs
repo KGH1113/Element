@@ -39,7 +39,9 @@ internal sealed class ViewerMenuView : View<ViewerMenuViewModel>
               HStack(
                   8,
                   Image(ElementIcons.Of(selected ? UiIconKind.Check : UiIconKind.KeyViewer), 16),
-                  Text(tab.Name).LineLimit(1).Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
+                  Text(Overlay.KeyViewer.ViewerOverlayElement.NameOf(tab))
+                    .LineLimit(1)
+                    .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
                   Text(hint).Font(Font.Caption).Foreground(Colors.Muted).LineLimit(1)
                 )
                 .Padding(0, 10)

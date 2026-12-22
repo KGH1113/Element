@@ -1,13 +1,14 @@
 using System;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.KeyViewerEditor;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 
@@ -75,7 +76,7 @@ internal sealed class KeyViewerLayersView : View<KeyViewerLayersViewModel>
     HStack(
         spacing: 6,
         VAlignment.Center,
-        Text(L("요소", "Elements")).Font(Font.Heading.Sized(16)).Foreground(Ink).LineLimit(1).Named("Layers heading"),
+        Text(T.Layers.Title).Font(Font.Heading.Sized(16)).Foreground(Ink).LineLimit(1).Named("Layers heading"),
         Text(() => VM.CountText).Font(Font.Body.Sized(13)).Foreground(Muted).LineLimit(1).Named("Layers count")
       )
       .Padding(new Insets(0, Inset, 0, Inset))
@@ -135,8 +136,8 @@ internal sealed class KeyViewerLayersView : View<KeyViewerLayersViewModel>
           .LineLimit(1)
           .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading)
           .Named("Layers selection"),
-        IconAction(UiIconKind.Duplicate, "Layers duplicate", L("복제", "Duplicate"), () => VM.Duplicate()),
-        IconAction(UiIconKind.Delete, "Layers delete", L("삭제", "Delete"), () => VM.Delete())
+        IconAction(UiIconKind.Duplicate, "Layers duplicate", Strings.Common.Duplicate, () => VM.Duplicate()),
+        IconAction(UiIconKind.Delete, "Layers delete", Strings.Common.Delete, () => VM.Delete())
       )
       .Padding(new Insets(0, Inset, 0, Inset - 4))
       .Frame(width: _width, height: FootHeight, alignment: Alignment.Leading);

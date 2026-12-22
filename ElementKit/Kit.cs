@@ -18,7 +18,7 @@ public static class Kit
   /// <see cref="ValueGroupAttribute"/> record the version your mod was built
   /// with, and an older Element leaves out what needs a newer one, saying so.
   /// </summary>
-  public const int ApiVersion = 3;
+  public const int ApiVersion = 4;
 
   private static readonly object WatchesGate = new();
   private static readonly List<ISettingsWatch> Watches = new();

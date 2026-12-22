@@ -85,6 +85,7 @@ public sealed class StreakBar : OverlayElement<StreakSettings>
 ## 칠하기와 글자
 
 - **`Paint`**는 Element의 요소가 쓰는 색입니다. 하이라이트 색(플레이어가 고른 색을 따라감), 단색, 그라디언트 중 하나입니다. 도형에는 `Capsule().Fill(() => e.Settings.Fill)`, 글자에는 `.Foreground(() => e.Settings.Fill)`로 칠합니다(`using ElementKit;`의 `Painting`). 식 안에서 한 색이 필요하면 `Painting.Solid(paint)`.
+- **글자 외곽선**은 하나의 `Text`에 `.TextOutline(() => e.Settings.Edge, () => 5f)`로 넣습니다. `Edge`는 `Paint`이고 두께는 글자 크기의 0~5%입니다. 0이면 기본 글자로 돌아갑니다.
 - **글자**는 오버레이 폰트(플레이어가 고른 기본 폰트)로 그려지고, 기본 크기는 Element 텍스트와 같은 25입니다. `FontPicker`로 고른 폰트는 `.Font(() => Font.Custom(e.Settings.Font, 25))`로 씁니다. 빈 이름은 기본 폰트입니다.
 
 ## ElementUI만

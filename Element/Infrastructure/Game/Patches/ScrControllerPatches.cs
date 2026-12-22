@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Element.Infrastructure.Game.Patches;
 
-/// <summary>scrController: input each frame, the level's end and rewind, and leaving the scene.</summary>
+/// <summary>scrController: input each frame, the level's start, end and fail screen, and leaving the scene.</summary>
 internal static class ScrControllerPatches
 {
   [HarmonyPatch(typeof(scrController), nameof(scrController.UpdateInput))]
@@ -94,6 +94,24 @@ internal static class ScrControllerPatches
   {
     [HarmonyPostfix]
     private static void Postfix() => GameHooks.Recording?.HideErrorMeter();
+  }
+
+  [HarmonyPatch(typeof(scrController), nameof(scrController.Awake_Rewind))]
+  [PatchGroup(PatchGroupNames.JudgementLimit)]
+  private static class AwakeRewindForJudgementLimit
+  {
+    // Every level starts through here, in the level editor and from a checkpoint too, before
+    // the game asks which judgments count and before TUFReplay saves how the run started.
+    [HarmonyPrefix]
+    private static void Prefix() => GameHooks.JudgementLimit?.Begin();
+  }
+
+  [HarmonyPatch(typeof(scrController), "Fail2_Update")]
+  [PatchGroup(PatchGroupNames.JudgementLimit)]
+  private static class Fail2Update
+  {
+    [HarmonyPrefix]
+    private static bool Prefix(scrController __instance) => GameHooks.JudgementLimit?.StartAgain(__instance) != true;
   }
 
   [HarmonyPatch(typeof(scrController), "Awake_Rewind")]

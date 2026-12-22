@@ -5,6 +5,7 @@ using Element.Presentation.Settings.Effects;
 using Element.Presentation.Settings.General;
 using Element.Presentation.Settings.Home;
 using Element.Presentation.Settings.Judgment;
+using Element.Presentation.Settings.JudgmentLimit;
 using Element.Presentation.Settings.Planets;
 using Element.Presentation.Settings.PresetEditor;
 using Element.Presentation.Settings.Profiles;
@@ -50,6 +51,7 @@ internal sealed class SettingsWindowView : View<SettingsWindowViewModel>
           Page(VM.Tweaks, () => new TweaksView(VM.Tweaks)),
           Page(VM.EditorTweaks, () => new EditorTweaksView(VM.EditorTweaks)),
           Page(VM.Judgment, () => new JudgmentView(VM.Judgment)),
+          Page(VM.JudgmentLimit, () => new JudgmentLimitView(VM.JudgmentLimit)),
           Page(VM.Planets, () => new PlanetsView(VM.Planets)),
           Page(VM.Chatter, () => new ChatterView(VM.Chatter)),
           Page(VM.Effects, () => new EffectsView(VM.Effects)),

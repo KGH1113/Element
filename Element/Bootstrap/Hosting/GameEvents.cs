@@ -6,6 +6,7 @@ using Element.Bootstrap.Composition;
 using Element.Configuration;
 using Element.Domain.Judgement;
 using Element.Infrastructure.Game.Patches;
+using Element.Infrastructure.Game.Play;
 using Element.Infrastructure.Game.Recording;
 
 namespace Element.Bootstrap.Hosting;
@@ -36,7 +37,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
   private readonly Action<int> _refreshTime;
   private readonly Action _reapplyRecordingUi;
   private readonly Action _hideErrorMeter;
-  private readonly Action<scrMissIndicator> _hideMissIndicator;
+  private readonly Action<scrMissIndicator, JudgementMark> _addMark;
   private readonly Action _pullHitTextHide;
   private readonly Action _pushHitTextHide;
   private readonly Action _releaseFallbackGlyphs;
@@ -53,6 +54,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
     AttemptTracker attempts,
     ReplayedBest best,
     RecordingModeController recording,
+    JudgementMarks marks,
     HitTextHideSync hitTextSync,
     Func<bool> save,
     Func<bool> settingsOpen
@@ -85,7 +87,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
     _refreshTime = overlay.RefreshTime;
     _reapplyRecordingUi = recording.ReapplyCurrentScene;
     _hideErrorMeter = recording.HideErrorMeter;
-    _hideMissIndicator = recording.HideMissIndicator;
+    _addMark = marks.Add;
     _pullHitTextHide = hitTextSync.PullFromGame;
     // ADOFAI saves its Hide Judgment Text at once; the mod's choice behind it
     // is saved with it, not only when the settings window closes.
@@ -130,6 +132,9 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
   public bool ShouldShowHitText(HitMargin hitMargin) =>
     JudgementVisualPolicy.ShouldShow(_settings().Gameplay.Judgement, _recording.IsActive, (int)hitMargin);
 
+  public void OnMarkLeft(scrMissIndicator indicator, JudgementMark mark) =>
+    _guard.Run("Show or hide a mark on the track", _addMark, indicator, mark);
+
   /// <summary>The overlay's clock ticked.</summary>
   public void OnTimeTick(int framesPerSecond) => _guard.Run("Update status time", _refreshTime, framesPerSecond);
 
@@ -161,7 +166,4 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
   public void ReapplyUi() => _guard.Run("Reapply recording UI", _reapplyRecordingUi);
 
   public void HideErrorMeter() => _guard.Run("Hide recording error meter", _hideErrorMeter);
-
-  public void HideMissIndicator(scrMissIndicator indicator) =>
-    _guard.Run("Hide recording miss indicator", _hideMissIndicator, indicator);
 }

@@ -18,10 +18,15 @@ internal sealed class TweaksView : View<TweaksViewModel>
     VStack(
       spacing: 12,
       Link(T.Tweaks.Editor, T.Tweaks.EditorDetail, () => VM.OpenEditor),
-      Link(T.Tweaks.Judgment, T.Tweaks.JudgmentDetail, () => VM.OpenJudgment),
-      Link(T.Tweaks.Planets, T.Tweaks.PlanetsDetail, () => VM.OpenPlanets),
-      Link(T.Tweaks.Chatter, T.Tweaks.ChatterDetail, () => VM.OpenChatter),
-      // Side by side on a wide window: the switches share a row with room for both.
+      // Two by two on a wide window, so the page fits without scrolling.
+      Grid(
+        minColumnWidth: 374,
+        spacing: 12,
+        Link(T.Tweaks.Judgment, T.Tweaks.JudgmentDetail, () => VM.OpenJudgment),
+        Link(T.Tweaks.JudgmentLimit, T.Tweaks.JudgmentLimitDetail, () => VM.OpenJudgmentLimit),
+        Link(T.Tweaks.Planets, T.Tweaks.PlanetsDetail, () => VM.OpenPlanets),
+        Link(T.Tweaks.Chatter, T.Tweaks.ChatterDetail, () => VM.OpenChatter)
+      ),
       Grid(minColumnWidth: 374, spacing: 12, Switches())
     );
 

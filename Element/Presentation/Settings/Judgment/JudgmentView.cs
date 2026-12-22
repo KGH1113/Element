@@ -1,3 +1,4 @@
+using Element.Domain.Judgement;
 using Element.Presentation.Localization;
 using ElementUI;
 using static ElementUI.UI;
@@ -43,13 +44,13 @@ internal sealed class JudgmentView : View<JudgmentViewModel>
     return tiles;
   }
 
-  /// <summary>A judgment's tile: its color, its name, and whether it shows. A click flips it.</summary>
+  /// <summary>A tile: its color or picture, its name, and whether it shows. A click flips it.</summary>
   private static View Tile(JudgmentChoice choice) =>
     Button(
       HStack(
           spacing: 12,
           VAlignment.Top,
-          Spacer().Frame(width: 8, height: 8).Background(choice.Tint, 4).Padding(new Insets(7, 0, 0, 0)),
+          Lead(choice).Padding(new Insets(7, 0, 0, 0)),
           VStack(
             spacing: 6,
             Text(choice.Name).Foreground(() => choice.Hidden.Value ? Colors.Muted : Colors.Foreground),
@@ -62,4 +63,13 @@ internal sealed class JudgmentView : View<JudgmentViewModel>
       () => choice.Toggle,
       ButtonStyle.Card
     );
+
+  /// <summary>A popup's color as a dot. A mark's picture is larger, around the same middle, so every name starts on one line.</summary>
+  private static View Lead(JudgmentChoice choice)
+  {
+    View place = Spacer().Frame(width: 8, height: 8);
+    return choice.Mark is JudgementMark mark
+      ? place.Overlay(new JudgmentMarkView(mark, () => choice.Hidden.Value))
+      : place.Background(choice.Tint, 4);
+  }
 }

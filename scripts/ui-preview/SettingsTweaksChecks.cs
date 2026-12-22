@@ -2,6 +2,7 @@ using Element.Presentation.Settings.Chatter;
 using Element.Presentation.Settings.EditorTweaks;
 using Element.Presentation.Localization;
 using Element.Presentation.Settings.Judgment;
+using Element.Presentation.Settings.JudgmentLimit;
 using Element.Presentation.Settings.Tweaks;
 using Element.Presentation.Settings.Window;
 using System;
@@ -9,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Element.Configuration.Gameplay;
+using Element.Domain.Judgement;
 using Element.Domain.Tweaks;
 using Element.Presentation.Localization;
 using Element.Presentation.Ui.Graphics;
@@ -16,13 +18,14 @@ using Element.Presentation.Ui.Input;
 using ElementUI.Ugui;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Element.Editor
 {
   /// <summary>
-  /// The Tweaks page and the pages it opens: Editor tweaks, Judgment visuals
-  /// and Chatter blocker. Each check works the page through its view model and
+  /// The Tweaks page and the pages it opens: Editor tweaks, Judgment visuals,
+  /// Judgment limit and Chatter blocker. Each check works the page through its view model and
   /// through the rendered controls, then leaves it as the screenshot shows it.
   /// </summary>
   internal static class SettingsTweaksChecks
@@ -48,6 +51,7 @@ namespace Element.Editor
       {
         (Strings.Settings.Tweaks.Editor, Strings.Settings.Tweaks.EditorDetail, window.EditorTweaks),
         (Strings.Settings.Tweaks.Judgment, Strings.Settings.Tweaks.JudgmentDetail, window.Judgment),
+        (Strings.Settings.Tweaks.JudgmentLimit, Strings.Settings.Tweaks.JudgmentLimitDetail, window.JudgmentLimit),
         (Strings.Settings.Tweaks.Planets, Strings.Settings.Tweaks.PlanetsDetail, window.Planets),
         (Strings.Settings.Tweaks.Chatter, Strings.Settings.Tweaks.ChatterDetail, window.Chatter),
       };
@@ -92,6 +96,14 @@ namespace Element.Editor
       }
       foreach (var link in links)
         Assert(!Truncated(Label(check, link.Detail)), "link description fits: " + link.Detail);
+      // The first link has a row of its own; the others stand two by two, and the page needs no scrolling.
+      Rect[] cards = links.Select(link => WorldRect(ButtonOf(check, link.Title))).ToArray();
+      for (int i = 1; i < cards.Length; i += 2)
+        Assert(Mathf.Abs(cards[i].yMax - cards[i + 1].yMax) < .5f && cards[i + 1].xMin > cards[i].xMax && Mathf.Abs(cards[i].height - cards[i + 1].height) < .5f
+          && cards[0].width > cards[i].width * 1.5f, "links share a row on a wide window: " + links[i].Title + ", " + links[i + 1].Title);
+      Rect settingsWindow = WorldRect(Field<RectTransform>(check.Panel, "_window"));
+      Assert(Active<Pressable>(check).Where(button => button.name != "Switch").All(button => WorldRect(button).yMin >= settingsWindow.yMin + 16),
+        "every card fits the window without scrolling");
 
       CheckWindowControls(check, Assert);
 
@@ -316,16 +328,18 @@ namespace Element.Editor
       {
         () => judgment.HideEarlyPerfect, () => judgment.HidePerfect, () => judgment.HideXPerfect,
         () => judgment.HideLatePerfect, () => judgment.HideTooEarly, () => judgment.HideEarly,
-        () => judgment.HideLate, () => judgment.HideTooLate, () => judgment.HideMiss, () => judgment.HideOverload
+        () => judgment.HideLate, () => judgment.HideTooLate, () => judgment.HideMiss, () => judgment.HideOverload,
+        () => judgment.HideTooEarlyMark, () => judgment.HideDeathMark
       };
       string[] ids = { "early-perfect", null, "pure-perfect", "late-perfect", "too-early", "very-early", "very-late", "too-late", "miss", "overload" };
-      string[] names = ids.Select(id => id == null ? Strings.Gameplay.Judgment.PerfectPair : Strings.Judgments.NameById(id)).ToArray();
+      string[] names = ids.Select(id => id == null ? Strings.Gameplay.Judgment.PerfectPair : Strings.Judgments.NameById(id))
+        .Concat(new[] { Strings.Gameplay.Judgment.TooEarlyMark, Strings.Gameplay.Judgment.DeathMark }).ToArray();
       Pressable[] tiles = names.Select(name => ButtonOf(check, name)).ToArray();
-      Assert(page.Choices.Length == hidden.Length && tiles.All(tile => tile != null), "ten judgment controls expose XP separately from Perfect +/-");
+      Assert(page.Choices.Length == hidden.Length && tiles.All(tile => tile != null), "ten popups, with XP apart from Perfect +/-, and the two marks on the track each have a tile");
       Assert(page.Title == Strings.Gameplay.Judgment.Title, "the page is Judgment visuals");
 
       Pressable showAll = ButtonOf(check, Strings.Gameplay.Judgment.ShowAll), hideAll = ButtonOf(check, Strings.Gameplay.Judgment.HideAll);
-      Assert(Press(showAll) && hidden.All(read => !read()), "Show all includes XP and every other judgment");
+      Assert(Press(showAll) && hidden.All(read => !read()), "Show all includes XP, every other judgment and the marks");
       check.Settle();
       Assert(Labels(check, Strings.Common.Shown).Count == hidden.Length, "every tile says Shown");
       for (int i = 0; i < tiles.Length; i++)
@@ -338,15 +352,32 @@ namespace Element.Editor
         Assert(hidden.All(read => !read()), "each judgment can independently return to shown: " + names[i]);
         check.Settle();
       }
-      Assert(Press(hideAll) && hidden.All(read => read()), "Hide all includes XP and every other judgment");
+      Assert(Press(hideAll) && hidden.All(read => read()), "Hide all includes XP, every other judgment and the marks");
       check.Settle();
+      check.Save(check.Name + "-hidden");
       Press(tiles[1]);
       Assert(!judgment.HidePerfect && judgment.HideXPerfect && judgment.HideMiss, "showing Perfect +/- leaves XP and failures hidden");
       Press(tiles[2]);
       Assert(!judgment.HidePerfect && !judgment.HideXPerfect && judgment.HideMiss, "showing XP leaves Perfect +/- and failures unchanged");
       check.Settle();
-      Assert(Press(showAll) && hidden.All(read => !read()), "Show all restores all ten judgment types after independent editing");
+      Assert(Press(showAll) && hidden.All(read => !read()), "Show all restores every popup and mark after independent editing");
       check.Settle();
+
+      // A mark is told by its picture, where the popups have their dot: the names of a column start on one line.
+      for (int i = ids.Length; i < names.Length; i++)
+      {
+        JudgmentMarkGraphic picture = tiles[i].GetComponentsInChildren<JudgmentMarkGraphic>(false).Single();
+        Rect drawn = WorldRect(picture), name = WorldRect(Label(check, names[i])), above = WorldRect(Label(check, names[i - 3]));
+        Assert(Mathf.Abs(name.xMin - above.xMin) < .5f && Mathf.Abs(drawn.center.x - (name.xMin - 16)) < .5f && drawn.xMax < name.xMin,
+          "the picture of " + names[i] + " sits where the dots are: " + drawn + " " + name + " " + above);
+        Assert(!Field<bool>(picture, "_faded"), "a shown mark has its full colors: " + names[i]);
+        Press(tiles[i]);
+        check.Settle();
+        Assert(Field<bool>(picture, "_faded"), "a hidden mark fades: " + names[i]);
+        Press(tiles[i]);
+        check.Settle();
+      }
+      Assert(tiles.Take(ids.Length).All(tile => tile.GetComponentsInChildren<JudgmentMarkGraphic>(false).Length == 0), "popups keep their dots");
 
       // The hint follows ADOFAI's Competitive Mode, read when the window opens.
       string apart = Strings.Gameplay.Judgment.HintUnlinked;
@@ -366,6 +397,7 @@ namespace Element.Editor
       Rect a = WorldRect(tiles[0]), b = WorldRect(tiles[1]), c = WorldRect(tiles[2]), d = WorldRect(tiles[3]);
       Assert(Mathf.Abs(a.yMax - b.yMax) < .5f && Mathf.Abs(b.yMax - c.yMax) < .5f && d.yMax < a.yMin && Mathf.Abs(d.xMin - a.xMin) < .5f,
         "the tiles form three columns on a wide window");
+      Assert(tiles.Skip(9).All(tile => Mathf.Abs(WorldRect(tile).yMax - WorldRect(tiles[9]).yMax) < .5f), "the marks fill the last row beside Overload");
       Rect hint = WorldRect(Label(check, apart).rectTransform), hide = WorldRect(hideAll);
       Assert(hide.yMax > a.yMax && hide.xMax <= c.xMax + .5f && hide.xMin > hint.xMax, "Show all and Hide all sit beside the hint, above the tiles");
       // Two columns, then one, as the window narrows; the buttons go under the hint.
@@ -383,6 +415,213 @@ namespace Element.Editor
         Assert(!Truncated(Label(check, apart)) && WorldRect(ButtonOf(check, Strings.Gameplay.Judgment.HideAll)).xMax <= frame.xMax - 16, "the hint wraps and the buttons fit");
       });
       return count;
+    }
+
+    [PageCheck("_judgmentLimit")]
+    private static int CheckJudgmentLimit(SettingsCheck check)
+    {
+      int count = 0;
+      void Assert(bool condition, string message)
+      {
+        check.Assert(condition, message);
+        count++;
+      }
+      FitHost(check);
+      JudgmentLimitViewModel page = check.Model.JudgmentLimit;
+      JudgementLimitOptions limit = check.Settings.Gameplay.JudgementLimit;
+      string allowed = Strings.Gameplay.JudgmentLimit.Allowed, limited = Strings.Gameplay.JudgmentLimit.Limited;
+      string[] ids = { "too-early", "very-early", "early-perfect", "perfect-early", "pure-perfect", "perfect-late", "late-perfect", "very-late", "too-late" };
+      string[] names = ids.Select(Strings.Judgments.NameById).ToArray();
+      bool[] Limits() => JudgementLimitPolicy.Judgements.Select(hit => JudgementLimitPolicy.IsLimited(limit, hit)).ToArray();
+      string Shown() => string.Concat(Limits().Select(value => value ? "x" : "o"));
+      Assert(page.Title == Strings.Gameplay.JudgmentLimit.Title && page.Parent == check.Model.Tweaks, "Judgment limit sits under Tweaks");
+
+      // The bands stand in the order of the game's meter, in one row where the names fit.
+      JudgmentBandInput[] Bands() => Active<JudgmentBandInput>(check)
+        .OrderByDescending(band => Mathf.Round(WorldRect(band).yMax)).ThenBy(band => WorldRect(band).xMin).ToArray();
+      JudgmentBandInput[] bands = Bands();
+      bool wide = check.Width >= 1000;
+      Rect[] rects = bands.Select(band => WorldRect(band)).ToArray();
+      Assert(bands.Length == 9, "nine judgments, each once: " + bands.Length);
+      Assert(rects.Select(rect => Mathf.Round(rect.yMax)).Distinct().Count() == (wide ? 1 : 3), "one row on a wide window, early, perfect and late on a narrow one");
+      for (int i = 0; i < names.Length; i++)
+      {
+        TextMeshProUGUI name = Labels(check, names[i]).Single();
+        Rect words = WorldRect(name.rectTransform);
+        Assert(!Truncated(name) && words.xMin >= rects[i].xMin && words.xMax <= rects[i].xMax, "a judgment's name fits its band: " + names[i]);
+        Assert(Mathf.Abs(words.center.x - rects[i].center.x) < 1, "and stands in its middle: " + names[i]);
+        Assert(!wide || name.textInfo.lineCount == 1, "on one line where the meter is one row: " + names[i]);
+        Assert(DrawnOnce(bands[i]), "a faded band shows no seams: " + names[i]);
+      }
+      Rect card = WorldRect(ButtonOf(check, Strings.Gameplay.JudgmentLimit.Title));
+      Assert(Mathf.Abs(rects.Min(rect => rect.xMin) - card.xMin) < 1 && Mathf.Abs(rects.Max(rect => rect.xMax) - card.xMax) < 1,
+        "the meter is as wide as the cards: " + rects.Min(rect => rect.xMin) + "–" + rects.Max(rect => rect.xMax) + " on " + card);
+
+      // Off, the meter and the choices wait.
+      Pressable toggle = ButtonOf(check, Strings.Gameplay.JudgmentLimit.Title);
+      string[] actions = { Strings.Gameplay.JudgmentLimit.Fail, Strings.Gameplay.JudgmentLimit.Restart, Strings.Gameplay.JudgmentLimit.Ignore };
+      Pressable Choice(int action) => Option(check, actions[action]);
+      string before = Shown();
+      Assert(!limit.Enabled && bands.All(band => !band.IsInteractable()) && !Choice(1).IsInteractable(), "the limit starts off, and the rest waits");
+      Down(bands[4]);
+      Up(bands[4]);
+      check.Settle();
+      Assert(Shown() == before, "a press on the meter does nothing while the limit is off");
+      if (check.Name == "judgment-limit-ko-720")
+        check.Save(check.Name + "-off");
+      Assert(Press(toggle) && limit.Enabled, "a click on the card turns the limit on");
+      check.Settle();
+      Assert(bands.All(band => band.IsInteractable()) && Choice(1).IsInteractable(), "then the meter and the choices can be used");
+
+      // It starts as ADOFAI's Pure Perfect Only, and every band says how it stands.
+      Assert(Shown() == "xxxoooxxx" && Labels(check, limited).Count == 6 && Labels(check, allowed).Count == 3, "only the three Perfects are allowed at first: " + Shown());
+      for (int i = 0; i < bands.Length; i++)
+      {
+        bool was = Limits()[i];
+        Down(bands[i]);
+        Assert(Limits()[i] != was && Limits().Where((value, index) => index != i).SequenceEqual("xxxoooxxx".Where((_, index) => index != i).Select(value => value == 'x')),
+          "a press turns its own judgment at once: " + names[i]);
+        check.Settle();
+        Assert(Labels(check, limited).Count == (was ? 5 : 7), "and the band says so: " + names[i]);
+        Up(bands[i]);
+        Click(bands[i]);
+      }
+      check.Settle();
+      Assert(Shown() == "xxxoooxxx", "a second press turns each back: " + Shown());
+
+      // Held, a press does the same to every band it crosses, skipped ones too, until it is let go.
+      Drag(bands[2], bands[1], bands[0]);
+      Assert(Shown() == "ooooooxxx", "a held press allows what it crosses: " + Shown());
+      bands[3].OnPointerEnter(Pointer());
+      bands[3].OnPointerExit(Pointer());
+      Assert(Shown() == "ooooooxxx", "after it is let go the pointer changes nothing");
+      Drag(bands[0], bands[2]);
+      Assert(Shown() == "xxxoooxxx", "a fast one takes the bands it skipped along: " + Shown());
+
+      // One judgment that passes tiles always stays allowed; asked for more, the band shakes.
+      Click(bands[3]);
+      Click(bands[5]);
+      Assert(Shown() == "xxxxoxxxx", "one can be left alone");
+      int asked = page.Bands[4].Shake.Asked;
+      Click(bands[4]);
+      check.Settle();
+      Assert(Shown() == "xxxxoxxxx" && page.Bands[4].Shake.Asked == asked + 1, "the last one stays allowed and shakes");
+      Drag(bands[3], bands[5]);
+      Assert(Shown() == "xxxoooxxx", "a held press passes over one that already stands that way: " + Shown());
+
+      // The keyboard turns the focused band.
+      bands[2].OnSubmit(null);
+      Assert(Shown() == "xxooooxxx", "Enter turns the focused band");
+      bands[2].OnSubmit(null);
+      check.Settle();
+
+      // The pointer lights a band without changing it.
+      Color rest = Fill(bands[1]);
+      bands[1].OnPointerEnter(Pointer());
+      Assert(Fill(bands[1]) != rest && Shown() == "xxxoooxxx", "a band lights under the pointer");
+      if (check.Name == "judgment-limit-ko-720")
+        check.Save(check.Name + "-hover");
+      bands[1].OnPointerExit(Pointer());
+      Assert(Fill(bands[1]) == rest, "and goes back when it leaves");
+      Drag(bands[1], bands[2]);
+      Drag(bands[1], bands[2]);
+      check.Settle();
+      Assert(Fill(bands[1]) == rest && Shown() == "xxxoooxxx", "turned and turned back before the page is drawn, a band shows how it stands");
+
+      // What a limited judgment does.
+      string[] details = { Strings.Gameplay.JudgmentLimit.FailDetail, Strings.Gameplay.JudgmentLimit.RestartDetail, Strings.Gameplay.JudgmentLimit.IgnoreDetail };
+      for (int i = actions.Length - 1; i >= 0; i--)
+      {
+        Assert(i == 0 || Press(Choice(i)), "it can be picked: " + actions[i]);
+        if (i == 0)
+          Press(Choice(0));
+        check.Settle();
+        Assert((int)limit.Action == i && Label(check, details[i]) != null && !Truncated(Label(check, details[i])), "the page says what it does: " + actions[i]);
+        TextMeshProUGUI words = Choice(i).GetComponentInChildren<TextMeshProUGUI>();
+        Assert(!Truncated(words), "its name fits: " + actions[i]);
+        if (i != 2)
+          continue;
+        // The game never passes a tile on the two ends, so with presses ignored they can't be chosen.
+        limit.LimitTooEarly = false;
+        ElementUI.Runtime.Probe();
+        check.Settle();
+        Assert(Shown() == "xxxoooxxx" && Labels(check, limited).Count == 6, "Too Early shows as limited while presses are ignored");
+        Click(bands[0]);
+        Assert(!limit.LimitTooEarly && page.Bands[0].Shake.Asked == 1, "and shakes instead of turning");
+      }
+      Assert(Shown() == "oxxoooxxx", "the choice for it comes back with another action");
+      Click(bands[0]);
+      check.Settle();
+      Assert(Shown() == "xxxoooxxx" && limit.Action == JudgementLimitAction.Fail && limit.Enabled, "the frame shows the limit as it starts");
+
+      if (check.Name == "judgment-limit-ko-720")
+      {
+        Click(bands[2]);
+        Click(bands[6]);
+        Press(Choice(1));
+        check.Settle();
+        check.Save(check.Name + "-wider");
+        Click(bands[2]);
+        Click(bands[6]);
+        Press(Choice(0));
+        check.Settle();
+      }
+      if (wide)
+        AtWidth(check, 720, () =>
+        {
+          JudgmentBandInput[] narrow = Bands();
+          Assert(narrow.Length == 9 && narrow.Select(band => Mathf.Round(WorldRect(band).yMax)).Distinct().Count() == 3, "three rows on a narrower window");
+          foreach (string name in names)
+            Assert(!Truncated(Labels(check, name).Single()), "a name fits there too: " + name);
+        });
+      return count;
+    }
+
+    private static PointerEventData Pointer() => new PointerEventData(null) { button = PointerEventData.InputButton.Left };
+
+    private static void Down(JudgmentBandInput band) => band.OnPointerDown(Pointer());
+
+    private static void Up(JudgmentBandInput band) => band.OnPointerUp(Pointer());
+
+    private static void Click(JudgmentBandInput band)
+    {
+      Down(band);
+      Up(band);
+    }
+
+    /// <summary>A press held from one band over the others, as the pointer enters and leaves each.</summary>
+    private static void Drag(JudgmentBandInput from, params JudgmentBandInput[] over)
+    {
+      JudgmentBandInput last = from;
+      from.OnPointerEnter(Pointer());
+      Down(from);
+      foreach (JudgmentBandInput band in over)
+      {
+        last.OnPointerExit(Pointer());
+        band.OnPointerEnter(Pointer());
+        last = band;
+      }
+      Up(from);
+      last.OnPointerExit(Pointer());
+    }
+
+    private static Color Fill(JudgmentBandInput band) => band.GetComponent<JudgmentBandGraphic>().color;
+
+    // A pixel under two triangles shows as a brighter dot on a faded shape, so none may turn the other way.
+    private static bool DrawnOnce(Component shape)
+    {
+      Mesh mesh = shape.GetComponent<CanvasRenderer>().GetMesh();
+      Vector3[] points = mesh.vertices;
+      int[] corners = mesh.triangles;
+      bool left = false, right = false;
+      for (int i = 0; i < corners.Length; i += 3)
+      {
+        Vector2 from = points[corners[i]], one = (Vector2)points[corners[i + 1]] - from, other = (Vector2)points[corners[i + 2]] - from;
+        float turn = one.x * other.y - one.y * other.x;
+        left |= turn > .001f;
+        right |= turn < -.001f;
+      }
+      return left != right;
     }
 
     [PageCheck("_chatter")]

@@ -16,7 +16,15 @@ internal abstract class UiVectorGraphic : MaskableGraphic
   private readonly Vector2[] _points = new Vector2[96];
   private int _count;
   private float _drawnScale = float.NaN;
+  private Color? _ink;
   protected virtual float DesignSize => 24;
+
+  /// <summary>The color of the strokes and dots drawn next: the graphic's own, unless a picture in several colors sets it.</summary>
+  protected Color Ink
+  {
+    get => _ink ?? color;
+    set => _ink = value;
+  }
 
   /// <summary>The scale on screen its fringe was last sized for.</summary>
   public float DrawnScale => _drawnScale;
@@ -47,7 +55,8 @@ internal abstract class UiVectorGraphic : MaskableGraphic
     float inner = Mathf.Max(.05f, half - feather * .5f),
       outer = half + feather * .5f;
     int start = mesh.currentVertCount;
-    Color clear = color;
+    Color ink = Ink,
+      clear = ink;
     clear.a = 0;
     for (int i = 0; i < _count; i++)
     {
@@ -64,8 +73,8 @@ internal abstract class UiVectorGraphic : MaskableGraphic
       float miter = Mathf.Min(1.7f, 1 / Mathf.Max(.1f, Vector2.Dot(normal, new Vector2(-after.y, after.x))));
       normal *= miter;
       mesh.AddVert(_points[i] + normal * outer, clear, Vector2.zero);
-      mesh.AddVert(_points[i] + normal * inner, color, Vector2.zero);
-      mesh.AddVert(_points[i] - normal * inner, color, Vector2.zero);
+      mesh.AddVert(_points[i] + normal * inner, ink, Vector2.zero);
+      mesh.AddVert(_points[i] - normal * inner, ink, Vector2.zero);
       mesh.AddVert(_points[i] - normal * outer, clear, Vector2.zero);
       if (i > 0)
         Connect(mesh, start + (i - 1) * 4, start + i * 4);
@@ -74,8 +83,8 @@ internal abstract class UiVectorGraphic : MaskableGraphic
       Connect(mesh, start + (_count - 1) * 4, start);
     else
     {
-      Cap(mesh, _points[0], (_points[0] - _points[1]).normalized, inner, outer, clear);
-      Cap(mesh, _points[_count - 1], (_points[_count - 1] - _points[_count - 2]).normalized, inner, outer, clear);
+      Cap(mesh, _points[0], (_points[0] - _points[1]).normalized, inner, outer, ink);
+      Cap(mesh, _points[_count - 1], (_points[_count - 1] - _points[_count - 2]).normalized, inner, outer, ink);
     }
   }
 
@@ -108,15 +117,16 @@ internal abstract class UiVectorGraphic : MaskableGraphic
     Vector2 center = rect.center + new Vector2(x - DesignSize * .5f, DesignSize * .5f - y) * unit;
     float inner = Mathf.Max(.05f, radius * unit - feather * .5f),
       outer = radius * unit + feather * .5f;
-    Color clear = color;
+    Color ink = Ink,
+      clear = ink;
     clear.a = 0;
     int start = mesh.currentVertCount;
-    mesh.AddVert(center, color, Vector2.zero);
+    mesh.AddVert(center, ink, Vector2.zero);
     for (int i = 0; i <= 20; i++)
     {
       float a = i * Mathf.PI / 10;
       Vector2 n = new(Mathf.Cos(a), Mathf.Sin(a));
-      mesh.AddVert(center + n * inner, color, Vector2.zero);
+      mesh.AddVert(center + n * inner, ink, Vector2.zero);
       mesh.AddVert(center + n * outer, clear, Vector2.zero);
       if (i == 0)
         continue;
@@ -149,16 +159,18 @@ internal abstract class UiVectorGraphic : MaskableGraphic
     return .8f / Mathf.Max(.1f, canvas.scaleFactor * localScale);
   }
 
-  private void Cap(VertexHelper mesh, Vector2 center, Vector2 direction, float inner, float outer, Color clear)
+  private static void Cap(VertexHelper mesh, Vector2 center, Vector2 direction, float inner, float outer, Color ink)
   {
+    Color clear = ink;
+    clear.a = 0;
     int start = mesh.currentVertCount;
-    mesh.AddVert(center, color, Vector2.zero);
+    mesh.AddVert(center, ink, Vector2.zero);
     Vector2 perpendicular = new(-direction.y, direction.x);
     for (int i = 0; i <= 8; i++)
     {
       float angle = Mathf.PI * (i / 8f - .5f);
       Vector2 n = direction * Mathf.Cos(angle) + perpendicular * Mathf.Sin(angle);
-      mesh.AddVert(center + n * inner, color, Vector2.zero);
+      mesh.AddVert(center + n * inner, ink, Vector2.zero);
       mesh.AddVert(center + n * outer, clear, Vector2.zero);
       if (i == 0)
         continue;

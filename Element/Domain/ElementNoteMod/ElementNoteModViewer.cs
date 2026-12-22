@@ -44,7 +44,9 @@ internal static class ElementNoteModViewer
         + "}",
       Width = PlaceholderWidth,
       Height = PlaceholderHeight,
+      // Data written for another mod, not a text Element shows: a mod element keeps
+      // both names, as mods give them with [Element("key", "한국어", "English")].
       KoreanName = limb == Foot ? "ElementNote 발 키뷰어" : "ElementNote 손 키뷰어",
-      EnglishName = limb == Foot ? "ElementNote foot viewer" : "ElementNote hand viewer",
+      EnglishName = limb == Foot ? "ElementNote foot key viewer" : "ElementNote hand key viewer",
     };
 }

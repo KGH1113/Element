@@ -1,11 +1,12 @@
 using Element.Application.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
 using Element.Presentation.OverlayEditor.TextEditor;
 using Element.Presentation.Ui.Graphics;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.OverlayEditor.Kinds;
 
@@ -17,21 +18,19 @@ internal sealed class TextKind : ContentElementKind<TextOverlayElement>
 
   // What it says, so the toolbar and the layer cards tell texts apart.
   public override string Label(IOverlayLayoutTarget target) =>
-    target is TextOverlayElement text ? text.Words : L("텍스트", "Text");
+    target is TextOverlayElement text ? text.Words : Strings.Common.Text;
 
-  public override string KindName(IOverlayLayoutTarget target) => L("텍스트", "Text");
+  public override string KindName(IOverlayLayoutTarget target) => Strings.Common.Text;
 
-  public override string EditCaption => L("텍스트 편집", "Edit text");
+  public override string EditCaption => T.Text.Edit;
 
   public override AddMenuRow Row()
   {
     bool available = Context.Session.Host.CanShowText;
     return new AddMenuRow(
       UiIconKind.Text,
-      L("텍스트", "Text"),
-      available
-        ? L("글자에 FPS·정확도 같은 값을 넣어요", "Words with values like FPS or accuracy")
-        : L("오버레이 글꼴을 불러오지 못해 쓸 수 없어요", "Unavailable: the overlay font didn't load"),
+      Strings.Common.Text,
+      available ? T.Text.AddHint : T.Text.NoFont,
       available,
       Add
     );

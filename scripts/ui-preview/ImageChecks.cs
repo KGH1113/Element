@@ -4,6 +4,7 @@ using System.Linq;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
@@ -202,7 +203,7 @@ namespace Element.Editor
       images.Close(true, true);
       Settle();
       Assert(image.Enabled && image.IsImage && image.Shape.Fill.Image == "Ribbon.png", "Done keeps the image");
-      Assert(Kind<ImageKind>(editor).KindName(image) == L("이미지", "Image") && image.Label == "Ribbon.png",
+      Assert(Kind<ImageKind>(editor).KindName(image) == Strings.Common.Image && image.Label == "Ribbon.png",
         "a shape filled with a picture is an image, called by its file's name: " + image.Label);
       SaveFrame(camera, texture, canvases, name + "-image-canvas");
 

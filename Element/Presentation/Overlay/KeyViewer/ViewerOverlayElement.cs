@@ -3,12 +3,13 @@ using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Mods;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.Overlay.KeyViewer;
 
@@ -27,7 +28,6 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   private bool _preview;
   private int _advanced = -1;
   private Vector2 _size;
-  private string _label;
   private ModBodyPanel _placeholder;
   private string _placeholderLine;
 
@@ -38,12 +38,12 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     _host.ViewerCounts.Reset += Restart;
   }
 
-  public override string Label => _label ?? L("키뷰어", "Key viewer");
+  public override string Label => _tab == null ? Strings.Common.KeyViewer : NameOf(_tab);
   public string TabId => _tab?.Id;
   public float ReferenceScale => KeyViewerScale.Valid(Settings?.KeyViewer?.ReferenceScale ?? 0);
 
   public static string NameOf(KeyViewerTab tab) =>
-    string.IsNullOrWhiteSpace(tab.Name) ? L("키뷰어", "Key viewer") : tab.Name;
+    string.IsNullOrWhiteSpace(tab.Name) ? Strings.Common.KeyViewer : tab.Name;
 
   protected override IOverlayNumberSource FieldValues => _preview ? _host.Values.WithSamples : _host.Values;
 
@@ -82,7 +82,6 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     {
       Stop();
       _tab = null;
-      _label = null;
       _size = EmptySize;
       ShowPlaceholder();
       return;
@@ -94,7 +93,6 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     _tab = tab.Clone();
     _notes = notes.Clone();
     _padding = viewers.Padding;
-    _label = NameOf(tab);
     _play = _host.ViewerCounts.Create(_tab, _notes);
     _drawing = new KeyViewerDrawing(Rect, _host.Fonts, _host.Images, _host.ViewerRainShader)
     {
@@ -125,9 +123,9 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   {
     string line =
       !_preview || !Enabled || Settings == null ? null
-      : _tab == null ? L("키뷰어 없음", "No key viewer")
+      : _tab == null ? T.KeyViewer.Missing
       : Shows(_tab) ? null
-      : L(_label + " · 키 없음", _label + " · No keys");
+      : T.KeyViewer.NoKeys(Label);
     if (line == null)
     {
       _placeholderLine = null;

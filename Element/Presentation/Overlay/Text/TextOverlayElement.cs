@@ -6,6 +6,7 @@ using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Migration;
@@ -13,7 +14,6 @@ using Element.Presentation.Overlay.Values;
 using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using NVector2 = System.Numerics.Vector2;
 
 namespace Element.Presentation.Overlay.Text;
@@ -79,7 +79,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     _text.OnPreRenderText += _laidOut;
   }
 
-  public override string Label => L("텍스트", "Text");
+  public override string Label => Strings.Common.Text;
 
   /// <summary>
   /// The words it shows now, without their look, cut short when long: what a

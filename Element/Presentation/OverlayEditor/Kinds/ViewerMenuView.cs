@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.OverlayEditor.Kinds;
 
@@ -27,8 +28,8 @@ internal sealed class ViewerMenuView : View<ViewerMenuViewModel>
         string hint =
           tab.Keys.Count == 0
             ? count == 0
-              ? L("빈 키뷰어", "Empty")
-              : L($"요소 {count}개", count == 1 ? "1 element" : $"{count} elements")
+              ? T.KeyViewer.EmptyTab
+              : Strings.Common.Elements(count)
             : string.Join(
               " · ",
               tab.Keys.GetRange(0, System.Math.Min(3, tab.Keys.Count))
@@ -57,7 +58,7 @@ internal sealed class ViewerMenuView : View<ViewerMenuViewModel>
       return VStack(
           8,
           HAlignment.Leading,
-          Text(L("키뷰어 바꾸기", "Switch key viewer")).Font(Font.Caption).Foreground(Colors.Muted).Padding(0, 10),
+          Text(T.KeyViewer.SwitchTitle).Font(Font.Caption).Foreground(Colors.Muted).Padding(0, 10),
           list
         )
         .Padding(10);

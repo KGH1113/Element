@@ -2,6 +2,7 @@ using System;
 using Element.Application.Layout;
 using Element.Configuration.KeyViewer;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor.Canvas;
@@ -11,7 +12,7 @@ using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Popovers;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.OverlayEditor.Kinds;
 
@@ -38,7 +39,7 @@ internal sealed class ViewerKind : IElementKind
 
   public string Label(IOverlayLayoutTarget target) => ((ViewerOverlayElement)target).Label;
 
-  public string KindName(IOverlayLayoutTarget target) => L("키뷰어", "Key viewer");
+  public string KindName(IOverlayLayoutTarget target) => Strings.Common.KeyViewer;
 
   public bool SizedInEditor(IOverlayLayoutTarget target) => false;
 
@@ -53,8 +54,8 @@ internal sealed class ViewerKind : IElementKind
   public AddMenuRow Row() =>
     new(
       UiIconKind.KeyViewer,
-      L("키뷰어", "Key viewer"),
-      L("누른 키와 입력 속도를 보여 줘요", "Shows your keys and presses per second"),
+      Strings.Common.KeyViewer,
+      T.KeyViewer.AddHint,
       KeyViewerLayout.Resolve(Viewers, null) != null,
       Add,
       "Add Viewer"
@@ -77,7 +78,7 @@ internal sealed class ViewerKind : IElementKind
       return false;
     if (ViewerEditor == null)
     {
-      _context.Status.ShowError(L("키뷰어 편집기를 열 수 없어요.", "The key viewer editor is unavailable."));
+      _context.Status.ShowError(T.KeyViewer.NoEditor);
       return false;
     }
     ViewerEditor.Open(

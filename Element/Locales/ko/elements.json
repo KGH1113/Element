@@ -1,0 +1,54 @@
+{
+  "game": {
+    "kind": "게임",
+    "buildLabel": "빌드 표시",
+    "errorMeter": "판정선",
+    "otto": "Otto",
+    "noFailButton": "실패 방지 모드 버튼",
+    "difficultyButton": "난이도 버튼"
+  },
+  "text": {
+    "edit": "텍스트 편집",
+    "addHint": "FPS·정확도 같은 값을 넣는 텍스트",
+    "noFont": "오버레이 폰트를 불러오지 못해 쓸 수 없어요"
+  },
+  "shape": {
+    "edit": "도형 편집",
+    "addHint": "텍스트 뒤에 까는 사각형·삼각형·원",
+    "square": "사각형",
+    "triangle": "삼각형",
+    "circle": "원"
+  },
+  "image": {
+    "edit": "이미지 편집"
+  },
+  "progressBar": {
+    "bar": "진행도 바",
+    "track": "진행도 바 배경",
+    "fill": "진행도 바 채우기"
+  },
+  "keyViewer": {
+    "edit": "키뷰어 편집",
+    "editHint": "키뷰어 편집 · 더블클릭, Enter",
+    "addHint": "누른 키와 초당 입력 수",
+    "noEditor": "키뷰어 편집기를 열 수 없어요.",
+    "switchTitle": "키뷰어 바꾸기",
+    "emptyTab": "비어 있음",
+    "missing": "키뷰어 없음",
+    "noKeys": "{{name}} · 키 없음"
+  },
+  "mod": {
+    "edit": "요소 편집",
+    "element": "모드 요소",
+    "otherMod": "다른 모드",
+    "more": "기타",
+    "moreHint": "다른 모드의 요소 {{count}}개",
+    "faulted": "{{name}} 모드에서 오류가 나서 이 요소를 멈췄어요. 모드를 업데이트하거나 만든 분께 알려 주세요.",
+    "needsNewerElement": "{{name}} 모드가 새 버전의 Element에 맞춰져 있어요. Element를 업데이트하면 보여요.",
+    "turnedOff": "{{name}} 모드가 꺼져 있어요. UMM에서 켜면 다시 보여요.",
+    "notInstalled": "{{name}} 모드가 있어야 보여요. 설치하면 그대로 돌아와요.",
+    "faultedLine": "{{name}} 모드 오류로 멈춤",
+    "turnedOffLine": "{{name}} 모드가 꺼져 있어요",
+    "notInstalledLine": "{{name}} 모드가 필요해요"
+  }
+}

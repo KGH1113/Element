@@ -314,13 +314,15 @@ internal sealed class OverlayCanvasHost : IDisposable
   public void TickLayoutPreview() => Tick();
 
   /// <summary>Once per frame while the canvas is shown: redraws what changed.</summary>
-  internal void Tick()
+  internal void Tick() => Tick(UnityEngine.Time.frameCount);
+
+  internal void Tick(int frame)
   {
     _fonts?.Tick();
     Images.Tick();
-    Clock.Tick(UnityEngine.Time.frameCount);
+    Clock.Tick(frame);
     // Each key event is a moment of its own for the storages, then the frame is one.
-    Keys.Tick(UnityEngine.Time.frameCount, Clock.Now);
+    Keys.Tick(frame, Clock.Now);
     Storages.Step();
     Feed?.Pump(Values);
     OverlayValueMask changes = Values.TakeChanges();

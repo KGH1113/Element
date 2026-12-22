@@ -73,6 +73,20 @@ internal sealed class OverlayValues
   /// </summary>
   public int Settles { get; private set; }
 
+  // Time-dependent formulas need the fractional value on every frame.
+  // The HH:MM:SS text changes at most once a second.
+  public void SetClock(double seconds)
+  {
+    const int slot = (int)OverlayValueId.Clock;
+    if (_has[slot] && _number[slot] == seconds)
+      return;
+    if (!_has[slot] || System.Math.Floor(_number[slot]) != System.Math.Floor(seconds))
+      _text[slot].Clear().AppendClock(seconds);
+    _number[slot] = seconds;
+    _has[slot] = true;
+    Changed(OverlayValueId.Clock);
+  }
+
   /// <summary>A number as shown (<paramref name="value"/>) and as calculated with (<paramref name="number"/>).</summary>
   public void Set(OverlayValueId id, StringBuilder value, double number)
   {

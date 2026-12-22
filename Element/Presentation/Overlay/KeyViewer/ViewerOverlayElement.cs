@@ -158,7 +158,8 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
       return;
     FollowGrowth(changes, FieldValues);
     FollowFields(changes);
-    Tick(Time.frameCount, _host.Clock.Now);
+    // Use the same frame and timestamp as the pump that supplied the edges.
+    Tick(_host.Clock.Frame, _host.Clock.Now);
   }
 
   internal void Tick(int frame, double now)

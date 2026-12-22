@@ -1,0 +1,39 @@
+{
+  "title": {
+    "shape": "도형 편집",
+    "image": "이미지 편집"
+  },
+  "section": {
+    "element": "요소"
+  },
+  "growFrom": "기준점",
+  "corner": {
+    "rounding": "둥글기",
+    "roundingOf": "모서리 {{number, number}} 둥글기"
+  },
+  "fill": {
+    "opacity": "채우기 불투명도"
+  },
+  "border": {
+    "color": "테두리 색",
+    "thickness": "테두리 두께",
+    "opacity": "테두리 불투명도"
+  },
+  "shadow": {
+    "color": "그림자 색",
+    "opacity": "그림자 불투명도",
+    "offset": "위치",
+    "offsetX": "그림자 위치 →",
+    "offsetY": "그림자 위치 ↓",
+    "thickness": "그림자 두께",
+    "blur": "흐림",
+    "blurName": "그림자 흐림"
+  },
+  "image": {
+    "tint": "틴트",
+    "flipHorizontal": "좌우 뒤집기",
+    "flipVertical": "상하 뒤집기",
+    "keepRatio": "이미지 비율 유지",
+    "uploadTitle": "이미지 업로드"
+  }
+}

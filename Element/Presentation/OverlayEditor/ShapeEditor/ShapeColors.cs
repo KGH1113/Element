@@ -1,6 +1,7 @@
 using System;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.ColorPicker;
@@ -13,7 +14,7 @@ using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.ShapeEditor;
 
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
@@ -149,10 +150,10 @@ internal sealed class ShapeColors
   public string OwnTitle =>
     _target switch
     {
-      ShapeColorTarget.Stroke => L("테두리 색", "Border color"),
-      ShapeColorTarget.Tint => L("틴트", "Tint"),
-      ShapeColorTarget.Shadow => L("그림자 색", "Shadow color"),
-      _ => L("채우기", "Fill"),
+      ShapeColorTarget.Stroke => T.Border.Color,
+      ShapeColorTarget.Tint => T.Image.Tint,
+      ShapeColorTarget.Shadow => T.Shadow.Color,
+      _ => Strings.Common.Paint.Fill,
     };
 
   /// <summary>The picker's opacity edits the color it shows; a tint's is the fill's own.</summary>
@@ -187,19 +188,19 @@ internal sealed class ShapeColors
   {
     _fillButton = new PropertyButtonViewModel(
       "Shape fill",
-      L("채우기", "Fill"),
+      Strings.Common.Paint.Fill,
       () => Open(ShapeColorTarget.Fill),
       opens: true,
       field: OverlayValueType.Paint
     );
-    _fillButton.Section.Value = L("채우기", "Fill");
+    _fillButton.Section.Value = Strings.Common.Paint.Fill;
     return _fillButton;
   }
 
   public PropertyButtonViewModel BuildFillOpacity() =>
     _fillOpacity = new PropertyButtonViewModel(
       "Fill opacity",
-      L("불투명도", "Opacity"),
+      Strings.Common.Paint.Opacity,
       () => _editor.Activate(FillOpacity),
       field: OverlayValueType.Number
     );
@@ -209,12 +210,12 @@ internal sealed class ShapeColors
   {
     _strokeButton = new PropertyButtonViewModel(
       "Shape border",
-      L("색", "Color"),
+      Strings.Common.Paint.Color,
       () => Open(ShapeColorTarget.Stroke),
       opens: true,
       field: OverlayValueType.Color
     );
-    _strokeButton.Section.Value = L("테두리", "Border");
+    _strokeButton.Section.Value = Strings.Common.Paint.Border;
     return _strokeButton;
   }
 
@@ -223,19 +224,19 @@ internal sealed class ShapeColors
   {
     _shadowButton = new PropertyButtonViewModel(
       "Shape shadow",
-      L("색", "Color"),
+      Strings.Common.Paint.Color,
       () => Open(ShapeColorTarget.Shadow),
       opens: true,
       field: OverlayValueType.Color
     );
-    _shadowButton.Section.Value = L("그림자", "Shadow");
+    _shadowButton.Section.Value = Strings.Common.Paint.Shadow;
     return _shadowButton;
   }
 
   public PropertyButtonViewModel BuildShadowOpacity() =>
     _shadowOpacity = new PropertyButtonViewModel(
       "Shadow opacity",
-      L("불투명도", "Opacity"),
+      Strings.Common.Paint.Opacity,
       () => _editor.Activate(ShadowOpacity),
       field: OverlayValueType.Number
     );
@@ -246,7 +247,7 @@ internal sealed class ShapeColors
   public PropertyButtonViewModel BuildStrokeOpacity() =>
     _strokeOpacity = new PropertyButtonViewModel(
       "Border opacity",
-      L("불투명도", "Opacity"),
+      Strings.Common.Paint.Opacity,
       () => _editor.Activate(StrokeOpacity),
       field: OverlayValueType.Number
     );

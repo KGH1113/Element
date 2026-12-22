@@ -23,7 +23,7 @@ using Element.Presentation.Ui.Popovers;
 using ElementUI.Ugui;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.ShapeEditor;
 
 namespace Element.Presentation.OverlayEditor.ShapeEditor;
 
@@ -276,7 +276,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
       _parent,
       _font,
       _reduceMotion,
-      _image.Holds ? L("이미지 편집", "Edit image") : L("도형 편집", "Edit shape"),
+      _image.Holds ? T.Title.Image : T.Title.Shape,
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
@@ -326,7 +326,7 @@ internal sealed class ShapeEditorScreen : IContentEditor, IShapeEditorContext, I
   // The element's own group: where it grows from, 이동 and 보이기.
   private static PropertyButtonViewModel ElementRow(PropertyButtonViewModel row)
   {
-    row.Section.Value = L("요소", "Element");
+    row.Section.Value = T.Section.Element;
     return row;
   }
 

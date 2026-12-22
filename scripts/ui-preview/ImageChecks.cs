@@ -7,6 +7,7 @@ using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.Overlay.Shape;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts.Dock;
@@ -95,7 +96,7 @@ namespace Element.Editor
         "picking a picture makes it the fill's own: " + working.Fill.Image + " / " + working.Fill.Formula);
       float scale = Mathf.Max(.01f, image.EffectiveScale);
       Assert(Mathf.Abs(working.Width * scale - 160) < 1, "the box keeps its size: " + working.Width);
-      CheckEditorTopLine(images, "Shape editor", L("도형 편집", "Edit shape"));
+      CheckEditorTopLine(images, "Shape editor", Strings.ShapeEditor.Title.Shape);
       Assert(dock.ResultText.Contains("Star.png") && dock.FormulaText.Contains("Star.png"), "the picture is called by its file's name: " + dock.ResultText);
       SaveFrame(camera, texture, canvases, name + "-image-picked");
 
@@ -131,8 +132,8 @@ namespace Element.Editor
       Settle();
       Call(images, "Render");
       Settle();
-      Assert(dock.Vm.Method.Value == DockMethod.Switch && dock.Vm.Line.Whose.Contains(L("이미지", "Image"))
-        && dock.Vm.Line.Name.Contains(L("좌우 뒤집기", "Flip across")) && DockListed(dock, "Value make-condition"),
+      Assert(dock.Vm.Method.Value == DockMethod.Switch && dock.Vm.Line.Whose.Contains(Strings.Common.Image)
+        && dock.Vm.Line.Name.Contains(Strings.ShapeEditor.Image.FlipHorizontal) && DockListed(dock, "Value make-condition"),
         "the flip opens as a true-or-false field of the image, which takes conditions: " + dock.Vm.Method.Value + " / " + dock.Vm.Line.Name);
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(key => key.name == "Switch true"));
       Settle();
@@ -167,7 +168,7 @@ namespace Element.Editor
       Call(images, "Render");
       Settle();
       Assert(ShapeColorsOf(images).Picker.Visible && ShapeColorsOf(images).ForTint
-        && dock.Vm.Line.Whose.Contains(L("이미지", "Image")) && dock.Vm.Line.Name.Contains(L("틴트", "Tint")),
+        && dock.Vm.Line.Whose.Contains(Strings.Common.Image) && dock.Vm.Line.Name.Contains(Strings.ShapeEditor.Image.Tint),
         "the tint opens the color picker, the line saying it is the image's: " + dock.Vm.Line.Whose + " / " + dock.Vm.Line.Name);
       Press(DockChip(dock, "Value highlight-color"));
       Settle();

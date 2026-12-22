@@ -10,6 +10,7 @@ using Element.Application.KeyViewer;
 using Element.Application.Rendering;
 using Element.Bootstrap.Hosting;
 using Element.Configuration.Gameplay;
+using Element.Domain.Judgement;
 using Element.Infrastructure.Game.Editor;
 using Element.Infrastructure.Game.Effects;
 using Element.Infrastructure.Game.Input;
@@ -54,6 +55,7 @@ internal sealed class ModRuntime : IDisposable
   private TufReplayApi _tufReplay;
   private readonly OfflineRender _offlineRender = new();
   private RecordingModeController _recordingMode;
+  private JudgementMarks _marks;
   private EditorTrackpadController _trackpad;
   private GuardedEditorTweaks _editorTweaks;
   private GuardedPlanetAppearance _planetAppearance;
@@ -131,6 +133,9 @@ internal sealed class ModRuntime : IDisposable
       _effects = new EffectsController(() => _main.Settings.Effects);
       GameHooks.Effects = _effects;
       _recordingMode = new RecordingModeController();
+      _marks = new JudgementMarks(mark =>
+        JudgementVisualPolicy.ShouldShowMark(_main.Settings.Gameplay.Judgement, _recordingMode.IsActive, mark)
+      );
       var gameHitText = new GameHitTextHide(
         () => _events?.OnGameHitTextHideChanged(),
         () => _events?.OnCompetitiveModeChanged()
@@ -203,13 +208,19 @@ internal sealed class ModRuntime : IDisposable
         _overlay,
         _attempts,
         _recordingMode,
+        _marks,
         _hitTextSync,
         () => _settingsUi?.Save() == true,
         () => _settingsUi?.IsOpen == true
       );
       GameHooks.Gameplay = _events;
       GameHooks.Recording = _events;
-      _applySettings = _session.ApplySettings;
+      _applySettings = () =>
+      {
+        _session.ApplySettings();
+        // Last: record mode, which was just switched, hides the marks too.
+        _marks.Refresh();
+      };
       _frameLoop = new FrameLoop(
         _guard,
         // Before every task that draws: each screen compares what it was drawn in.
@@ -399,6 +410,8 @@ internal sealed class ModRuntime : IDisposable
 
     _recordingMode?.Dispose();
     _recordingMode = null;
+    _marks?.Dispose();
+    _marks = null;
     _hitTextSync = null;
 
     if (_sceneHooked)

@@ -20,6 +20,7 @@ internal static class GameplayTweaksTests
   public static void Run()
   {
     Judgements();
+    MarksOnTheTrack();
     JudgementMigration();
     HitTextHideSyncTests.Run();
     Rotations();
@@ -99,6 +100,42 @@ internal static class GameplayTweaksTests
         "all overload variants share their visibility choice"
       );
     Check(JudgementVisualPolicy.ShouldShow(options, false, 100), "future unknown judgement types fail open");
+  }
+
+  private static void MarksOnTheTrack()
+  {
+    bool Shows(JudgementVisualOptions options, JudgementMark mark) =>
+      JudgementVisualPolicy.ShouldShowMark(options, false, mark);
+    foreach (JudgementMark mark in Enum.GetValues(typeof(JudgementMark)))
+    {
+      Check(Shows(new(), mark), "every mark starts shown: " + mark);
+      Check(
+        !JudgementVisualPolicy.ShouldShowMark(new(), true, mark),
+        "record mode hides every mark regardless of its own choice: " + mark
+      );
+    }
+    JudgementVisualOptions early = new() { HideTooEarlyMark = true },
+      death = new() { HideDeathMark = true };
+    Check(
+      !Shows(early, JudgementMark.TooEarly) && Shows(early, JudgementMark.Death),
+      "the too early mark hides by itself"
+    );
+    Check(!Shows(death, JudgementMark.Death) && Shows(death, JudgementMark.TooEarly), "the death mark hides by itself");
+    Check(
+      JudgementVisualPolicy.ShouldShow(early, false, (int)HitMargin.TooEarly)
+        && JudgementVisualPolicy.ShouldShow(death, false, (int)HitMargin.FailMiss),
+      "hiding a mark keeps the popup beside it"
+    );
+    JudgementVisualOptions popups = new()
+    {
+      HideTooEarly = true,
+      HideMiss = true,
+      HideOverload = true,
+    };
+    Check(
+      Shows(popups, JudgementMark.TooEarly) && Shows(popups, JudgementMark.Death),
+      "hiding the popups keeps the marks"
+    );
   }
 
   private static void JudgementMigration()

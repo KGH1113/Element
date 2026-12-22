@@ -15,4 +15,10 @@ public sealed class JudgementVisualOptions
   public bool HideTooLate;
   public bool HideMiss;
   public bool HideOverload;
+
+  /// <summary>The X the game leaves on the track where a key was pressed outside the tile's timing.</summary>
+  public bool HideTooEarlyMark;
+
+  /// <summary>The skull the game leaves on the track where No Fail kept the player alive.</summary>
+  public bool HideDeathMark;
 }

@@ -30,6 +30,8 @@
         <HideTooLate>true</HideTooLate>
         <HideMiss>true</HideMiss>
         <HideOverload>true</HideOverload>
+        <HideTooEarlyMark>true</HideTooEarlyMark>
+        <HideDeathMark>true</HideDeathMark>
       </Judgement>
       <Planets>
         <Enabled>true</Enabled>

@@ -316,16 +316,18 @@ namespace Element.Editor
       {
         () => judgment.HideEarlyPerfect, () => judgment.HidePerfect, () => judgment.HideXPerfect,
         () => judgment.HideLatePerfect, () => judgment.HideTooEarly, () => judgment.HideEarly,
-        () => judgment.HideLate, () => judgment.HideTooLate, () => judgment.HideMiss, () => judgment.HideOverload
+        () => judgment.HideLate, () => judgment.HideTooLate, () => judgment.HideMiss, () => judgment.HideOverload,
+        () => judgment.HideTooEarlyMark, () => judgment.HideDeathMark
       };
       string[] ids = { "early-perfect", null, "pure-perfect", "late-perfect", "too-early", "very-early", "very-late", "too-late", "miss", "overload" };
-      string[] names = ids.Select(id => id == null ? Strings.Gameplay.Judgment.PerfectPair : Strings.Judgments.NameById(id)).ToArray();
+      string[] names = ids.Select(id => id == null ? Strings.Gameplay.Judgment.PerfectPair : Strings.Judgments.NameById(id))
+        .Concat(new[] { Strings.Gameplay.Judgment.TooEarlyMark, Strings.Gameplay.Judgment.DeathMark }).ToArray();
       Pressable[] tiles = names.Select(name => ButtonOf(check, name)).ToArray();
-      Assert(page.Choices.Length == hidden.Length && tiles.All(tile => tile != null), "ten judgment controls expose XP separately from Perfect +/-");
+      Assert(page.Choices.Length == hidden.Length && tiles.All(tile => tile != null), "ten popups, with XP apart from Perfect +/-, and the two marks on the track each have a tile");
       Assert(page.Title == Strings.Gameplay.Judgment.Title, "the page is Judgment visuals");
 
       Pressable showAll = ButtonOf(check, Strings.Gameplay.Judgment.ShowAll), hideAll = ButtonOf(check, Strings.Gameplay.Judgment.HideAll);
-      Assert(Press(showAll) && hidden.All(read => !read()), "Show all includes XP and every other judgment");
+      Assert(Press(showAll) && hidden.All(read => !read()), "Show all includes XP, every other judgment and the marks");
       check.Settle();
       Assert(Labels(check, Strings.Common.Shown).Count == hidden.Length, "every tile says Shown");
       for (int i = 0; i < tiles.Length; i++)
@@ -338,15 +340,32 @@ namespace Element.Editor
         Assert(hidden.All(read => !read()), "each judgment can independently return to shown: " + names[i]);
         check.Settle();
       }
-      Assert(Press(hideAll) && hidden.All(read => read()), "Hide all includes XP and every other judgment");
+      Assert(Press(hideAll) && hidden.All(read => read()), "Hide all includes XP, every other judgment and the marks");
       check.Settle();
+      check.Save(check.Name + "-hidden");
       Press(tiles[1]);
       Assert(!judgment.HidePerfect && judgment.HideXPerfect && judgment.HideMiss, "showing Perfect +/- leaves XP and failures hidden");
       Press(tiles[2]);
       Assert(!judgment.HidePerfect && !judgment.HideXPerfect && judgment.HideMiss, "showing XP leaves Perfect +/- and failures unchanged");
       check.Settle();
-      Assert(Press(showAll) && hidden.All(read => !read()), "Show all restores all ten judgment types after independent editing");
+      Assert(Press(showAll) && hidden.All(read => !read()), "Show all restores every popup and mark after independent editing");
       check.Settle();
+
+      // A mark is told by its picture, where the popups have their dot: the names of a column start on one line.
+      for (int i = ids.Length; i < names.Length; i++)
+      {
+        JudgmentMarkGraphic picture = tiles[i].GetComponentsInChildren<JudgmentMarkGraphic>(false).Single();
+        Rect drawn = WorldRect(picture), name = WorldRect(Label(check, names[i])), above = WorldRect(Label(check, names[i - 3]));
+        Assert(Mathf.Abs(name.xMin - above.xMin) < .5f && Mathf.Abs(drawn.center.x - (name.xMin - 16)) < .5f && drawn.xMax < name.xMin,
+          "the picture of " + names[i] + " sits where the dots are: " + drawn + " " + name + " " + above);
+        Assert(!Field<bool>(picture, "_faded"), "a shown mark has its full colors: " + names[i]);
+        Press(tiles[i]);
+        check.Settle();
+        Assert(Field<bool>(picture, "_faded"), "a hidden mark fades: " + names[i]);
+        Press(tiles[i]);
+        check.Settle();
+      }
+      Assert(tiles.Take(ids.Length).All(tile => tile.GetComponentsInChildren<JudgmentMarkGraphic>(false).Length == 0), "popups keep their dots");
 
       // The hint follows ADOFAI's Competitive Mode, read when the window opens.
       string apart = Strings.Gameplay.Judgment.HintUnlinked;
@@ -366,6 +385,7 @@ namespace Element.Editor
       Rect a = WorldRect(tiles[0]), b = WorldRect(tiles[1]), c = WorldRect(tiles[2]), d = WorldRect(tiles[3]);
       Assert(Mathf.Abs(a.yMax - b.yMax) < .5f && Mathf.Abs(b.yMax - c.yMax) < .5f && d.yMax < a.yMin && Mathf.Abs(d.xMin - a.xMin) < .5f,
         "the tiles form three columns on a wide window");
+      Assert(tiles.Skip(9).All(tile => Mathf.Abs(WorldRect(tile).yMax - WorldRect(tiles[9]).yMax) < .5f), "the marks fill the last row beside Overload");
       Rect hint = WorldRect(Label(check, apart).rectTransform), hide = WorldRect(hideAll);
       Assert(hide.yMax > a.yMax && hide.xMax <= c.xMax + .5f && hide.xMin > hint.xMax, "Show all and Hide all sit beside the hint, above the tiles");
       // Two columns, then one, as the window narrows; the buttons go under the hint.

@@ -168,6 +168,7 @@ namespace Element.Editor
       CheckKeyViewerEditor();
       CheckKeyViewerCanvas();
       _checks += PlanetPreviewChecks.Run(_output);
+      _checks += JudgementMarkChecks.Run();
       _checks += OverlayTargetChecks.Run(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"),
         AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset").material);
       CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));
@@ -183,6 +184,7 @@ namespace Element.Editor
       Render(760, 720, SystemLanguage.Korean, "_effects", "effects-ko-narrow");
       Render(1280, 720, SystemLanguage.English, "_editorTweaks", "editor-tweaks-en-720");
       Render(1280, 720, SystemLanguage.English, "_judgment", "judgment-en-720");
+      Render(1280, 720, SystemLanguage.Korean, "_judgment", "judgment-ko-720");
       Render(1280, 720, SystemLanguage.Korean, "_planets", "planets-ko-720");
       Render(760, 720, SystemLanguage.English, "_planets", "planets-en-narrow");
       Render(1280, 720, SystemLanguage.English, "_presetEditor", "preset-editor-en-720");

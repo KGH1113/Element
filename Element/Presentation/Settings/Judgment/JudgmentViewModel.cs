@@ -1,6 +1,7 @@
 using System;
 using System.Linq.Expressions;
 using Element.Configuration.Gameplay;
+using Element.Domain.Judgement;
 using Element.Presentation.Localization;
 using Element.Presentation.Settings.Window;
 using ElementUI;
@@ -9,7 +10,7 @@ using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.Judgment;
 
-/// <summary>Tweaks → Judgment visuals: a tile for each judgment popup, shown or hidden.</summary>
+/// <summary>Tweaks → Judgment visuals: a tile for each judgment popup and each mark on the track, shown or hidden.</summary>
 internal sealed class JudgmentViewModel : SettingsPageViewModel
 {
   private static readonly Color PerfectTint = new(.7f, .9f, .35f),
@@ -18,7 +19,7 @@ internal sealed class JudgmentViewModel : SettingsPageViewModel
     EarlyOrLateTint = new(1, .6f, .4f),
     FailureTint = new(.85f, .5f, 1);
 
-  /// <summary>The ten popups, in the order the tiles show them.</summary>
+  /// <summary>The ten popups, then the two marks, in the order the tiles show them.</summary>
   public readonly JudgmentChoice[] Choices;
 
   /// <summary>
@@ -97,13 +98,41 @@ internal sealed class JudgmentViewModel : SettingsPageViewModel
         () => Settings.Gameplay.Judgement.HideOverload,
         hidden => Settings.Gameplay.Judgement.HideOverload = hidden
       ),
+      Choice(
+        () => T.Judgment.TooEarlyMark,
+        JudgementMark.TooEarly,
+        () => Settings.Gameplay.Judgement.HideTooEarlyMark,
+        hidden => Settings.Gameplay.Judgement.HideTooEarlyMark = hidden
+      ),
+      Choice(
+        () => T.Judgment.DeathMark,
+        JudgementMark.Death,
+        () => Settings.Gameplay.Judgement.HideDeathMark,
+        hidden => Settings.Gameplay.Judgement.HideDeathMark = hidden
+      ),
     };
   }
 
-  private JudgmentChoice Choice(Func<string> name, Color tint, Expression<Func<bool>> hidden, Action<bool> write)
+  private JudgmentChoice Choice(Func<string> name, Color tint, Expression<Func<bool>> hidden, Action<bool> write) =>
+    Choice(name, tint, null, hidden, write);
+
+  private JudgmentChoice Choice(
+    Func<string> name,
+    JudgementMark mark,
+    Expression<Func<bool>> hidden,
+    Action<bool> write
+  ) => Choice(name, default, mark, hidden, write);
+
+  private JudgmentChoice Choice(
+    Func<string> name,
+    Color tint,
+    JudgementMark? mark,
+    Expression<Func<bool>> hidden,
+    Action<bool> write
+  )
   {
     Computed<bool> isHidden = Computed(hidden);
-    return new JudgmentChoice(name, tint, isHidden, Command(() => write(!isHidden.Value)));
+    return new JudgmentChoice(name, tint, mark, isHidden, Command(() => write(!isHidden.Value)));
   }
 
   private void SetAll(bool hidden)
@@ -119,6 +148,8 @@ internal sealed class JudgmentViewModel : SettingsPageViewModel
       j.HideTooLate =
       j.HideMiss =
       j.HideOverload =
+      j.HideTooEarlyMark =
+      j.HideDeathMark =
         hidden;
   }
 

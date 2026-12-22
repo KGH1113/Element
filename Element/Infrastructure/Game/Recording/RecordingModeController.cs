@@ -81,26 +81,11 @@ internal sealed class RecordingModeController : IRecordMode
     }
 
     // Scene objects only. Resources.FindObjectsOfTypeAll also returns prefab
-    // assets; deactivating the miss/fail indicator prefabs made every later
-    // instance start inactive, so the game's blink coroutine failed on each death.
+    // assets, and every later instance of a deactivated prefab starts inactive.
     scrEnableIfBeta betaIndicator = Object
       .FindObjectsByType<scrEnableIfBeta>(FindObjectsInactive.Include, FindObjectsSortMode.None)
       .FirstOrDefault();
     Hide(betaIndicator?.gameObject);
-
-    foreach (
-      scrMissIndicator indicator in Object.FindObjectsByType<scrMissIndicator>(
-        FindObjectsInactive.Include,
-        FindObjectsSortMode.None
-      )
-    )
-      Hide(indicator?.gameObject);
-  }
-
-  public void HideMissIndicator(scrMissIndicator indicator)
-  {
-    if (_active)
-      Hide(indicator?.gameObject);
   }
 
   public void HideErrorMeter()

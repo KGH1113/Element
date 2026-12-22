@@ -19,7 +19,8 @@ internal static class PatchGroupNames
   public const string Input = "Input";
   public const string Judgement = "Judgement";
 
-  // Its own group: if a game update breaks this hook, judgment counting keeps working.
+  // Their own groups: if a game update breaks one of these hooks, judgment counting keeps working.
+  public const string JudgmentMarks = "JudgmentMarks";
   public const string JudgmentTextSync = "JudgmentTextSync";
   public const string KeyLimiter = "KeyLimiter";
   public const string Lifecycle = "Lifecycle";

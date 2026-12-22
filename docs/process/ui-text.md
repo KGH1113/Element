@@ -157,6 +157,8 @@ Element의 모든 한국어·영어 문구는 이 표의 말을 써요. 게임�
 | 게임플레이 | tweaks | 설정의 게임플레이 구역 |
 | 에디터 편의 기능 | editor tweaks | |
 | 판정 표시 | judgment visuals | |
+| 너무 빠름 표시 | too early mark | 타일 판정 밖에서 누른 자리에 남는 X. 너무 늦거나 키를 많이 눌러도 같은 X예요 |
+| 데스 표시 | death mark | 실패 방지 모드가 살린 자리에 뜨는 해골 |
 | 초기화 | reset | 처음 상태로 |
 | 기본값 | default | |
 | 실행 취소 · 다시 실행 | Undo · Redo | |

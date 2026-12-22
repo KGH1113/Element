@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts;
@@ -13,7 +14,7 @@ using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Grow;
 using Element.Presentation.OverlayEditor.Parts.Place;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.TextEditor;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -226,21 +227,21 @@ internal sealed class TextFormulas
     string name =
       _gradient.Name(_fieldSlot)
       ?? (
-        _fieldSlot == SizeKey ? L("크기", "Size")
-        : _fieldSlot == FontKey ? L("폰트", "Font")
-        : _fieldSlot == OpacityKey ? L("불투명도", "Opacity")
+        _fieldSlot == SizeKey ? Strings.Common.Measure.Size
+        : _fieldSlot == FontKey ? Strings.Common.Font
+        : _fieldSlot == OpacityKey ? Strings.Common.Paint.Opacity
         : TextShadow.Owns(_fieldSlot) ? TextShadow.Name(_fieldSlot)
-        : _fieldSlot == GrowFrom.Key ? L("기준점", "Grow from")
+        : _fieldSlot == GrowFrom.Key ? T.GrowFrom
         : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
         : owner == ColorCases.Key ? _color.OwnTitle
-        : L("고른 값", "Picked value")
+        : T.SelectedValue
       );
     // A look is somebody's: the whole text's, the selected letters' or the picked value's. The grow point is the element's.
     bool look =
       (_fieldSlot != null && _fieldSlot != GrowFrom.Key && !ElementPlace.Owns(_fieldSlot)) || owner == ColorCases.Key;
     // The shadow is the whole text's, whatever is selected.
     bool whole = TextShadow.Owns(_fieldSlot) || (owner == ColorCases.Key && _color.ForShadow);
-    dock.Show(owner, name, DockResult(), look ? (whole ? L("글 전체", "Whole text") : LookOwner()) + " ›" : null);
+    dock.Show(owner, name, DockResult(), look ? (whole ? T.WholeText : LookOwner()) + " ›" : null);
   }
 
   /// <summary>
@@ -251,10 +252,10 @@ internal sealed class TextFormulas
   {
     _text.Range(out int start, out int end);
     if (!_text.HasSelection || start >= end)
-      return L("글 전체", "Whole text");
+      return T.WholeText;
     if (end - start == 1 && _text.Document[start].IsValue)
       return Short(ValueWords(OverlayVariable.Parse(_text.Document[start].Value)), 16);
-    return "“" + Short(_text.Document.PlainText(start, end, _ => ""), 8) + "”";
+    return T.SelectedLetters(Short(_text.Document.PlainText(start, end, _ => ""), 8));
   }
 
   // What a value in the text says: its pieces as the line names them.

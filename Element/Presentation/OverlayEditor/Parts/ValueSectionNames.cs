@@ -1,5 +1,5 @@
 using Element.Domain.Overlay.Values;
-using Element.Presentation.Ui.Theme;
+using Element.Presentation.Overlay.Values;
 
 namespace Element.Presentation.OverlayEditor.Parts;
 
@@ -7,12 +7,11 @@ namespace Element.Presentation.OverlayEditor.Parts;
 internal static class ValueSectionNames
 {
   /// <summary>A place in the dock's list: a built-in category, or a mod by the name players know it by.</summary>
-  public static string FolderName(OverlayValueFolder folder) => UiLocale.L(folder.KoreanName, folder.EnglishName);
+  public static string FolderName(OverlayValueFolder folder) => ValueNames.Of(folder);
 
   /// <summary>The heading a mod gave a group of its values.</summary>
-  public static string GroupName(OverlayValueGroup group) => UiLocale.L(group.KoreanName, group.EnglishName);
+  public static string GroupName(OverlayValueGroup group) => ValueNames.Of(group);
 
   /// <summary>A value's name in the language shown: on its chip, in a formula, on a dragged value.</summary>
-  public static string ValueName(OverlayValueDefinition value) =>
-    UiLocale.Korean ? value.KoreanName : value.EnglishName;
+  public static string ValueName(OverlayValueDefinition value) => ValueNames.Of(value);
 }

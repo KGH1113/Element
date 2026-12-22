@@ -6,8 +6,12 @@ internal sealed class OverlayValueDefinition
   public readonly string Key;
   public readonly OverlayValueCategory Category;
   public readonly OverlayValueKind Kind;
-  public readonly string KoreanName;
-  public readonly string EnglishName;
+
+  /// <summary>
+  /// The name a mod or the player gave it; null for a built-in value, which is
+  /// named by its key in the language shown, and for one nobody named.
+  /// </summary>
+  public readonly OverlayGivenName GivenName;
 
   // Shown in the editor while the game has no live value.
   public readonly string Sample;
@@ -34,10 +38,9 @@ internal sealed class OverlayValueDefinition
     string key,
     OverlayValueCategory category,
     OverlayValueKind kind,
-    string koreanName,
-    string englishName,
     string sample,
     double sampleNumber,
+    OverlayGivenName givenName = null,
     OverlayValueGroup group = null,
     bool available = true,
     int digits = 0,
@@ -49,8 +52,7 @@ internal sealed class OverlayValueDefinition
     Key = key;
     Category = category;
     Kind = kind;
-    KoreanName = koreanName;
-    EnglishName = englishName;
+    GivenName = givenName;
     Sample = sample;
     SampleNumber = sampleNumber;
     Group = group;

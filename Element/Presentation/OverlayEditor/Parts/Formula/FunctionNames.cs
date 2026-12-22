@@ -22,8 +22,7 @@ internal static class FunctionNames
       return "";
     if (function.Family == OverlayFunctions.Round)
     {
-      OverlayValueDefinition maker = OverlayValueCatalog.Get(OverlayValueId.MakeRound);
-      return L(maker.KoreanName, maker.EnglishName);
+      return ValueSectionNames.ValueName(OverlayValueCatalog.Get(OverlayValueId.MakeRound));
     }
     return Name(function);
   }

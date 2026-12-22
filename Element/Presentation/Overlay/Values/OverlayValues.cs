@@ -257,33 +257,15 @@ internal sealed class OverlayValues
   /// </summary>
   public static void AppendSample(StringBuilder output, OverlayValueId id)
   {
-    OverlayLabels labels = OverlayLocalization.Get(RDString.language);
-    switch (id)
+    OverlayValueDefinition value = OverlayValueCatalog.Get(id);
+    if (value.Available)
     {
-      case OverlayValueId.ProgressLabel:
-        output.Append(labels.Progress);
-        break;
-      case OverlayValueId.AccuracyLabel:
-        output.Append(labels.XAccuracy);
-        break;
-      case OverlayValueId.TimeLabel:
-        output.Append(labels.MusicTime);
-        break;
-      default:
-        OverlayValueDefinition value = OverlayValueCatalog.Get(id);
-        if (value.Available)
-        {
-          output.Append(value.Sample);
-          break;
-        }
-        output.Append('[');
-        OverlayTextComposer.AppendLiteral(
-          output,
-          RDString.language == SystemLanguage.Korean ? value.KoreanName : value.EnglishName
-        );
-        output.Append(']');
-        break;
+      output.Append(ValueNames.Sample(value));
+      return;
     }
+    output.Append('[');
+    OverlayTextComposer.AppendLiteral(output, ValueNames.Of(value));
+    output.Append(']');
   }
 
   private sealed class SampleNumbers
@@ -324,7 +306,7 @@ internal sealed class OverlayValues
     {
       if (_live.TryAppendText(id, output))
         return true;
-      string sample = OverlayValueCatalog.Get(id).Sample;
+      string sample = ValueNames.Sample(OverlayValueCatalog.Get(id));
       if (string.IsNullOrEmpty(sample))
         return false;
       output.Append(sample);

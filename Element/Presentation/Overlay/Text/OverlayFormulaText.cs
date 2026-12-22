@@ -84,7 +84,7 @@ internal static class OverlayFormulaText
         output.Append(piece.Text);
         break;
       case OverlayPieceKind.Bool:
-        output.Append(piece.Bool ? Ui.Theme.UiLocale.L("참", "true") : Ui.Theme.UiLocale.L("거짓", "false"));
+        output.Append(ValueNames.Truth(piece.Bool));
         break;
       case OverlayPieceKind.Function:
         AppendFunction(output, piece, values, samples, source, depth);
@@ -128,7 +128,7 @@ internal static class OverlayFormulaText
         return;
       case OverlayValueType.Bool:
         if (OverlayVariableEvaluator.TryBool(alone, source, out bool holds))
-          output.Append(holds ? Ui.Theme.UiLocale.L("참", "true") : Ui.Theme.UiLocale.L("거짓", "false"));
+          output.Append(ValueNames.Truth(holds));
         return;
       case OverlayValueType.List:
         // Its items one after another, as the keys held down show.

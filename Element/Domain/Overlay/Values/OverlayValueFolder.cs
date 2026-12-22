@@ -12,15 +12,13 @@ internal sealed class OverlayValueFolder
   public OverlayValueFolder(
     OverlayValueCategory category,
     string source,
-    string koreanName,
-    string englishName,
+    string modName,
     IReadOnlyList<OverlayValueSection> sections
   )
   {
     Category = category;
     Source = source;
-    KoreanName = koreanName ?? string.Empty;
-    EnglishName = englishName ?? string.Empty;
+    ModName = modName;
     Sections = sections;
     int count = 0;
     foreach (OverlayValueSection section in sections)
@@ -35,8 +33,8 @@ internal sealed class OverlayValueFolder
   /// <summary>The mod's id; null for a built-in category.</summary>
   public readonly string Source;
 
-  public readonly string KoreanName;
-  public readonly string EnglishName;
+  /// <summary>The mod's name as players know it, the same in every language; null for a built-in category.</summary>
+  public readonly string ModName;
 
   public readonly IReadOnlyList<OverlayValueSection> Sections;
 

@@ -35,8 +35,6 @@ internal static class OverlayValueCatalog
       OverlayValueId.ProgressStart,
       "progress-start",
       OverlayValueCategory.Progress,
-      "시작 지점",
-      "Start",
       0,
       0,
       OverlayRounding.Floor
@@ -45,246 +43,110 @@ internal static class OverlayValueCatalog
       OverlayValueId.ProgressCurrent,
       "progress-current",
       OverlayValueCategory.Progress,
-      "현재 진행도",
-      "Current",
       48,
       0,
       OverlayRounding.Floor
     ),
-    Fraction(
-      OverlayValueId.Accuracy,
-      "accuracy",
-      OverlayValueCategory.Judgement,
-      "절대 정확도",
-      "X-Accuracy",
-      99.5,
-      2,
-      OverlayRounding.Truncate
-    ),
-    Judgment(OverlayValueId.Overload, "overload", "Overload", 0),
-    Judgment(OverlayValueId.TooEarly, "too-early", "Too Early", 0),
-    Judgment(OverlayValueId.VeryEarly, "very-early", "Very Early", 0),
-    Judgment(OverlayValueId.EarlyPerfect, "early-perfect", "Early Perfect", 2),
-    Judgment(OverlayValueId.PerfectEarly, "perfect-early", "Perfect −", 4),
-    Judgment(OverlayValueId.XPerfect, "pure-perfect", "XPerfect", 120),
-    Judgment(OverlayValueId.PerfectLate, "perfect-late", "Perfect +", 4),
-    Judgment(OverlayValueId.LatePerfect, "late-perfect", "Late Perfect", 2),
-    Judgment(OverlayValueId.VeryLate, "very-late", "Very Late", 0),
-    Judgment(OverlayValueId.TooLate, "too-late", "Too Late", 0),
-    Judgment(OverlayValueId.Miss, "miss", "Miss", 0),
-    Number(OverlayValueId.Combo, "combo", OverlayValueCategory.Judgement, "콤보", "Combo", 120),
+    Fraction(OverlayValueId.Accuracy, "accuracy", OverlayValueCategory.Judgement, 99.5, 2, OverlayRounding.Truncate),
+    Judgment(OverlayValueId.Overload, "overload", 0),
+    Judgment(OverlayValueId.TooEarly, "too-early", 0),
+    Judgment(OverlayValueId.VeryEarly, "very-early", 0),
+    Judgment(OverlayValueId.EarlyPerfect, "early-perfect", 2),
+    Judgment(OverlayValueId.PerfectEarly, "perfect-early", 4),
+    Judgment(OverlayValueId.XPerfect, "pure-perfect", 120),
+    Judgment(OverlayValueId.PerfectLate, "perfect-late", 4),
+    Judgment(OverlayValueId.LatePerfect, "late-perfect", 2),
+    Judgment(OverlayValueId.VeryLate, "very-late", 0),
+    Judgment(OverlayValueId.TooLate, "too-late", 0),
+    Judgment(OverlayValueId.Miss, "miss", 0),
+    Number(OverlayValueId.Combo, "combo", OverlayValueCategory.Judgement, 120),
     // The game writes none of these during play: they keep the overlay's own nearest two decimals.
     Fraction(
       OverlayValueId.TimingScale,
       "timing-scale",
       OverlayValueCategory.Judgement,
-      "타이밍 배율",
-      "Timing scale",
       100,
       2,
       OverlayRounding.Nearest
     ),
-    new(
-      OverlayValueId.CurrentTime,
-      "time-current",
-      OverlayValueCategory.Time,
-      OverlayValueKind.Time,
-      "현재 시간",
-      "Elapsed time",
-      "1:27",
-      87
-    ),
-    new(
-      OverlayValueId.TotalTime,
-      "time-total",
-      OverlayValueCategory.Time,
-      OverlayValueKind.Time,
-      "전체 시간",
-      "Total time",
-      "3:48",
-      228
-    ),
+    new(OverlayValueId.CurrentTime, "time-current", OverlayValueCategory.Time, OverlayValueKind.Time, "1:27", 87),
+    new(OverlayValueId.TotalTime, "time-total", OverlayValueCategory.Time, OverlayValueKind.Time, "3:48", 228),
     // The level's own time, from the first tile to the last, whether or not it has a song.
-    new(
-      OverlayValueId.MapTime,
-      "map-time-current",
-      OverlayValueCategory.Time,
-      OverlayValueKind.Time,
-      "맵 시간",
-      "Map time",
-      "1:25",
-      85
-    ),
-    new(
-      OverlayValueId.MapTotalTime,
-      "map-time-total",
-      OverlayValueCategory.Time,
-      OverlayValueKind.Time,
-      "맵 전체 시간",
-      "Map length",
-      "3:41",
-      221
-    ),
-    Fraction(
-      OverlayValueId.TileBpm,
-      "tile-bpm",
-      OverlayValueCategory.Speed,
-      "타일 BPM",
-      "Tile BPM",
-      180,
-      2,
-      OverlayRounding.Nearest
-    ),
-    Fraction(
-      OverlayValueId.CurrentBpm,
-      "current-bpm",
-      OverlayValueCategory.Speed,
-      "현재 BPM",
-      "Current BPM",
-      180,
-      2,
-      OverlayRounding.Nearest
-    ),
-    Fraction(
-      OverlayValueId.KeysPerSecond,
-      "kps",
-      OverlayValueCategory.Speed,
-      "초당 입력 수",
-      "Keys per second",
-      6,
-      2,
-      OverlayRounding.Nearest
-    ),
-    Text(
-      OverlayValueId.SongTitle,
-      "song-title",
-      OverlayValueCategory.Song,
-      "곡 제목",
-      "Song title",
-      "A Dance of Fire and Ice"
-    ),
-    Number(OverlayValueId.Attempt, "attempt", OverlayValueCategory.Song, "시도 횟수", "Attempts", 3),
-    Number(
-      OverlayValueId.FullAttempt,
-      "full-attempt",
-      OverlayValueCategory.Song,
-      "전체 시도 횟수",
-      "Full attempts",
-      27
-    ),
-    Number(OverlayValueId.Fps, "fps", OverlayValueCategory.System, "FPS", "FPS", 120),
-    Text(
-      OverlayValueId.ProgressLabel,
-      "progress-label",
-      OverlayValueCategory.Legacy,
-      "'진행도'",
-      "'Progress'",
-      "진행도"
-    ),
-    Text(
-      OverlayValueId.AccuracyLabel,
-      "accuracy-label",
-      OverlayValueCategory.Legacy,
-      "'절대 정확도'",
-      "'X-Accuracy'",
-      "절대 정확도"
-    ),
-    Text(
-      OverlayValueId.TimeLabel,
-      "time-label",
-      OverlayValueCategory.Legacy,
-      "'음악·맵 시간'",
-      "'Music / map time'",
-      "음악 시간"
-    ),
-    Color(OverlayValueId.HighlightColor, "highlight-color", "하이라이트 색", "Highlight color"),
+    new(OverlayValueId.MapTime, "map-time-current", OverlayValueCategory.Time, OverlayValueKind.Time, "1:25", 85),
+    new(OverlayValueId.MapTotalTime, "map-time-total", OverlayValueCategory.Time, OverlayValueKind.Time, "3:41", 221),
+    Fraction(OverlayValueId.TileBpm, "tile-bpm", OverlayValueCategory.Speed, 180, 2, OverlayRounding.Nearest),
+    Fraction(OverlayValueId.CurrentBpm, "current-bpm", OverlayValueCategory.Speed, 180, 2, OverlayRounding.Nearest),
+    Fraction(OverlayValueId.KeysPerSecond, "kps", OverlayValueCategory.Speed, 6, 2, OverlayRounding.Nearest),
+    Text(OverlayValueId.SongTitle, "song-title", OverlayValueCategory.Song, "A Dance of Fire and Ice"),
+    Number(OverlayValueId.Attempt, "attempt", OverlayValueCategory.Song, 3),
+    Number(OverlayValueId.FullAttempt, "full-attempt", OverlayValueCategory.Song, 27),
+    Number(OverlayValueId.Fps, "fps", OverlayValueCategory.System, 120),
+    // The words of an older overlay's labels; their examples follow the language, as their names do.
+    Text(OverlayValueId.ProgressLabel, "progress-label", OverlayValueCategory.Legacy, string.Empty),
+    Text(OverlayValueId.AccuracyLabel, "accuracy-label", OverlayValueCategory.Legacy, string.Empty),
+    Text(OverlayValueId.TimeLabel, "time-label", OverlayValueCategory.Legacy, string.Empty),
+    Color(OverlayValueId.HighlightColor, "highlight-color"),
     // Never saved as a value: put in a formula, it becomes a color picked by hand.
-    Colored(OverlayValueId.CustomColor, "custom-color", OverlayValueKind.Color, "커스텀 색", "Custom color"),
+    Colored(OverlayValueId.CustomColor, "custom-color", OverlayValueKind.Color),
     // Never saved as a value either: picked for a color, it makes that color a gradient.
-    Colored(OverlayValueId.MakeGradient, "make-gradient", OverlayValueKind.Color, "그라데이션", "Gradient"),
+    Colored(OverlayValueId.MakeGradient, "make-gradient", OverlayValueKind.Color),
     // Never saved as a value: put in a fill, it becomes an image picked from the Images folder.
-    Colored(OverlayValueId.MakeImage, "make-image", OverlayValueKind.Image, "이미지", "Image"),
-    Maker(OverlayValueId.MakeNumber, "make-number", OverlayValueKind.Number, "숫자", "Number"),
-    Maker(OverlayValueId.MakeText, "make-text", OverlayValueKind.Text, "글자", "Text"),
+    Colored(OverlayValueId.MakeImage, "make-image", OverlayValueKind.Image),
+    Maker(OverlayValueId.MakeNumber, "make-number", OverlayValueKind.Number),
+    Maker(OverlayValueId.MakeText, "make-text", OverlayValueKind.Text),
     new(
       OverlayValueId.MakeBool,
       "make-bool",
       OverlayValueCategory.Logic,
       OverlayValueKind.Bool,
-      "참",
-      "True",
       string.Empty,
       double.NaN
     ),
-    Maker(OverlayValueId.MakePoint, "make-point", OverlayValueKind.Point, "자리", "Point"),
-    Function(OverlayValueId.MakeCondition, "make-condition", OverlayValueKind.Any, "조건", "Condition"),
-    Maker(OverlayValueId.MakeGroup, "make-group", OverlayValueKind.Any, "묶음", "Group"),
+    Maker(OverlayValueId.MakePoint, "make-point", OverlayValueKind.Point),
+    Function(OverlayValueId.MakeCondition, "make-condition", OverlayValueKind.Any),
+    Maker(OverlayValueId.MakeGroup, "make-group", OverlayValueKind.Any),
     new(
       OverlayValueId.MakeFalse,
       "make-false",
       OverlayValueCategory.Logic,
       OverlayValueKind.Bool,
-      "거짓",
-      "False",
       string.Empty,
       double.NaN
     ),
-    Function(OverlayValueId.MakeRound, "make-round", OverlayValueKind.Number, "자릿수", "Digits"),
-    Function(OverlayValueId.MakeMix, "make-mix", OverlayValueKind.Color, "섞기", "Mix"),
-    Function(OverlayValueId.MakeTone, "make-tone", OverlayValueKind.Color, "색 조절", "Adjust color"),
-    Function(OverlayValueId.MakeCut, "make-cut", OverlayValueKind.Text, "글자 자르기", "Shorten"),
+    Function(OverlayValueId.MakeRound, "make-round", OverlayValueKind.Number),
+    Function(OverlayValueId.MakeMix, "make-mix", OverlayValueKind.Color),
+    Function(OverlayValueId.MakeTone, "make-tone", OverlayValueKind.Color),
+    Function(OverlayValueId.MakeCut, "make-cut", OverlayValueKind.Text),
     // Never saved as a value: put in, it becomes a font that follows the overlay's default font.
     new(
       OverlayValueId.MakeDefaultFont,
       "default-font",
       OverlayValueCategory.Font,
       OverlayValueKind.Font,
-      "기본 글꼴",
-      "Default font",
       string.Empty,
       double.NaN
     ),
     // The clock: seconds of the day, to the microsecond; while a video renders it moves a video frame at a time.
-    new(
-      OverlayValueId.Clock,
-      "clock",
-      OverlayValueCategory.Time,
-      OverlayValueKind.Time,
-      "현재 시각",
-      "Clock",
-      "14:32:05",
-      52325
-    ),
+    new(OverlayValueId.Clock, "clock", OverlayValueCategory.Time, OverlayValueKind.Time, "14:32:05", 52325),
     new(
       OverlayValueId.PressedKeys,
       "pressed-keys",
       OverlayValueCategory.Keys,
       OverlayValueKind.List,
-      "눌린 키",
-      "Keys held",
       "D K",
       double.NaN
     ),
-    Number(OverlayValueId.HitCount, "hit-count", OverlayValueCategory.Judgement, "판정 횟수", "Judgments", 132),
-    Text(OverlayValueId.LastHit, "last-hit", OverlayValueCategory.Judgement, "방금 판정", "Last judgment", "XPerfect"),
+    Number(OverlayValueId.HitCount, "hit-count", OverlayValueCategory.Judgement, 132),
+    Text(OverlayValueId.LastHit, "last-hit", OverlayValueCategory.Judgement, OverlayHitWords.XPerfect),
     // Never saved as a value: put in, it becomes a key registered by pressing it.
-    new(
-      OverlayValueId.MakeKey,
-      "make-key",
-      OverlayValueCategory.Keys,
-      OverlayValueKind.Key,
-      "키",
-      "Key",
-      string.Empty,
-      double.NaN
-    ),
-    Maker(OverlayValueId.MakeTime, "make-time", OverlayValueKind.Time, "시각", "Time"),
+    new(OverlayValueId.MakeKey, "make-key", OverlayValueCategory.Keys, OverlayValueKind.Key, string.Empty, double.NaN),
+    Maker(OverlayValueId.MakeTime, "make-time", OverlayValueKind.Time),
     // Not offered: a list typed out by hand is only read from formulas saved with one.
-    Function(OverlayValueId.MakeItems, "make-items", OverlayValueKind.List, "리스트", "List"),
-    Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool, "포함", "Includes"),
-    Function(OverlayValueId.MakeChanged, "make-changed", OverlayValueKind.Bool, "방금 바뀜", "Just changed"),
-    Function(OverlayValueId.MakeCount, "make-count", OverlayValueKind.Number, "개수", "Count"),
-    Function(OverlayValueId.MakePrevious, "make-previous", OverlayValueKind.Any, "이전 값", "Previous"),
+    Function(OverlayValueId.MakeItems, "make-items", OverlayValueKind.List),
+    Function(OverlayValueId.MakeHas, "make-has", OverlayValueKind.Bool),
+    Function(OverlayValueId.MakeChanged, "make-changed", OverlayValueKind.Bool),
+    Function(OverlayValueId.MakeCount, "make-count", OverlayValueKind.Number),
+    Function(OverlayValueId.MakePrevious, "make-previous", OverlayValueKind.Any),
   };
 
   private static readonly List<OverlayValueDefinition> Definitions = new(BuiltInDefinitions);
@@ -319,7 +181,7 @@ internal static class OverlayValueCatalog
     bool storage = IsStorageKey(key);
     if ((!storage && !IsExtensionKey(key)) || Definitions.Count >= Capacity)
       return false;
-    definition = storage ? MissingStorage(NextId(), key, null, null) : Missing(NextId(), key, null, null, null);
+    definition = storage ? MissingStorage(NextId(), key, null, null) : Missing(NextId(), key, null, null);
     Add(definition);
     return true;
   }
@@ -353,12 +215,11 @@ internal static class OverlayValueCatalog
       key,
       OverlayValueCategory.Storage,
       kind,
-      name,
-      name,
       string.Empty,
-      double.NaN
+      double.NaN,
+      new OverlayGivenName(name, name)
     );
-    if (existing != null && existing.Available && existing.Kind == kind && existing.KoreanName == name)
+    if (existing != null && existing.Available && existing.Kind == kind && existing.GivenName?.Korean == name)
       return existing;
     if (existing != null)
       Replace(definition);
@@ -376,7 +237,7 @@ internal static class OverlayValueCatalog
       || !value.Available
     )
       return;
-    Replace(MissingStorage(value.Id, key, value.Group, value.KoreanName, value.Kind));
+    Replace(MissingStorage(value.Id, key, value.Group, value.GivenName?.Korean, value.Kind));
   }
 
   /// <summary>
@@ -414,10 +275,9 @@ internal static class OverlayValueCatalog
       key,
       OverlayValueCategory.Extension,
       kind,
-      koreanName,
-      englishName,
       sample,
       kind is OverlayValueKind.Number or OverlayValueKind.Time ? sampleNumber : double.NaN,
+      new OverlayGivenName(koreanName, englishName),
       group
     );
     if (existing != null)
@@ -436,7 +296,7 @@ internal static class OverlayValueCatalog
   {
     if (!TryGet(key, out OverlayValueDefinition value) || !value.IsExtension || !value.Available)
       return;
-    Replace(Missing(value.Id, key, value.Group, value.KoreanName, value.EnglishName, value.Kind));
+    Replace(Missing(value.Id, key, value.Group, value.GivenName, value.Kind));
   }
 
   /// <summary>
@@ -505,15 +365,7 @@ internal static class OverlayValueCatalog
         continue;
       if (section.Group == null)
       {
-        folders.Add(
-          new OverlayValueFolder(
-            section.Category,
-            null,
-            CategoryName(section.Category, true),
-            CategoryName(section.Category, false),
-            new[] { section }
-          )
-        );
+        folders.Add(new OverlayValueFolder(section.Category, null, null, new[] { section }));
         continue;
       }
       int index = sources.IndexOf(section.Group.Source);
@@ -527,31 +379,12 @@ internal static class OverlayValueCatalog
     }
     for (int i = 0; i < sources.Count; i++)
     {
-      // The mod's name as its first group gives it; one name in both languages.
+      // The mod's name as its first group gives it.
       string name = bySource[i][0].Group.SourceName;
-      folders.Add(new OverlayValueFolder(OverlayValueCategory.Extension, sources[i], name, name, bySource[i]));
+      folders.Add(new OverlayValueFolder(OverlayValueCategory.Extension, sources[i], name, bySource[i]));
     }
     return folders;
   }
-
-  /// <summary>A built-in category's name, in Korean or in English.</summary>
-  public static string CategoryName(OverlayValueCategory category, bool korean) =>
-    category switch
-    {
-      OverlayValueCategory.Progress => korean ? "진행" : "Progress",
-      OverlayValueCategory.Judgement => korean ? "판정" : "Judgment",
-      OverlayValueCategory.Time => korean ? "시간" : "Time",
-      OverlayValueCategory.Speed => korean ? "속도" : "Speed",
-      OverlayValueCategory.Make => korean ? "고정 값" : "Fixed values",
-      OverlayValueCategory.Function => korean ? "함수" : "Functions",
-      OverlayValueCategory.Logic => korean ? "참·거짓" : "True or false",
-      OverlayValueCategory.Song => korean ? "곡·기록" : "Song",
-      OverlayValueCategory.Color => korean ? "색" : "Colors",
-      OverlayValueCategory.Font => korean ? "글꼴" : "Fonts",
-      OverlayValueCategory.Keys => korean ? "키" : "Keys",
-      OverlayValueCategory.Storage => korean ? "저장공간" : "Storage",
-      _ => korean ? "시스템" : "System",
-    };
 
   /// <summary>
   /// A mod's key: the mod's id, a slash, then lowercase letters, digits and
@@ -622,22 +455,9 @@ internal static class OverlayValueCatalog
     OverlayValueId id,
     string key,
     OverlayValueGroup group,
-    string koreanName,
-    string englishName,
+    OverlayGivenName name,
     OverlayValueKind kind = OverlayValueKind.Number
-  ) =>
-    new(
-      id,
-      key,
-      OverlayValueCategory.Extension,
-      kind,
-      koreanName ?? key,
-      englishName ?? key,
-      string.Empty,
-      double.NaN,
-      group,
-      false
-    );
+  ) => new(id, key, OverlayValueCategory.Extension, kind, string.Empty, double.NaN, name, group, false);
 
   private static OverlayValueDefinition MissingStorage(
     OverlayValueId id,
@@ -646,7 +466,17 @@ internal static class OverlayValueCatalog
     string name,
     OverlayValueKind kind = OverlayValueKind.Any
   ) =>
-    new(id, key, OverlayValueCategory.Storage, kind, name ?? key, name ?? key, string.Empty, double.NaN, owner, false);
+    new(
+      id,
+      key,
+      OverlayValueCategory.Storage,
+      kind,
+      string.Empty,
+      double.NaN,
+      name == null ? null : new OverlayGivenName(name, name),
+      owner,
+      false
+    );
 
   private static string ClockText(double seconds)
   {
@@ -660,18 +490,14 @@ internal static class OverlayValueCatalog
     OverlayValueId id,
     string key,
     OverlayValueCategory category,
-    string korean,
-    string english,
     double sample
-  ) => new(id, key, category, OverlayValueKind.Number, korean, english, SampleText(sample), sample);
+  ) => new(id, key, category, OverlayValueKind.Number, SampleText(sample), sample);
 
   // A number with decimals: shown at <paramref name="digits"/> unless a place chooses up to four, cut the game's way.
   private static OverlayValueDefinition Fraction(
     OverlayValueId id,
     string key,
     OverlayValueCategory category,
-    string korean,
-    string english,
     double sample,
     int digits,
     OverlayRounding rounding
@@ -681,8 +507,6 @@ internal static class OverlayValueCatalog
       key,
       category,
       OverlayValueKind.Number,
-      korean,
-      english,
       SampleText(sample),
       sample,
       digits: digits,
@@ -690,47 +514,29 @@ internal static class OverlayValueCatalog
       rounding: rounding
     );
 
-  // A judgment count: its name is the game's own word in both languages.
-  private static OverlayValueDefinition Judgment(OverlayValueId id, string key, string name, double sample) =>
-    Number(id, key, OverlayValueCategory.Judgement, name, name, sample);
+  private static OverlayValueDefinition Judgment(OverlayValueId id, string key, double sample) =>
+    Number(id, key, OverlayValueCategory.Judgement, sample);
 
   private static OverlayValueDefinition Text(
     OverlayValueId id,
     string key,
     OverlayValueCategory category,
-    string korean,
-    string english,
     string sample
-  ) => new(id, key, category, OverlayValueKind.Text, korean, english, sample, double.NaN);
+  ) => new(id, key, category, OverlayValueKind.Text, sample, double.NaN);
 
-  private static OverlayValueDefinition Maker(
-    OverlayValueId id,
-    string key,
-    OverlayValueKind kind,
-    string korean,
-    string english
-  ) => new(id, key, OverlayValueCategory.Make, kind, korean, english, string.Empty, double.NaN);
+  private static OverlayValueDefinition Maker(OverlayValueId id, string key, OverlayValueKind kind) =>
+    new(id, key, OverlayValueCategory.Make, kind, string.Empty, double.NaN);
 
   // A function: never saved as a value, it becomes a function piece with slots of its own.
-  private static OverlayValueDefinition Function(
-    OverlayValueId id,
-    string key,
-    OverlayValueKind kind,
-    string korean,
-    string english
-  ) => new(id, key, OverlayValueCategory.Function, kind, korean, english, string.Empty, double.NaN);
+  private static OverlayValueDefinition Function(OverlayValueId id, string key, OverlayValueKind kind) =>
+    new(id, key, OverlayValueCategory.Function, kind, string.Empty, double.NaN);
 
   // A color, a gradient or a picture made on the spot, listed with the highlight color.
-  private static OverlayValueDefinition Colored(
-    OverlayValueId id,
-    string key,
-    OverlayValueKind kind,
-    string korean,
-    string english
-  ) => new(id, key, OverlayValueCategory.Color, kind, korean, english, string.Empty, double.NaN);
+  private static OverlayValueDefinition Colored(OverlayValueId id, string key, OverlayValueKind kind) =>
+    new(id, key, OverlayValueCategory.Color, kind, string.Empty, double.NaN);
 
-  private static OverlayValueDefinition Color(OverlayValueId id, string key, string korean, string english) =>
-    new(id, key, OverlayValueCategory.Color, OverlayValueKind.Color, korean, english, string.Empty, double.NaN);
+  private static OverlayValueDefinition Color(OverlayValueId id, string key) =>
+    new(id, key, OverlayValueCategory.Color, OverlayValueKind.Color, string.Empty, double.NaN);
 
   private static string SampleText(double sample) => sample.ToString(System.Globalization.CultureInfo.InvariantCulture);
 

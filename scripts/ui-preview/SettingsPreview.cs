@@ -100,6 +100,12 @@ namespace Element.Editor
       // UI_PREVIEW_ONLY=layout draws only the overlay editors in Korean: a quick look while
       // working on them (with UI_PREVIEW_SCALE=2 for sharper frames). It proves nothing.
       // UI_PREVIEW_ONLY=keyviewer draws only Element's own key viewers and checks their allocations.
+      if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "performance")
+      {
+        CheckOverlayPerformance();
+        Debug.Log("UI_PREVIEW_PARTIAL " + _checks + " assertions, overlay performance");
+        return;
+      }
       if (System.Environment.GetEnvironmentVariable("UI_PREVIEW_ONLY") == "rain")
       {
         CheckKeyViewerDrawing(AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Font/MAPLESTORY_OTF_BOLD SDF.asset"));

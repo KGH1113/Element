@@ -3,7 +3,7 @@ using Element.Configuration.Gameplay;
 using Element.Presentation.Settings.Window;
 using Element.Presentation.Ui.Input;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.EditorTweaks;
 
@@ -11,9 +11,7 @@ namespace Element.Presentation.Settings.EditorTweaks;
 internal sealed class EditorTweaksViewModel : SettingsPageViewModel
 {
   /// <summary>The fine rotation shortcut, as this platform writes it.</summary>
-  public readonly string FineRotationDetail =
-    (ShortcutKeys.IsMac ? "Cmd + Option" : "Ctrl + Alt")
-    + L(" + 쉼표·마침표로 선택한 각도만큼 회전합니다.", " + comma or period rotates by your chosen step.");
+  public string FineRotationDetail => T.Editor.FineRotationDetail(ShortcutKeys.IsMac ? "Cmd + Option" : "Ctrl + Alt");
 
   /// <summary>The step buttons beside the typed angle.</summary>
   public readonly RotationPreset[] Presets;
@@ -33,16 +31,14 @@ internal sealed class EditorTweaksViewModel : SettingsPageViewModel
   public Command CommitRotation { get; }
 
   public EditorTweaksViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, L("에디터", "Editor tweaks"))
+    : base(window, parent, T.Editor.Title)
   {
     RotationText = Format(Settings.Gameplay.Editor.RotationStep);
     CanExcludeLastInterval = Computed(() =>
       Settings.Gameplay.Editor.ShowAngle || Settings.Gameplay.Editor.ShowBeats || Settings.Gameplay.Editor.ShowDuration
     );
     RotationError = Computed(() =>
-      RejectedRotation != null && RotationText == RejectedRotation
-        ? L("0.1°부터 180° 사이의 각도를 입력하세요.", "Enter an angle between 0.1° and 180°.")
-        : ""
+      RejectedRotation != null && RotationText == RejectedRotation ? T.Editor.StepAngleError : ""
     );
     CommitRotation = Command(KeepTypedRotation);
     Presets = new[] { Preset(22.5f), Preset(15), Preset(7.5f), Preset(1) };

@@ -1,5 +1,6 @@
 using Element.Presentation.Settings.Chatter;
 using Element.Presentation.Settings.EditorTweaks;
+using Element.Presentation.Localization;
 using Element.Presentation.Settings.Judgment;
 using Element.Presentation.Settings.Tweaks;
 using Element.Presentation.Settings.Window;
@@ -203,11 +204,11 @@ namespace Element.Editor
       FitHost(check);
       EditorTweaksViewModel page = check.Model.EditorTweaks;
       EditorTweaksOptions editor = check.Settings.Gameplay.Editor;
-      Assert(page.Title == L("에디터", "Editor tweaks") && page.Parent == check.Model.Tweaks, "Editor tweaks sits under Tweaks");
+      Assert(page.Title == Strings.Gameplay.Editor.Title && page.Parent == check.Model.Tweaks, "Editor tweaks sits under Tweaks");
 
       // One section at a time: what the selection shows, or how editing behaves.
-      string[] selection = { L("타일 각도", "Tile angle"), L("박자 수", "Beat count"), L("타일 수", "Tile count"), L("구간 시간", "Duration") };
-      string exclude = L("마지막 간격 제외", "Exclude last interval"), fine = L("정밀 회전", "Fine rotation");
+      string[] selection = { Strings.Gameplay.Editor.TileAngle, Strings.Gameplay.Editor.BeatCount, Strings.Gameplay.Editor.TileCount, Strings.Gameplay.Editor.Duration };
+      string exclude = Strings.Gameplay.Editor.ExcludeLast, fine = Strings.Gameplay.Editor.FineRotation;
       Assert(selection.All(title => ButtonOf(check, title) != null) && Label(check, fine) == null,
         "editor suboptions use one focused section rather than one long list");
       Rect first = WorldRect(ButtonOf(check, selection[0])), second = WorldRect(ButtonOf(check, selection[1])), third = WorldRect(ButtonOf(check, selection[2]));
@@ -232,7 +233,7 @@ namespace Element.Editor
       check.Settle();
       Assert(!editor.HasSelectionInfo && !editor.ExcludeLastInterval && !excludeOn(), "the selection options are back off");
 
-      Assert(Press(Option(check, L("편집 동작", "Editing"))), "the Editing tab can be picked");
+      Assert(Press(Option(check, Strings.Gameplay.Editor.EditingTab)), "the Editing tab can be picked");
       check.Settle();
       Assert(Label(check, fine) != null && Label(check, selection[0]) == null, "editor section navigation swaps its suboptions");
       Assert(Label(check, page.FineRotationDetail) != null && page.FineRotationDetail.StartsWith(ShortcutKeys.IsMac ? "Cmd + Option" : "Ctrl + Alt"),
@@ -250,7 +251,7 @@ namespace Element.Editor
       // TextField centers its text on the midline and fails it; that is ElementUI's to fix.
 
       // A typed step is kept when typing ends; one out of range says why and keeps the old step.
-      string error = L("0.1°부터 180° 사이의 각도를 입력하세요.", "Enter an angle between 0.1° and 180°.");
+      string error = Strings.Gameplay.Editor.StepAngleError;
       float before = editor.RotationStep;
       Type(check, field, "not an angle");
       Assert(editor.RotationStep == before && page.RotationError.Value == error && Label(check, error) != null,
@@ -267,7 +268,7 @@ namespace Element.Editor
       Assert(editor.RotationStep == 15 && field.text == "15" && Label(check, error) == null, "a step button sets the step, shows it and clears the message");
       Assert(!Truncated(Label(check, page.FineRotationDetail)), "the fine rotation description fits");
 
-      Pressable sync = ButtonOf(check, L("이벤트 좌표 함께 변환", "Transform event positions"));
+      Pressable sync = ButtonOf(check, Strings.Gameplay.Editor.MoveEvents);
       Assert(Press(SwitchIn(sync)) && editor.SyncEventPositions, "event positions can follow flipped and rotated tiles");
       check.Settle();
       Press(sync);
@@ -279,7 +280,7 @@ namespace Element.Editor
       // One frame shows each section; the editing one with fine rotation on.
       if (check.Name != "editor-editing-en-720")
       {
-        Press(Option(check, L("선택 정보", "Selection")));
+        Press(Option(check, Strings.Gameplay.Editor.SelectionTab));
         check.Settle();
         Assert(Label(check, selection[0]) != null && Label(check, fine) == null, "the Selection tab comes back");
       }
@@ -316,21 +317,22 @@ namespace Element.Editor
         () => judgment.HideLatePerfect, () => judgment.HideTooEarly, () => judgment.HideEarly,
         () => judgment.HideLate, () => judgment.HideTooLate, () => judgment.HideMiss, () => judgment.HideOverload
       };
-      string[] names = { "Early Perfect", "Perfect - / +", "XPerfect", "Late Perfect", "Too Early", "Early", "Late", "Too Late", "Miss", "Overload" };
+      string[] ids = { "early-perfect", null, "pure-perfect", "late-perfect", "too-early", "very-early", "very-late", "too-late", "miss", "overload" };
+      string[] names = ids.Select(id => id == null ? Strings.Gameplay.Judgment.PerfectPair : Strings.Judgments.NameById(id)).ToArray();
       Pressable[] tiles = names.Select(name => ButtonOf(check, name)).ToArray();
       Assert(page.Choices.Length == hidden.Length && tiles.All(tile => tile != null), "ten judgment controls expose XP separately from Perfect +/-");
-      Assert(page.Title == L("판정 표시", "Judgment visuals"), "the page is Judgment visuals");
+      Assert(page.Title == Strings.Gameplay.Judgment.Title, "the page is Judgment visuals");
 
-      Pressable showAll = ButtonOf(check, L("모두 표시", "Show all")), hideAll = ButtonOf(check, L("모두 숨김", "Hide all"));
+      Pressable showAll = ButtonOf(check, Strings.Gameplay.Judgment.ShowAll), hideAll = ButtonOf(check, Strings.Gameplay.Judgment.HideAll);
       Assert(Press(showAll) && hidden.All(read => !read()), "Show all includes XP and every other judgment");
       check.Settle();
-      Assert(Labels(check, L("표시", "Shown")).Count == hidden.Length, "every tile says Shown");
+      Assert(Labels(check, Strings.Common.Shown).Count == hidden.Length, "every tile says Shown");
       for (int i = 0; i < tiles.Length; i++)
       {
         Press(tiles[i]);
         Assert(hidden.Select((read, index) => read() == (index == i)).All(value => value), "each judgment card changes only its own visibility: " + names[i]);
         check.Settle();
-        Assert(Labels(check, L("숨김", "Hidden")).Count == 1, "the hidden tile says Hidden: " + names[i]);
+        Assert(Labels(check, Strings.Common.Hidden).Count == 1, "the hidden tile says Hidden: " + names[i]);
         Press(tiles[i]);
         Assert(hidden.All(read => !read()), "each judgment can independently return to shown: " + names[i]);
         check.Settle();
@@ -346,8 +348,8 @@ namespace Element.Editor
       check.Settle();
 
       // The hint follows ADOFAI's Competitive Mode, read when the window opens.
-      string apart = L("표시할 판정을 선택하세요. 경쟁 모드를 켜면 얼불춤 설정과 함께 바뀌어요.", "Choose the popups to show. Turn on Competitive Mode to sync with ADOFAI.");
-      string linked = L("표시할 판정을 선택하세요. 얼불춤의 판정 텍스트 숨기기와 함께 바뀌어요.", "Choose the popups to show. Synced with ADOFAI's Hide Judgment Text.");
+      string apart = Strings.Gameplay.Judgment.HintUnlinked;
+      string linked = Strings.Gameplay.Judgment.HintLinked;
       Assert(Label(check, apart) != null, "without Competitive Mode the hint says how to sync");
       Func<bool> previous = check.Features.JudgementTextLinked;
       check.Features.JudgementTextLinked = () => true;
@@ -370,14 +372,14 @@ namespace Element.Editor
       {
         Rect first = WorldRect(ButtonOf(check, names[0])), second = WorldRect(ButtonOf(check, names[1])), third = WorldRect(ButtonOf(check, names[2]));
         Assert(Mathf.Abs(first.yMax - second.yMax) < .5f && third.yMax < first.yMin, "two columns of tiles on a narrower window");
-        Assert(WorldRect(ButtonOf(check, L("모두 숨김", "Hide all"))).yMax < WorldRect(Label(check, apart).rectTransform).yMin, "the buttons go under the hint");
+        Assert(WorldRect(ButtonOf(check, Strings.Gameplay.Judgment.HideAll)).yMax < WorldRect(Label(check, apart).rectTransform).yMin, "the buttons go under the hint");
       });
       AtWidth(check, 360, () =>
       {
         Rect frame = WorldRect(Field<RectTransform>(check.Panel, "_window"));
         Rect first = WorldRect(ButtonOf(check, names[0])), second = WorldRect(ButtonOf(check, names[1]));
         Assert(second.yMax < first.yMin && first.xMax <= frame.xMax - 16, "one column of tiles on a compact window");
-        Assert(!Truncated(Label(check, apart)) && WorldRect(ButtonOf(check, L("모두 숨김", "Hide all"))).xMax <= frame.xMax - 16, "the hint wraps and the buttons fit");
+        Assert(!Truncated(Label(check, apart)) && WorldRect(ButtonOf(check, Strings.Gameplay.Judgment.HideAll)).xMax <= frame.xMax - 16, "the hint wraps and the buttons fit");
       });
       return count;
     }
@@ -394,7 +396,7 @@ namespace Element.Editor
       FitHost(check);
       ChatterViewModel page = check.Model.Chatter;
       ChatterBlockerOptions chatter = check.Settings.Gameplay.Chatter;
-      Pressable toggle = ButtonOf(check, L("채터 블로커", "Chatter blocker"));
+      Pressable toggle = ButtonOf(check, Strings.Gameplay.Chatter.Title);
       Assert(toggle != null && Switches(check).Count == 1 && SwitchIn(toggle) != null, "the blocker is one switch card");
       TMP_InputField input = Active<TMP_InputField>(check).Single();
       SliderDrag slider = Active<SliderDrag>(check).Single();
@@ -439,7 +441,7 @@ namespace Element.Editor
       Assert(track.width >= 160, "the slider keeps room to drag: " + track.width);
 
       // Keys never blocked: Change keys listens, each key goes on or comes off.
-      string none = L("없음", "None"), change = L("키 바꾸기", "Change keys"), done = L("완료", "Done"), clear = L("비우기", "Clear");
+      string none = Strings.Common.None, change = Strings.Gameplay.Chatter.ChangeKeys, done = Strings.Common.Done, clear = Strings.Common.Clear;
       Assert(chatter.IgnoredKeys.Count == 0 && Label(check, none) != null && !ButtonOf(check, clear).IsInteractable(), "no key is ignored at first");
       Assert(Press(ButtonOf(check, change)) && page.Capturing, "Change keys starts listening");
       check.Settle();
@@ -457,12 +459,10 @@ namespace Element.Editor
       page.CancelCapture();
       Assert(!page.Capturing, "leaving the page stops listening");
 
-      RectTransform hint = Label(check, L(
-        "같은 키를 마지막으로 받은 입력에서 이 시간 안에 다시 누르면 무시해요. 이보다 빠르게 같은 키를 연타하면 입력이 빠지니, 그런 키는 아래에 넣어 주세요.",
-        "A press of the same key within this time of its last accepted press is ignored. Faster repeats on one key are dropped too, so add such keys below.")).rectTransform;
-      RectTransform title = Label(check, L("막지 않을 키", "Keys never blocked")).rectTransform;
+      RectTransform hint = Label(check, Strings.Gameplay.Chatter.ThresholdDetail).rectTransform;
+      RectTransform title = Label(check, Strings.Gameplay.Chatter.IgnoredKeys).rectTransform;
       Assert(WorldRect(title).yMax <= WorldRect(hint).yMin, "the card sits below the hint");
-      foreach (string text in new[] { L("막지 않을 키", "Keys never blocked"), L("여기 넣은 키는 아무리 빠르게 연타해도 막지 않아요.", "Keys here are never blocked, however fast you repeat them."), "Space · X", change, clear })
+      foreach (string text in new[] { Strings.Gameplay.Chatter.IgnoredKeys, Strings.Gameplay.Chatter.IgnoredKeysDetail, "Space · X", change, clear })
       {
         TextMeshProUGUI label = Label(check, text);
         Assert(label != null && !Truncated(label) && WorldRect(label.rectTransform).xMax <= frame.xMax - 16, "ignored keys text fits: " + text);
@@ -470,20 +470,17 @@ namespace Element.Editor
       Assert(!Truncated(hint.GetComponent<TextMeshProUGUI>()) && WorldRect(hint).xMax <= frame.xMax - 16, "the hint wraps inside the window");
 
       // The count of blocked presses follows the blocker while the page shows.
-      string blocked = L("이번 실행에서 막은 입력: ", "Blocked since ADOFAI started: ");
       Func<long> previous = check.Features.BlockedChatter;
       check.Features.BlockedChatter = () => 7;
       page.Tick();
       check.Settle();
-      Assert(Label(check, blocked + "7") != null, "the blocked count shows the presses dropped");
-      Assert(WorldRect(Label(check, blocked + "7").rectTransform).yMax <= WorldRect(ButtonOf(check, clear)).yMin, "the blocked count sits below the card");
+      Assert(Label(check, Strings.Gameplay.Chatter.Blocked(7)) != null, "the blocked count shows the presses dropped");
+      Assert(WorldRect(Label(check, Strings.Gameplay.Chatter.Blocked(7)).rectTransform).yMax <= WorldRect(ButtonOf(check, clear)).yMin, "the blocked count sits below the card");
       check.Features.BlockedChatter = previous;
       page.Tick();
       check.Settle();
-      Assert(Label(check, blocked + "0") != null, "no blocker reads as 0");
-      Assert(!page.OtherBlockerRunning && Label(check, L(
-        "KeyboardChatterBlocker도 켜져 있어요. 입력이 두 번 걸러지지 않도록 한쪽만 사용하세요.",
-        "KeyboardChatterBlocker is also running. Use only one of them so input is not filtered twice.")) == null,
+      Assert(Label(check, Strings.Gameplay.Chatter.Blocked(0)) != null, "no blocker reads as 0");
+      Assert(!page.OtherBlockerRunning && Label(check, Strings.Gameplay.Chatter.OtherBlocker) == null,
         "the conflict warning shows only when KeyboardChatterBlocker is loaded");
 
       Assert(Press(ButtonOf(check, clear)) && chatter.IgnoredKeys.Count == 0, "Clear empties the list");

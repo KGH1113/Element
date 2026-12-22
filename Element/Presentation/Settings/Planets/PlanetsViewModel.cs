@@ -3,12 +3,12 @@ using Element.Configuration.Gameplay;
 using Element.Presentation.Settings.Window;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.Planets;
 
 /// <summary>
-/// Tweaks → Planets: each planet's body, trail and ring colors, with the
+/// Tweaks → Planets: each planet's ball, tail and ring colors, with the
 /// game's own drawing of the planet. The planet is drawn only while the page
 /// shows: when it opens, when an appearance changes, and every tenth of a
 /// second for the map's colors, which can change while it is open.
@@ -39,7 +39,7 @@ internal sealed class PlanetsViewModel : SettingsPageViewModel
   public Computed<string> PreviewCaption { get; }
 
   public PlanetsViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, L("행성", "Planets"))
+    : base(window, parent, T.Planets.Title)
   {
     _render = window.Features.RenderPlanetPreview;
     PlanetAppearanceOptions planets = Settings.Gameplay.Planets;
@@ -52,10 +52,9 @@ internal sealed class PlanetsViewModel : SettingsPageViewModel
       : Wind
     );
     PreviewCaption = Computed(() =>
-      Preview == null ? L("공 미리보기를 불러올 수 없습니다.", "Planet preview is unavailable.")
-      : !Settings.Gameplay.Planets.Enabled || !Picked.Value.Profile.Enabled
-        ? L("미리보기 · 게임에는 적용 안 됨", "Preview · not applied")
-      : L("색상 미리보기", "Color preview")
+      Preview == null ? T.Planets.PreviewFailed
+      : !Settings.Gameplay.Planets.Enabled || !Picked.Value.Profile.Enabled ? T.Planets.PreviewNotApplied
+      : T.Planets.Preview
     );
   }
 

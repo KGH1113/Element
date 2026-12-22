@@ -1,10 +1,11 @@
 using System;
 using System.Linq.Expressions;
 using Element.Configuration.Gameplay;
+using Element.Presentation.Localization;
 using Element.Presentation.Settings.Window;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Gameplay;
 
 namespace Element.Presentation.Settings.Judgment;
 
@@ -30,68 +31,68 @@ internal sealed class JudgmentViewModel : SettingsPageViewModel
   public Command HideAll { get; }
 
   public JudgmentViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, L("판정 표시", "Judgment visuals"))
+    : base(window, parent, T.Judgment.Title)
   {
     ShowAll = Command(() => SetAll(false));
     HideAll = Command(() => SetAll(true));
     Choices = new[]
     {
       Choice(
-        "Early Perfect",
+        () => Strings.Judgments.NameById("early-perfect"),
         PerfectTint,
         () => Settings.Gameplay.Judgement.HideEarlyPerfect,
         hidden => Settings.Gameplay.Judgement.HideEarlyPerfect = hidden
       ),
       Choice(
-        "Perfect - / +",
+        () => T.Judgment.PerfectPair,
         PerfectTint,
         () => Settings.Gameplay.Judgement.HidePerfect,
         hidden => Settings.Gameplay.Judgement.HidePerfect = hidden
       ),
       Choice(
-        "XPerfect",
+        () => Strings.Judgments.NameById("pure-perfect"),
         XPerfectTint,
         () => Settings.Gameplay.Judgement.HideXPerfect,
         hidden => Settings.Gameplay.Judgement.HideXPerfect = hidden
       ),
       Choice(
-        "Late Perfect",
+        () => Strings.Judgments.NameById("late-perfect"),
         PerfectTint,
         () => Settings.Gameplay.Judgement.HideLatePerfect,
         hidden => Settings.Gameplay.Judgement.HideLatePerfect = hidden
       ),
       Choice(
-        "Too Early",
+        () => Strings.Judgments.NameById("too-early"),
         TooEarlyOrLateTint,
         () => Settings.Gameplay.Judgement.HideTooEarly,
         hidden => Settings.Gameplay.Judgement.HideTooEarly = hidden
       ),
       Choice(
-        "Early",
+        () => Strings.Judgments.NameById("very-early"),
         EarlyOrLateTint,
         () => Settings.Gameplay.Judgement.HideEarly,
         hidden => Settings.Gameplay.Judgement.HideEarly = hidden
       ),
       Choice(
-        "Late",
+        () => Strings.Judgments.NameById("very-late"),
         EarlyOrLateTint,
         () => Settings.Gameplay.Judgement.HideLate,
         hidden => Settings.Gameplay.Judgement.HideLate = hidden
       ),
       Choice(
-        "Too Late",
+        () => Strings.Judgments.NameById("too-late"),
         TooEarlyOrLateTint,
         () => Settings.Gameplay.Judgement.HideTooLate,
         hidden => Settings.Gameplay.Judgement.HideTooLate = hidden
       ),
       Choice(
-        "Miss",
+        () => Strings.Judgments.NameById("miss"),
         FailureTint,
         () => Settings.Gameplay.Judgement.HideMiss,
         hidden => Settings.Gameplay.Judgement.HideMiss = hidden
       ),
       Choice(
-        "Overload",
+        () => Strings.Judgments.NameById("overload"),
         FailureTint,
         () => Settings.Gameplay.Judgement.HideOverload,
         hidden => Settings.Gameplay.Judgement.HideOverload = hidden
@@ -99,7 +100,7 @@ internal sealed class JudgmentViewModel : SettingsPageViewModel
     };
   }
 
-  private JudgmentChoice Choice(string name, Color tint, Expression<Func<bool>> hidden, Action<bool> write)
+  private JudgmentChoice Choice(Func<string> name, Color tint, Expression<Func<bool>> hidden, Action<bool> write)
   {
     Computed<bool> isHidden = Computed(hidden);
     return new JudgmentChoice(name, tint, isHidden, Command(() => write(!isHidden.Value)));

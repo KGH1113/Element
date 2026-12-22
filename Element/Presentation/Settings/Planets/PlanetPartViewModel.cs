@@ -1,3 +1,4 @@
+using System;
 using Element.Configuration.Gameplay;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
@@ -6,27 +7,30 @@ using UnityEngine;
 namespace Element.Presentation.Settings.Planets;
 
 /// <summary>
-/// One part of a planet on the Planets page: its body, trail or ring. The
+/// One part of a planet on the Planets page: its ball, tail or ring. The
 /// part takes the map's color or the player's own, with an opacity either way.
 /// </summary>
 internal sealed class PlanetPartViewModel : ViewModel
 {
   public readonly PlanetComponentAppearance Appearance;
 
-  /// <summary>The part's name on its row: Body, Trail or Ring.</summary>
-  public readonly string Name;
+  private readonly Func<string> _name;
+  private readonly Func<string> _colorTitle;
 
-  /// <summary>The color picker's title: Body color, Trail color or Ring color.</summary>
-  public readonly string ColorTitle;
+  /// <summary>The part's name on its row: its ball, tail or ring.</summary>
+  public string Name => _name();
+
+  /// <summary>The color picker's title, naming the part.</summary>
+  public string ColorTitle => _colorTitle();
 
   /// <summary>Switches between the map's color and the player's own.</summary>
   public Command ToggleSource { get; }
 
-  public PlanetPartViewModel(PlanetComponentAppearance appearance, string name, string colorTitle)
+  public PlanetPartViewModel(PlanetComponentAppearance appearance, Func<string> name, Func<string> colorTitle)
   {
     Appearance = appearance;
-    Name = name;
-    ColorTitle = colorTitle;
+    _name = name;
+    _colorTitle = colorTitle;
     ToggleSource = Command(() => Appearance.OverrideColor = !Appearance.OverrideColor);
   }
 

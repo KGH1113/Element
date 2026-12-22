@@ -29,6 +29,7 @@ internal sealed class ModEditorColumn : IDisposable
   private readonly Func<IBackend> _backend;
   private readonly Action _edited;
   private readonly Action<bool> _editing;
+  private readonly Action<float> _requestWidth;
   private readonly ScreenPanel _rows;
   private readonly ModColumnModel _model;
   private readonly State<float> _height;
@@ -41,13 +42,22 @@ internal sealed class ModEditorColumn : IDisposable
   /// <param name="backend">Draws a screen in the editor's look.</param>
   /// <param name="edited">A control changed what it is bound to.</param>
   /// <param name="editing">A drag started (true) or ended.</param>
-  public ModEditorColumn(RectTransform frame, Rect area, Func<IBackend> backend, Action edited, Action<bool> editing)
+  /// <param name="requestWidth">Asks the owning inspector to remeasure. Fixed docks place tools from their right edge.</param>
+  public ModEditorColumn(
+    RectTransform frame,
+    Rect area,
+    Func<IBackend> backend,
+    Action edited,
+    Action<bool> editing,
+    Action<float> requestWidth = null
+  )
   {
     _frame = frame;
     Area = area;
     _backend = backend;
     _edited = edited;
     _editing = editing;
+    _requestWidth = requestWidth;
     // The back row's click ends; the tool goes the frame after.
     _model = new ModColumnModel(() => _closing = true);
     _height = new State<float>(area.height);
@@ -58,13 +68,24 @@ internal sealed class ModEditorColumn : IDisposable
   /// <summary>Where the column stands, in the units of the rect it was made in.</summary>
   public Rect Area { get; private set; }
 
-  /// <summary>The column is laid out at another height: its rows scroll within it.</summary>
-  public void Resize(float height)
+  /// <summary>Align the rows and the tool to the same edge inside the inspector's new bounds.</summary>
+  public void Resize(float width, float height)
   {
-    if (Mathf.Abs(height - Area.height) < .01f)
+    float x = Mathf.Max(0, width - Area.width);
+    if (Mathf.Abs(x - Area.x) < .01f && Mathf.Abs(height - Area.height) < .01f)
       return;
-    Area = new Rect(Area.x, Area.y, Area.width, height);
+    Area = new Rect(x, Area.y, Area.width, height);
     _height.Value = height;
+    Place(_rows.Root, Area.x, Area.y);
+    if (_tool != null)
+      PlaceTool();
+  }
+
+  private void PlaceTool()
+  {
+    float left = Area.xMax - _toolWidth;
+    // While a wider tool is waiting for its first layout, keep it inside the leading edge.
+    Place(_tool.Root, _requestWidth == null ? left : Mathf.Max(0, left), Area.y);
   }
 
   /// <summary>The rows' panel.</summary>
@@ -110,7 +131,7 @@ internal sealed class ModEditorColumn : IDisposable
   /// Opens a tool in the column, in place of the rows, under a back row
   /// naming it <paramref name="title"/>. <paramref name="tool"/> makes it,
   /// with commands that go with it. A tool wider than the column
-  /// (<paramref name="width"/>) reaches further left. A list of rows scrolls
+  /// (<paramref name="width"/>) asks for more room. A list of rows scrolls
   /// when it is taller than the column; a tool that fills the column (the
   /// font list) is as tall as it; any other is as tall as it wants.
   /// </summary>
@@ -122,11 +143,11 @@ internal sealed class ModEditorColumn : IDisposable
   )
   {
     CloseTool();
-    _toolWidth = float.IsNaN(width) ? Area.width : Mathf.Max(Area.width, width);
+    float toolWidth = float.IsNaN(width) ? Area.width : Mathf.Max(Area.width, width);
+    _toolWidth = toolWidth;
     _model.Title.Value = title ?? "";
-    float room = Area.height - InspectorRowStyle.BackHeight - 4;
     ModCommandsViewModel commands = new();
-    View content = tool(commands).Frame(width: _toolWidth, alignment: Alignment.TopLeading);
+    View content = tool(commands).Frame(width: toolWidth, alignment: Alignment.TopLeading);
     _tool = new ScreenPanel("Mod editor tool", _frame, Color.clear, keyboard: false);
     _tool.Mount(
       _backend(),
@@ -135,21 +156,25 @@ internal sealed class ModEditorColumn : IDisposable
           InspectorRowStyle.Back(() => _model.Title.Value, () => _model.Back, "Tool back"),
           height switch
           {
-            ToolHeight.Fill => content.Frame(height: room, alignment: Alignment.TopLeading),
+            ToolHeight.Fill => content.Frame(height: () => Room(_height.Value), alignment: Alignment.TopLeading),
             ToolHeight.Scroll => ScrollView(content)
-              .Frame(width: _toolWidth, maxHeight: room, alignment: Alignment.Top),
+              .Frame(width: () => toolWidth, height: () => Room(_height.Value), alignment: Alignment.Top),
             _ => content,
           }
         )
-        .Frame(width: _toolWidth, alignment: Alignment.TopLeading)
+        .Frame(width: toolWidth, alignment: Alignment.TopLeading)
         .Environment(Key, this),
       commands,
-      _toolWidth
+      toolWidth
     );
-    Place(_tool.Root, Area.xMax - _toolWidth, Area.y);
+    _requestWidth?.Invoke(toolWidth);
+    PlaceTool();
     Listen(_tool);
     _rows.Root.gameObject.SetActive(false);
   }
+
+  [Pure]
+  private static float Room(float height) => Mathf.Max(1, height - InspectorRowStyle.BackHeight - 4);
 
   /// <summary>The rows come back; false when no tool was open.</summary>
   public bool CloseTool()
@@ -159,6 +184,7 @@ internal sealed class ModEditorColumn : IDisposable
       return false;
     _tool.Dispose();
     _tool = null;
+    _requestWidth?.Invoke(Area.width);
     _rows.Root.gameObject.SetActive(true);
     return true;
   }

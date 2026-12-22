@@ -46,7 +46,7 @@ internal sealed class ModPreview
   /// <summary>The rect its Preview part laid out, which it draws in; null while the screen has none.</summary>
   public RectTransform Place => _place;
 
-  /// <summary>The room it fits in, inside its place (frame units); the editor narrows it while a tool reaches over.</summary>
+  /// <summary>The local room allocated to its place by the editor layout, in frame units.</summary>
   public Rect Area
   {
     get => _area;

@@ -83,7 +83,8 @@ internal sealed class ModToolbarParts : IEditorParts
   public View ColorPicker(string label, Binding<Color> color, bool opacity) =>
     ModParts.ColorPicker(label, color, opacity, _pickers);
 
-  public View PaintPicker(string label, Binding<ElementKit.Paint> paint) => ModParts.PaintPicker(label, paint, _pickers);
+  public View PaintPicker(string label, Binding<ElementKit.Paint> paint, bool gradient) =>
+    ModParts.PaintPicker(label, paint, _pickers, gradient);
 
   public View FontPicker(string label, Binding<string> font) => ModParts.FontPicker(label, font, _pickers);
 

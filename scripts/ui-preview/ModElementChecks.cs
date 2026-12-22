@@ -468,6 +468,9 @@ namespace Element.Editor
         PressToolBack(mods2, Column());
         Assert(Find("Anchor " + L("제목 위치", "Title at")).GetComponentsInChildren<TextMeshProUGUI>().Any(label => label.text == GrowPickerViewModel.ShortName(OverlayGrowth.Top)),
           "and the row names the point picked");
+        var previewPlace = Field<ModPreview>(mods2, "_preview").Place;
+        Rect beforePaint = ScreenRectOf(previewPlace);
+        Rect beforeContent = ModPreviewRect(mods2);
         Press(Find("Paint "));
         Settle();
         RectTransform paint = ByName<RectTransform>(Column().ToolRoot, "Color picker");
@@ -475,18 +478,36 @@ namespace Element.Editor
         Assert(Shown(paint) && ByName<RectTransform>(paint, "Gradient kinds") != null && InsideScreen(ScreenRectOf(paint))
           && Mathf.Abs(ScreenRectOf(paint).xMax - ScreenRectOf(Column().Root).xMax) < 1,
           "a paint opens the full picker in the column, gradients included, as the text editor's Text color does");
-        for (int i = 0; i < 30; i++)
-          Call(mods2, "FitPreview");
-        Assert(ModPreviewRect(mods2).xMax <= ScreenRectOf(paint).xMin + .5f, "the preview keeps left of the picker reaching past the column");
+        SettlePreview(mods2);
+        Rect planeRect = ScreenRectOf(ByName<RectTransform>(paint, "Color square"));
+        Rect hexRect = ScreenRectOf(ByName<RectTransform>(paint, "HEX color"));
+        Rect viewRect = ScreenRectOf(Column().ToolRoot.GetComponentInChildren<UnityEngine.UI.ScrollRect>().viewport);
+        Assert(ScreenRectOf(previewPlace) == beforePaint && ModPreviewRect(mods2) == beforeContent
+          && ModPreviewRect(mods2).xMax <= ScreenRectOf(paint).xMin + .5f,
+          "the gradient inspector keeps the preview and its space fixed");
+        Assert(planeRect.yMin > hexRect.yMax && viewRect.Contains(planeRect.center) && viewRect.Contains(hexRect.center)
+          && Mathf.Abs(ScreenRectOf(paint).width - ScreenRectOf(Column().Root).width) < 1,
+          "the color square, sliders and fields stack in the visible column");
         SaveFrame(camera, texture, canvases, name + "-mod-editor-paint");
         Assert(ByName<RectTransform>(Column().ToolRoot, "Color position").GetComponentInParent<UnityEngine.UI.Mask>() == null,
           "the color square's ring isn't cut at the square's edge");
+        var createGradient = ByName<Pressable>(Column().ToolRoot, "Make gradient");
+        Assert(Shown(createGradient.transform) && viewRect.Contains(ScreenRectOf((RectTransform)createGradient.transform).center),
+          "the inspector can start a gradient without a formula dock");
+        Press(createGradient);
+        Settle();
         // A mod's picker has no position pill: the delete button still stands over the picked color.
         RectTransform paintBar = ByName<RectTransform>(Column().ToolRoot, "Color bar");
+        Assert(Shown(paintBar), "a solid paint becomes a gradient before the bar receives input");
         ByName<Element.Presentation.Ui.Widgets.UiPointerArea>(Column().ToolRoot, "Color bar input").Down(Pointer(BarPoint(paintBar, .6f)));
         Settle();
         RectTransform removeStop = ByName<RectTransform>(Column().ToolRoot, L("이 색 지우기", "Remove this color"));
         Rect removeRect = ScreenRectOf(removeStop), paintBarRect = ScreenRectOf(paintBar);
+        Assert(Shown(paintBar) && viewRect.Contains(paintBarRect.center)
+          && viewRect.xMin <= paintBarRect.xMin + .5f && paintBarRect.xMax <= viewRect.xMax + .5f
+          && ScreenRectOf(previewPlace) == beforePaint,
+          "adding a gradient stop stays in the inspector and preserves the preview width");
+        SaveFrame(camera, texture, canvases, name + "-mod-editor-gradient");
         Assert(Shown(removeStop) && removeRect.yMin >= paintBarRect.yMax - .5f && removeRect.xMin >= paintBarRect.xMin - .5f
           && removeRect.xMax <= paintBarRect.xMax + .5f
           && Mathf.Abs(removeRect.center.x - BarPoint(paintBar, .6f).x) < removeRect.width,
@@ -494,6 +515,11 @@ namespace Element.Editor
         Assert(!removeRect.Overlaps(ScreenRectOf(ByName<RectTransform>(Column().ToolRoot, "Tool back"))), "and clear of the back row");
         removeStop.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
         Settle();
+        Assert(Shown(paintBar), "two gradient stops remain after removing the added one");
+        removeStop.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        Settle();
+        Assert(Shown(ByName<Pressable>(Column().ToolRoot, "Make gradient").transform) && ScreenRectOf(previewPlace) == beforePaint,
+          "removing the second stop returns to a single color without moving the preview");
         mods2.Escape();
         Next();
         Assert(mods2.IsOpen && Column().OpenTool == null && Shown(Column().Root), "Esc closes the tool before the editor, and the rows come back");
@@ -529,15 +555,20 @@ namespace Element.Editor
         PressToolBack(mods2, Column());
         Assert(Find("Choices " + L("보일 것", "Show")).GetComponentsInChildren<TextMeshProUGUI>().Any(label => label.text == L("숫자", "Number")),
           "the row says what is on");
+        Rect beforeFont = ScreenRectOf(previewPlace);
         Press(Find("Font "));
         Settle();
         RectTransform fonts = ByName<RectTransform>(Column().ToolRoot, "Font popover");
         AssertModTool(mods2, Column(), L("제목 폰트", "Title font"));
         Assert(Shown(fonts) && InsideScreen(ScreenRectOf(fonts)), "a font part opens Element's font list in the column");
+        Rect withFont = ScreenRectOf(previewPlace);
+        Assert(withFont.width < beforeFont.width && withFont.xMax < ScreenRectOf(Column().ToolRoot).xMin,
+          "a wider tool claims its own space from the flexible preview");
         SaveFrame(camera, texture, canvases, name + "-mod-editor-font");
         Call(mods2, "ClosePopovers");
         Next();
         SettlePreview(mods2);
+        Assert(ScreenRectOf(previewPlace) == beforeFont, "closing a wider tool restores all preview space");
 
         // Tab 3: a section, numbers, a stepper, a range, a line, a shortcut, a checkbox with a hint, a button.
         Press(Option(L("고급", "More")));
@@ -1221,11 +1252,7 @@ namespace Element.Editor
     }
 
     // The preview glides back beside the column; the fixture's clock stands still, so it arrives at once.
-    private static void SettlePreview(ModEditorScreen editor)
-    {
-      Field<EditorGlide>(editor, "_space").Snap();
-      Call(editor, "FitPreview");
-    }
+    private static void SettlePreview(ModEditorScreen editor) => Call(editor, "FitPreview");
 
     private static string PathOf(Transform transform)
     {

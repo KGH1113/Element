@@ -34,7 +34,7 @@ namespace Element.Presentation.OverlayEditor.ModEditor;
 /// keeps how editing works whatever the layout: the dim, Esc closing what is
 /// open and then finishing, ⌘/Ctrl+Enter, ⌘/Ctrl+Z, each edit an undo step,
 /// Cancel asking before it throws an edit away, Done saving, and a notice when
-/// the mod fails. The preview keeps clear of a tool reaching over it.
+/// the mod fails. Each inspector reports its active tool's width to the layout.
 /// </summary>
 internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
 {
@@ -62,9 +62,8 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
   private readonly UndoStack<string> _history = new(100);
   private readonly PopoverStack _popovers = new();
   private readonly UnityEngine.Event _event = new();
-  private readonly EditorGlide _space = new();
   private readonly Dictionary<RectTransform, ModEditorColumn> _columns = new();
-  private readonly List<KeyValuePair<RectTransform, View>> _waitingColumns = new();
+  private readonly List<(RectTransform Place, View Rows, Action<float> RequestWidth)> _waitingColumns = new();
   private readonly List<Variant> _variants = new();
   private IEditorPolls _screenPolls;
   private EditorFramePanel _frame;
@@ -78,7 +77,6 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
   private int _headers;
   private RectTransform _previewPlace;
   private bool _previewWaiting;
-  private Rect _previewRoom;
   private ModOverlayElement _element;
   private ElementClass _type;
   private Action<bool> _closed;
@@ -184,7 +182,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
   void IModEditorSurface.PreviewResized(RectTransform place, float width, float height)
   {
     if (place == _previewPlace)
-      _previewRoom = new Rect(0, 0, width, height);
+      _preview.Area = new Rect(0, 0, width, height);
   }
 
   void IModEditorSurface.PreviewGone(RectTransform place)
@@ -226,18 +224,18 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       }
   }
 
-  void IModEditorSurface.InspectorShown(RectTransform place, View rows) =>
-    _waitingColumns.Add(new KeyValuePair<RectTransform, View>(place, rows));
+  void IModEditorSurface.InspectorShown(RectTransform place, View rows, Action<float> requestWidth) =>
+    _waitingColumns.Add((place, rows, requestWidth));
 
-  void IModEditorSurface.InspectorResized(RectTransform place, float height)
+  void IModEditorSurface.InspectorResized(RectTransform place, float width, float height)
   {
     if (_columns.TryGetValue(place, out ModEditorColumn column))
-      column.Resize(height);
+      column.Resize(width, height);
   }
 
   void IModEditorSurface.InspectorGone(RectTransform place)
   {
-    _waitingColumns.RemoveAll(waiting => waiting.Key == place);
+    _waitingColumns.RemoveAll(waiting => waiting.Place == place);
     if (!_columns.TryGetValue(place, out ModEditorColumn column))
       return;
     _columns.Remove(place);
@@ -276,7 +274,6 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     );
     // Element draws the parts of this screen.
     EditorParts.Host = new ModEditorParts(this);
-    _space.Snap();
     _grow = new GrowPopoverPanel(_frame, PickGrowth);
     _popovers.Clear();
     _popovers.Add(_grow);
@@ -314,12 +311,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     bool mounted = _guard.Run(
       "laying out its editing screen",
       () =>
-        _screen.Mount(
-          _frame.NewBackend(),
-          view.Frame(width: _frame.Width, height: _frame.Height),
-          model,
-          _frame.Width
-        )
+        _screen.Mount(_frame.NewBackend(), view.Frame(width: _frame.Width, height: _frame.Height), model, _frame.Width)
     );
     if (!mounted || _screen.Host?.Root == null)
     {
@@ -369,7 +361,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     FitVariants();
     for (int i = 0; i < _waitingColumns.Count; i++)
     {
-      RectTransform place = _waitingColumns[i].Key;
+      var (place, rows, requestWidth) = _waitingColumns[i];
       if (place == null)
         continue;
       Rect room = place.rect;
@@ -378,12 +370,15 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
         new Rect(0, 0, ModEditorColumn.Width, Mathf.Max(1, room.height)),
         _frame.NewBackend,
         ViewEdited,
-        dragging => _drag = dragging ? new object() : null
+        dragging => _drag = dragging ? new object() : null,
+        requestWidth
       );
-      if (_guard.Run(
+      if (
+        _guard.Run(
           "laying out its editing screen",
-          () => column.Mount(_waitingColumns[i].Value, new ModColumnStyle(column, MeasureRowText), null)
-        ))
+          () => column.Mount(rows, new ModColumnStyle(column, MeasureRowText), null)
+        )
+      )
         _columns[place] = column;
       else
         column.Dispose();
@@ -571,29 +566,12 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       TakePlaces();
   }
 
-  // The preview in its part's room, kept clear of a tool reaching over it; the Grow from point on it.
+  // Inspectors participate in layout. Fit the primary preview to its allocated
+  // local room just like the variants, without deducting tool space a second time.
   private void FitPreview()
   {
     _growButton?.Set(GrowPickerViewModel.ShortName(_growth), false, _grow != null && _grow.Visible);
-    RectTransform place = _preview.Place;
-    if (place == null)
-      return;
-    Rect room = _previewRoom;
-    float clear = room.xMax;
-    // A tool wider than its column (a gradient, the font list) moves the preview aside while it is open.
-    Rect placed = _frame.FrameRect(place);
-    foreach (ModEditorColumn column in _columns.Values)
-    {
-      if (column.ToolRoot == null)
-        continue;
-      Rect tool = _frame.FrameRect(column.ToolRoot);
-      if (tool.yMax <= placed.yMin || tool.yMin >= placed.yMax || tool.xMin <= placed.xMin)
-        continue;
-      clear = Mathf.Min(clear, tool.xMin - placed.xMin - 24);
-    }
-    float right = _space.Toward(Mathf.Max(room.xMin + 80, clear), _reduceMotion());
-    _preview.Area = Rect.MinMaxRect(room.xMin, room.yMin, Mathf.Min(room.xMax, right), room.yMax);
-    if (!_preview.Fit(_frame.Scale, out Vector2 box))
+    if (_preview.Place == null || !_preview.Fit(_frame.Scale, out Vector2 box))
       return;
     bool grow = _grow != null && _grow.Visible;
     _preview.PlaceGrowMark(box, grow, grow ? GrowPointNow() : default);
@@ -676,9 +654,9 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     if (control != null)
       return (RectTransform)control.transform;
     foreach (ModEditorColumn column in _columns.Values)
-      foreach (Selectable inColumn in column.Root.GetComponentsInChildren<Selectable>(false))
-        if (inColumn.name == _growButton.Name)
-          return (RectTransform)inColumn.transform;
+    foreach (Selectable inColumn in column.Root.GetComponentsInChildren<Selectable>(false))
+      if (inColumn.name == _growButton.Name)
+        return (RectTransform)inColumn.transform;
     return null;
   }
 

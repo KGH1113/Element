@@ -115,6 +115,7 @@ namespace ElementKit
         public static View GrowFromButton();
         public static View ColorPicker(string label, Binding<Color> color, bool opacity = true);
         public static View ColorPicker(string label, Binding<Paint> paint);
+        public static View ColorPicker(string label, Binding<Paint> paint, bool gradient);
         public static View FontPicker(string label, Binding<string> font);
         public static View AnchorPicker(string label, Binding<Anchor> anchor);
         public static View ShortcutField(string label, Binding<Shortcut> shortcut);

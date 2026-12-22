@@ -52,7 +52,7 @@ internal static class ModParts
   }
 
   /// <summary>A swatch that opens the full picker: the highlight color, a color of one's own, or a gradient.</summary>
-  public static View PaintPicker(string label, Binding<Paint> paint, ModPickerContext context)
+  public static View PaintPicker(string label, Binding<Paint> paint, ModPickerContext context, bool gradient)
   {
     string title = Title(label, L("색", "Color"));
     return Opener(
@@ -60,9 +60,10 @@ internal static class ModParts
       "Paint " + label,
       _ => new SwatchDot(() => SwatchOf(paint.Value), () => NoGradient()),
       title,
-      environment => Row.Value(() => PaintCaption(paint.Value), () => Ink(environment.IsEnabled)),
-      _ => new ModPaintPickerView(title, paint),
-      ModPaintPickerView.Width
+      environment => Row.Value(() => PaintCaption(paint.Value, gradient), () => Ink(environment.IsEnabled)),
+      _ => new ModPaintPickerView(title, paint, gradient),
+      ModPaintPickerView.PopoverWidth(gradient),
+      columnTool: _ => new ModPaintPickerView(title, paint, gradient, stacked: true)
     );
   }
 
@@ -200,7 +201,8 @@ internal static class ModParts
   /// turns the row off (each gets whether it is on). In a property column the
   /// tool opens in it, as the text editor's rows do; anywhere else on a mod's
   /// screen it opens in a popover beside the row. <paramref name="tool"/>
-  /// makes the tool each time it opens.
+  /// makes the tool each time it opens. A <paramref name="columnTool"/> can use
+  /// the column's normal width and scroll instead of asking for a wide popover.
   /// </summary>
   public static View Opener(
     ModPickerContext context,
@@ -210,7 +212,8 @@ internal static class ModParts
     Func<EnvironmentValues, View> value,
     Func<ModCommandsViewModel, View> tool,
     float width = float.NaN,
-    ToolHeight height = ToolHeight.Own
+    ToolHeight height = ToolHeight.Own,
+    Func<ModCommandsViewModel, View> columnTool = null
   )
   {
     return EnvironmentReader(environment =>
@@ -224,12 +227,27 @@ internal static class ModParts
       );
       IModToolOpener toolbar = environment.Get(ModToolOpener.Key);
       if (toolbar != null)
-        return Compact(name, title, lead?.Invoke(environment), value(environment), () => toolbar.Open(title, tool, width, height));
+        return Compact(
+          name,
+          title,
+          lead?.Invoke(environment),
+          value(environment),
+          () => toolbar.Open(title, tool, width, height)
+        );
       ModEditorColumn column = environment.Get(ModEditorColumn.Key) ?? context.Column;
       if (column != null)
-        return Button(row, () => column.Open(title, tool, width, height), ButtonStyle.Plain)
+      {
+        void OpenColumn()
+        {
+          if (columnTool != null)
+            column.Open(title, columnTool, height: ToolHeight.Scroll);
+          else
+            column.Open(title, tool, width, height);
+        }
+        return Button(row, OpenColumn, ButtonStyle.Plain)
           .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
           .Named(name);
+      }
       State<bool> open = new(false);
       return Button(row, () => open.Value = !open.Value, ButtonStyle.Plain)
         .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
@@ -240,10 +258,7 @@ internal static class ModParts
 
   // In a toolbar: what leads the row and its value on a button as tall as the bar's, its name on the status line.
   private static View Compact(string name, string title, View lead, View value, Action open) =>
-    Button(
-        HStack(spacing: 8, lead, value).Padding(new Insets(0, 12, 0, 12)).Frame(minWidth: 44),
-        open
-      )
+    Button(HStack(spacing: 8, lead, value).Padding(new Insets(0, 12, 0, 12)).Frame(minWidth: 44), open)
       .Named(name)
       .Hint(title)
       .Frame(height: 40);
@@ -310,10 +325,10 @@ internal static class ModParts
   private static OverlayResolvedGradient NoGradient() => null;
 
   [ElementUI.Pure]
-  private static string PaintCaption(Paint paint)
+  private static string PaintCaption(Paint paint, bool gradient)
   {
     paint ??= Paint.Solid(Color.white);
-    if (paint.IsGradient)
+    if (gradient && paint.IsGradient)
       return L("그라디언트", "Gradient");
     return paint.Highlight
       ? L("하이라이트", "Highlight") + Percent(paint.Color.a)

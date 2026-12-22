@@ -52,9 +52,9 @@ internal interface IModEditorSurface
   void VariantGone(RectTransform place);
 
   /// <summary>A property column part was laid out in <paramref name="place"/>, holding <paramref name="rows"/>.</summary>
-  void InspectorShown(RectTransform place, View rows);
+  void InspectorShown(RectTransform place, View rows, System.Action<float> requestWidth);
 
-  void InspectorResized(RectTransform place, float height);
+  void InspectorResized(RectTransform place, float width, float height);
 
   void InspectorGone(RectTransform place);
 }

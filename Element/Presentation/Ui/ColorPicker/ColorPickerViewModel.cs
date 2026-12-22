@@ -38,6 +38,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   public ColorPickerViewModel()
   {
     Reset = Command(ResetColor);
+    MakeGradient = Command(() => Gradient?.MakeGradient());
     Close = Command(() => CloseRequested?.Invoke());
   }
 
@@ -72,6 +73,9 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
 
   /// <summary>The color is a gradient, shown on the color bar.</summary>
   public readonly State<bool> GradientOn = new(false);
+
+  /// <summary>A custom solid fill can be turned into a gradient in this picker.</summary>
+  public readonly State<bool> CanMakeGradient = new(false);
 
   /// <summary>The picked color of a gradient has a position its owner shows as a number.</summary>
   public readonly State<bool> PositionShown = new(false);
@@ -134,6 +138,9 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
   /// <summary>Puts the default color back.</summary>
   public Command Reset { get; }
 
+  /// <summary>Starts with two stops when the inspector has no formula dock.</summary>
+  public Command MakeGradient { get; }
+
   /// <summary>Asks the owner to close the picker.</summary>
   public Command Close { get; }
 
@@ -178,7 +185,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     }
   }
 
-  /// <summary>The color bar shows, in a picker laid out as two columns.</summary>
+  /// <summary>The picker can edit gradient stops in the color bar.</summary>
   public bool GradientShown
   {
     get => _gradientShown;
@@ -470,6 +477,7 @@ internal sealed class ColorPickerViewModel : ViewModel, IGradientBarHost
     OpacityOutside.Value = _allowOpacity && _externalOpacity;
     ResetShown.Value = !_sourceMode && !_allowOpacity && _hasDefault;
     GradientOn.Value = gradient;
+    CanMakeGradient.Value = _sourceMode && _gradientShown && !_followsHighlight && !gradient;
     PositionShown.Value = gradient && Gradient.HasPosition;
     BarHeight.Value = Gradient?.Height ?? 0;
     OpacityLabel.Value = OpacityName();

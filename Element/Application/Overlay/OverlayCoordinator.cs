@@ -18,6 +18,8 @@ internal sealed class OverlayCoordinator : IDisposable
   private readonly BpmFeature _bpm;
   private readonly ComboFeature _combo;
   private readonly TimingScaleFeature _timingScale;
+  private readonly MaxXAccuracyFeature _maxXAccuracy;
+  private readonly BestFeature _best;
   private readonly IOverlayFeature[] _all;
   private bool _visible;
   private bool _disposed;
@@ -30,7 +32,9 @@ internal sealed class OverlayCoordinator : IDisposable
     BpmFeature bpm,
     ComboFeature combo,
     TimingScaleFeature timingScale,
-    AttemptFeature attempt
+    AttemptFeature attempt,
+    MaxXAccuracyFeature maxXAccuracy,
+    BestFeature best
   )
   {
     _judgement = judgement;
@@ -38,14 +42,18 @@ internal sealed class OverlayCoordinator : IDisposable
     _bpm = bpm;
     _combo = combo;
     _timingScale = timingScale;
-    _all = new IOverlayFeature[] { judgement, status, bpm, combo, timingScale, attempt };
+    _maxXAccuracy = maxXAccuracy;
+    _best = best;
+    _all = new IOverlayFeature[] { judgement, status, bpm, combo, timingScale, attempt, maxXAccuracy, best };
   }
 
   /// <summary>A play starts on this tile, shown or not; the next Show draws it.</summary>
   public void BeginRun(int startFloor)
   {
-    if (!_disposed)
-      _status.BeginRun(startFloor);
+    if (_disposed)
+      return;
+    _status.BeginRun(startFloor);
+    _maxXAccuracy.BeginRun(startFloor);
   }
 
   public void Show()
@@ -91,16 +99,20 @@ internal sealed class OverlayCoordinator : IDisposable
     if (counts.HasValue)
       _judgement.Refresh(counts.Value);
     _combo.RegisterHit(hit);
+    _maxXAccuracy.RegisterHit(hit);
   }
 
-  /// <summary>A planet moved to the next tile: progress and timing scale.</summary>
+  /// <summary>A planet moved to the next tile: progress, its best, timing scale and the X-Accuracy still possible.</summary>
   public void RefreshFloor()
   {
+    _maxXAccuracy.LeaveStart();
     if (!IsVisible)
       return;
 
     _status.RefreshMetrics();
+    _best.Refresh();
     _timingScale.Refresh();
+    _maxXAccuracy.Refresh();
   }
 
   /// <summary>A hit finished and the chosen planet is the one that landed: its tile's BPM.</summary>
@@ -134,6 +146,7 @@ internal sealed class OverlayCoordinator : IDisposable
     _bpm.Refresh();
     _combo.Reset();
     _timingScale.Refresh();
+    _maxXAccuracy.Refresh();
   }
 
   public void Dispose()

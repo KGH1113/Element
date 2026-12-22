@@ -25,6 +25,7 @@ internal static class RunStateTests
     ReplaysShowTheRecordedAttempts();
     UnknownAttemptsShowAsDash();
     AttemptProviderCapturesAndRestores();
+    ReplaysShowTheRecordedBest();
     ProvidersFollowTufReplaysContract();
   }
 
@@ -60,7 +61,7 @@ internal static class RunStateTests
     var live = new FixedAttempts(new AttemptCounts(5, 9));
     var replayed = new ReplayedAttempts(live);
     int refreshes = 0;
-    var provider = new AttemptRunStateProvider(live, replayed, () => refreshes++);
+    var provider = new AttemptRunStateProvider(live, replayed, NoBest(), () => refreshes++);
 
     AttemptRunState captured = provider.CaptureRunState();
     Check(captured.Attempt == 5 && captured.FullAttempt == 9, "a run saves the counts the overlay shows");
@@ -87,9 +88,55 @@ internal static class RunStateTests
     Same(replayed.Read(), 5, 9, "the live counts come back after a render");
 
     Check(
-      new AttemptRunStateProvider(null, new ReplayedAttempts(null), null).CaptureRunState() == null,
+      new AttemptRunStateProvider(null, new ReplayedAttempts(null), NoBest(), null).CaptureRunState() == null,
       "without counting nothing is saved"
     );
+  }
+
+  // A replay shows the best as it was during the run: the record it started with, rising once passed.
+  private static void ReplaysShowTheRecordedBest()
+  {
+    var progress = new FixedProgress();
+    var store = new BestStore();
+    var bests = new BestTracker(progress, store);
+    var replayed = new ReplayedBest(bests, progress);
+    var provider = new AttemptRunStateProvider(
+      new FixedAttempts(new AttemptCounts(5, 9)),
+      new ReplayedAttempts(null),
+      replayed,
+      null
+    );
+    var run = new AttemptRun(new MapId(1, 2), new AttemptKey(0, 1), true, .01f);
+    bests.Begin(run);
+    Reach(.6f);
+    bests.Begin(run);
+    Check(provider.CaptureRunState().Best == .6f, "a run saves the best it starts with");
+    bests.End();
+    int saves = store.Saves;
+
+    provider.OnReplayBegin(render: false);
+    Check(replayed.Read() == null, "a replay shows no live best while its run's is on the way");
+    provider.OnReplayState(new AttemptRunState { Best = .2f }, 0);
+    Reach(.1f);
+    Check(replayed.Read() == .2f, "a replay shows the best its run started with");
+    Reach(.4f);
+    Check(replayed.Read() == .4f, "and raises it where the run passed it");
+    provider.OnReplayState(new AttemptRunState { Best = .2f }, 20_000_000);
+    Check(replayed.Read() == .2f, "a seek starts over from the saved best");
+    provider.OnReplayState(new AttemptRunState { Attempt = 2 }, 0);
+    Reach(.9f);
+    Check(replayed.Read() == null, "a run saved before bests were stays unknown");
+    provider.OnReplayState(null, 0);
+    Check(replayed.Read() == null, "and so does one saved without anything");
+    provider.OnReplayEnd();
+    Check(replayed.Read() == .6f && store.Saves == saves, "the live best comes back, untouched by the replay");
+    Check(new ReplayedBest(null, progress).Read() == null, "without counting the best is unknown");
+
+    void Reach(float value)
+    {
+      progress.Value = value;
+      replayed.Reach();
+    }
   }
 
   // TUFReplay finds these methods by name and maps the state's public fields; a rename here
@@ -131,6 +178,7 @@ internal static class RunStateTests
     foreach (FieldInfo field in state.GetFields(Public))
       Check(
         field.FieldType == typeof(int)
+          || field.FieldType == typeof(float?)
           || field.FieldType == typeof(bool)
           || field.FieldType == typeof(JudgementLimitAction)
           || field.FieldType == typeof(Dictionary<string, Dictionary<string, int>>),
@@ -146,6 +194,30 @@ internal static class RunStateTests
 
   private static void Same(AttemptCounts counts, int attempt, int full, string message) =>
     Check(!counts.IsUnknown && counts.Attempt == attempt && counts.FullAttempt == full, message);
+
+  private static ReplayedBest NoBest() => new(null, new FixedProgress());
+
+  private sealed class FixedProgress : IPlayProgressSource
+  {
+    public float Value;
+
+    public bool TryRead(out float progress)
+    {
+      progress = Value;
+      return true;
+    }
+  }
+
+  private sealed class BestStore : IBestStore
+  {
+    public int Saves;
+
+    public BestBook Load() => new();
+
+    public void Save(BestBook book) => Saves++;
+
+    public void Flush() { }
+  }
 
   private sealed class FixedAttempts : IAttemptSource
   {

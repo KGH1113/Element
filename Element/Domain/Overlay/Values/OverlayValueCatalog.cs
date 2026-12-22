@@ -48,7 +48,18 @@ internal static class OverlayValueCatalog
       0,
       OverlayRounding.Floor
     ),
+    // The farthest progress from this start at this speed, cut as the progress it is compared with.
+    Fraction(OverlayValueId.BestProgress, "progress-best", OverlayValueCategory.Progress, 72, 0, OverlayRounding.Floor),
     Fraction(OverlayValueId.Accuracy, "accuracy", OverlayValueCategory.Judgement, 99.5, 2, OverlayRounding.Truncate),
+    // What X-Accuracy can still end at; at the end it reads the same.
+    Fraction(
+      OverlayValueId.MaxAccuracy,
+      "accuracy-max",
+      OverlayValueCategory.Judgement,
+      99.7,
+      2,
+      OverlayRounding.Truncate
+    ),
     Judgment(OverlayValueId.Overload, "overload", 0),
     Judgment(OverlayValueId.TooEarly, "too-early", 0),
     Judgment(OverlayValueId.VeryEarly, "very-early", 0),

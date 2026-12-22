@@ -42,11 +42,13 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   private GameHud _gameHud;
 
   /// <param name="attempts">Null when attempt counting could not start.</param>
+  /// <param name="best">The best progress to show, live or a replayed run's.</param>
   /// <param name="video">A video rendered offline, which values follow while it renders.</param>
   public OverlayRuntime(
     Main main,
     Action<int> onTimeTick,
     IAttemptSource attempts,
+    IBestSource best,
     IRenderVideo video,
     KeyViewerCounts viewerCounts
   )
@@ -115,7 +117,9 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
         new BpmFeature(new BpmReader(), new BpmValues(values)),
         new ComboFeature(new ComboValues(values, SongTitleMirror.Create(Canvas.Root.transform, video))),
         new TimingScaleFeature(new TimingScaleReader(), new TimingScaleValues(values)),
-        new AttemptFeature(attempts, new AttemptValues(values))
+        new AttemptFeature(attempts, new AttemptValues(values)),
+        new MaxXAccuracyFeature(new MaxXAccuracyReader(), new MaxXAccuracyValues(values)),
+        new BestFeature(best, new BestValues(values))
       );
       _timeTicker = Canvas.Root.AddComponent<StatusTimeTicker>();
       _timeTicker.Initialize(onTimeTick, video);

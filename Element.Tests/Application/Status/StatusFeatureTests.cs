@@ -63,7 +63,9 @@ internal static class StatusFeatureTests
       new BpmFeature(new NoBpm(), new View<BpmSnapshot>()),
       new ComboFeature(new View<ComboSnapshot>()),
       new TimingScaleFeature(new NoTimingScale(), new View<TimingScaleSnapshot>()),
-      new AttemptFeature(new NoAttempts(), new View<AttemptCounts>())
+      new AttemptFeature(new NoAttempts(), new View<AttemptCounts>()),
+      new MaxXAccuracyFeature(new NoMaxXAccuracy(), new View<float?>()),
+      new BestFeature(new NoBest(), new View<float?>())
     );
 
   /// <summary>A level of 100 tiles whose planet sits where the test puts it.</summary>
@@ -109,6 +111,18 @@ internal static class StatusFeatureTests
   private sealed class NoAttempts : IAttemptSource
   {
     public AttemptCounts Read() => default;
+  }
+
+  private sealed class NoMaxXAccuracy : IMaxXAccuracySource
+  {
+    public float? Read(int? tile) => null;
+
+    public bool StaysOnTile(HitMargin hit) => false;
+  }
+
+  private sealed class NoBest : IBestSource
+  {
+    public float? Read() => null;
   }
 
   private sealed class View<T> : IOverlayView<T>

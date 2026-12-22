@@ -1,17 +1,18 @@
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using F = Element.Presentation.OverlayEditor.KeyViewerEditor.Column.KeyViewerFaceFields;
 using Page = Element.Presentation.OverlayEditor.KeyViewerEditor.Column.KeyViewerColumnPage;
 using Row = Element.Presentation.OverlayEditor.Parts.Inspector.InspectorRowStyle;
+using T = Element.Presentation.Localization.Strings.KeyViewerKeys;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -85,9 +86,9 @@ internal static class KeyViewerKeyPages
       () => edit.Binding(ghost),
       binding =>
         TextField(
-          L("표시 글자", "Label"),
+          T.Key.Caption,
           parts.Bind(F.DisplayText, ghost),
-          string.IsNullOrEmpty(binding) ? L("자동", "Automatic") : KeyViewerKeyNames.Display(binding)
+          string.IsNullOrEmpty(binding) ? Strings.Common.Automatic : KeyViewerKeyNames.Display(binding)
         )
     );
   }
@@ -121,15 +122,11 @@ internal static class KeyViewerKeyPages
     KeyViewerColumnEdit edit = parts.VM.Edit;
     return Stack(
       Row.Heading(() => StatName(edit.Get(F.StatKind, false))),
-      Picker(L("종류", "Kind"), StatKinds(), parts.Choice(F.StatKind, false)),
+      Picker(T.Stat.Kind, StatKinds(), parts.Choice(F.StatKind, false)),
       Switch(
         () => (int)edit.Get(F.StatKind, false),
         kind =>
-          TextField(
-            L("표시 글자", "Label"),
-            parts.Bind(F.DisplayText, false),
-            KeyViewerKeyNames.Stat((KeyViewerStatKind)kind)
-          )
+          TextField(T.Key.Caption, parts.Bind(F.DisplayText, false), KeyViewerKeyNames.Stat((KeyViewerStatKind)kind))
       ),
       PlaceRow(parts, true),
       LookRow(parts, false),
@@ -142,23 +139,17 @@ internal static class KeyViewerKeyPages
   {
     var edit = parts.VM.Edit;
     return Stack(
-      Row.Heading(L("그래프", "Graph")),
-      Picker(L("측정값", "Metric"), StatKinds(), parts.Choice(F.StatKind, false)),
+      Row.Heading(T.Graph.Title),
+      Picker(T.Graph.Metric, StatKinds(), parts.Choice(F.StatKind, false)),
       Picker(
-        L("모양", "Plot"),
-        new[] { L("선", "Line"), L("막대", "Bar") },
+        T.Graph.Plot,
+        new[] { T.Graph.Line, T.Graph.Bar },
         Binding.Create(() => edit.Get(F.Bars, false) ? 1 : 0, n => edit.Set(F.Bars, false, n == 1))
       ),
-      parts.ColorRow(L("그래프 색상", "Graph color"), F.GraphColor, false, "graph"),
-      Slider(
-        L("표시 구간", "History"),
-        parts.Bind(F.GraphSpeed, false),
-        KeyViewerGraph.MinSpeed,
-        KeyViewerGraph.MaxSpeed,
-        100
-      ),
-      If(() => !edit.Get(F.Bars, false), () => Toggle(L("평균선", "Average line"), parts.Bind(F.GraphAverage, false))),
-      Toggle(L("애니메이션", "Animation"), parts.Bind(F.GraphAnimated, false)),
+      parts.ColorRow(T.Graph.Color, F.GraphColor, false, "graph"),
+      Slider(T.Graph.Span, parts.Bind(F.GraphSpeed, false), KeyViewerGraph.MinSpeed, KeyViewerGraph.MaxSpeed, 100),
+      If(() => !edit.Get(F.Bars, false), () => Toggle(T.Graph.AverageLine, parts.Bind(F.GraphAverage, false))),
+      Toggle(T.Graph.Animation, parts.Bind(F.GraphAnimated, false)),
       PlaceRow(parts, true),
       LookRow(parts, false)
     );
@@ -167,14 +158,14 @@ internal static class KeyViewerKeyPages
   private static View VisualRows(KeyViewerColumnParts parts, bool knob)
   {
     KeyViewerColumnViewModel vm = parts.VM;
-    string title = knob ? L("노브", "Knob") : L("이미지", "Image");
+    string title = knob ? T.Knob.Title : Strings.Common.Image;
     View primary = parts.HasImages
-      ? parts.ImageRow(L("이미지", "Image"), F.IdleImage, F.IdleImageFit, false, false, "visual")
-      : Text(L("이미지 폴더를 열 수 없어요.", "The image folder is unavailable.")).Font(ElementUI.Font.Caption);
+      ? parts.ImageRow(Strings.Common.Image, F.IdleImage, F.IdleImageFit, false, false, "visual")
+      : Text(T.Images.NoFolder).Font(ElementUI.Font.Caption);
     View appearance = Stack(
       primary,
-      parts.ColorRow(L("배경", "Background"), F.IdleBackground, false, "visual background"),
-      Slider(L("둥글기", "Corners"), parts.Bind(F.Radius, false), 0, 100, 1),
+      parts.ColorRow(T.Look.Background, F.IdleBackground, false, "visual background"),
+      Slider(Strings.Common.Measure.Rounding, parts.Bind(F.Radius, false), 0, 100, 1),
       PlaceRow(parts, true)
     );
     if (!knob)
@@ -184,13 +175,13 @@ internal static class KeyViewerKeyPages
       Button(
           Row.Of(
             Row.Icon(UiIconKind.Knob, () => Colors.Foreground),
-            Row.Name(L("입력 축", "Axis"), () => Colors.Foreground),
+            Row.Name(T.Knob.Axis, () => Colors.Foreground),
             false,
             Row.Value(
               () =>
                 vm.Recording.Value == KeyViewerColumnViewModel.AxisRecording
-                  ? L("노브나 휠을 돌리세요", "Turn a knob or scroll")
-                  : vm.AxisName.Value,
+                  ? T.Knob.Turn
+                  : AxisText(vm.AxisId.Value, vm.AxisDevice.Value),
               () => vm.Recording.Value == KeyViewerColumnViewModel.AxisRecording ? Colors.Foreground : Colors.Muted
             )
           ),
@@ -199,8 +190,8 @@ internal static class KeyViewerKeyPages
         )
         .ButtonStyle(new ButtonSurfaceStyle(Row.Fill, Row.Radius))
         .Named("Record axis"),
-      NumberField(L("회전 배율", "Sensitivity"), parts.Bind(F.Sensitivity, false), .01f, 100),
-      Toggle(L("방향 반전", "Reverse"), parts.Bind(F.Reverse, false)),
+      NumberField(T.Knob.Sensitivity, parts.Bind(F.Sensitivity, false), .01f, 100),
+      Toggle(T.Knob.Reverse, parts.Bind(F.Reverse, false)),
       appearance
     );
   }
@@ -214,7 +205,7 @@ internal static class KeyViewerKeyPages
       Page.Place,
       false,
       UiIconKind.Pointer,
-      one ? KeyViewerPageNames.Name(Page.Place) : L("크기", "Size"),
+      one ? KeyViewerPageNames.Name(Page.Place) : Strings.Common.Measure.Size,
       one
         ? KeyViewerColumnParts.Value(() =>
           PlaceText(edit.Get(F.X, false), edit.Get(F.Y, false), edit.Get(F.Width, false), edit.Get(F.Height, false))
@@ -293,12 +284,12 @@ internal static class KeyViewerKeyPages
             NumberField("Y", parts.Bind(F.Y, false), -4000, 4000)
           )
       ),
-      NumberField(L("너비", "Width"), parts.Bind(F.Width, false), 1, 2000),
-      NumberField(L("높이", "Height"), parts.Bind(F.Height, false), 1, 2000),
-      NumberField(L("회전", "Rotation"), parts.Bind(F.Rotation, false), -360, 360),
+      NumberField(Strings.Common.Measure.Width, parts.Bind(F.Width, false), 1, 2000),
+      NumberField(Strings.Common.Measure.Height, parts.Bind(F.Height, false), 1, 2000),
+      NumberField(Strings.Common.Measure.Rotation, parts.Bind(F.Rotation, false), -360, 360),
       If(
         () => edit.KeyCount + edit.StatCount == 1,
-        () => TextField(L("레이어 이름", "Layer name"), parts.Bind(F.Layer, false), L("자동", "Automatic"))
+        () => TextField(T.Place.LayerName, parts.Bind(F.Layer, false), Strings.Common.Automatic)
       )
     );
   }
@@ -308,15 +299,15 @@ internal static class KeyViewerKeyPages
     KeyViewerColumnEdit edit = parts.VM.Edit;
     string name = ghost ? "Ghost " : "";
     View rows = Stack(
-      parts.ColorPair(L("배경", "Background"), F.IdleBackground, F.ActiveBackground, ghost, name + "background"),
-      parts.ColorPair(L("테두리", "Border"), F.IdleBorder, F.ActiveBorder, ghost, name + "border"),
-      Slider(L("테두리 두께", "Border width"), parts.Bind(F.BorderWidth, ghost), 0, 20, 1),
-      Slider(L("둥글기", "Corners"), parts.Bind(F.Radius, ghost), 0, 50, 1)
+      parts.ColorPair(T.Look.Background, F.IdleBackground, F.ActiveBackground, ghost, name + "background"),
+      parts.ColorPair(Strings.Common.Paint.Border, F.IdleBorder, F.ActiveBorder, ghost, name + "border"),
+      Slider(T.Look.BorderWidth, parts.Bind(F.BorderWidth, ghost), 0, 20, 1),
+      Slider(Strings.Common.Measure.Rounding, parts.Bind(F.Radius, ghost), 0, 50, 1)
     );
     if (!parts.HasImages)
       return rows;
     if (edit.StatCount > 0)
-      return Stack(rows, parts.ImageRow(L("이미지", "Image"), F.IdleImage, F.IdleImageFit, false, false, "idle"));
+      return Stack(rows, parts.ImageRow(Strings.Common.Image, F.IdleImage, F.IdleImageFit, false, false, "idle"));
     return Stack(
       rows,
       parts.PageRow(
@@ -333,32 +324,30 @@ internal static class KeyViewerKeyPages
   /// <summary>A picture for each state, and whether the key draws nothing at all in it.</summary>
   public static View Images(KeyViewerColumnParts parts, bool ghost)
   {
-    string idle = L("평소", "Idle"),
-      pressed = L("누를 때", "Pressed"),
-      name = ghost ? "ghost " : "";
+    string name = ghost ? "ghost " : "";
     return Stack(
-      KeyViewerColumnParts.Heading(idle),
+      KeyViewerColumnParts.Heading(T.Images.Idle),
       parts.ImageRow(
-        L("이미지", "Image"),
+        Strings.Common.Image,
         F.IdleImage,
         F.IdleImageFit,
         ghost,
         false,
         name + "idle",
-        L("이미지", "Image") + " · " + idle
+        T.Images.IdleTitle
       ),
-      Toggle(L("투명", "Transparent"), parts.Bind(F.IdleTransparent, ghost)),
-      KeyViewerColumnParts.Heading(pressed),
+      Toggle(T.Images.HideKey, parts.Bind(F.IdleTransparent, ghost)),
+      KeyViewerColumnParts.Heading(T.Images.Pressed),
       parts.ImageRow(
-        L("이미지", "Image"),
+        Strings.Common.Image,
         F.ActiveImage,
         F.ActiveImageFit,
         ghost,
         true,
         name + "pressed",
-        L("이미지", "Image") + " · " + pressed
+        T.Images.PressedTitle
       ),
-      Toggle(L("투명", "Transparent"), parts.Bind(F.ActiveTransparent, ghost))
+      Toggle(T.Images.HideKey, parts.Bind(F.ActiveTransparent, ghost))
     );
   }
 
@@ -366,10 +355,10 @@ internal static class KeyViewerKeyPages
   {
     string name = ghost ? "Ghost words" : "Words";
     return Stack(
-      parts.FontRow(L("폰트", "Font"), F.Font, ghost),
-      Slider(L("크기", "Size"), parts.Bind(F.FontSize, ghost), 6, 72, 1),
-      parts.ColorPair(L("색", "Color"), F.IdleText, F.ActiveText, ghost, name + " color"),
-      parts.Letters(L("스타일", "Style"), F.Bold, F.Italic, F.Underline, F.Strikethrough, ghost, name)
+      parts.FontRow(Strings.Common.Font, F.Font, ghost),
+      Slider(Strings.Common.Measure.Size, parts.Bind(F.FontSize, ghost), 6, 72, 1),
+      parts.ColorPair(Strings.Common.Paint.Color, F.IdleText, F.ActiveText, ghost, name + " color"),
+      parts.Letters(T.Look.Style, F.Bold, F.Italic, F.Underline, F.Strikethrough, ghost, name)
     );
   }
 
@@ -388,7 +377,7 @@ internal static class KeyViewerKeyPages
 
   // ---- Words ----
 
-  private static string[] StatKinds() => new[] { "KPS", L("평균", "Average"), L("최대", "Max"), L("합계", "Total") };
+  private static string[] StatKinds() => new[] { "KPS", T.Stat.Average, T.Stat.Max, T.Stat.Total };
 
   [ElementUI.Pure]
   private static int Picked(int keys, int stats, KeyViewerStat panel) =>
@@ -409,20 +398,20 @@ internal static class KeyViewerKeyPages
   private static string KeyHeading(string text, string binding)
   {
     string shown = string.IsNullOrEmpty(text) ? binding : text;
-    return string.IsNullOrEmpty(shown) ? L("고른 키", "Key") : L("고른 키", "Key") + " · \"" + shown + "\"";
+    return string.IsNullOrEmpty(shown) ? T.Heading.Key : T.Heading.NamedKey(shown);
   }
 
   [ElementUI.Pure]
   private static string SeveralHeading(int keys, int stats) =>
-    stats == 0 ? L("키 " + keys + "개", keys + " keys") : L((keys + stats) + "개 고름", (keys + stats) + " picked");
+    stats == 0 ? T.Heading.Keys(keys) : T.Heading.Selected(keys + stats);
 
   [ElementUI.Pure]
   public static string StatName(KeyViewerStatKind kind) =>
     kind switch
     {
-      KeyViewerStatKind.KpsAverage => L("평균 KPS", "Average KPS"),
-      KeyViewerStatKind.KpsMax => L("최대 KPS", "Max KPS"),
-      KeyViewerStatKind.Total => L("합계", "Total"),
+      KeyViewerStatKind.KpsAverage => T.Stat.AverageKps,
+      KeyViewerStatKind.KpsMax => T.Stat.MaxKps,
+      KeyViewerStatKind.Total => T.Stat.Total,
       _ => "KPS",
     };
 
@@ -437,7 +426,7 @@ internal static class KeyViewerKeyPages
   private static string WordsText(string font, float size)
   {
     string key = OverlayFontKey.Normalize(font);
-    string name = key.Length == 0 ? L("기본", "Default") : OverlayFonts.DisplayName(key);
+    string name = key.Length == 0 ? Strings.Common.DefaultFont : OverlayFonts.DisplayName(key);
     if (name.Length > 12)
       name = name.Substring(0, 11).TrimEnd() + "…";
     return name + " · " + Number(size);
@@ -445,22 +434,28 @@ internal static class KeyViewerKeyPages
 
   [ElementUI.Pure]
   private static string CounterText(KeyViewerCounterPlacement placement, KeyViewerCounterSide side) =>
-    (placement == KeyViewerCounterPlacement.Inside ? L("안", "Inside") : L("밖", "Outside"))
+    (placement == KeyViewerCounterPlacement.Inside ? T.Counter.Inside : T.Counter.Outside)
     + " · "
     + side switch
     {
-      KeyViewerCounterSide.Bottom => L("아래", "Bottom"),
-      KeyViewerCounterSide.Left => L("왼쪽", "Left"),
-      KeyViewerCounterSide.Right => L("오른쪽", "Right"),
-      _ => L("위", "Top"),
+      KeyViewerCounterSide.Bottom => Strings.Common.Place.Bottom,
+      KeyViewerCounterSide.Left => Strings.Common.Place.Left,
+      KeyViewerCounterSide.Right => Strings.Common.Place.Right,
+      _ => Strings.Common.Place.Top,
     };
 
   [ElementUI.Pure]
   private static string ImagesText(string idle, string active)
   {
     int count = (string.IsNullOrEmpty(idle) ? 0 : 1) + (string.IsNullOrEmpty(active) ? 0 : 1);
-    return count == 0 ? L("없음", "None") : L(count + "개", count + (count == 1 ? " picture" : " pictures"));
+    return count == 0 ? Strings.Common.None : T.Images.Count(count);
   }
+
+  [ElementUI.Pure]
+  private static string AxisText(string id, string device) =>
+    string.IsNullOrEmpty(id) ? Strings.Common.None
+    : id == KeyViewerVisual.Wheel ? T.Knob.MouseWheel
+    : device;
 
   [ElementUI.Pure]
   private static string Number(float value) => Mathf.Round(value * 10) / 10 + "";

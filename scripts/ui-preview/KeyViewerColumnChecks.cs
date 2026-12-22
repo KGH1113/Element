@@ -9,6 +9,7 @@ using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Infrastructure.Storage;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Images;
 using Element.Presentation.OverlayEditor.KeyViewerEditor;
@@ -138,7 +139,7 @@ namespace Element.Editor
         screen.Select(new[] { two });
         Shot("key");
         TMP_InputField label = panel.Root.GetComponentsInChildren<TMP_InputField>(false)
-          .First(input => input.name == "Text " + L(language, "표시 글자", "Label"));
+          .First(input => input.name == "Text " + Strings.KeyViewerKeys.Key.Caption);
         Assert(Field<object>(label, "m_TextViewportRectMask") != null, name + ": TMP initialized with a wired text viewport");
         if (caretOnly)
         {
@@ -515,7 +516,7 @@ namespace Element.Editor
         // One key: its rows.
         Assert(vm.Page.Value == (int)KeyViewerColumnPage.Rows, name + ": a picked key shows its rows");
         Frame("key");
-        Assert(Words(panel.Root).Contains(L("입력", "Input")) && Words(panel.Root).Contains("2"), name + ": the input row shows the key it is bound to");
+        Assert(Words(panel.Root).Contains(Strings.KeyViewerKeys.Key.Input) && Words(panel.Root).Contains("2"), name + ": the input row shows the key it is bound to");
 
         Tap("Place");
         Frame("place");
@@ -577,7 +578,7 @@ namespace Element.Editor
         Assert(Words(panel.Root).Contains("W"), name + ": the ghost's input shows W");
         Tap("Ghost look");
         Frame("ghost-look");
-        panel.Root.GetComponentsInChildren<SliderDrag>(false).First(slider => slider.name == "Slider " + L("테두리 두께", "Border width")).Moved(.35f, true);
+        panel.Root.GetComponentsInChildren<SliderDrag>(false).First(slider => slider.name == "Slider " + Strings.KeyViewerKeys.Look.BorderWidth).Moved(.35f, true);
         Assert(key.Ghost.Style.BorderWidth == 7 && key.Style.BorderWidth != 7, name + ": the ghost's slider moves the ghost's border, not its key's: "
           + key.Ghost.Style.BorderWidth);
         Back();
@@ -587,7 +588,7 @@ namespace Element.Editor
         // The fixture has no keyboard to read: while waiting, the column isn't ticked.
         Press(Row("Input"));
         Settle();
-        Assert(panel.Recording && panel.Typing && Words(panel.Root).Contains(L("키를 누르세요", "Press a key")), name + ": the input row waits for a key");
+        Assert(panel.Recording && panel.Typing && Words(panel.Root).Contains(Strings.KeyViewerKeys.Key.Press), name + ": the input row waits for a key");
         _refresh = Settle;
         SaveFrame(camera, texture, canvases, name + "-key-recording");
         CheckKeyViewerRows(panel, area, name + " key-recording");
@@ -670,7 +671,7 @@ namespace Element.Editor
           name + ": Add key adds one, and the canvas picks it");
         panel.Refresh();
         Settle();
-        Assert(vm.Page.Value == (int)KeyViewerColumnPage.Rows && Words(panel.Root).Contains(L("입력", "Input")),
+        Assert(vm.Page.Value == (int)KeyViewerColumnPage.Rows && Words(panel.Root).Contains(Strings.KeyViewerKeys.Key.Input),
           name + ": the new key's rows show");
       }
       finally

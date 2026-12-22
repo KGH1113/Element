@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using Element.Configuration.Gameplay;
 using Element.Domain.Tweaks;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Input;
 using ElementUI.Ugui;
@@ -39,15 +40,15 @@ namespace Element.Editor
       FitHost(check);
       SettingsWindowViewModel window = check.Model;
       TweaksViewModel tweaks = window.Tweaks;
-      Assert(window.Current == tweaks && tweaks.Title == "Tweaks", "Tweaks is shown under its own title");
+      Assert(window.Current == tweaks && tweaks.Title == Strings.Settings.Tweaks.Title, "Tweaks is shown under its own title");
 
       // Each link opens its page inside the window; Back comes back to Tweaks.
       var links = new (string Title, string Detail, SettingsPageViewModel Page)[]
       {
-        (L("에디터", "Editor tweaks"), L("선택 정보, 정밀 회전, 이벤트 좌표", "Selection info, fine rotation and event positions"), window.EditorTweaks),
-        (L("판정 표시", "Judgment visuals"), L("어떤 판정 문구를 보여줄지 선택합니다.", "Choose which judgment popups appear."), window.Judgment),
-        (L("행성", "Planet appearance"), L("공, 꼬리, 고리의 색상과 불투명도", "Body, trail and ring color & opacity"), window.Planets),
-        (L("채터 블로커", "Chatter blocker"), L("스위치가 튀어 한 번 누른 키가 두 번 입력되는 것을 막습니다.", "Stops a bouncing switch from counting one press twice."), window.Chatter),
+        (Strings.Settings.Tweaks.Editor, Strings.Settings.Tweaks.EditorDetail, window.EditorTweaks),
+        (Strings.Settings.Tweaks.Judgment, Strings.Settings.Tweaks.JudgmentDetail, window.Judgment),
+        (Strings.Settings.Tweaks.Planets, Strings.Settings.Tweaks.PlanetsDetail, window.Planets),
+        (Strings.Settings.Tweaks.Chatter, Strings.Settings.Tweaks.ChatterDetail, window.Chatter),
       };
       foreach (var link in links)
       {
@@ -68,16 +69,16 @@ namespace Element.Editor
 
       // Record mode everywhere; the trackpad only on macOS.
       bool mac = UnityEngine.Application.platform == RuntimePlatform.OSXEditor || UnityEngine.Application.platform == RuntimePlatform.OSXPlayer;
-      Assert(Switches(check).Count == (mac ? 2 : 1) && (Label(check, L("macOS 트랙패드", "macOS Trackpad")) != null) == mac,
+      Assert(Switches(check).Count == (mac ? 2 : 1) && (Label(check, Strings.Settings.Tweaks.Trackpad) != null) == mac,
         "Tweaks contains the trackpad switch only on macOS");
-      Pressable record = ButtonOf(check, L("녹화 모드", "Record mode"));
+      Pressable record = ButtonOf(check, Strings.Settings.Tweaks.RecordMode);
       Assert(!check.Settings.RecordMode && Press(record) && check.Settings.RecordMode, "a click on the record mode card turns it on");
       check.Settle();
       Assert(Press(SwitchIn(record)) && !check.Settings.RecordMode, "its switch turns it off again");
       check.Settle();
       if (mac)
       {
-        Pressable trackpad = ButtonOf(check, L("macOS 트랙패드", "macOS Trackpad"));
+        Pressable trackpad = ButtonOf(check, Strings.Settings.Tweaks.Trackpad);
         bool before = check.Settings.NativeEditorTrackpad;
         Assert(Press(SwitchIn(trackpad)) && check.Settings.NativeEditorTrackpad != before, "the trackpad switch flips the setting");
         check.Settle();
@@ -103,7 +104,7 @@ namespace Element.Editor
           Assert(card.xMax <= frame.xMax - 16 && !Truncated(Label(check, link.Detail)), "a link fits a narrow window: " + link.Title);
         }
         if (mac)
-          Assert(WorldRect(ButtonOf(check, L("macOS 트랙패드", "macOS Trackpad"))).yMax < WorldRect(ButtonOf(check, L("녹화 모드", "Record mode"))).yMin,
+          Assert(WorldRect(ButtonOf(check, Strings.Settings.Tweaks.Trackpad)).yMax < WorldRect(ButtonOf(check, Strings.Settings.Tweaks.RecordMode)).yMin,
             "the switches stack on a narrow window");
       });
       return count;

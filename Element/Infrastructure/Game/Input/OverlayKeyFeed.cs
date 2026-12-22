@@ -20,6 +20,8 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
   private readonly Func<long> _ticks;
   private readonly Func<KeyCode, bool> _down;
   private readonly Func<KeyCode, bool> _up;
+  private readonly Func<bool> _keyboardActive;
+  private readonly bool[] _polledDown;
   private int _count;
   private int _replayCount;
   private long _videoTicks;
@@ -47,7 +49,8 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
       () => DateTime.Now.Ticks,
       UnityEngine.Input.GetKeyDown,
       UnityEngine.Input.GetKeyUp,
-      MacViewerKeyState.Supported ? ReadMacKey : null
+      MacViewerKeyState.Supported ? ReadMacKey : null,
+      () => UnityEngine.Input.anyKey || UnityEngine.Input.anyKeyDown
     ) { }
 
   private static bool? ReadMacKey(KeyCode key, ushort usage) =>
@@ -59,7 +62,8 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
     Func<long> ticks,
     Func<KeyCode, bool> down,
     Func<KeyCode, bool> up,
-    Func<KeyCode, ushort, bool?> physical = null
+    Func<KeyCode, ushort, bool?> physical = null,
+    Func<bool> keyboardActive = null
   )
   {
     // Prepare the name tables before the player hits the first key.
@@ -69,8 +73,11 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
     _ticks = ticks;
     _down = down;
     _up = up;
+    _keyboardActive = keyboardActive;
     if (physical != null)
       _recovery = new ViewerKeyRecovery(physical);
+    else
+      _polledDown = new bool[(int)KeyCode.Mouse0];
   }
 
   // Discard hidden input before the first visible frame starts collecting keys.
@@ -189,7 +196,11 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
     reset |= blocked != _blocked;
     _blocked = blocked;
     if (reset)
+    {
       _recovery?.Reset();
+      if (_polledDown != null)
+        Array.Clear(_polledDown, 0, _polledDown.Length);
+    }
     if (blocked)
     {
       if (reset)
@@ -217,13 +228,22 @@ internal sealed class OverlayKeyFeed : IOverlayKeyEvents
       }
       Send(pump, code, down, HookTime(now, ticks, occurred));
     }
-    if (polling)
+    // Skip hundreds of native calls only when there can be neither a press
+    // nor an outstanding release. A tap within one frame can have both edges.
+    // Always run physical-key reconciliation, even on a quiet Unity frame.
+    if (polling && (pump.HasHeldKeys || _keyboardActive == null || _keyboardActive()))
       foreach (KeyCode code in Keyboard)
       {
-        bool down = _down(code),
-          up = _up(code);
+        // An unheld key's release cannot reach the pump. Always ask for
+        // both edges on a fresh press, including taps in a single frame.
+        bool down = _down(code);
+        if (!down && !(_recovery != null ? _recovery.MayRelease(code) : _polledDown[(int)code]))
+          continue;
+        bool up = _up(code);
         if (!down && !up)
           continue;
+        if (_polledDown != null)
+          _polledDown[(int)code] = !up;
         KeyCode key = _recovery?.PollKey(code, down, up) ?? code;
         if (down && _recovery?.AcceptEdge(key, true, now) != false)
           Send(pump, key, true, now);

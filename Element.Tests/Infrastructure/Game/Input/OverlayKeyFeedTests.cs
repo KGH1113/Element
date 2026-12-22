@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Element.Application.Input;
 using Element.Infrastructure.Game.Input;
 using Element.Tests.Support;
@@ -279,6 +280,135 @@ internal sealed class OverlayKeyFeedTests : IOverlayKeySubscriber
     Equal(1, ordinary._count);
     Equal(0, first._count);
     Equal(2, second._count);
+  }
+
+  [Suite("idle keyboard polling skips per-key checks but preserves taps, chords and last releases")]
+  public static void QuietPolling()
+  {
+    int checks = 0,
+      releases = 0;
+    bool active = false;
+    KeyCode down = KeyCode.None,
+      up = KeyCode.None;
+    var feed = new OverlayKeyFeed(
+      () => false,
+      () => false,
+      null,
+      k =>
+      {
+        checks++;
+        return k == down;
+      },
+      k =>
+      {
+        checks++;
+        releases++;
+        return k == up;
+      },
+      keyboardActive: () => active
+    );
+    var pump = new OverlayKeyPump { Source = feed };
+    var viewer = new OverlayKeyFeedTests();
+    pump.Subscribe(viewer);
+    for (int i = 0; i < 4096; i++)
+      pump.Tick(i, i);
+    Equal(0, checks);
+    active = true;
+    down = up = KeyCode.Space;
+    pump.Tick(4096, 4096);
+    Equal(2, viewer._count);
+    Check(checks > 0, "a quick tap is polled");
+    Equal(1, releases);
+    up = KeyCode.None;
+    down = KeyCode.A;
+    pump.Tick(4097, 4097);
+    down = KeyCode.S;
+    pump.Tick(4098, 4098);
+    Equal(2, pump.Held.Count);
+    down = KeyCode.None;
+    up = KeyCode.A;
+    pump.Tick(4099, 4099);
+    active = false;
+    up = KeyCode.S;
+    pump.Tick(4100, 4100);
+    Equal(6, viewer._count);
+    Equal(7, releases);
+    Check(!pump.HasHeldKeys, "last chord release reaches the overlay");
+    int afterRelease = checks;
+    pump.Tick(4101, 4101);
+    Equal(afterRelease, checks);
+
+    var tester = new OverlayKeyFeedTests();
+    pump.SetTest(tester, true, 4102);
+    active = true;
+    down = KeyCode.LeftControl;
+    up = KeyCode.None;
+    pump.Tick(4102, 4102);
+    Equal(0, pump.Held.Count);
+    active = false;
+    down = KeyCode.None;
+    up = KeyCode.LeftControl;
+    pump.Tick(4103, 4103);
+    Equal(2, tester._count);
+    Check(!tester.Seen().Down && !pump.HasHeldKeys, "a private test has its own final release");
+    pump.SetTest(tester, false, 4104);
+  }
+
+  private sealed class WatchedKeys : IOverlayKeyBindings, IOverlayKeySubscriber
+  {
+    public void CollectBindings(ISet<string> target)
+    {
+      for (int i = 0; i < 16; i++)
+        target.Add(KeyNames.Binding(KeyCode.A + i));
+    }
+
+    public void OnKey(in OverlayKeyEvent key) { }
+  }
+
+  [Suite("active fallback checks releases only for possible keys and recovers remapped releases")]
+  public static void HeldPolling()
+  {
+    foreach (bool mac in new[] { false, true })
+    {
+      int presses = 0,
+        releases = 0,
+        frame = 0;
+      bool Down(KeyCode k)
+      {
+        presses++;
+        return (k == KeyCode.W && frame == 0) || (k == KeyCode.Space && frame % 48 == 2);
+      }
+      bool Up(KeyCode k)
+      {
+        releases++;
+        return (k == KeyCode.W && frame == 479) || (k == KeyCode.Space && frame % 48 == 2);
+      }
+      var feed = new OverlayKeyFeed(() => false, () => false, null, Down, Up, mac ? (_, _) => null : null);
+      var pump = new OverlayKeyPump { Source = feed };
+      var subscriber = new OverlayKeyFeedTests();
+      pump.Subscribe(subscriber);
+      pump.Subscribe(new WatchedKeys());
+      for (int pass = 0; pass < 2; pass++)
+      {
+        presses = releases = 0;
+        long memory = GC.GetAllocatedBytesForCurrentThread();
+        for (frame = 0; frame < 480; frame++)
+          pump.Tick(pass * 480 + frame, frame / 480d);
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - memory;
+        Equal((pass + 1) * 22, subscriber._count);
+        Check(!pump.HasHeldKeys && !subscriber.Seen().Down, "All taps and last release delivered");
+        Check(presses > 0 && releases < presses / 5, "Poll all presses but avoid unrelated releases");
+        if (pass == 1)
+        {
+          Equal(0L, bytes);
+          Console.WriteLine(
+            $"Overlay active polling, physical recovery={mac}, 480 frames: {presses} presses + {releases} release checks vs {presses * 2} full checks"
+          );
+        }
+      }
+      if (!mac)
+        Equal(490, releases);
+    }
   }
 
   [Suite("the polling fallback, with no async input, reaches only the viewer being tested too")]

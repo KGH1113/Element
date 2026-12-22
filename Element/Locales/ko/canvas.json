@@ -2,7 +2,7 @@
   "toolbar": {
     "selectElement": "요소 선택",
     "selectedGroup": "묶음 · {{name}}",
-    "selectedCount": "{{count}}개 선택됨",
+    "selectedCount": "{{count}}개 선택",
     "storageHint": "요소가 함께 쓰는 값과 조건",
     "resetAll": "전체 초기화",
     "larger": "크기 키우기",

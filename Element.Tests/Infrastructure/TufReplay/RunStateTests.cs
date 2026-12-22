@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Element.Application.Attempts;
+using Element.Configuration.Gameplay;
 using Element.Domain.Attempts;
 using Element.Domain.Overlay.Values;
 using Element.Infrastructure.TufReplay;
@@ -98,8 +99,12 @@ internal static class RunStateTests
   {
     Contract(typeof(AttemptRunStateProvider), typeof(AttemptRunState), async: false);
     Contract(typeof(KeyCountRunStateProvider), typeof(KeyCountRunState), async: true);
+    Contract(typeof(JudgementLimitRunStateProvider), typeof(JudgementLimitRunState), async: false);
     Check(AttemptRunStateProvider.Id == "Element.Attempts", "the attempt state id is saved with every run");
     Check(KeyCountRunStateProvider.Id == "Element.KeyCounts", "the key count state id is saved with every run");
+    Check(JudgementLimitRunStateProvider.Id == "Element.JudgmentLimit", "the limit state id is saved with every run");
+    // TUFReplay saves the action by name: a renamed or removed one can't be read back.
+    Sequence(new[] { "Fail", "Restart", "Ignore" }, Enum.GetNames(typeof(JudgementLimitAction)));
   }
 
   private static void Contract(Type provider, Type state, bool async)
@@ -125,7 +130,10 @@ internal static class RunStateTests
     Check(state.GetConstructor(Type.EmptyTypes) != null, state.Name + " can be created when TUFReplay reads a run");
     foreach (FieldInfo field in state.GetFields(Public))
       Check(
-        field.FieldType == typeof(int) || field.FieldType == typeof(Dictionary<string, Dictionary<string, int>>),
+        field.FieldType == typeof(int)
+          || field.FieldType == typeof(bool)
+          || field.FieldType == typeof(JudgementLimitAction)
+          || field.FieldType == typeof(Dictionary<string, Dictionary<string, int>>),
         state.Name + "." + field.Name + " has a type TUFReplay stores"
       );
   }

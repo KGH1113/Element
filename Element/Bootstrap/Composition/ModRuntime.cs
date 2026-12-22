@@ -468,13 +468,14 @@ internal sealed class ModRuntime : IDisposable
   // Without a render runtime, Element stays out of rendered replays but keeps its run states.
   private KeyValuePair<string, object>[] CreateReplayProviders()
   {
-    var providers = new List<KeyValuePair<string, object>>(3)
+    var providers = new List<KeyValuePair<string, object>>(4)
     {
       new(
         AttemptRunStateProvider.Id,
         new AttemptRunStateProvider(_attempts, _replayedAttempts, () => _overlay?.RefreshAll())
       ),
       new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_viewerCounts.Counts, _overlayKeys)),
+      new(JudgementLimitRunStateProvider.Id, new JudgementLimitRunStateProvider(_judgementLimit)),
     };
     if (_render != null)
       providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys)));

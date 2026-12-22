@@ -12,6 +12,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Element.Application.Mods;
+using Element.Domain.Layout;
+using Element.Presentation.OverlayEditor.Canvas;
 using Element.Configuration.Overlay;
 using Element.Infrastructure.Mods;
 using Element.Presentation.Overlay.Mods;
@@ -624,6 +626,18 @@ namespace Element.Editor
         Assert(Shown(ScaleField(editor)) && ToolbarButton(editor, "Increase size").IsInteractable()
           && Field<bool>(Session(editor).Frames[IndexOf(editor, element)].Outline, "_handles"),
           "the card has scale controls and handles");
+        var canvas = Session(editor);
+        var drag = Field<CanvasDragInput>(editor, "_drag");
+        int cardIndex = IndexOf(editor, element);
+        Rect content = element.Bounds, outline = canvas.ResizeOutline(content);
+        Assert(canvas.Frames[cardIndex].Outline.rectTransform.sizeDelta == outline.size
+          && outline.width > content.width && outline.height > content.height,
+          "the selected frame leaves space for text at the edges");
+        Assert(drag.FindTarget(outline.min, out var nw) == cardIndex && nw == LayoutHandle.TopLeft
+          && drag.FindTarget(outline.max, out var se) == cardIndex && se == LayoutHandle.BottomRight,
+          "the visible handles hit the correct corners of the unpadded element");
+        Rect edge = new Rect(0, 0, canvas.ViewWidth, canvas.ViewHeight);
+        Assert(canvas.ResizeOutline(edge) == edge, "outlines cannot extend past the viewport");
         Assert(ToolbarModel(editor).CommitScale("75"), "the card can be scaled");
         Call(editor, "UpdateFrames");
         Settle();

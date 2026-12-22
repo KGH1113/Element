@@ -542,10 +542,13 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       if (!visible)
         continue;
       frame.Outline.color = peek ? UiPalette.Accent : Color.white;
+      bool resizable = _drag.Resizable(frame.Target);
       Rect bounds = frame.Target.Bounds;
+      if (selected && resizable)
+        bounds = _session.ResizeOutline(bounds);
       _session.SetRect(frame.Outline.rectTransform, bounds);
       frame.Outline.SetScale(_session.UiScale);
-      frame.Outline.SetHandles(_drag.Resizable(frame.Target));
+      frame.Outline.SetHandles(resizable);
       Rect panel = NativeExclusionBounds;
       frame.Outline.SetExclusion(new Rect(panel.x - bounds.x, -panel.yMax + bounds.y, panel.width, panel.height));
     }

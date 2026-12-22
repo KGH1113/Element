@@ -76,6 +76,20 @@ internal sealed class CanvasSession
 
   public float UiScale => Mathf.Clamp(ViewHeight / 1000f, 1f, 2f);
 
+  public float HandleReach => 10 * UiScale;
+
+  // A tightly measured label can touch all four edges. Keep the dashed stroke and
+  // handles out of the ink, within their hit area, and on screen at the edges.
+  public Rect ResizeOutline(Rect bounds)
+  {
+    float gap = HandleReach * .5f;
+    bounds.xMin -= Mathf.Clamp(bounds.xMin, 0, gap);
+    bounds.yMin -= Mathf.Clamp(bounds.yMin, 0, gap);
+    bounds.xMax += Mathf.Clamp(ViewWidth - bounds.xMax, 0, gap);
+    bounds.yMax += Mathf.Clamp(ViewHeight - bounds.yMax, 0, gap);
+    return bounds;
+  }
+
   public float ToolbarScale => Mathf.Min(UiScale, Mathf.Max(.4f, (ViewWidth - 16) / ToolbarWidth));
 
   /// <summary>Whether the view size is not the one last set.</summary>

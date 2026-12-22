@@ -35,7 +35,7 @@ internal sealed class StatusReader : IStatusSource
     if (float.IsNaN(xAccuracy) || float.IsInfinity(xAccuracy))
       xAccuracy = 1f;
 
-    return current.WithMetrics(_startProgress, progress, Mathf.Clamp01(xAccuracy), RDString.language);
+    return current.WithMetrics(_startProgress, progress, Mathf.Clamp01(xAccuracy));
   }
 
   public StatusSnapshot ReadTime(StatusSnapshot current, int? framesPerSecond = null)
@@ -74,11 +74,11 @@ internal sealed class StatusReader : IStatusSource
       }
 
       currentSeconds = Math.Min(currentSeconds, totalSeconds);
-      return current.WithTime(false, currentSeconds, totalSeconds, RDString.language);
+      return current.WithTime(false, currentSeconds, totalSeconds);
     }
 
     // A level without a song shows its map time in the time values too.
-    return hasMapTime ? current.WithTime(true, mapSeconds, mapTotalSeconds, RDString.language) : current;
+    return hasMapTime ? current.WithTime(true, mapSeconds, mapTotalSeconds) : current;
   }
 
   // Read the way JipperResourcePack reads it: the conductor's place in the level, up to the last tile.

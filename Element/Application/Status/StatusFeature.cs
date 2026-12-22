@@ -50,7 +50,6 @@ internal sealed class StatusFeature : IOverlayFeature
         && _snapshot.StartProgress == next.StartProgress
         && _snapshot.Progress == next.Progress
         && _snapshot.XAccuracy == next.XAccuracy
-        && _snapshot.Language == next.Language
       )
     )
       return;
@@ -79,7 +78,6 @@ internal sealed class StatusFeature : IOverlayFeature
         && _snapshot.MapTotalSeconds == next.MapTotalSeconds
         && _snapshot.HasFps == next.HasFps
         && (!next.HasFps || _snapshot.Fps == next.Fps)
-        && _snapshot.Language == next.Language
       )
     )
       return;

@@ -1,6 +1,7 @@
 using System.Text;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using UnityEngine;
 
@@ -257,7 +258,7 @@ internal sealed class OverlayValues
   /// </summary>
   public static void AppendSample(StringBuilder output, OverlayValueId id)
   {
-    OverlayLabels labels = OverlayLocalization.Get(RDString.language);
+    OverlayLabels labels = OverlayLocalization.Current;
     switch (id)
     {
       case OverlayValueId.ProgressLabel:
@@ -277,10 +278,7 @@ internal sealed class OverlayValues
           break;
         }
         output.Append('[');
-        OverlayTextComposer.AppendLiteral(
-          output,
-          RDString.language == SystemLanguage.Korean ? value.KoreanName : value.EnglishName
-        );
+        OverlayTextComposer.AppendLiteral(output, Locale.Korean ? value.KoreanName : value.EnglishName);
         output.Append(']');
         break;
     }

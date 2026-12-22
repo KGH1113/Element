@@ -2,11 +2,11 @@ using System.Text;
 using Element.Application.Overlay;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Status;
-using UnityEngine;
+using Element.Presentation.Localization;
 
 namespace Element.Presentation.Overlay.Values;
 
-// Progress, accuracy, time and FPS, with the labels in the game's language.
+// Progress, accuracy, time and FPS, with the labels in the language shown.
 internal sealed class StatusValues : IOverlayView<StatusSnapshot>
 {
   private static readonly OverlayValueId[] Live =
@@ -23,8 +23,8 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
   private readonly OverlayValues _values;
 
   private readonly StringBuilder _builder = new(32);
-  private bool _hasLastLanguage;
-  private SystemLanguage _lastLanguage;
+  private bool _labelled;
+  private bool _timeLabelled;
   private bool _hasLastTime;
   private bool _lastWasMapTime;
   private int _lastCurrentSeconds = -1;
@@ -35,6 +35,8 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
   public StatusValues(OverlayValues values)
   {
     _values = values;
+    // A play paused or over changes no number, so the labels follow the language on their own.
+    Locale.Changed += Relabel;
   }
 
   public void Show() { }
@@ -49,17 +51,15 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
 
   public void Render(StatusSnapshot snapshot)
   {
-    bool languageChanged = !_hasLastLanguage || _lastLanguage != snapshot.Language;
-    if (languageChanged)
+    if (!_labelled)
     {
-      OverlayLabels labels = OverlayLocalization.Get(snapshot.Language);
-      _values.Set(OverlayValueId.ProgressLabel, labels.Progress);
-      _values.Set(OverlayValueId.AccuracyLabel, labels.XAccuracy);
+      _labelled = true;
+      Relabel();
     }
     if (snapshot.HasMetrics)
       RenderMetrics(snapshot);
     if (snapshot.HasTime)
-      RenderTime(snapshot, languageChanged);
+      RenderTime(snapshot);
     if (snapshot.HasMapTime)
       RenderMapTime(snapshot);
     if (snapshot.HasFps && snapshot.Fps == StatusSnapshot.UnknownFps)
@@ -68,12 +68,21 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
       _values.Set(OverlayValueId.Fps, _builder.Clear().AppendInt(snapshot.Fps), snapshot.Fps);
     else
       _values.Clear(OverlayValueId.Fps);
-
-    _hasLastLanguage = true;
-    _lastLanguage = snapshot.Language;
   }
 
-  public void Dispose() { }
+  public void Dispose() => Locale.Changed -= Relabel;
+
+  // The labels stay after a play, so they are written again wherever they were.
+  private void Relabel()
+  {
+    if (!_labelled)
+      return;
+    OverlayLabels labels = OverlayLocalization.Current;
+    _values.Set(OverlayValueId.ProgressLabel, labels.Progress);
+    _values.Set(OverlayValueId.AccuracyLabel, labels.XAccuracy);
+    if (_timeLabelled)
+      _values.Set(OverlayValueId.TimeLabel, _lastWasMapTime ? labels.MapTime : labels.MusicTime);
+  }
 
   // Progress and X-Accuracy go in whole, as the game has them (its float percentages); they are
   // written and cut the game's way, and change only when they do at the finest a place reads them.
@@ -84,18 +93,17 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
     _values.SetNumber(OverlayValueId.Accuracy, snapshot.XAccuracy * 100f);
   }
 
-  private void RenderTime(StatusSnapshot snapshot, bool languageChanged)
+  private void RenderTime(StatusSnapshot snapshot)
   {
     if (
       _hasLastTime
-      && !languageChanged
       && _lastWasMapTime == snapshot.IsMapTime
       && _lastCurrentSeconds == snapshot.CurrentSeconds
       && _lastTotalSeconds == snapshot.TotalSeconds
     )
       return;
 
-    OverlayLabels labels = OverlayLocalization.Get(snapshot.Language);
+    OverlayLabels labels = OverlayLocalization.Current;
     _values.Set(OverlayValueId.TimeLabel, snapshot.IsMapTime ? labels.MapTime : labels.MusicTime);
     _values.Set(
       OverlayValueId.CurrentTime,
@@ -109,6 +117,7 @@ internal sealed class StatusValues : IOverlayView<StatusSnapshot>
     );
 
     _hasLastTime = true;
+    _timeLabelled = true;
     _lastWasMapTime = snapshot.IsMapTime;
     _lastCurrentSeconds = snapshot.CurrentSeconds;
     _lastTotalSeconds = snapshot.TotalSeconds;

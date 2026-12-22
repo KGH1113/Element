@@ -60,14 +60,36 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
   // in canvas units: the game window, or OrbitRender's video while it renders.
   private Rect Viewport => Rect.parent is RectTransform layer ? layer.rect : default;
 
-  /// <summary>Canvas pixels per canvas unit: the window's, or the video's while OrbitRender renders.</summary>
-  protected float CanvasScale
+  private UnityEngine.Canvas RootCanvas
   {
     get
     {
       if (_canvas == null)
         _canvas = Rect.GetComponentInParent<UnityEngine.Canvas>()?.rootCanvas;
-      return _canvas != null && _canvas.scaleFactor > 0 ? _canvas.scaleFactor : 1f;
+      return _canvas;
+    }
+  }
+
+  /// <summary>Canvas pixels per canvas unit: the window's, or the video's while OrbitRender renders.</summary>
+  protected float CanvasScale
+  {
+    get
+    {
+      UnityEngine.Canvas canvas = RootCanvas;
+      return canvas != null && canvas.scaleFactor > 0 ? canvas.scaleFactor : 1f;
+    }
+  }
+
+  // Pixels from the canvas's bottom to its top, which screen points count from. Not
+  // Screen.height: OrbitRender answers that with the video's height from the moment it
+  // prepares a render, while the canvas is still the window's.
+  private float CanvasPixelHeight
+  {
+    get
+    {
+      UnityEngine.Canvas canvas = RootCanvas;
+      float height = canvas != null ? canvas.pixelRect.height : 0;
+      return height > 0 ? height : Screen.height;
     }
   }
 
@@ -107,7 +129,7 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
       Rect.GetWorldCorners(_corners);
       Vector2 topLeft = RectTransformUtility.WorldToScreenPoint(null, _corners[1]);
       Vector2 bottomRight = RectTransformUtility.WorldToScreenPoint(null, _corners[3]);
-      return new Rect(topLeft.x, Screen.height - topLeft.y, bottomRight.x - topLeft.x, topLeft.y - bottomRight.y);
+      return new Rect(topLeft.x, CanvasPixelHeight - topLeft.y, bottomRight.x - topLeft.x, topLeft.y - bottomRight.y);
     }
   }
 
@@ -122,11 +144,12 @@ internal abstract class OverlayElementTarget : IOverlayLayoutTarget, IOverlayCov
         return RectBounds;
       Vector2 minimum = new(float.PositiveInfinity, float.PositiveInfinity);
       Vector2 maximum = new(float.NegativeInfinity, float.NegativeInfinity);
+      float height = CanvasPixelHeight;
       for (int i = 0; i < 4; i++)
       {
         Vector3 point = new((i & 1) == 0 ? local.xMin : local.xMax, i < 2 ? local.yMin : local.yMax, 0);
         Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, Rect.TransformPoint(point));
-        screen.y = Screen.height - screen.y;
+        screen.y = height - screen.y;
         minimum = Vector2.Min(minimum, screen);
         maximum = Vector2.Max(maximum, screen);
       }

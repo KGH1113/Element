@@ -62,6 +62,7 @@ const files = [
     .map(name => `Element/Presentation/Overlay/Values/${name}.cs`),
   'Element/Application/Rendering/IRenderVideo.cs',
   'Element/Presentation/Notices/UpdateStatusText.cs',
+  'Element/Presentation/Notices/EffectPresetShortcutNotice.cs',
   'Element/Infrastructure/Storage/BundlePlatform.cs',
   'Element/Infrastructure/Storage/KeyViewerRainBundle.cs',
   ...['OverlayFontCatalog', 'OverlayFontFolder', 'InstalledFontList', 'OverlayFontFiles', 'OverlayFontFaces', 'OverlayFontSampling', 'ProfileFileStore', 'OverlayImageFolder']

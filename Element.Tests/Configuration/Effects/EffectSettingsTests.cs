@@ -5,7 +5,7 @@ namespace Element.Tests.Configuration.Effects;
 
 /// <summary>
 /// Effect presets and how the game plays with them, one file per part: the presets,
-/// the level the game plays and the editor keeps, and preset shortcuts and zoom.
+/// the level the game plays and the editor keeps, preset shortcuts and zoom, and their words.
 /// </summary>
 internal static class EffectSettingsTests
 {
@@ -15,5 +15,6 @@ internal static class EffectSettingsTests
     EffectPresetTests.Run();
     EffectPlaybackTests.Run();
     EffectPresetShortcutTests.Run();
+    EffectTextTests.Run();
   }
 }

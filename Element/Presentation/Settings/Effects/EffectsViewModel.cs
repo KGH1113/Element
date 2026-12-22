@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Element.Configuration.Effects;
 using Element.Presentation.Settings.Window;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Effects;
 
 namespace Element.Presentation.Settings.Effects;
 
@@ -26,7 +26,7 @@ internal sealed class EffectsViewModel : SettingsPageViewModel
   public Command NewPreset { get; }
 
   public EffectsViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, "Effects")
+    : base(window, parent, T.Title)
   {
     HasPresets = Computed(() => Cards.Length > 0);
     Status = Computed(() => StatusOf(Settings.Effects.Enabled, Settings.Effects.ActivePresetId, Cards));
@@ -80,8 +80,8 @@ internal sealed class EffectsViewModel : SettingsPageViewModel
   private static string StatusOf(bool enabled, string activeId, PresetCardViewModel[] cards)
   {
     if (!enabled)
-      return L("끄면 맵의 원래 이펙트가 표시됩니다.", "Off · original map effects are shown.");
+      return T.Status.Off;
     PresetCardViewModel active = Array.Find(cards, card => card.Id == activeId);
-    return L("적용 프리셋: ", "Active preset: ") + active?.Name;
+    return T.Status.Active(name: active?.Name);
   }
 }

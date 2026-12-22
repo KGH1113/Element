@@ -1,0 +1,97 @@
+{
+  "title": "이펙트",
+  "removal": "이펙트 제거",
+  "status": {
+    "off": "레벨의 이펙트가 그대로 나와요",
+    "active": "적용 프리셋: {{name}}"
+  },
+  "presets": "프리셋",
+  "newPreset": "새 프리셋",
+  "empty": "첫 프리셋을 만들어 보세요.",
+  "appliesAtStart": "레벨을 시작하거나 다시 시작하면 적용돼요.",
+  "card": {
+    "removes": "이펙트 {{count}}개 제거",
+    "active": "적용 중",
+    "selectedOff": "선택됨 · 꺼짐",
+    "notSelected": "선택 안 됨"
+  },
+  "defaultPreset": {
+    "removeAll": "모두 제거",
+    "noFilters": "필터 제거",
+    "onlyTiles": "타일만 남기기"
+  },
+  "editor": {
+    "editTitle": "프리셋 편집",
+    "intro": "이 프리셋으로 제거할 이펙트를 골라 주세요.",
+    "namePlaceholder": "프리셋 이름",
+    "cameraZoom": "카메라 확대",
+    "shortcutHint": "누르면 이 프리셋을 적용하고, 다시 누르면 이펙트 제거를 꺼요. 플레이 중에는 동작하지 않아요.",
+    "shortcutExample": "왼쪽 Alt + 1",
+    "shortcutPrompt": "눌러서 단축키 지정",
+    "nameEmpty": "프리셋 이름을 입력해 주세요.",
+    "nameTooLong": "이름은 {{limit, number}}자까지 쓸 수 있어요.",
+    "nameTaken": "같은 이름의 프리셋이 있어요. 다른 이름을 입력해 주세요."
+  },
+  "notice": {
+    "preset": "이펙트 프리셋: {{name}}",
+    "removalOff": "이펙트 제거 꺼짐",
+    "notSaved": "저장하지 못했어요. 모드 폴더의 쓰기 권한을 확인해 주세요."
+  },
+  "nameById": {
+    "CameraMotion": "카메라 이동",
+    "ScreenFlash": "플래시",
+    "ScreenShake": "화면 흔들기",
+    "Filters": "화면 필터",
+    "AdvancedFilters": "고급 필터",
+    "Backgrounds": "배경과 비디오",
+    "Decorations": "장식",
+    "HitboxDecorations": "히트박스 장식",
+    "Particles": "파티클",
+    "TrackAnimations": "타일 애니메이션",
+    "TrackMovement": "타일 이동",
+    "TrackPosition": "타일 위치",
+    "TrackColors": "타일 색",
+    "TrackOpacity": "타일 불투명도",
+    "PlanetOrbit": "공전 가감속",
+    "PlanetScale": "행성 크기",
+    "PlanetRadius": "행성 반경",
+    "HitSounds": "히트사운드와 사운드",
+    "HoldSounds": "홀드 소리",
+    "HideIcons": "판정·아이콘 숨기기",
+    "RepeatEvents": "이벤트 반복",
+    "FrameRate": "초당 프레임",
+    "Checkpoints": "체크포인트"
+  },
+  "descriptionById": {
+    "CameraMotion": "카메라가 레벨 연출대로 움직이지 않고, 정한 확대 비율로 행성을 따라가요.",
+    "ScreenFlash": "화면 앞뒤가 번쩍이지 않아요.",
+    "ScreenShake": "화면이 흔들리지 않아요.",
+    "Filters": "필터, 블룸, 거울의 방, 화면 바둑판식 배열·스크롤을 제거해요.",
+    "AdvancedFilters": "고급 필터 설정의 필터를 제거해요.",
+    "Backgrounds": "배경 이미지와 비디오 배경 대신 단색 배경이 나와요.",
+    "Decorations": "장식을 숨겨요. 히트박스 장식과 플레이 조건에 쓰는 장식은 남겨요.",
+    "HitboxDecorations": "닿으면 죽거나 이벤트가 실행되는 장식을 제거해요. 레벨 플레이가 달라져요.",
+    "Particles": "파티클 장식과 파티클 이벤트를 제거해요.",
+    "TrackAnimations": "레벨 중간의 타일 애니메이션 변경을 무시해요. 지나간 타일은 바로 사라져요.",
+    "TrackMovement": "타일이 움직이거나 돌거나 크기가 바뀌지 않아요.",
+    "TrackPosition": "길 위치 이벤트를 제거해요. 타일 배치가 달라질 수 있어요.",
+    "TrackColors": "타일이 기본 색과 스타일로 나와요.",
+    "TrackOpacity": "타일을 투명하게 바꾸는 설정을 무시하고 불투명도 100%로 보여 줘요.",
+    "PlanetOrbit": "행성 공전의 가감속을 바꾸는 이벤트를 제거해요.",
+    "PlanetScale": "행성이 커지거나 작아지지 않아요.",
+    "PlanetRadius": "행성 반경 변경을 제거해요. 타일 배치가 달라질 수 있어요.",
+    "HitSounds": "히트사운드 설정과 사운드 재생 이벤트를 제거해요.",
+    "HoldSounds": "홀드 소리 설정 이벤트를 제거해요.",
+    "HideIcons": "판정이나 타일 아이콘을 숨기는 이벤트를 무시해요.",
+    "RepeatEvents": "이벤트가 반복되지 않고 한 번만 실행돼요.",
+    "FrameRate": "레벨이 정한 초당 프레임을 무시해요.",
+    "Checkpoints": "체크포인트를 제거해요. 다시 시도하면 처음부터 시작해요."
+  },
+  "groupById": {
+    "Screen": "화면",
+    "Scene": "배경·장식",
+    "Track": "타일",
+    "Planets": "행성",
+    "Other": "기타"
+  }
+}

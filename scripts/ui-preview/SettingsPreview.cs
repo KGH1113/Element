@@ -28,6 +28,7 @@ using System.Reflection;
 using System.Collections.Generic;
 using Element.Configuration;
 using Element.Configuration.Effects;
+using Element.Presentation.Notices;
 using Element.Presentation.Ui.Popovers;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Elements;
@@ -2573,9 +2574,8 @@ namespace Element.Editor
       UiTheme.SetHighlight(new ElementSettings().HighlightColor);
       var notice = new UiToast(font, () => true);
       Assert(notice.Root == null, "the notice builds nothing until it is first shown");
-      bool korean = language == SystemLanguage.Korean;
-      notice.Show((korean ? "이펙트 프리셋: " : "Effect preset: ") + "Remove All",
-        korean ? "레벨을 시작하거나 재시작하면 반영됩니다." : "Takes effect when a level starts or restarts.");
+      (string title, string detail) = EffectPresetShortcutNotice.For(new EffectSettings().Presets[0], true, true);
+      notice.Show(title, detail);
       notice.Resize(width, height);
       GameObject root = notice.Root;
       Canvas canvas = root.GetComponent<Canvas>();

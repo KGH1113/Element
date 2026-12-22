@@ -2,7 +2,7 @@ using System;
 using Element.Configuration.Effects;
 using Element.Presentation.Ui.Input;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Effects;
 
 namespace Element.Presentation.Settings.Effects;
 
@@ -22,7 +22,7 @@ internal sealed class PresetCardViewModel : ViewModel
 
   public Computed<bool> Selected { get; }
 
-  /// <summary>Active, Selected · Off, or Click to apply.</summary>
+  /// <summary>Active, Selected · Off, or Not selected.</summary>
   public Computed<string> State { get; }
 
   /// <summary>Selects the preset and turns effect removal on.</summary>
@@ -45,14 +45,14 @@ internal sealed class PresetCardViewModel : ViewModel
   /// <summary>Takes the preset's name, effects and shortcut as they are now.</summary>
   public void Show(EffectPreset preset)
   {
-    Name = preset.Name;
-    Removes = EffectCatalog.Count(preset.Effects) + L("개 효과 제거", " effects removed");
+    Name = EffectPresetNames.Of(preset);
+    Removes = T.Card.Removes(EffectCatalog.Count(preset.Effects));
     Shortcut = preset.HasShortcut ? ShortcutKeys.TextLabel(preset.ShortcutKey, preset.ShortcutModifier) : "";
   }
 
   [ElementUI.Pure]
   private static string StateOf(bool selected, bool enabled) =>
-    !selected ? L("선택하여 적용", "Click to apply")
-    : enabled ? L("적용 중", "Active")
-    : L("선택됨 · 꺼짐", "Selected · Off");
+    !selected ? T.Card.NotSelected
+    : enabled ? T.Card.Active
+    : T.Card.SelectedOff;
 }

@@ -1,6 +1,6 @@
 using Element.Configuration.Effects;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Effects;
 
 namespace Element.Presentation.Settings.Effects;
 
@@ -8,8 +8,21 @@ namespace Element.Presentation.Settings.Effects;
 internal sealed class EffectChoiceViewModel : ViewModel
 {
   public readonly EffectDefinition Definition;
-  public readonly string Title;
-  public readonly string Description;
+
+  // The flag's name, which the locale files list the effect's words under.
+  private readonly string _id;
+
+  public string Title
+  {
+    [ElementUI.Pure]
+    get => T.NameById(_id);
+  }
+
+  public string Description
+  {
+    [ElementUI.Pure]
+    get => T.DescriptionById(_id);
+  }
 
   /// <summary>The draft removes this effect.</summary>
   public bool Removed;
@@ -17,7 +30,6 @@ internal sealed class EffectChoiceViewModel : ViewModel
   public EffectChoiceViewModel(EffectDefinition definition)
   {
     Definition = definition;
-    Title = L(definition.NameKo, definition.Name);
-    Description = L(definition.DescriptionKo, definition.Description);
+    _id = definition.Flag.ToString();
   }
 }

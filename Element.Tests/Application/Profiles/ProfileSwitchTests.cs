@@ -12,6 +12,7 @@ using Element.Configuration.Overlay;
 using Element.Configuration.Profiles;
 using Element.Domain.Layout;
 using Element.Domain.Tweaks;
+using Element.Presentation.Settings.Effects;
 using static Element.Tests.Application.Profiles.ProfileFixtures;
 using static Element.Tests.Support.Assert;
 
@@ -108,7 +109,7 @@ internal static class ProfileSwitchTests
 
     EffectSettings effects = new();
     EffectSettings other = new();
-    Check(new EffectPresetLibrary(other).TryAdd("Mine", out _, out _), "a preset can be added");
+    Check(new EffectPresetLibrary(other, EffectPresetNames.Of).TryAdd("Mine", out _, out _), "a preset can be added");
     other.Enabled = true;
     List<EffectPreset> presets = effects.Presets;
     SettingsCopy.Into(effects, other);
@@ -168,7 +169,10 @@ internal static class ProfileSwitchTests
     settings.Gameplay.Judgement.HideMiss = true;
     settings.Gameplay.Editor.FineRotation = true;
     settings.Effects.Enabled = true;
-    Check(new EffectPresetLibrary(settings.Effects).TryAdd("Stream only", out _, out _), "a preset can be added");
+    Check(
+      new EffectPresetLibrary(settings.Effects, EffectPresetNames.Of).TryAdd("Stream only", out _, out _),
+      "a preset can be added"
+    );
     // An element goes; the game's own pieces at the back of the list are never removed.
     settings.OverlayLayouts.Remove(settings.OverlayLayouts.Find(layout => !GameParts.Is(layout)));
     settings.Gameplay.Chatter.WindowMs = ChatterFilter.MinimumWindowMs;

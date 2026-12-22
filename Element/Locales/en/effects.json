@@ -1,0 +1,98 @@
+{
+  "title": "Effects",
+  "removal": "Effect removal",
+  "status": {
+    "off": "Off · levels show their own effects",
+    "active": "Active preset: {{name}}"
+  },
+  "presets": "Presets",
+  "newPreset": "New preset",
+  "empty": "Create your first preset.",
+  "appliesAtStart": "Applies when a level starts or restarts.",
+  "card": {
+    "removes_one": "{{count}} effect removed",
+    "removes_other": "{{count}} effects removed",
+    "active": "Active",
+    "selectedOff": "Selected · Off",
+    "notSelected": "Not selected"
+  },
+  "defaultPreset": {
+    "removeAll": "Remove All",
+    "noFilters": "No Filters",
+    "onlyTiles": "Only Tiles"
+  },
+  "editor": {
+    "editTitle": "Edit preset",
+    "intro": "Choose the effects this preset removes.",
+    "namePlaceholder": "Preset name",
+    "cameraZoom": "Camera zoom",
+    "shortcutHint": "Press it to apply this preset, and again to turn effect removal off. It doesn't work during play.",
+    "shortcutExample": "Left Alt + 1",
+    "shortcutPrompt": "Click to set a shortcut",
+    "nameEmpty": "Give this preset a name.",
+    "nameTooLong": "Use {{limit, number}} characters or fewer.",
+    "nameTaken": "Another preset has this name. Choose a different one."
+  },
+  "notice": {
+    "preset": "Effect preset: {{name}}",
+    "removalOff": "Effect removal off",
+    "notSaved": "Couldn't save. Check that the mod folder is writable."
+  },
+  "nameById": {
+    "CameraMotion": "Move Camera",
+    "ScreenFlash": "Flash",
+    "ScreenShake": "Shake Screen",
+    "Filters": "Screen filters",
+    "AdvancedFilters": "Advanced filters",
+    "Backgrounds": "Backgrounds and video",
+    "Decorations": "Decorations",
+    "HitboxDecorations": "Hitbox decorations",
+    "Particles": "Particles",
+    "TrackAnimations": "Track animations",
+    "TrackMovement": "Move Track",
+    "TrackPosition": "Position Track",
+    "TrackColors": "Track colors",
+    "TrackOpacity": "Track opacity",
+    "PlanetOrbit": "Orbit easing",
+    "PlanetScale": "Planet size",
+    "PlanetRadius": "Planet radius",
+    "HitSounds": "Hitsounds and sounds",
+    "HoldSounds": "Hold sounds",
+    "HideIcons": "Hidden judgments and icons",
+    "RepeatEvents": "Repeat Events",
+    "FrameRate": "Frame rate",
+    "Checkpoints": "Checkpoints"
+  },
+  "descriptionById": {
+    "CameraMotion": "The camera follows the planets at your zoom instead of the level's camera moves.",
+    "ScreenFlash": "No flashes, in front of or behind the level.",
+    "ScreenShake": "The screen doesn't shake.",
+    "Filters": "No filters, Bloom, Hall of Mirrors, Tile Screen or Scroll Screen.",
+    "AdvancedFilters": "No filters from Set Filter Advanced.",
+    "Backgrounds": "A plain color replaces background images and video.",
+    "Decorations": "Hides decorations, except those with hitboxes or used by gameplay conditions.",
+    "HitboxDecorations": "Removes decorations that kill or trigger events on touch. This changes how the level plays.",
+    "Particles": "Removes particle emitters and particle events.",
+    "TrackAnimations": "Ignores mid-level track animation changes. Passed tiles fade out at once.",
+    "TrackMovement": "Tiles don't move, rotate or change size.",
+    "TrackPosition": "Removes Position Track events. The path layout may change.",
+    "TrackColors": "Tiles keep the default color and style.",
+    "TrackOpacity": "Ignores the level's tile opacity changes and keeps it at 100%.",
+    "PlanetOrbit": "Removes events that change the easing of the planets' orbit.",
+    "PlanetScale": "The planets don't grow or shrink.",
+    "PlanetRadius": "Removes planet radius changes. The path layout may change.",
+    "HitSounds": "Removes Set Hitsound and Play Sound events.",
+    "HoldSounds": "Removes Set Hold Sound events.",
+    "HideIcons": "Ignores events that hide judgment text or tile icons.",
+    "RepeatEvents": "Events run once instead of repeating.",
+    "FrameRate": "Ignores the frame rate the level sets.",
+    "Checkpoints": "Removes checkpoints, so retries start from the beginning."
+  },
+  "groupById": {
+    "Screen": "Screen",
+    "Scene": "Scene",
+    "Track": "Track",
+    "Planets": "Planets",
+    "Other": "Other"
+  }
+}

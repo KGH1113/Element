@@ -2,8 +2,8 @@ using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
 using static Element.Presentation.Ui.Declarative.Controls.SwitchCards;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Effects;
 
 namespace Element.Presentation.Settings.Effects;
 
@@ -18,20 +18,11 @@ internal sealed class EffectsView : View<EffectsViewModel>
   public override View Body =>
     VStack(
       spacing: 12,
-      SwitchCard(
-        L("이펙트 제거", "Effect removal"),
-        () => VM.Status.Value,
-        Bind(() => VM.Settings.Effects.Enabled),
-        () => VM.HasPresets.Value
-      ),
+      SwitchCard(T.Removal, () => VM.Status.Value, Bind(() => VM.Settings.Effects.Enabled), () => VM.HasPresets.Value),
       HStack(
-          Text(L("프리셋", "Presets")).Font(Font.Heading),
+          Text(T.Presets).Font(Font.Heading),
           Spacer(),
-          Button(
-              Text(L("프리셋 추가", "New preset")).Frame(maxWidth: float.PositiveInfinity),
-              () => VM.NewPreset,
-              ButtonStyle.Prominent
-            )
+          Button(Text(T.NewPreset).Frame(maxWidth: float.PositiveInfinity), () => VM.NewPreset, ButtonStyle.Prominent)
             .Frame(width: 156, height: 44)
         )
         .Padding(new Insets(4, 0, 4, 0)),
@@ -39,20 +30,9 @@ internal sealed class EffectsView : View<EffectsViewModel>
         () => VM.HasPresets.Value,
         // Three columns where three fit; 226 keeps the widest window (936) at three.
         () => Grid(minColumnWidth: 192, spacing: 12, maxColumns: 3, ForEach(() => VM.Cards, card => card.Id, Card)),
-        () =>
-          Text(L("첫 프리셋을 만들어 보세요.", "Create your first preset."))
-            .Font(Font.Heading)
-            .Foreground(Colors.Muted)
-            .Padding(new Insets(16, 0, 16, 0))
+        () => Text(T.Empty).Font(Font.Heading).Foreground(Colors.Muted).Padding(new Insets(16, 0, 16, 0))
       ),
-      Text(
-          L(
-            "변경 사항은 레벨을 시작하거나 재시작할 때 적용됩니다.",
-            "Changes take effect when a level starts or restarts."
-          )
-        )
-        .Font(Font.Caption)
-        .Foreground(Colors.Muted)
+      Text(T.AppliesAtStart).Font(Font.Caption).Foreground(Colors.Muted)
     );
 
   /// <summary>A preset's card: click to apply; the pencil edits it; a bar on the left marks the selected one.</summary>

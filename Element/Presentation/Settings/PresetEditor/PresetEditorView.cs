@@ -1,12 +1,13 @@
 using Element.Configuration.Effects;
+using Element.Presentation.Localization;
 using Element.Presentation.Settings.Effects;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
 using static Element.Presentation.Ui.Declarative.Controls.SwitchCards;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Effects;
 
 namespace Element.Presentation.Settings.PresetEditor;
 
@@ -31,10 +32,7 @@ internal sealed class PresetEditorView : View<PresetEditorViewModel>
       If(
         () => VM.NameProblem.Value.Length > 0,
         () => Text(() => VM.NameProblem.Value).Font(Font.Caption).Foreground(Colors.Danger),
-        () =>
-          Text(L("이 프리셋에서 제거할 이펙트를 선택하세요.", "Choose the effects this preset removes."))
-            .Font(Font.Caption)
-            .Foreground(Colors.Muted)
+        () => Text(T.Editor.Intro).Font(Font.Caption).Foreground(Colors.Muted)
       ),
       ViewThatFits(TabBar(6).Frame(minWidth: 600, maxWidth: float.PositiveInfinity), TabBar(3)),
       // Each tab is made on first use and retains its view state while inactive.
@@ -53,12 +51,12 @@ internal sealed class PresetEditorView : View<PresetEditorViewModel>
   // The name, Save and, for a saved preset, Delete; on narrow windows Save and Delete go under the name.
   private View Identity(bool wide)
   {
-    View name = TextField(Bind(() => VM.Name), L("프리셋 이름", "Preset name"))
+    View name = TextField(Bind(() => VM.Name), T.Editor.NamePlaceholder)
       .CharacterLimit(EffectSettings.MaximumNameLength)
       .FocusOn(() => VM.FocusName)
       .Frame(maxWidth: float.PositiveInfinity);
     View save = Button(
-        Text(L("저장", "Save preset")).Frame(maxWidth: float.PositiveInfinity),
+        Text(Strings.Common.Save).Frame(maxWidth: float.PositiveInfinity),
         () => VM.Save,
         ButtonStyle.Prominent
       )
@@ -114,13 +112,13 @@ internal sealed class PresetEditorView : View<PresetEditorViewModel>
     SwitchCard(() => slot.Value.Title, () => slot.Value.Description, Bind(() => slot.Value.Removed));
 
   private static View EffectCard(EffectChoiceViewModel choice) =>
-    SwitchCard(choice.Title, choice.Description, Bind(() => choice.Removed));
+    SwitchCard(() => choice.Title, () => choice.Description, Bind(() => choice.Removed));
 
   // The zoom follows the planets once camera movement is removed; it is off until then.
   private View Zoom() =>
     VStack(
         spacing: 8,
-        Text(L("카메라 확대", "Camera zoom")).Font(Font.Caption).Foreground(Colors.Muted),
+        Text(T.Editor.CameraZoom).Font(Font.Caption).Foreground(Colors.Muted),
         // The typed field shows the number, so the slider leaves out its own.
         HStack(
           spacing: 12,
@@ -148,15 +146,8 @@ internal sealed class PresetEditorView : View<PresetEditorViewModel>
   private View ShortcutTab() =>
     VStack(
         spacing: 8,
-        Text(L("단축키", "Shortcut")).Font(Font.Heading.Sized(17)),
-        Text(
-            L(
-              "누르면 이 프리셋을 적용하고, 한 번 더 누르면 이펙트 제거를 끕니다. 플레이 중에는 동작하지 않습니다.",
-              "Press it to apply this preset, and again to turn effect removal off. It does nothing during play."
-            )
-          )
-          .Font(Font.Caption)
-          .Foreground(Colors.Muted),
+        Text(Strings.Common.Shortcut).Font(Font.Heading.Sized(17)),
+        Text(T.Editor.ShortcutHint).Font(Font.Caption).Foreground(Colors.Muted),
         new ShortcutField(VM.Shortcut, UiIconKind.Close).Padding(new Insets(8, 0, 0, 0))
       )
       .Padding(16)

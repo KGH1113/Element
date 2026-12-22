@@ -46,7 +46,9 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     printf 'pre-push: these commits credit an AI co-author; reword them first:\n%s\n' "$credited" >&2
     exit 1
   fi
-  if changed_files "$local_sha" "$remote_sha" | grep -Eq "$MOD_PATHS"; then
+  # No -q: grep would stop at the first match, git would die of the closed pipe,
+  # and pipefail would turn a large push into "nothing changed".
+  if changed_files "$local_sha" "$remote_sha" | grep -E "$MOD_PATHS" >/dev/null; then
     needs_check=true
   fi
 done

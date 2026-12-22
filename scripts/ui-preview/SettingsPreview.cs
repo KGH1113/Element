@@ -214,6 +214,7 @@ namespace Element.Editor
       RenderNotice(1280, 720, SystemLanguage.Korean, "notice-ko-720");
       RenderNotice(360, 720, SystemLanguage.English, "notice-en-compact");
       CheckElementNoteModMove();
+      CheckLanguageChange();
       UiTidyAudit.Write(Path.Combine(_output, "ui-audit.txt"));
       ElementUI.Runtime.ErrorReported -= RecordUiError;
       ElementUI.Runtime.CheckPlacement = false;

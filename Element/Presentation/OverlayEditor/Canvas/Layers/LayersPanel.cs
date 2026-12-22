@@ -32,7 +32,7 @@ internal sealed class LayersPanel : IPopover
   private readonly LayerThumbnails _thumbnails;
   private ScreenPanel _panel;
   private int _historyVersion = -1;
-  private int _themeVersion = -1;
+  private UiLook _look;
   private ICanvasActions _canvas;
   private LayerRowViewModel[] _rows;
   private bool _dragging,
@@ -75,7 +75,7 @@ internal sealed class LayersPanel : IPopover
   {
     Close();
     _canvas = canvas;
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     ViewModel = new LayersViewModel(_session, _selection, _kinds, canvas);
     ViewModel.Refresh();
     _panel = new ScreenPanel("Layers", _session.Root.transform, UiPalette.Toolbar, keyboard: false);
@@ -119,8 +119,8 @@ internal sealed class LayersPanel : IPopover
       ViewModel.Hover(null);
       return;
     }
-    // Drawn in the highlight color it was opened in; opened again in a new one.
-    if (_themeVersion != UiTheme.Version && !ElementUI.DragSession.Active)
+    // Drawn in the highlight color and language it was opened in; opened again in others.
+    if (!_look.IsCurrent && !ElementUI.DragSession.Active)
     {
       Open(_canvas);
       return;

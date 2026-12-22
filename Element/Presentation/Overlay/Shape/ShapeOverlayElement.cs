@@ -35,7 +35,7 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   private readonly OverlayShapeSettings _resolved = new();
   private readonly OverlayShapeResolver _formulas = new();
 
-  private int _themeVersion = -1;
+  private UiLook _look;
   private float _resolvedScale = -1;
   private bool _preview;
   private bool _usesImages;
@@ -153,7 +153,7 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
   {
     if (Shape == null)
       return;
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _resolvedScale = EffectiveScale;
     IOverlayNumberSource source = _preview ? _values?.WithSamples : _values;
     _formulas.Resolve(Shape, source, _resolvedScale, _resolved);
@@ -186,13 +186,13 @@ internal sealed class ShapeOverlayElement : OverlayElementTarget
       ContentSizeChanged();
   }
 
-  /// <summary>Redraws when its values, the highlight color or (for formulas) its scale changed; a mask test otherwise.</summary>
+  /// <summary>Redraws when its values, the highlight color, the language or (for formulas) its scale changed; a mask test otherwise.</summary>
   public override void Refresh(OverlayValueMask changes, bool settle = false)
   {
     FollowGrowth(changes, _preview ? _values?.WithSamples : _values);
     FollowFields(changes);
     if (
-      _themeVersion != UiTheme.Version
+      !_look.IsCurrent
       || changes.Overlaps(_formulas.Mask)
       || (_usesImages && _images != null && _images.Version != _imagesVersion)
       || (!_formulas.Mask.IsEmpty && !Mathf.Approximately(_resolvedScale, EffectiveScale))

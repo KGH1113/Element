@@ -43,7 +43,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
   private int _restoreSelectionFrame = -1;
   private int _screenWidth;
   private int _screenHeight;
-  private int _highlightVersion = -1;
+  private UiLook _look;
 
   /// <param name="apply">Applies the settings after a change.</param>
   /// <param name="save">Writes the settings file; false when it couldn't.</param>
@@ -87,7 +87,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
     _root.SetActive(false);
   }
 
-  /// <summary>Builds the window's screen: on first use, and again when the highlight color or motion setting changed.</summary>
+  /// <summary>Builds the window's screen: on first use, and again when the highlight color or the language changed.</summary>
   private void Mount()
   {
     _model?.Dispose();
@@ -104,7 +104,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
         .Animation(Motion.CriticallyDamped(.24f, 32), () => _appeared.Value)
     );
     _host.Root.Edited += _model.Changed;
-    _highlightVersion = UiTheme.Version;
+    _look = UiLook.Now;
   }
 
   public bool IsOpen => _root != null && _root.activeSelf;
@@ -117,7 +117,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
     UnityModManagerNet.UnityModManager.UI.Instance?.ToggleWindow(false);
     EnsureEventSystem();
     _previousSelection = Selected();
-    if (_highlightVersion != UiTheme.Version)
+    if (!_look.IsCurrent)
       Mount();
     SyncMotion();
     SetVisible(true);
@@ -186,18 +186,27 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
   private void Changed()
   {
     _apply();
-    // The highlight color is drawn into the window; a new one needs the window
-    // built again, on the page the player was on.
-    if (_highlightVersion != UiTheme.Version)
-    {
-      int page = System.Array.IndexOf(_model.Pages, _model.Current);
-      Mount();
-      _model.Opened();
-      if (page > 0 && page < _model.Pages.Length)
-        _model.Show(_model.Pages[page]);
-      ElementUI.Runtime.Probe();
-    }
+    // The highlight color is drawn into the window; a new one needs the window built again.
+    if (!_look.IsCurrent)
+      Redraw();
     SyncMotion();
+  }
+
+  // Built again on the page the player was on.
+  private void Redraw()
+  {
+    CancelCapture();
+    SettingsWindowViewModel before = _model;
+    int page = System.Array.IndexOf(before.Pages, before.Current);
+    bool editingPreset = ReferenceEquals(before.Current, before.PresetEditor);
+    Mount();
+    _model.Opened();
+    _model.Resized(_window.sizeDelta.x);
+    if (editingPreset)
+      _model.PresetEditor.Resume(before.PresetEditor);
+    else if (page > 0 && page < _model.Pages.Length)
+      _model.Show(_model.Pages[page]);
+    ElementUI.Runtime.Probe();
   }
 
   private void SyncMotion()
@@ -246,6 +255,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
     }
     if (!IsOpen)
       return;
+    FollowLook();
     EnsureEventSystem();
     if (UnityEngine.Input.GetKeyDown(KeyCode.Escape))
     {
@@ -268,6 +278,13 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
       FitWindow();
     _model.Current.Tick();
     UiInputCapture.RestoreCursor();
+  }
+
+  // Once a frame while open: what changed outside the window, such as the game's language, draws it again.
+  private void FollowLook()
+  {
+    if (!_look.IsCurrent && !ElementUI.DragSession.Active)
+      Redraw();
   }
 
   // Static so the runtime can watch the shortcut before the window is built.

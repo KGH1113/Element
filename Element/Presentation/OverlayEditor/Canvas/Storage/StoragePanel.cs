@@ -25,8 +25,8 @@ internal sealed class StoragePanel : IPopover
     _grab;
   private bool _placed;
   private float _placedScale;
-  private int _version,
-    _theme;
+  private int _version;
+  private UiLook _look;
   private string _reveal;
   private int _layoutPasses;
 
@@ -63,7 +63,7 @@ internal sealed class StoragePanel : IPopover
   public void Open()
   {
     Close();
-    _theme = UiTheme.Version;
+    _look = UiLook.Now;
     _model = new StoragePanelViewModel(_entries, Close);
     Refresh();
     _panel = new ScreenPanel("Storage", _session.Root.transform, UiPalette.Toolbar, keyboard: false, radius: 16);
@@ -111,7 +111,7 @@ internal sealed class StoragePanel : IPopover
       Dragging = false;
       return;
     }
-    if (_theme != UiTheme.Version)
+    if (!_look.IsCurrent)
     {
       Open();
       return;

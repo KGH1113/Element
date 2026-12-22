@@ -5,6 +5,7 @@ using Element.Application.Layout;
 using Element.Configuration;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.AddMenu;
@@ -66,6 +67,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
   private string _openingColor;
   private string _openingFont;
   private GameObject _ownedEvents;
+  private int _language;
   private FloatScene _float;
   private bool _previousCursorVisible;
   private CursorLockMode _previousCursorLock;
@@ -259,6 +261,7 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
       return;
     OverlayCanvasHost host = _session.Host;
     _guides.HideSpacing();
+    FollowLanguage();
     EnsureEvents();
     if (_session.ViewportChanged(Screen.width, Screen.height))
       Resize(Screen.width, Screen.height);
@@ -355,6 +358,16 @@ internal sealed class OverlayEditorScreen : ICanvasContext, ICanvasActions, IDis
     TrackPointer(CanvasSession.Mouse);
     _keyboard.Handle();
     UpdateFrames();
+  }
+
+  // What is open over the canvas, and the popovers kept for later, have the other language's words.
+  private void FollowLanguage()
+  {
+    if (_language == Locale.Version)
+      return;
+    _language = Locale.Version;
+    ClosePopovers();
+    _popovers.Dispose();
   }
 
   // Who the pointer belongs to: a drag in progress, a toolbar, the order panel, or the canvas.

@@ -27,6 +27,17 @@ internal sealed class PopoverStack
     _dismissible.Add(dismissible);
   }
 
+  /// <summary>Forgets <paramref name="popover"/>, as when its owner lets it go.</summary>
+  public void Remove(IPopover popover)
+  {
+    int at = _popovers.IndexOf(popover);
+    if (at < 0)
+      return;
+    _popovers.RemoveAt(at);
+    _dismissible.RemoveAt(at);
+    _opened.Remove(popover);
+  }
+
   /// <summary>Forgets every popover, as when the screen is built again.</summary>
   public void Clear()
   {

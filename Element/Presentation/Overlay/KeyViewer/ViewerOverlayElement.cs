@@ -3,6 +3,7 @@ using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Mods;
@@ -27,9 +28,9 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   private bool _preview;
   private int _advanced = -1;
   private Vector2 _size;
-  private string _label;
   private ModBodyPanel _placeholder;
   private string _placeholderLine;
+  private int _language;
 
   public ViewerOverlayElement(Transform parent, OverlayCanvasHost host)
     : base(parent, "Key viewer")
@@ -38,7 +39,7 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     _host.ViewerCounts.Reset += Restart;
   }
 
-  public override string Label => _label ?? L("키뷰어", "Key viewer");
+  public override string Label => _tab != null ? NameOf(_tab) : L("키뷰어", "Key viewer");
   public string TabId => _tab?.Id;
   public float ReferenceScale => KeyViewerScale.Valid(Settings?.KeyViewer?.ReferenceScale ?? 0);
 
@@ -82,7 +83,6 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     {
       Stop();
       _tab = null;
-      _label = null;
       _size = EmptySize;
       ShowPlaceholder();
       return;
@@ -94,7 +94,6 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
     _tab = tab.Clone();
     _notes = notes.Clone();
     _padding = viewers.Padding;
-    _label = NameOf(tab);
     _play = _host.ViewerCounts.Create(_tab, _notes);
     _drawing = new KeyViewerDrawing(Rect, _host.Fonts, _host.Images, _host.ViewerRainShader)
     {
@@ -123,11 +122,12 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
   // In the editor only: a viewer that draws nothing shows a labeled box, so it can still be found.
   private void ShowPlaceholder()
   {
+    _language = Locale.Version;
     string line =
       !_preview || !Enabled || Settings == null ? null
       : _tab == null ? L("키뷰어 없음", "No key viewer")
       : Shows(_tab) ? null
-      : L(_label + " · 키 없음", _label + " · No keys");
+      : L(Label + " · 키 없음", Label + " · No keys");
     if (line == null)
     {
       _placeholderLine = null;
@@ -154,6 +154,9 @@ internal sealed class ViewerOverlayElement : OverlayElementTarget
 
   public override void Refresh(OverlayValueMask changes, bool settle)
   {
+    // The box's words; a viewer with no tab has nothing else to redraw.
+    if (_preview && _language != Locale.Version)
+      ShowPlaceholder();
     if (!Enabled || _play == null)
       return;
     FollowGrowth(changes, FieldValues);

@@ -85,11 +85,20 @@ internal sealed class CanvasPopovers
     }
   }
 
+  /// <summary>
+  /// Lets the color and font popovers go: they write their words when made, so
+  /// after a language change they are made again on their next use.
+  /// </summary>
   public void Dispose()
   {
+    Stack.Remove(_colorPopover);
+    Stack.Remove(_fontPopover);
     _colorPopover?.Dispose();
     _fontPopover?.Dispose();
     _fontUi?.Dispose();
+    _colorPopover = null;
+    _fontPopover = null;
+    _fontUi = null;
   }
 
   private static bool InScreenRect(IPopover popover, Vector2 screen) =>

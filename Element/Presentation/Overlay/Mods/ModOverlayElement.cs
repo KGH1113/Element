@@ -5,6 +5,7 @@ using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
@@ -36,6 +37,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private readonly ModBodyPanel _placeholder;
   private string _placeholderLine;
   private Vector2 _placeholderSize;
+  private int _language;
   private ElementClass _class;
   private OverlayElement _instance;
   private string _loaded;
@@ -229,6 +231,9 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       ApplyContent();
       return;
     }
+    // Before the returns below: without its mod the box still says why.
+    if (_preview && _language != Locale.Version)
+      ShowPlaceholder();
     if (_instance == null || _faulted || !Enabled)
       return;
     Show();
@@ -454,6 +459,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   // In the editor, a box saying why the element is empty; in the game, nothing.
   private void ShowPlaceholder()
   {
+    _language = Locale.Version;
     string line = _preview && !Drawn ? PlaceholderLine : null;
     if (line == null)
     {

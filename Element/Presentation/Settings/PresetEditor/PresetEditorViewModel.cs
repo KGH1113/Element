@@ -148,6 +148,19 @@ internal sealed class PresetEditorViewModel : SettingsPageViewModel
     Window.Show(this);
   }
 
+  /// <summary>Opens the draft <paramref name="before"/> held, as when the window is built again.</summary>
+  public void Resume(PresetEditorViewModel before)
+  {
+    Edit(before._editing);
+    Name = before.Name;
+    Zoom = before.Zoom;
+    ShortcutKey = before.ShortcutKey;
+    ShortcutModifier = before.ShortcutModifier;
+    for (int i = 0; i < Choices.Length; i++)
+      Choices[i].Removed = before.Choices[i].Removed;
+    Tab = before.Tab;
+  }
+
   /// <summary>Every tab press ends shortcut capture, including pressing the selected tab.</summary>
   public void SelectTab(int tab)
   {

@@ -33,6 +33,7 @@ internal sealed class MoveScreen : IDisposable
   private GameObject _ownedEvents;
   private int _width,
     _height;
+  private UiLook _look;
 
   /// <param name="about">Element's version and the system, added to a copied error.</param>
   /// <param name="windows">Whether the game runs on Windows, where a locked Mods folder opens as administrator.</param>
@@ -48,7 +49,8 @@ internal sealed class MoveScreen : IDisposable
     _font = font;
     _reduceMotion = reduceMotion ?? (() => false);
     _about = about ?? "";
-    _windows = windows ?? UnityEngine.Application.platform is RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor;
+    _windows =
+      windows ?? UnityEngine.Application.platform is RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor;
   }
 
   public bool IsOpen => _root != null;
@@ -76,32 +78,40 @@ internal sealed class MoveScreen : IDisposable
     RectPeer.Stretch(dim.rectTransform, 0, 0, 0, 0);
     dim.color = new Color(0, 0, 0, .5f);
     dim.raycastTarget = true;
-    _model = new MoveViewModel(
-      _install,
-      Close,
-      Copy,
-      () => Time.unscaledTime,
-      _reduceMotion,
-      _windows
-    );
+    _model = new MoveViewModel(_install, Close, Copy, () => Time.unscaledTime, _reduceMotion, _windows);
     _card = new ScreenPanel("Card", _root.transform, UiPalette.Surface, keyboard: true, radius: 16);
     _card.Root.anchorMin = _card.Root.anchorMax = _card.Root.pivot = new Vector2(.5f, .5f);
-    _card.Mount(
-      new ElementBackend(new ElementTheme(UiFonts.Choose(_font), _reduceMotion())),
-      new MoveView(_model),
-      _model,
-      MoveView.Width,
-      followsContent: true
-    );
-    // A row opening or a failure line showing changes the card's height: the card follows at once.
-    if (_card.Host?.Root != null)
-      _card.Host.Root.ContentSizeChanged += size => Fit(new Vector2(size.Width, size.Height));
+    MountCard();
     if (UnityEngine.Application.isPlaying)
     {
       EnsureEventSystem();
       UiInputCapture.Begin();
     }
     Resize(Screen.width, Screen.height);
+  }
+
+  // The highlight color or the language changed: the card is made again, showing the same moment.
+  private void FollowLook()
+  {
+    if (_root == null || _look.IsCurrent)
+      return;
+    MountCard();
+    Fit(_card.Size);
+  }
+
+  private void MountCard()
+  {
+    _look = UiLook.Now;
+    _card.Mount(
+      new ElementBackend(new ElementTheme(UiFonts.Choose(_font), _reduceMotion())),
+      new MoveView(_model),
+      null,
+      MoveView.Width,
+      followsContent: true
+    );
+    // A row opening or a failure line showing changes the card's height: the card follows at once.
+    if (_card.Host?.Root != null)
+      _card.Host.Root.ContentSizeChanged += size => Fit(new Vector2(size.Width, size.Height));
   }
 
   public void Close()
@@ -111,6 +121,7 @@ internal sealed class MoveScreen : IDisposable
     EventSystem.current?.SetSelectedGameObject(null);
     _card.Dispose();
     _card = null;
+    _model.Dispose();
     _model = null;
     _root.SetActive(false);
     RectPeer.DestroyObject(_root);
@@ -133,6 +144,7 @@ internal sealed class MoveScreen : IDisposable
       _model.Primary();
     else if (Input.GetKeyDown(KeyCode.Escape))
       _model.Secondary();
+    FollowLook();
     if (_root != null && (_width != Screen.width || _height != Screen.height))
       Resize(Screen.width, Screen.height);
     UiInputCapture.RestoreCursor();

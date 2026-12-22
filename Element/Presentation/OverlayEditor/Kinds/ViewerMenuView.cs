@@ -45,8 +45,8 @@ internal sealed class ViewerMenuView : View<ViewerMenuViewModel>
                     .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
                   Text(hint).Font(Font.Caption).Foreground(Colors.Muted).LineLimit(1)
                 )
-                .Padding(0, 10)
-                .Frame(width: 268, height: 38),
+                // A plain row keeps less room beside its words than the picked one: both start at the same place.
+                .Padding(0, selected ? 0 : 4),
               () => VM.Pick(tab),
               selected ? ButtonStyle.Standard : ButtonStyle.Row
             )

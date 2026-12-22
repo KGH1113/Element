@@ -61,6 +61,7 @@ internal sealed class ModRuntime : IDisposable
   private AttemptRunReader _attemptRuns;
   private AttemptTracker _attempts;
   private HitTextHideSync _hitTextSync;
+  private JudgementLimitRun _judgementLimit;
   private OverlayRuntime _overlay;
   private OverlayKeyFeed _overlayKeys;
   private KeyViewerCountFile _viewerCounts;
@@ -141,6 +142,10 @@ internal sealed class ModRuntime : IDisposable
         gameHitText,
         () => _settingsUi?.Save()
       );
+      // Without its hooks the game isn't held to a limit, and no run may be saved as limited.
+      bool limits = !FailedPatchGroups.Contains(PatchGroupNames.JudgementLimit);
+      _judgementLimit = new JudgementLimitRun(() => limits ? _main.Settings.Gameplay.JudgementLimit : null);
+      GameHooks.JudgementLimit = new JudgementLimiter(_judgementLimit, _main.LogException);
       SceneManager.sceneUnloaded += OnSceneUnloaded;
       _sceneHooked = true;
       KeyboardChatterBlockerCheck.WarnIfLoaded(_main.LogWarning);
@@ -463,13 +468,14 @@ internal sealed class ModRuntime : IDisposable
   // Without a render runtime, Element stays out of rendered replays but keeps its run states.
   private KeyValuePair<string, object>[] CreateReplayProviders()
   {
-    var providers = new List<KeyValuePair<string, object>>(3)
+    var providers = new List<KeyValuePair<string, object>>(4)
     {
       new(
         AttemptRunStateProvider.Id,
         new AttemptRunStateProvider(_attempts, _replayedAttempts, () => _overlay?.RefreshAll())
       ),
       new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_viewerCounts.Counts, _overlayKeys)),
+      new(JudgementLimitRunStateProvider.Id, new JudgementLimitRunStateProvider(_judgementLimit)),
     };
     if (_render != null)
       providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys)));

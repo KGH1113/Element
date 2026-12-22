@@ -38,6 +38,9 @@ Element의 모든 한국어·영어 문구는 이 표의 말을 써요. 게임�
 | --- | --- | --- |
 | Competitive Mode | 경쟁 모드 / Competitive Mode | `pauseMenu.settings.enableCompetitiveMode` |
 | Hide Judgment Text | 판정 텍스트 숨기기 / Hide Judgment Text | `pauseMenu.settings.hideHitMargin` |
+| Limit Judgments | 얼불춤의 판정 제한 / ADOFAI's Limit Judgments (Element의 판정 제한과 이름이 같음) | `pauseMenu.settings.hitMarginLimit` |
+| Restart | 재시작 / restart | `pauseMenu.restart` |
+| Fail | 실패 / fail (`죽음` 아님) | `editor.KillPlayer.failMessage` |
 | No Fail | 실패 방지 모드 / No Fail | `cls.noFailMode` |
 | Difficulty | 난이도 / difficulty | `editor.difficulty` |
 | Lenient / Normal / Strict | 느슨 / 보통 / 엄격 | `enum.Difficulty.*` |
@@ -157,6 +160,9 @@ Element의 모든 한국어·영어 문구는 이 표의 말을 써요. 게임�
 | 게임플레이 | tweaks | 설정의 게임플레이 구역 |
 | 에디터 편의 기능 | editor tweaks | |
 | 판정 표시 | judgment visuals | |
+| 판정 제한 | judgment limit | 허용 / 제한 = Allowed / Limited |
+| 바로 재시작 | Restart | 판정 제한에서 키를 누르지 않고 재시작하는 것 |
+| 입력 무시 | Ignore | 판정 제한에서 눌렀지만 안 누른 것으로 치는 것 |
 | 초기화 | reset | 처음 상태로 |
 | 기본값 | default | |
 | 실행 취소 · 다시 실행 | Undo · Redo | |

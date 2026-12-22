@@ -176,6 +176,7 @@ namespace Element.Editor
       Render(760, 720, SystemLanguage.English, "_home", "home-en-narrow");
       Render(540, 720, SystemLanguage.English, "_home", "home-en-compact");
       Render(1280, 720, SystemLanguage.English, "_tweaks", "tweaks-en-720");
+      Render(1280, 720, SystemLanguage.Korean, "_tweaks", "tweaks-ko-720");
       Render(1280, 720, SystemLanguage.Korean, "_general", "general-ko-720");
       Render(760, 720, SystemLanguage.English, "_general", "general-en-narrow");
       Render(360, 720, SystemLanguage.English, "_general", "general-en-compact");
@@ -183,6 +184,10 @@ namespace Element.Editor
       Render(760, 720, SystemLanguage.Korean, "_effects", "effects-ko-narrow");
       Render(1280, 720, SystemLanguage.English, "_editorTweaks", "editor-tweaks-en-720");
       Render(1280, 720, SystemLanguage.English, "_judgment", "judgment-en-720");
+      Render(1280, 720, SystemLanguage.Korean, "_judgmentLimit", "judgment-limit-ko-720");
+      Render(1280, 720, SystemLanguage.English, "_judgmentLimit", "judgment-limit-en-720");
+      Render(1024, 768, SystemLanguage.English, "_judgmentLimit", "judgment-limit-en-768");
+      Render(360, 720, SystemLanguage.English, "_judgmentLimit", "judgment-limit-en-compact");
       Render(1280, 720, SystemLanguage.Korean, "_planets", "planets-ko-720");
       Render(760, 720, SystemLanguage.English, "_planets", "planets-en-narrow");
       Render(1280, 720, SystemLanguage.English, "_presetEditor", "preset-editor-en-720");
@@ -2149,7 +2154,7 @@ namespace Element.Editor
     private static readonly System.Collections.Generic.Dictionary<string, string> PageFields = new System.Collections.Generic.Dictionary<string, string>
     {
       ["_home"] = "Home", ["_tweaks"] = "Tweaks", ["_general"] = "General", ["_effects"] = "Effects",
-      ["_editorTweaks"] = "EditorTweaks", ["_judgment"] = "Judgment", ["_planets"] = "Planets",
+      ["_editorTweaks"] = "EditorTweaks", ["_judgment"] = "Judgment", ["_judgmentLimit"] = "JudgmentLimit", ["_planets"] = "Planets",
       ["_presetEditor"] = "PresetEditor", ["_chatter"] = "Chatter", ["_profiles"] = "Profiles",
     };
 

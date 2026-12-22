@@ -31,6 +31,19 @@
         <HideMiss>true</HideMiss>
         <HideOverload>true</HideOverload>
       </Judgement>
+      <JudgementLimit>
+        <Enabled>true</Enabled>
+        <Action>Ignore</Action>
+        <LimitTooEarly>true</LimitTooEarly>
+        <LimitVeryEarly>true</LimitVeryEarly>
+        <LimitEarlyPerfect>true</LimitEarlyPerfect>
+        <LimitPerfectMinus>true</LimitPerfectMinus>
+        <LimitXPerfect>true</LimitXPerfect>
+        <LimitPerfectPlus>true</LimitPerfectPlus>
+        <LimitLatePerfect>true</LimitLatePerfect>
+        <LimitVeryLate>true</LimitVeryLate>
+        <LimitTooLate>true</LimitTooLate>
+      </JudgementLimit>
       <Planets>
         <Enabled>true</Enabled>
         <Red>

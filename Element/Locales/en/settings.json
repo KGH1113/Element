@@ -34,6 +34,8 @@
     "editorDetail": "Selection info, fine rotation and event positions",
     "judgment": "Judgment visuals",
     "judgmentDetail": "Choose which judgments show on screen.",
+    "judgmentLimit": "Judgment limit",
+    "judgmentLimitDetail": "Fails or restarts the level on judgments you limit.",
     "planets": "Planets",
     "planetsDetail": "Ball, tail and ring color and opacity",
     "chatter": "Chatter blocker",

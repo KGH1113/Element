@@ -7,6 +7,19 @@
     "hideAll": "모두 숨기기",
     "perfectPair": "-정확 / 정확+"
   },
+  "judgmentLimit": {
+    "title": "판정 제한",
+    "detail": "허용한 판정으로만 플레이해요.",
+    "allowed": "허용",
+    "limited": "제한",
+    "whenLimited": "제한한 판정이 나오면",
+    "fail": "실패",
+    "failDetail": "어떤 판정이 나왔는지 알려 줘요.",
+    "restart": "바로 재시작",
+    "restartDetail": "키를 누르지 않아도 바로 다시 시작해요.",
+    "ignore": "입력 무시",
+    "ignoreDetail": "안 누른 것으로 쳐서 타일을 지나가지 않아요."
+  },
   "planets": {
     "title": "행성",
     "custom": "행성 꾸미기",

@@ -7,6 +7,7 @@ using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Formula;
+using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
@@ -49,7 +50,7 @@ internal sealed class LineViewModel : ViewModel
   public bool Alarmed;
 
   /// <summary>Shakes the line when what was asked can't be done.</summary>
-  public readonly EditorShake Shake = new();
+  public readonly RefusalShake Shake = new();
 
   /// <summary>Carries the line in from a side when the dock goes into a slot or comes back out of one.</summary>
   public readonly EditorArrival Slide = new();

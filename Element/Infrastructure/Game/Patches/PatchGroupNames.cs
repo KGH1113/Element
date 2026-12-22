@@ -18,6 +18,7 @@ internal static class PatchGroupNames
   public const string Floor = "Floor";
   public const string Input = "Input";
   public const string Judgement = "Judgement";
+  public const string JudgementLimit = "JudgementLimit";
 
   // Its own group: if a game update breaks this hook, judgment counting keeps working.
   public const string JudgmentTextSync = "JudgmentTextSync";

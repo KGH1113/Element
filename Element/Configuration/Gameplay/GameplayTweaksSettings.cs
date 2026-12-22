@@ -7,6 +7,7 @@ public sealed class GameplayTweaksSettings
 {
   public EditorTweaksOptions Editor = new();
   public JudgementVisualOptions Judgement = new();
+  public JudgementLimitOptions JudgementLimit = new();
   public PlanetAppearanceOptions Planets = new();
   public ChatterBlockerOptions Chatter = new();
 
@@ -14,6 +15,8 @@ public sealed class GameplayTweaksSettings
   {
     Editor ??= new();
     Judgement ??= new();
+    JudgementLimit ??= new();
+    JudgementLimit.Normalize();
     Planets ??= new();
     Chatter ??= new();
     Chatter.Normalize();

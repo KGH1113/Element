@@ -24,14 +24,16 @@ internal static class OverlayTextComposer
   public static OverlayValueMask Compile(
     IReadOnlyList<OverlayTextRun> runs,
     List<OverlayCompiledRun> output,
+    out OverlayValueMask content,
     OverlayTextGradients gradients = null
   )
   {
     output.Clear();
     gradients?.Clear();
-    OverlayValueMask mask = OverlayValueMask.None;
+    OverlayValueMask sizes = OverlayValueMask.None;
+    content = OverlayValueMask.None;
     if (runs == null)
-      return mask;
+      return content;
     foreach (OverlayTextRun run in runs)
     {
       if (run == null)
@@ -51,22 +53,53 @@ internal static class OverlayTextComposer
         continue;
       if (gradients != null && run.Color != null && run.Color.IsGradient)
         compiled.Gradient = gradients.Add(run.Color);
-      mask |=
+      sizes |= Mask(compiled.Size);
+      content |=
         Mask(compiled.Value)
-        | Mask(compiled.Size)
         | Mask(compiled.Alpha)
         | Mask(compiled.Cases)
         | Mask(compiled.FontCases)
         | Mask(compiled.Animate);
       output.Add(compiled);
     }
-    return mask | (gradients?.Mask ?? OverlayValueMask.None);
+    content |= gradients?.Mask ?? OverlayValueMask.None;
+    return content | sizes;
+  }
+
+  // A size formula affecting the whole text (e.g. the default combo pulse)
+  // can resize TMP directly. Only per-run sizes need a new rich text string.
+  public static bool ResolveSizes(
+    List<OverlayCompiledRun> runs,
+    IOverlayNumberSource source,
+    float scale,
+    out float baseSize
+  )
+  {
+    const float normal = Domain.Overlay.Defaults.OverlayElementDefaults.TextSize;
+    baseSize = normal;
+    bool changed = false;
+    foreach (OverlayCompiledRun compiled in runs)
+    {
+      float size = Size(compiled.Run.Size, compiled.Size, source, scale);
+      if (runs.Count == 1 && compiled.Size != null)
+      {
+        // Match the two decimal places used by OpenStyle.
+        if (HasSize(size))
+          baseSize = NumberText.Scaled(size, 2) / 100f;
+        size = normal;
+      }
+      if (compiled.ResolvedSize == size)
+        continue;
+      compiled.ResolvedSize = size;
+      changed = true;
+    }
+    return changed;
   }
 
   /// <summary>
   /// Live overlay text. Values without data show their sample only when
-  /// <paramref name="samples"/>. Size formulas give pixels as drawn, so they are
-  /// divided by <paramref name="elementScale"/>. Runs in another font than the
+  /// <paramref name="samples"/>. Sizes come from <see cref="ResolveSizes"/>.
+  /// Runs in another font than the
   /// default switch to it through <paramref name="fonts"/>. Each animated
   /// value adds where its text sits in <paramref name="output"/> to
   /// <paramref name="animated"/>, in order; one showing something is a link,
@@ -78,7 +111,6 @@ internal static class OverlayTextComposer
     OverlayValues values,
     bool samples,
     Color highlight,
-    float elementScale,
     IOverlayFontTags fonts = null,
     List<(int Start, int Length)> animated = null
   )
@@ -88,10 +120,12 @@ internal static class OverlayTextComposer
     if (runs == null)
       return;
     IOverlayNumberSource source = samples ? values?.WithSamples : values;
-    foreach (OverlayCompiledRun compiled in runs)
+    // Iterating an IReadOnlyList via foreach boxes the List enumerator on Mono.
+    for (int i = 0; i < runs.Count; i++)
     {
+      OverlayCompiledRun compiled = runs[i];
       OverlayTextRun run = compiled.Run;
-      float size = Size(run.Size, compiled.Size, source, elementScale);
+      float size = compiled.ResolvedSize;
       string font = fonts?.OpenTag(FontOf(compiled, source));
       // A case that holds gives a solid color, over a gradient too.
       Color solid = Resolve(run.Color, highlight, compiled.Alpha, source, compiled.Cases, out bool cased);

@@ -41,6 +41,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   private int _fontVersion = -1;
   private float _renderedScale = -1;
   private bool _hasSizeFormula;
+  private OverlayValueMask _contentMask;
 
   // Counts up when TMP lays the text out or it is drawn again: the key
   // viewers behind it trace its glyphs again only then.
@@ -133,7 +134,8 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     }
     Settings.Text.Shadow ??= OverlayShadowSettings.ForText();
     _shadow.Compile(Settings.Text.Shadow);
-    ValueMask = OverlayTextComposer.Compile(Settings.Text.Runs, _runs, _gradients) | _shadow.Mask;
+    ValueMask = OverlayTextComposer.Compile(Settings.Text.Runs, _runs, out _contentMask, _gradients) | _shadow.Mask;
+    _contentMask |= _shadow.Mask;
     _hasSizeFormula = _runs.Exists(run => run.Size != null);
     // Edited runs start over: what they showed before is no change to grow on.
     Render();
@@ -181,13 +183,13 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     FollowGrowth(changes, _preview ? _values?.WithSamples : _values);
     FollowFields(changes);
     // Size formulas give pixels as drawn, so they follow the element's scale.
+    bool appearanceChanged = _themeVersion != UiTheme.Version || _fontVersion != _fonts.Version;
     if (
-      changes.Overlaps(ValueMask)
-      || _themeVersion != UiTheme.Version
-      || _fontVersion != _fonts.Version
+      appearanceChanged
+      || changes.Overlaps(ValueMask)
       || (_hasSizeFormula && !Mathf.Approximately(_renderedScale, EffectiveScale))
     )
-      Render(settle);
+      Render(settle, !appearanceChanged && !settle && !changes.Overlaps(_contentMask));
   }
 
   public void Render() => Render(false);
@@ -195,16 +197,27 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   /// <summary>The fonts as this text draws them, with its shadow.</summary>
   internal OverlayShadowedFonts ShadowedFonts => _shadowFonts;
 
-  private void Render(bool settle)
+  private void Render(bool settle, bool sizeOnly = false)
   {
     if (Settings == null)
       return;
     _themeVersion = UiTheme.Version;
     _renderedScale = EffectiveScale;
+    bool tagsChanged = OverlayTextComposer.ResolveSizes(_runs, FieldValues, _renderedScale, out float baseSize);
+    bool resized = _text.fontSize != baseSize;
+    if (resized)
+      _text.fontSize = baseSize;
+    if (sizeOnly && !tagsChanged)
+    {
+      if (resized)
+        FitText();
+      return;
+    }
     bool shadowChanged = _shadowFonts.Use(
       _shadow.Resolve(Settings.Text?.Shadow, _preview ? _values?.WithSamples : _values, UiTheme.Accent)
     );
-    if (_fontVersion != _fonts.Version || shadowChanged)
+    bool fontChanged = _fontVersion != _fonts.Version || shadowChanged;
+    if (fontChanged)
     {
       _fontVersion = _fonts.Version;
       // The material goes after the font, which resets it.
@@ -214,20 +227,28 @@ internal sealed class TextOverlayElement : OverlayElementTarget
       if (_text.fontSharedMaterial != material)
         _text.fontSharedMaterial = material;
     }
-    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _renderedScale, _shadowFonts);
+    OverlayTextComposer.Compose(_builder, _runs, _values, _preview, UiTheme.Accent, _shadowFonts);
     _gradients.SetSource(_preview ? _values?.WithSamples : _values, UiTheme.Accent);
     string before = _text.text;
     _text.Assign(_builder);
     // A new text is colored as TMP lays it out; the same text is recolored now.
-    if (ReferenceEquals(before, _text.text))
+    bool sameText = ReferenceEquals(before, _text.text);
+    if (sameText && _gradients.Count > 0)
       _gradients.Repaint();
     // A gradient's colors alone can show or hide glyphs (fading to clear);
     // anything else that changes is laid out again (_laidOut).
     if (_gradients.Count > 0)
       _textVersion++;
+    if (resized || !sameText || fontChanged || settle)
+      FitText();
+  }
+
+  private void FitText()
+  {
     if (_hasLegacy && _legacy.FitsText)
     {
-      // The combo's number and title were fitted to their text.
+      // The combo's size formula follows the clock even after the animation
+      // ends. Only measure TMP again when the resulting glyphs can change.
       Vector2 preferred = _text.GetPreferredValues();
       if (Rect.sizeDelta != preferred)
         Rect.sizeDelta = preferred;

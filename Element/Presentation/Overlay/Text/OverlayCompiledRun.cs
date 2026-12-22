@@ -9,6 +9,7 @@ internal sealed class OverlayCompiledRun
   public OverlayTextRun Run;
   public OverlayVariable Value;
   public OverlayVariable Size;
+  public float ResolvedSize;
   public OverlayVariable Alpha;
 
   // The run's OverlayFontKey in saved form; empty follows the default font.

@@ -219,7 +219,7 @@ namespace Element.Editor
         "pressing the already selected Shortcut tab cancels capture without switching tabs");
       PageUi.Press(PageUi.ButtonWith(root, Strings.Effects.Editor.ShortcutPrompt));
       Assert(field.Recording, "shortcut capture can restart after reselecting its tab");
-      Assert(!field.TryAssign(KeyCode.Alpha1, KeyCode.LeftAlt) && field.Recording && field.Hint.Contains(other.Name),
+      Assert(!field.TryAssign(KeyCode.Alpha1, KeyCode.LeftAlt) && field.Recording && field.Hint.Contains(EffectPresetNames.Of(other)),
         "a shortcut another preset uses names that preset and keeps recording");
       Assert(!field.TryAssign(settings.SettingsShortcutKey, settings.SettingsShortcutModifier) && field.Recording,
         "the settings shortcut cannot apply a preset");

@@ -1,3 +1,4 @@
+using Element.Presentation.Settings.Effects;
 using Element.Presentation.Settings.General;
 using Element.Presentation.Settings.Profiles;
 using Element.Presentation.Localization;
@@ -154,7 +155,7 @@ namespace Element.Editor
       PageUi.Settle(check);
       Assert(field.Recording && general.TickCapture() && PageUi.Shows(root, Strings.Settings.Shortcut.Prompt),
         "clicking the field records and takes the keyboard");
-      Assert(!field.TryAssign(KeyCode.F6, KeyCode.None) && field.Recording && field.Hint.Contains(owner.Name)
+      Assert(!field.TryAssign(KeyCode.F6, KeyCode.None) && field.Recording && field.Hint.Contains(EffectPresetNames.Of(owner))
         && settings.SettingsShortcutKey == ElementSettings.DefaultSettingsShortcutKey,
         "the settings shortcut cannot take a preset's shortcut and names that preset");
       PageUi.Settle(check);

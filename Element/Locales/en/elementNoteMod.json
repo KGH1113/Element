@@ -47,11 +47,11 @@
     "diskFull": "Not enough disk space",
     "folderLocked": "Can't write to the Mods folder",
     "antivirusRemoved": "Your antivirus removed ElementNoteMod",
-    "layoutNotSaved": "Couldn't save key positions",
+    "layoutNotSaved": "Couldn't save the positions",
     "unknown": "Couldn't install ElementNoteMod"
   },
   "advice": {
-    "offline": "It goes on as soon as you're connected.",
+    "offline": "It resumes as soon as you're connected.",
     "siteBlocked": "Try another Wi-Fi network or a hotspot.",
     "clockWrong": "Set the date and time to download it.",
     "interrupted": "{{size}} MB is saved. You can resume from there.",

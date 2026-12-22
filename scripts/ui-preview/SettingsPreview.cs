@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Configuration.KeyViewer;
 using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor;
@@ -314,7 +315,7 @@ namespace Element.Editor
       Assert(Shown(ScaleField(editor)) && !Shown(ToolbarButton(editor, "Edit element")),
         "the scale returns when no text or shape is selected");
       TextMeshProUGUI title = ByName<TextMeshProUGUI>(toolbarRect, "Selection");
-      Assert(title.text == L("요소 선택", "Select overlay"), "with nothing selected the toolbar asks for a selection: " + title.text);
+      Assert(title.text == Strings.Canvas.Toolbar.SelectElement, "with nothing selected the toolbar asks for a selection: " + title.text);
       RectTransform grip = ByName<RectTransform>(toolbarRect, "Drag panel");
       Assert(Mathf.Abs(CenterIn(grip, toolbarRect).y - CenterIn(title.rectTransform, toolbarRect).y) < .5f,
         "move grip and title share the same vertical center");
@@ -416,8 +417,8 @@ namespace Element.Editor
       Assert(modal.IsOpen && editor.NativeExclusionBounds == new Rect(0, 0, screenWidth, screenHeight),
         "Reset all asks first, covering external layers");
       Settle();
-      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == L("오버레이를 처음 상태로 되돌릴까요?", "Reset all overlays?"))
-        && ByName<Pressable>(modal.Dialog, "Confirm").GetComponentInChildren<TextMeshProUGUI>().text == L("전체 초기화", "Reset all"),
+      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == Strings.Canvas.Reset.Title)
+        && ByName<Pressable>(modal.Dialog, "Confirm").GetComponentInChildren<TextMeshProUGUI>().text == Strings.Canvas.Toolbar.ResetAll,
         "the dialog says what Reset all does, with Cancel and Reset all");
       foreach (TextMeshProUGUI label in modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false))
       {
@@ -1085,7 +1086,7 @@ namespace Element.Editor
       Assert(root.GetComponentsInChildren<CanvasOutlineGraphic>(false).All(outline => !Field<bool>(outline, "_handles")),
         "several selected show no resize handles");
       Settle();
-      Assert(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "Selection").text == (Korean(name) ? "2개 선택됨" : "2 selected"), "the toolbar counts the selection");
+      Assert(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "Selection").text == Strings.Canvas.Toolbar.SelectedCount(2), "the toolbar counts the selection");
       TMP_InputField scaleInput = ScaleField(editor);
       Assert(!Shown(ToolbarButton(editor, "Edit element")) && Shown(scaleInput) && !scaleInput.interactable
         && scaleInput.text == "—" && !Shown(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "%"))
@@ -1108,7 +1109,7 @@ namespace Element.Editor
       Pressable groupButton = bar.GetComponentsInChildren<Pressable>(false).Single(button => button.name == "Group");
       TextMeshProUGUI groupWord = groupButton.GetComponentInChildren<TextMeshProUGUI>();
       groupWord.ForceMeshUpdate();
-      Assert(!groupWord.isTextTruncated && groupWord.text == L("묶기", "Group"),
+      Assert(!groupWord.isTextTruncated && groupWord.text == Strings.Canvas.Group.Make,
         "the Group button says its whole word: " + groupWord.text + " " + groupWord.GetPreferredValues().x + " in " + groupWord.rectTransform.rect.width);
       object[] hit = { texts[0].Bounds.center, null };
       Assert((int)typeof(CanvasDragInput).GetMethod("FindTarget").Invoke(Drag(editor), hit) == a && (LayoutHandle)hit[1] == LayoutHandle.Move,

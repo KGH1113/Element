@@ -1,0 +1,74 @@
+{
+  "toolbar": {
+    "selectElement": "요소 선택",
+    "selectedGroup": "묶음 · {{name}}",
+    "selectedCount": "{{count}}개 선택됨",
+    "storageHint": "요소가 함께 쓰는 값과 조건",
+    "resetAll": "전체 초기화",
+    "larger": "크기 키우기",
+    "smaller": "크기 줄이기",
+    "scaleRange": "{{min}}~{{max}}% 사이로 입력해 주세요",
+    "resetSelected": "선택한 요소 초기화",
+    "snapping": "자동 맞춤",
+    "showPiece": "보이기 · Cmd/Ctrl + Delete",
+    "hidePiece": "숨기기 · Cmd/Ctrl + Delete",
+    "deleteElement": "요소 삭제 · Cmd/Ctrl + Delete",
+    "addElement": "요소 추가",
+    "order": "순서",
+    "orderHint": "앞뒤 순서와 묶음",
+    "highlight": "하이라이트 색"
+  },
+  "floatView": {
+    "open": "띄워 보기",
+    "end": "띄워 보기 끝내기",
+    "pauseFirst": "띄워 보기는 레벨을 일시 정지하면 쓸 수 있어요",
+    "trackpadControls": "요소를 위아래로 끌어 순서 바꾸기 · 두 손가락으로 회전 · 핀치로 확대 · 빈 곳을 두 번 눌러 시점 초기화",
+    "mouseControls": "요소를 위아래로 끌어 순서 바꾸기 · 빈 곳을 끌어 회전 · 휠로 확대 · 빈 곳을 두 번 눌러 시점 초기화"
+  },
+  "font": {
+    "mapleStory": "메이플스토리",
+    "builtIn": "기본 제공"
+  },
+  "arrange": {
+    "alignLeft": "왼쪽 정렬",
+    "alignCenter": "가로 가운데 정렬",
+    "alignRight": "오른쪽 정렬",
+    "alignTop": "위쪽 정렬",
+    "alignMiddle": "세로 가운데 정렬",
+    "alignBottom": "아래쪽 정렬",
+    "distributeHorizontal": "가로 간격 맞추기 · 3개 이상",
+    "distributeVertical": "세로 간격 맞추기 · 3개 이상",
+    "alreadyAligned": "이미 정렬돼 있어요",
+    "alreadySpacedHorizontally": "가로 간격은 이미 같아요 · 세로는 옆 버튼으로 맞춰요",
+    "alreadySpacedVertically": "세로 간격은 이미 같아요 · 가로는 옆 버튼으로 맞춰요",
+    "oneGroup": "묶음 하나는 맞출 상대가 없어요 · 안의 요소는 한 번 더 눌러 고르세요"
+  },
+  "group": {
+    "make": "묶기",
+    "makeHint": "묶기 · Cmd/Ctrl + G",
+    "ungroup": "풀기",
+    "ungroupHint": "묶음 풀기 · Cmd/Ctrl + Shift + G",
+    "needTwo": "두 개 이상 골라야 묶을 수 있어요",
+    "alreadyGrouped": "이미 한 묶음이에요",
+    "grouped": "묶었어요 · 한 번 더 누르면 안의 요소를 골라요",
+    "notGroup": "풀려면 묶음을 먼저 골라 주세요",
+    "ungrouped": "묶음을 풀었어요 · 요소는 그 자리에 있어요",
+    "newName": "묶음 {{number, number}}",
+    "unnamed": "묶음",
+    "progressBar": "진행도 바",
+    "combo": "콤보"
+  },
+  "layers": {
+    "front": "앞",
+    "back": "맨 뒤",
+    "game": "게임 화면",
+    "gamePieces": "조각 {{count}}개",
+    "alreadyFront": "겹친 것 중 이미 맨 앞이에요",
+    "alreadyBack": "겹친 것 중 이미 맨 뒤예요",
+    "gameBehind": "게임 화면의 조각은 늘 요소 뒤에 있어요"
+  },
+  "reset": {
+    "title": "요소를 전부 초기화할까요?",
+    "body": "추가한 요소는 없어지고 삭제한 기본 요소는 돌아오며, 기본 요소는 처음 모습이 돼요.\n초기화한 뒤에도 실행 취소할 수 있어요."
+  }
+}

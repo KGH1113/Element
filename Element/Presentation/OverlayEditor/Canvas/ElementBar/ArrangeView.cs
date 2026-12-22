@@ -2,8 +2,8 @@ using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
 using static Element.Presentation.OverlayEditor.Parts.EditorControls;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas.ElementBar;
 
@@ -23,24 +23,12 @@ internal sealed class ArrangeView : View<ArrangeViewModel>
         Grip("Drag element toolbar"),
         HStack(
           spacing: 4,
-          IconButton(UiIconKind.AlignLeft, "Align left", L("왼쪽 맞춤", "Align left"), () => VM.AlignLeft, 36),
-          IconButton(
-            UiIconKind.AlignCenter,
-            "Align center",
-            L("가로 가운데 맞춤", "Align centers horizontally"),
-            () => VM.AlignCenter,
-            36
-          ),
-          IconButton(UiIconKind.AlignRight, "Align right", L("오른쪽 맞춤", "Align right"), () => VM.AlignRight, 36),
-          IconButton(UiIconKind.AlignTop, "Align top", L("위쪽 맞춤", "Align top"), () => VM.AlignTop, 36),
-          IconButton(
-            UiIconKind.AlignMiddle,
-            "Align middle",
-            L("세로 가운데 맞춤", "Align centers vertically"),
-            () => VM.AlignMiddle,
-            36
-          ),
-          IconButton(UiIconKind.AlignBottom, "Align bottom", L("아래쪽 맞춤", "Align bottom"), () => VM.AlignBottom, 36)
+          IconButton(UiIconKind.AlignLeft, "Align left", T.Arrange.AlignLeft, () => VM.AlignLeft, 36),
+          IconButton(UiIconKind.AlignCenter, "Align center", T.Arrange.AlignCenter, () => VM.AlignCenter, 36),
+          IconButton(UiIconKind.AlignRight, "Align right", T.Arrange.AlignRight, () => VM.AlignRight, 36),
+          IconButton(UiIconKind.AlignTop, "Align top", T.Arrange.AlignTop, () => VM.AlignTop, 36),
+          IconButton(UiIconKind.AlignMiddle, "Align middle", T.Arrange.AlignMiddle, () => VM.AlignMiddle, 36),
+          IconButton(UiIconKind.AlignBottom, "Align bottom", T.Arrange.AlignBottom, () => VM.AlignBottom, 36)
         ),
         Separator(),
         HStack(
@@ -48,14 +36,14 @@ internal sealed class ArrangeView : View<ArrangeViewModel>
           IconButton(
             UiIconKind.DistributeHorizontal,
             "Space across",
-            L("가로 간격 똑같이 · 3개 이상", "Space evenly across · 3 or more"),
+            T.Arrange.DistributeHorizontal,
             () => VM.DistributeHorizontal,
             36
           ),
           IconButton(
             UiIconKind.DistributeVertical,
             "Space down",
-            L("세로 간격 똑같이 · 3개 이상", "Space evenly down · 3 or more"),
+            T.Arrange.DistributeVertical,
             () => VM.DistributeVertical,
             36
           )
@@ -67,12 +55,12 @@ internal sealed class ArrangeView : View<ArrangeViewModel>
             HStack(
               spacing: 8,
               Text(() => VM.GroupName.Value).LineLimit(1).Foreground(Colors.Muted).Frame(maxWidth: 120),
-              WideButton(Labelled(UiIconKind.Ungroup, L("풀기", "Ungroup")), "Ungroup", () => VM.Ungroup, 124, 36)
-                .Hint(L("묶음 풀기 · Cmd/Ctrl + Shift + G", "Ungroup · Cmd/Ctrl + Shift + G"))
+              WideButton(Labelled(UiIconKind.Ungroup, T.Group.Ungroup), "Ungroup", () => VM.Ungroup, 124, 36)
+                .Hint(T.Group.UngroupHint)
             ),
           () =>
             WideButton(
-                Labelled(UiIconKind.Group, L("묶기", "Group")),
+                Labelled(UiIconKind.Group, T.Group.Make),
                 "Group",
                 () => VM.Group,
                 // Room for "Group" beside its icon, not only "묶기".
@@ -80,7 +68,7 @@ internal sealed class ArrangeView : View<ArrangeViewModel>
                 36,
                 ButtonStyle.Prominent
               )
-              .Hint(L("하나로 묶기 · Cmd/Ctrl + G", "Group · Cmd/Ctrl + G"))
+              .Hint(T.Group.MakeHint)
         )
       )
       .Padding(new Insets(10, 10, 10, 8));

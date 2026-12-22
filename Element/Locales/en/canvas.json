@@ -1,0 +1,76 @@
+{
+  "toolbar": {
+    "selectElement": "Select an element",
+    "selectedGroup": "Group · {{name}}",
+    "selectedCount_one": "{{count}} selected",
+    "selectedCount_other": "{{count}} selected",
+    "storageHint": "Values and conditions shared by all elements",
+    "resetAll": "Reset all",
+    "larger": "Increase size",
+    "smaller": "Decrease size",
+    "scaleRange": "Enter a size from {{min}}% to {{max}}%",
+    "resetSelected": "Reset selected",
+    "snapping": "Snapping",
+    "showPiece": "Show · Cmd/Ctrl + Delete",
+    "hidePiece": "Hide · Cmd/Ctrl + Delete",
+    "deleteElement": "Delete · Cmd/Ctrl + Delete",
+    "addElement": "Add element",
+    "order": "Order",
+    "orderHint": "Front-to-back order and groups",
+    "highlight": "Highlight"
+  },
+  "floatView": {
+    "open": "Float view",
+    "end": "End Float view",
+    "pauseFirst": "Pause the level to use Float view",
+    "trackpadControls": "Drag elements up or down to reorder · Two fingers to orbit · Pinch to zoom · Double-click empty space to reset",
+    "mouseControls": "Drag elements up or down to reorder · Drag empty space to orbit · Scroll to zoom · Double-click it to reset"
+  },
+  "font": {
+    "mapleStory": "MapleStory",
+    "builtIn": "Built-in"
+  },
+  "arrange": {
+    "alignLeft": "Align left",
+    "alignCenter": "Align horizontal centers",
+    "alignRight": "Align right",
+    "alignTop": "Align top",
+    "alignMiddle": "Align vertical centers",
+    "alignBottom": "Align bottom",
+    "distributeHorizontal": "Distribute horizontally · 3 or more",
+    "distributeVertical": "Distribute vertically · 3 or more",
+    "alreadyAligned": "Already aligned",
+    "alreadySpacedHorizontally": "Already even across · Use the next button to space down",
+    "alreadySpacedVertically": "Already even down · Use the previous button to space across",
+    "oneGroup": "One group has nothing to align with · Click into it to align its elements"
+  },
+  "group": {
+    "make": "Group",
+    "makeHint": "Group · Cmd/Ctrl + G",
+    "ungroup": "Ungroup",
+    "ungroupHint": "Ungroup · Cmd/Ctrl + Shift + G",
+    "needTwo": "Select two or more elements to group them",
+    "alreadyGrouped": "These are already one group",
+    "grouped": "Grouped · Click again to pick an element inside",
+    "notGroup": "Select a group to ungroup",
+    "ungrouped": "Ungrouped · Everything stayed in place",
+    "newName": "Group {{number, number}}",
+    "unnamed": "Group",
+    "progressBar": "Progress bar",
+    "combo": "Combo"
+  },
+  "layers": {
+    "front": "Front",
+    "back": "Back",
+    "game": "Game screen",
+    "gamePieces_one": "{{count}} piece",
+    "gamePieces_other": "{{count}} pieces",
+    "alreadyFront": "Already in front of what it overlaps",
+    "alreadyBack": "Already behind what it overlaps",
+    "gameBehind": "Game pieces always stay behind the elements"
+  },
+  "reset": {
+    "title": "Reset all elements?",
+    "body": "Elements you added are removed, deleted default elements come back, and the default ones start over.\nYou can still undo after resetting."
+  }
+}

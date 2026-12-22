@@ -6,7 +6,7 @@ using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Kinds;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas.ElementBar;
 
@@ -49,25 +49,11 @@ internal sealed class ArrangeViewModel : ElementBarViewModel
     // Spacing needs three; the buttons stay put and only grey out.
     Computed<bool> three = Computed(() => Count.Value >= 3);
     DistributeHorizontal = Command(
-      () =>
-        Arrange(
-          boxes => LayoutArrange.Distribute(boxes, true),
-          L(
-            "가로 간격이 이미 같아요. 세로로 맞추려면 옆 버튼을 누르세요",
-            "Already evenly spaced across. To space them down, use the next button"
-          )
-        ),
+      () => Arrange(boxes => LayoutArrange.Distribute(boxes, true), T.Arrange.AlreadySpacedHorizontally),
       canExecute: three
     );
     DistributeVertical = Command(
-      () =>
-        Arrange(
-          boxes => LayoutArrange.Distribute(boxes, false),
-          L(
-            "세로 간격이 이미 같아요. 가로로 맞추려면 옆 버튼을 누르세요",
-            "Already evenly spaced down. To space them across, use the previous button"
-          )
-        ),
+      () => Arrange(boxes => LayoutArrange.Distribute(boxes, false), T.Arrange.AlreadySpacedVertically),
       canExecute: three
     );
   }
@@ -134,9 +120,7 @@ internal sealed class ArrangeViewModel : ElementBarViewModel
   }
 
   private Command Align(LayoutAlignment alignment) =>
-    Command(() =>
-      Arrange(boxes => LayoutArrange.Align(boxes, alignment), L("이미 맞춰져 있어요", "They're already lined up"))
-    );
+    Command(() => Arrange(boxes => LayoutArrange.Align(boxes, alignment), T.Arrange.AlreadyAligned));
 
   // A group among several lines up as one box; a group alone lines up its own
   // elements. When nothing would move, says so instead of looking like nothing happened.
@@ -167,12 +151,7 @@ internal sealed class ArrangeViewModel : ElementBarViewModel
     }
     if (_bounds.Count < 2)
     {
-      _status.ShowNote(
-        L(
-          "묶음 하나는 그대로 맞출 게 없어요. 그 안의 요소끼리 맞추려면 묶음을 한 번 더 누르세요",
-          "One group has nothing to line up with. To line up what's inside, click into the group"
-        )
-      );
+      _status.ShowNote(T.Arrange.OneGroup);
       return;
     }
     _before.Clear();

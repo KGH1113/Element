@@ -3,7 +3,7 @@ using Element.Application.Layout;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas;
 
@@ -40,12 +40,12 @@ internal sealed class CanvasLayers
   {
     if (!_selection.Multi)
     {
-      _status.ShowNote(L("두 개 이상 골라야 묶을 수 있어요.", "Pick two or more to group them."));
+      _status.ShowNote(T.Group.NeedTwo);
       return false;
     }
     if (_selection.Group != null)
     {
-      _status.ShowNote(L("이미 한 묶음이에요.", "They are already one group."));
+      _status.ShowNote(T.Group.AlreadyGrouped);
       return false;
     }
     SelectedIds();
@@ -59,12 +59,7 @@ internal sealed class CanvasLayers
     }
     Changed();
     _selection.SelectGroup(group, _selection.Selected);
-    _status.ShowNote(
-      L(
-        "묶었어요. 한 번 누르면 묶음 전체, 한 번 더 누르면 그 안의 요소를 골라요.",
-        "Grouped. One click picks the group, another picks what's inside."
-      )
-    );
+    _status.ShowNote(T.Group.Grouped);
     return true;
   }
 
@@ -74,7 +69,7 @@ internal sealed class CanvasLayers
     string group = _selection.Group ?? _session.GroupOf(_selection.Primary);
     if (group == null)
     {
-      _status.ShowNote(L("고른 것은 묶음이 아니에요.", "What's picked isn't a group."));
+      _status.ShowNote(T.Group.NotGroup);
       return false;
     }
     _session.GroupFrames(group, _members);
@@ -84,7 +79,7 @@ internal sealed class CanvasLayers
     foreach (IOverlayLayoutTarget member in _members)
       _selection.Targets.Add(member);
     _selection.Selected = _members.Count > 0 ? _session.IndexOf(_members[_members.Count - 1]) : -1;
-    _status.ShowNote(L("묶음을 풀었어요. 요소들은 그 자리 그대로예요.", "Ungrouped. Everything stays where it was."));
+    _status.ShowNote(T.Group.Ungrouped);
     return true;
   }
 
@@ -107,19 +102,14 @@ internal sealed class CanvasLayers
       : LayoutLayers.Step(Layouts, _ids, forward, Overlaps);
     if (!moved)
     {
-      _status.ShowNote(
-        forward
-          ? L("겹친 것 중 이미 맨 앞이에요.", "Already in front of what it overlaps.")
-          : L("겹친 것 중 이미 맨 뒤예요.", "Already behind what it overlaps.")
-      );
+      _status.ShowNote(forward ? T.Layers.AlreadyFront : T.Layers.AlreadyBack);
       return false;
     }
     Changed();
     return true;
   }
 
-  private static string GamePieceNote =>
-    L("게임 화면의 조각은 늘 요소 뒤에 있어요.", "The game's own pieces stay behind the elements.");
+  private static string GamePieceNote => T.Layers.GameBehind;
 
   private bool AnyGamePiece()
   {
@@ -249,7 +239,7 @@ internal sealed class CanvasLayers
         used.Add(layout.GroupName);
     for (int n = 1; ; n++)
     {
-      string name = L("묶음 ", "Group ") + n;
+      string name = T.Group.NewName(n);
       if (!used.Contains(name))
         return name;
     }

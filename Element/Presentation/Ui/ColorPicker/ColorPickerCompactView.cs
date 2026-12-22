@@ -35,7 +35,10 @@ internal sealed class ColorPickerCompactView : ColorPickerLayout
             // The hue stands left of the square, so the picker is no wider than its place needs.
             HStack(spacing: Gap, UprightHue(SquareHeight), Plane(SquareHeight).Frame(maxWidth: float.PositiveInfinity)),
             HexField().Frame(maxWidth: float.PositiveInfinity, height: FieldHeight).Padding(new Insets(Gap, 0, 0, 0)),
-            If(() => VM.Error.Value.Length > 0, () => Error(14).Padding(new Insets(4, 0, 0, 0)))
+            If(
+              () => VM.Refused.Value != ColorPickerViewModel.Refusal.None,
+              () => Error(14).Padding(new Insets(4, 0, 0, 0))
+            )
           ),
         // Following the highlight color there is nothing to pick: the place shows that color.
         () => Spacer().Frame(maxWidth: float.PositiveInfinity, height: _height).Background(() => VM.Swatch.Value, 12)

@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
@@ -6,9 +7,9 @@ using Element.Presentation.Ui.Widgets;
 using ElementUI;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.Ui.ColorPicker;
 
@@ -50,7 +51,7 @@ internal abstract class ColorPickerLayout : View<ColorPickerViewModel>
     If(
       () => VM.SourceShown.Value,
       () =>
-        Picker(null, new[] { L("하이라이트", "Highlight"), L("직접 고르기", "Custom") }, Bind(() => VM.Source))
+        Picker(null, new[] { T.Source.Highlight, T.Source.Custom }, Bind(() => VM.Source))
           .Font(Font.Caption.Sized(13))
           .Frame(height: 36)
     );
@@ -68,7 +69,9 @@ internal abstract class ColorPickerLayout : View<ColorPickerViewModel>
   protected View OpacityRow() =>
     HStack(
         spacing: 8,
-        UI.Text(() => VM.OpacityLabel.Value)
+        UI.Text(() =>
+            VM.OpacityRank.Value == 0 ? Strings.Common.Paint.Opacity : T.Gradient.StopOpacity(VM.OpacityRank.Value)
+          )
           .Font(Font.Caption)
           .Foreground(Colors.Muted)
           .LineLimit(1)
@@ -79,7 +82,7 @@ internal abstract class ColorPickerLayout : View<ColorPickerViewModel>
 
   /// <summary>Why the typed color can't be used, in the space it keeps.</summary>
   protected View Error(float height) =>
-    UI.Text(() => VM.Error.Value)
+    UI.Text(() => RefusalText(VM.Refused.Value))
       .Font(Font.Caption.Sized(11))
       .Foreground(Colors.Danger)
       .LineLimit(1)
@@ -108,7 +111,7 @@ internal abstract class ColorPickerLayout : View<ColorPickerViewModel>
     If(
         () => VM.OpacityOutside.Value,
         () => new HostedRect(Parts.OpacitySlot, Parts.Park, float.NaN, FieldHeight),
-        () => TypedOpacity(L("불투명도", "Opacity"))
+        () => TypedOpacity(Strings.Common.Paint.Opacity)
       )
       .Frame(maxWidth: float.PositiveInfinity, height: FieldHeight);
 
@@ -149,7 +152,7 @@ internal abstract class ColorPickerLayout : View<ColorPickerViewModel>
 
   private View DefaultButton() =>
     Button(
-        UI.Text(L("기본값", "Default"))
+        UI.Text(Strings.Common.Default)
           .Font(Font.Caption)
           .LineLimit(1)
           .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity),
@@ -185,6 +188,15 @@ internal abstract class ColorPickerLayout : View<ColorPickerViewModel>
     Button(Image(ElementIcons.Of(UiIconKind.WindowClose), 24), () => VM.Close, ButtonStyle.Icon)
       .Named("Close color picker")
       .Frame(width: 40, height: 40);
+
+  [Pure]
+  private static string RefusalText(ColorPickerViewModel.Refusal refused) =>
+    refused switch
+    {
+      ColorPickerViewModel.Refusal.Hex => T.Error.Hex,
+      ColorPickerViewModel.Refusal.Opacity => T.Error.Opacity,
+      _ => "",
+    };
 
   [Pure]
   private static UiColor Opaque(Color color) => new Color(color.r, color.g, color.b, 1);

@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Configuration.KeyViewer;
 using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.Localization;
@@ -1745,7 +1746,7 @@ namespace Element.Editor
       UiColorPicker controls = Field<UiColorPicker>(popover, "_picker");
       Settle();
       Assert(popover.Visible && !ColorPickerProbe.Shown(ColorPickerProbe.Segment(controls.Root, 0))
-        && ColorPickerProbe.Title(controls.Root).text == L("하이라이트 색상", "Highlight color") && ColorPickerProbe.Shown(ColorPickerProbe.Close(controls.Root))
+        && ColorPickerProbe.Title(controls.Root).text == Strings.Common.Paint.Highlight && ColorPickerProbe.Shown(ColorPickerProbe.Close(controls.Root))
         && ColorPickerProbe.Shown(ColorPickerProbe.Default(controls.Root)) && !ColorPickerProbe.Shown(ColorPickerProbe.Alpha(controls.Root)),
         "the highlight color itself has a title, close and Default, no opacity and no Highlight/Custom choice");
       TMP_InputField hex = ColorPickerProbe.Hex(controls.Root);

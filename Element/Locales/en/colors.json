@@ -1,0 +1,24 @@
+{
+  "source": {
+    "highlight": "Highlight",
+    "custom": "Custom"
+  },
+  "error": {
+    "hex": "Enter 6 hex digits, like BA712B",
+    "opacity": "Enter opacity from 0 to 100%"
+  },
+  "gradient": {
+    "create": "Make gradient",
+    "bar": "Colors",
+    "angle": "Angle",
+    "angleName": "Gradient angle",
+    "stopPosition": "Color {{rank, number}} position",
+    "stopOpacity": "Color {{rank, number}} opacity"
+  },
+  "row": {
+    "value": "Value"
+  },
+  "condition": {
+    "title": "Color in condition"
+  }
+}

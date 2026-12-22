@@ -1,11 +1,12 @@
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.Ui.ColorPicker;
 
@@ -96,7 +97,10 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
           VStack(
               spacing: 0,
               HexField().Frame(maxWidth: float.PositiveInfinity, height: FieldHeight),
-              If(() => VM.Error.Value.Length > 0, () => Error(14).Padding(new Insets(4, 0, 0, 0)))
+              If(
+                () => VM.Refused.Value != ColorPickerViewModel.Refusal.None,
+                () => Error(14).Padding(new Insets(4, 0, 0, 0))
+              )
             )
             .Padding(new Insets(12, 0, 0, 0)),
         () => Opacity().Padding(new Insets(10, 0, 0, 0))
@@ -126,7 +130,7 @@ internal sealed class ColorPickerColumnsView : ColorPickerLayout
                     6,
                     VAlignment.Center,
                     Image(ElementIcons.Of(UiIconKind.Plus), 14),
-                    UI.Text(L("그라데이션 만들기", "Create gradient")).Font(Font.Caption).LineLimit(1)
+                    UI.Text(T.Gradient.Create).Font(Font.Caption).LineLimit(1)
                   )
                   .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity),
                 () => VM.MakeGradient,

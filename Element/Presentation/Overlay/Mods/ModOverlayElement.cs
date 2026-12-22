@@ -207,17 +207,26 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     _placeholder.SetFonts(fonts);
   }
 
+  /// <summary>
+  /// Its mod loaded, left or was turned on or off: the element is made, or
+  /// steps aside, now. False while nothing changed, which costs a comparison.
+  /// </summary>
+  public bool FollowMod()
+  {
+    if (Settings == null || _types == null || _types.Version == _typesVersion)
+      return false;
+    ApplyContent();
+    return true;
+  }
+
   /// <summary>Once a frame while the overlay is shown: the body follows what it reads, Element follows its size.</summary>
   public override void Refresh(OverlayValueMask changes, bool settle)
   {
     if (Settings == null)
       return;
     FollowFields(changes);
-    if (_types != null && _types.Version != _typesVersion)
-    {
-      ApplyContent();
+    if (FollowMod())
       return;
-    }
     // Before the returns below: without its mod the box still says why.
     if (_preview && _language != Locale.Version)
       ShowPlaceholder();

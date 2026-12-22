@@ -256,6 +256,8 @@ internal sealed class ModRuntime : IDisposable
               _hitTextSync.Start();
           }
         ),
+        // Mods load after Element: their elements are made now, not when the first play shows the overlay.
+        new FrameTask("Make the elements of other mods", () => _overlay.Canvas?.TickHidden()),
         new FrameTask("Apply the key limiter", () => _gameKeyLimiter?.Tick()),
         new FrameTask("Publish Element settings", PublishSettings),
         new FrameTask("Join TUFReplay runs", _replays.Tick)

@@ -313,6 +313,13 @@ internal sealed class OverlayCanvasHost : IDisposable
 
   public void TickLayoutPreview() => Tick();
 
+  /// <summary>Once per frame, shown or not. While nothing shows, only the elements of other mods follow their mods.</summary>
+  public void TickHidden()
+  {
+    if (Root != null && !Root.activeSelf)
+      _mods.FollowMods();
+  }
+
   /// <summary>Once per frame while the canvas is shown: redraws what changed.</summary>
   internal void Tick() => Tick(UnityEngine.Time.frameCount);
 

@@ -13,7 +13,7 @@
     "removes": "이펙트 {{count}}개 제거",
     "active": "적용 중",
     "selectedOff": "선택됨 · 꺼짐",
-    "notSelected": "선택 안 됨"
+    "notSelected": "눌러서 적용"
   },
   "defaultPreset": {
     "removeAll": "모두 제거",
@@ -55,7 +55,7 @@
     "PlanetOrbit": "공전 가감속",
     "PlanetScale": "행성 크기",
     "PlanetRadius": "행성 반경",
-    "HitSounds": "히트사운드와 사운드",
+    "HitSounds": "히트사운드·효과음",
     "HoldSounds": "홀드 소리",
     "HideIcons": "판정·아이콘 숨기기",
     "RepeatEvents": "이벤트 반복",
@@ -64,7 +64,7 @@
   },
   "descriptionById": {
     "CameraMotion": "카메라가 레벨 연출대로 움직이지 않고, 정한 확대 비율로 행성을 따라가요.",
-    "ScreenFlash": "화면 앞뒤가 번쩍이지 않아요.",
+    "ScreenFlash": "화면이 번쩍이지 않아요.",
     "ScreenShake": "화면이 흔들리지 않아요.",
     "Filters": "필터, 블룸, 거울의 방, 화면 바둑판식 배열·스크롤을 제거해요.",
     "AdvancedFilters": "고급 필터 설정의 필터를 제거해요.",
@@ -74,7 +74,7 @@
     "Particles": "파티클 장식과 파티클 이벤트를 제거해요.",
     "TrackAnimations": "레벨 중간의 타일 애니메이션 변경을 무시해요. 지나간 타일은 바로 사라져요.",
     "TrackMovement": "타일이 움직이거나 돌거나 크기가 바뀌지 않아요.",
-    "TrackPosition": "길 위치 이벤트를 제거해요. 타일 배치가 달라질 수 있어요.",
+    "TrackPosition": "타일 위치를 바꾸는 이벤트를 제거해요. 타일 배치가 달라질 수 있어요.",
     "TrackColors": "타일이 기본 색과 스타일로 나와요.",
     "TrackOpacity": "타일을 투명하게 바꾸는 설정을 무시하고 불투명도 100%로 보여 줘요.",
     "PlanetOrbit": "행성 공전의 가감속을 바꾸는 이벤트를 제거해요.",

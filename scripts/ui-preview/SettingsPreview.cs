@@ -282,7 +282,7 @@ namespace Element.Editor
         "a text shows Edit text where the scale was");
       TextMeshProUGUI editLabel = editContent.GetComponentInChildren<TextMeshProUGUI>();
       editLabel.ForceMeshUpdate();
-      Assert(editLabel.text == L("텍스트 편집", "Edit text") && !editLabel.isTextTruncated, "Edit text fits: " + editLabel.text);
+      Assert(editLabel.text == Strings.Elements.Text.Edit && !editLabel.isTextTruncated, "Edit text fits: " + editLabel.text);
       Rect fpsRect = host.LayoutTargets.Single(target => target.Id == "fps").Bounds;
       object[] hit = { fpsRect.max, null };
       int hitIndex = (int)typeof(CanvasDragInput).GetMethod("FindTarget").Invoke(Drag(editor), hit);
@@ -304,7 +304,7 @@ namespace Element.Editor
         "the fill starts at the track's left edge and follows the progress: " + fillRect);
       Func<ShapeOverlayElement, RectTransform> rectOf = shape => (RectTransform)typeof(OverlayElementTarget).GetProperty("Rect", Private).GetValue(shape);
       Assert(rectOf(edge).GetSiblingIndex() < rectOf(track).GetSiblingIndex() && rectOf(track).GetSiblingIndex() < rectOf(fill).GetSiblingIndex()
-        && edge.Label == (Korean(name) ? "진행도 바" : "Progress bar") && track.Label == (Korean(name) ? "진행도 바 배경" : "Progress bar track"),
+        && edge.Label == Strings.Elements.ProgressBar.Bar && track.Label == Strings.Elements.ProgressBar.Track,
         "the bar, track and fill draw in order, and the editor names them");
       Rect titleRect = host.LayoutTargets.Single(target => target.Id == "song-title").SelectionBounds;
       Assert(titleRect.yMin >= edgeRect.yMax, "the song title sits under the bar: " + titleRect + " / " + edgeRect);
@@ -451,9 +451,9 @@ namespace Element.Editor
       Settle();
       Assert(editor.IsOpen && modal.IsOpen, "with changes, Cancel asks first; the editor stays open");
       Pressable keep = ByName<Pressable>(modal.Dialog, "Cancel"), discardAll = ByName<Pressable>(modal.Dialog, "Confirm");
-      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == L("바뀐 내용을 버릴까요?", "Discard your changes?"))
-        && keep.GetComponentInChildren<TextMeshProUGUI>().text == L("계속 편집", "Keep editing")
-        && discardAll.GetComponentInChildren<TextMeshProUGUI>().text == L("버리기", "Discard")
+      Assert(modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.text == Strings.EditorParts.Discard.Title)
+        && keep.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Keep
+        && discardAll.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Confirm
         && (EventSystem.current == null || EventSystem.current.currentSelectedGameObject == keep.gameObject),
         "it asks as the full-screen editors do: Keep editing, focused, and Discard");
       foreach (TextMeshProUGUI label in modal.Dialog.GetComponentsInChildren<TextMeshProUGUI>(false))
@@ -545,7 +545,7 @@ namespace Element.Editor
       PropertyButtonViewModel fillButton = ShapeColorsOf(shapes).FillButton, strokeButton = ShapeColorsOf(shapes).StrokeButton,
         strokeWidth = ShapeNumbersOf(shapes).StrokeWidth, shapeGrow = Grow(shapes).Button;
       CheckEditorTopLine(shapes, "Shape editor", Strings.ShapeEditor.Title.Shape);
-      Assert(shapeGrow.Value.Contains(Korean(name) ? "자동" : "Auto"), "the grow button says where the shape grows from");
+      Assert(shapeGrow.Value.Contains(Strings.Common.Automatic), "the grow button says where the shape grows from");
       PropertyButtonViewModel fillOpacity = ShapeColorsOf(shapes).FillOpacityButton, strokeOpacity = ShapeColorsOf(shapes).StrokeOpacityButton;
       PropertyButtonViewModel[] shapeBar = { fillButton, fillOpacity, strokeButton, strokeWidth, strokeOpacity, shapeGrow };
       string[] shapeLabels = { Strings.Common.Paint.Fill, Strings.Common.Paint.Opacity, Strings.Common.Paint.Color, Strings.Common.Measure.Thickness, Strings.Common.Paint.Opacity, Strings.Common.GrowFrom };
@@ -870,7 +870,7 @@ namespace Element.Editor
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(point => point.name == "Grow from " + OverlayGrowth.TopLeft));
       Settle();
       Assert(Field<UiCapsuleGraphic>(Grow(shapes), "_mark").gameObject.activeSelf, "the preview marks the point that stays put");
-      Assert(!shapeGrow.Value.Contains("Auto") && !shapeGrow.Value.Contains("자동"), "the field names the chosen point");
+      Assert(!shapeGrow.Value.Contains(Strings.Common.Automatic), "the field names the chosen point");
       SaveFrame(camera, texture, canvases, name + "-shape-grow");
       Call(shapes, "CloseOpen");
       Call(shapes, "Render");
@@ -920,8 +920,8 @@ namespace Element.Editor
       Assert(Mathf.Abs(questionRect.center.x - Screen.width / 2f) < 2 && Mathf.Abs(questionRect.center.y - Screen.height / 2f) < 2 && InsideScreen(questionRect),
         "the question stands in the middle of the screen: " + questionRect);
       Pressable keepEditing = ByName<Pressable>(question, "Cancel"), discard = ByName<Pressable>(question, "Confirm");
-      Assert(keepEditing.GetComponentInChildren<TextMeshProUGUI>().text == L("계속 편집", "Keep editing")
-        && discard.GetComponentInChildren<TextMeshProUGUI>().text == L("버리기", "Discard")
+      Assert(keepEditing.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Keep
+        && discard.GetComponentInChildren<TextMeshProUGUI>().text == Strings.EditorParts.Discard.Confirm
         && UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject == keepEditing.gameObject,
         "it offers Keep editing, focused so Enter is safe, and Discard");
       Color discardInk = discard.GetComponentInChildren<TextMeshProUGUI>().color, keepInk = keepEditing.GetComponentInChildren<TextMeshProUGUI>().color;
@@ -1349,7 +1349,7 @@ namespace Element.Editor
       RectTransform box = ByName<RectTransform>(element.Rect, "Placeholder");
       Assert(element.TabId == "empty-check" && box != null && box.gameObject.activeInHierarchy,
         "a viewer with no keys shows a box in the editor");
-      Assert(box.GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text == L("Empty · 키 없음", "Empty · No keys")),
+      Assert(box.GetComponentsInChildren<TextMeshProUGUI>(true).Any(label => label.text == Strings.Elements.KeyViewer.NoKeys("Empty")),
         "the box names the viewer and says it has no keys");
       Assert(element.Bounds.height > 20 && Mathf.Abs(element.Bounds.width / element.Bounds.height - 3) < .05f,
         "the empty viewer takes the box's size, to pick and move: " + element.Bounds);
@@ -1421,7 +1421,7 @@ namespace Element.Editor
       string[] textLabels =
       {
         Strings.Common.Measure.Size, Strings.TextEditor.Color, Strings.Common.Paint.Opacity, Strings.Common.Font,
-        L("기준점", "Grow from"),
+        Strings.Common.GrowFrom,
       };
       for (int i = 0; i < textBar.Length; i++)
       {
@@ -1526,7 +1526,7 @@ namespace Element.Editor
         "a click on the value in the text lands on it");
       Frames(() => QuietFrame(text), 3);
       Assert(!dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Any(key => key.name == "Key ×")
-        && dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Input rest" && label.text == L("키보드로 입력", "Type on the keyboard"))
+        && dock.MethodRoot.GetComponentsInChildren<TextMeshProUGUI>(false).Any(label => label.name == "Input rest" && label.text == Strings.EditorParts.Dock.TypeHint)
         && dock.MethodRoot.GetComponentsInChildren<UiIcon>(false).Any(icon => icon.Kind == UiIconKind.Keyboard),
         "with only the caret in the text there is no keypad: a keyboard and three words say where the typing goes");
       Rect restPlace = ScreenRectOf(dock.MethodRoot),

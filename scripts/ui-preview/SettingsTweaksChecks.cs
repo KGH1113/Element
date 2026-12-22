@@ -523,8 +523,6 @@ namespace Element.Editor
 
     // ---- Finding and using the rendered controls ----
 
-    private static string L(string korean, string english) => Element.Presentation.Ui.Theme.UiLocale.L(korean, english);
-
     private static List<T> Active<T>(SettingsCheck check)
       where T : Component => check.Root.GetComponentsInChildren<T>(false).ToList();
 

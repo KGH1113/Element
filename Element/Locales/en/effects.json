@@ -14,7 +14,7 @@
     "removes_other": "{{count}} effects removed",
     "active": "Active",
     "selectedOff": "Selected · Off",
-    "notSelected": "Not selected"
+    "notSelected": "Click to apply"
   },
   "defaultPreset": {
     "removeAll": "Remove All",
@@ -39,9 +39,9 @@
     "notSaved": "Couldn't save. Check that the mod folder is writable."
   },
   "nameById": {
-    "CameraMotion": "Move Camera",
-    "ScreenFlash": "Flash",
-    "ScreenShake": "Shake Screen",
+    "CameraMotion": "Camera movement",
+    "ScreenFlash": "Flashes",
+    "ScreenShake": "Screen shake",
     "Filters": "Screen filters",
     "AdvancedFilters": "Advanced filters",
     "Backgrounds": "Backgrounds and video",
@@ -49,23 +49,23 @@
     "HitboxDecorations": "Hitbox decorations",
     "Particles": "Particles",
     "TrackAnimations": "Track animations",
-    "TrackMovement": "Move Track",
-    "TrackPosition": "Position Track",
+    "TrackMovement": "Track movement",
+    "TrackPosition": "Track position",
     "TrackColors": "Track colors",
     "TrackOpacity": "Track opacity",
     "PlanetOrbit": "Orbit easing",
     "PlanetScale": "Planet size",
     "PlanetRadius": "Planet radius",
-    "HitSounds": "Hitsounds and sounds",
+    "HitSounds": "Hitsounds and sound effects",
     "HoldSounds": "Hold sounds",
     "HideIcons": "Hidden judgments and icons",
-    "RepeatEvents": "Repeat Events",
+    "RepeatEvents": "Repeated events",
     "FrameRate": "Frame rate",
     "Checkpoints": "Checkpoints"
   },
   "descriptionById": {
     "CameraMotion": "The camera follows the planets at your zoom instead of the level's camera moves.",
-    "ScreenFlash": "No flashes, in front of or behind the level.",
+    "ScreenFlash": "No flashes in front of or behind the level.",
     "ScreenShake": "The screen doesn't shake.",
     "Filters": "No filters, Bloom, Hall of Mirrors, Tile Screen or Scroll Screen.",
     "AdvancedFilters": "No filters from Set Filter Advanced.",

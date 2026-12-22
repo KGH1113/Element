@@ -507,8 +507,6 @@ namespace Element.Editor
       }
       return null;
     }
-
-    private static string UiText(string ko, string en) => Element.Presentation.Ui.Theme.UiLocale.L(ko, en);
   }
 
   /// <summary>Finding and pressing what an ElementUI settings page drew.</summary>

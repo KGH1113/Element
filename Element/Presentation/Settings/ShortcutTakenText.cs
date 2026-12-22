@@ -1,4 +1,5 @@
 using Element.Configuration.Effects;
+using Element.Presentation.Settings.Effects;
 using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings;
@@ -8,5 +9,5 @@ internal static class ShortcutTakenText
 {
   /// <param name="owner">The preset that has the shortcut, or null when it opens settings.</param>
   public static string For(EffectPreset owner) =>
-    owner == null ? T.Shortcut.TakenBySettings : T.Shortcut.TakenByPreset(name: owner.Name);
+    owner == null ? T.Shortcut.TakenBySettings : T.Shortcut.TakenByPreset(name: EffectPresetNames.Of(owner));
 }

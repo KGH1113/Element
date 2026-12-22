@@ -22,7 +22,7 @@ internal sealed class PresetCardViewModel : ViewModel
 
   public Computed<bool> Selected { get; }
 
-  /// <summary>Active, Selected · Off, or Not selected.</summary>
+  /// <summary>Active, Selected · Off, or what a click does.</summary>
   public Computed<string> State { get; }
 
   /// <summary>Selects the preset and turns effect removal on.</summary>
@@ -52,7 +52,7 @@ internal sealed class PresetCardViewModel : ViewModel
 
   [ElementUI.Pure]
   private static string StateOf(bool selected, bool enabled) =>
-    !selected ? T.Card.NotSelected
+    !selected ? T.Card.ApplyHint
     : enabled ? T.Card.Active
     : T.Card.SelectedOff;
 }

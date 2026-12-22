@@ -14,7 +14,7 @@
     "removes_other": "{{count}} effects removed",
     "active": "Active",
     "selectedOff": "Selected · Off",
-    "notSelected": "Click to apply"
+    "applyHint": "Click to apply"
   },
   "defaultPreset": {
     "removeAll": "Remove All",

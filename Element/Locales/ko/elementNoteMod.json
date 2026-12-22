@@ -44,7 +44,7 @@
     "noMatchingVersion": "이 Element에 맞는 파일이 아직 없어요",
     "elementTooOld": "Element를 업데이트하면 받을 수 있어요",
     "damaged": "받은 파일이 손상됐어요",
-    "diskFull": "저장 공간이 모자라요",
+    "diskFull": "디스크 공간이 모자라요",
     "folderLocked": "Mods 폴더에 파일을 넣을 수 없어요",
     "antivirusRemoved": "백신이 ElementNoteMod 파일을 지웠어요",
     "layoutNotSaved": "키뷰어 위치를 저장하지 못했어요",

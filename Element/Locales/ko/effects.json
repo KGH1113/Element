@@ -13,7 +13,7 @@
     "removes": "이펙트 {{count}}개 제거",
     "active": "적용 중",
     "selectedOff": "선택됨 · 꺼짐",
-    "notSelected": "눌러서 적용"
+    "applyHint": "눌러서 적용"
   },
   "defaultPreset": {
     "removeAll": "모두 제거",

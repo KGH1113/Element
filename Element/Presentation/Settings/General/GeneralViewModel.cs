@@ -4,9 +4,10 @@ using Element.Configuration.Effects;
 using Element.Presentation.Notices;
 using Element.Presentation.Settings.Window;
 using Element.Presentation.Ui.Declarative.Controls;
+using Element.Presentation.Ui.Input;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.General;
 
@@ -33,7 +34,7 @@ internal sealed class GeneralViewModel : SettingsPageViewModel
   public Command OpenProfiles { get; }
 
   public GeneralViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, L("일반", "General"))
+    : base(window, parent, T.General.Title)
   {
     Updates = window.Features.Updates;
     HasUpdates = Updates != null;
@@ -48,7 +49,10 @@ internal sealed class GeneralViewModel : SettingsPageViewModel
         () => Settings.SettingsShortcutModifier,
         AssignShortcut,
         ResetShortcut,
-        L("왼쪽 Ctrl + F9", "Left Ctrl + F9")
+        ShortcutKeys.TextLabel(
+          ElementSettings.DefaultSettingsShortcutKey,
+          ElementSettings.DefaultSettingsShortcutModifier
+        )
       )
     );
   }
@@ -78,15 +82,7 @@ internal sealed class GeneralViewModel : SettingsPageViewModel
 
   [ElementUI.Pure]
   private static string InputStatusOf(SettingsFeatures features, bool enabled, int checks) =>
-    enabled && features.HasViewerKeys?.Invoke() == false
-      ? L(
-        "허용할 키가 없어 얼불춤 설정을 사용합니다. ElementNote의 키 리미터는 일시 중지됩니다.",
-        "No viewer keys. Using ADOFAI settings. ElementNote’s limiter is paused."
-      )
-      : L(
-        "화면에 놓은 키뷰어의 일반 키만 허용합니다. ElementNote의 키 리미터는 일시 중지됩니다.",
-        "Uses regular keys on your overlay. Pauses ElementNote’s key limiter."
-      );
+    enabled && features.HasViewerKeys?.Invoke() == false ? T.General.NoViewerKeys : T.General.ViewerKeysOnlyDetail;
 
   [ElementUI.Pure]
   private static string StatusOf(IModUpdates updates, bool automatic, int checks) => UpdateStatusText.For(updates);

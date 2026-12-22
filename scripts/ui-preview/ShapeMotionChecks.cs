@@ -2,6 +2,7 @@ using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Text;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.Overlay.Values;
@@ -84,7 +85,7 @@ namespace Element.Editor
         method.Root.anchoredPosition = new Vector2((width - KeypadView.Width) / 2, -20);
         void Show()
         {
-          model.Show("size", L("크기", "Size"), "");
+          model.Show("size", Strings.Common.Measure.Size, "");
         }
         // Optional 60 fps source frames for reviewing the complete motion at normal speed.
         bool record = name == "shape-condition" && Environment.GetEnvironmentVariable("UI_PREVIEW_MOTION_FRAMES") == "1";
@@ -410,7 +411,7 @@ namespace Element.Editor
           editing.Activate(new FormulaSlot("color", OverlayValueType.Color, () => held[0], variable => held[0] = variable));
           void MixAmount(string expected, string frame)
           {
-            model.Show("color", L("색상", "Color"), "");
+            model.Show("color", Strings.Common.Paint.Color, "");
             Step(30);
             SaveFrame(camera, target, new[] { canvas }, "shape-mix-" + frame, false);
             Pressable amount = ActiveKey("Function slot 0");

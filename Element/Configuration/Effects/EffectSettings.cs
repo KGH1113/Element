@@ -14,6 +14,13 @@ public sealed class EffectSettings
   public const string RemoveAllId = "remove-all";
   public const string NoFiltersId = "no-filters";
   public const string OnlyTilesId = "only-tiles";
+
+  // What the default presets are saved as. A preset that still has its default's
+  // id and name is untouched, and is shown in Element's language.
+  public const string RemoveAllName = "Remove All";
+  public const string NoFiltersName = "No Filters";
+  public const string OnlyTilesName = "Only Tiles";
+
   public int DefaultsVersion;
   public bool Enabled;
   public string ActivePresetId = RemoveAllId;
@@ -125,19 +132,19 @@ public sealed class EffectSettings
       new()
       {
         Id = RemoveAllId,
-        Name = "Remove All",
+        Name = RemoveAllName,
         Effects = EffectCatalog.All & ~EffectCatalog.GameplayEffects,
       },
       new()
       {
         Id = NoFiltersId,
-        Name = "No Filters",
+        Name = NoFiltersName,
         Effects = EffectCatalog.FilterEffects,
       },
       new()
       {
         Id = OnlyTilesId,
-        Name = "Only Tiles",
+        Name = OnlyTilesName,
         Effects =
           EffectCatalog.All
           & ~(EffectCatalog.TrackEffects | RemovedEffects.RepeatEvents | EffectCatalog.GameplayEffects),

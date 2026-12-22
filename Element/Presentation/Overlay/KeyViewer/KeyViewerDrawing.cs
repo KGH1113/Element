@@ -64,7 +64,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   private bool _bouncing;
   private bool _notesShown;
   private float _pixelsPerUnit;
-  private int _themeVersion;
+  private UiLook _look;
   private int _fontsVersion = -1,
     _imagesVersion = -1;
 
@@ -118,7 +118,7 @@ internal sealed class KeyViewerDrawing : IDisposable
   public void Show(KeyViewerTab tab, KeyViewerNoteSettings notes, float padding)
   {
     _animatedStats.Clear();
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _tab = tab;
     notes ??= new KeyViewerNoteSettings();
     _sharedNotes = notes;
@@ -541,9 +541,9 @@ internal sealed class KeyViewerDrawing : IDisposable
   {
     int fonts = _fonts?.Version ?? 0,
       images = _images?.Version ?? 0;
-    bool themeChanged = _themeVersion != UiTheme.Version;
+    bool lookChanged = !_look.IsCurrent;
     bool assetsChanged = fonts != _fontsVersion || images != _imagesVersion;
-    if (!themeChanged && !assetsChanged)
+    if (!lookChanged && !assetsChanged)
       return;
     bool first = _fontsVersion < 0;
     _fontsVersion = fonts;
@@ -553,14 +553,14 @@ internal sealed class KeyViewerDrawing : IDisposable
       Show(_tab, _sharedNotes, _padding);
       return;
     }
-    if (themeChanged)
+    if (lookChanged)
       RefreshHighlight();
   }
 
   // Moving the global color slider must not measure the whole viewer again.
   private void RefreshHighlight()
   {
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _rainStylesChanged = true;
     for (int i = 0; i < _tab.Keys.Count; i++)
     {

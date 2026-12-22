@@ -6,6 +6,7 @@ using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Migration;
@@ -13,7 +14,6 @@ using Element.Presentation.Overlay.Values;
 using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using NVector2 = System.Numerics.Vector2;
 
 namespace Element.Presentation.Overlay.Text;
@@ -37,7 +37,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   private bool _hasLegacy;
   private LegacyOverlayPlacement _legacy;
   private string _legacyKey;
-  private int _themeVersion = -1;
+  private UiLook _look;
   private int _fontVersion = -1;
   private float _renderedScale = -1;
   private bool _hasSizeFormula;
@@ -79,7 +79,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     _text.OnPreRenderText += _laidOut;
   }
 
-  public override string Label => L("텍스트", "Text");
+  public override string Label => Strings.Common.Text;
 
   /// <summary>
   /// The words it shows now, without their look, cut short when long: what a
@@ -183,7 +183,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
     FollowGrowth(changes, _preview ? _values?.WithSamples : _values);
     FollowFields(changes);
     // Size formulas give pixels as drawn, so they follow the element's scale.
-    bool appearanceChanged = _themeVersion != UiTheme.Version || _fontVersion != _fonts.Version;
+    bool appearanceChanged = !_look.IsCurrent || _fontVersion != _fonts.Version;
     if (
       appearanceChanged
       || changes.Overlaps(ValueMask)
@@ -201,7 +201,7 @@ internal sealed class TextOverlayElement : OverlayElementTarget
   {
     if (Settings == null)
       return;
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     _renderedScale = EffectiveScale;
     bool tagsChanged = OverlayTextComposer.ResolveSizes(_runs, FieldValues, _renderedScale, out float baseSize);
     bool resized = _text.fontSize != baseSize;

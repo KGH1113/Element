@@ -7,6 +7,8 @@ using Element.Configuration;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
+using Element.Presentation.Localization;
+using Element.Presentation.Overlay.KeyViewer;
 using Element.Presentation.OverlayEditor.KeyViewerEditor.Layers;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.Parts;
@@ -16,7 +18,7 @@ using Element.Presentation.OverlayEditor.Parts.Inspector;
 using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.KeyViewerEditor;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor;
 
@@ -129,7 +131,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
     _closed = closed;
     _session = new(_settings, tabId, _resetCounts, _countOf, _setCount);
     if (Tab == null)
-      _session.Add(KeyViewerLimb.Hand, ViewerGalleryView.NewTitle);
+      _session.Add(KeyViewerLimb.Hand);
     Build();
     return true;
   }
@@ -144,7 +146,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
       _parent(),
       _font,
       () => _settings.ReduceUiMotion,
-      L("키뷰어 편집", "Edit key viewer"),
+      T.Screen.Title,
       () => Close(false, true),
       () => Close(true, true),
       false,
@@ -198,7 +200,7 @@ internal sealed class KeyViewerEditorScreen : IViewerEditor, IKeyViewerEditorCon
 
   private void UpdateBar()
   {
-    _bar.Name.Value = Tab?.Name ?? L("키뷰어", "Key viewer");
+    _bar.Name.Value = Tab == null ? Strings.Common.KeyViewer : ViewerOverlayElement.NameOf(Tab);
     _bar.Placements.Value = _session.PlacementCount;
     _bar.CanUndo.Value = _session.CanUndo;
     _bar.CanRedo.Value = _session.CanRedo;

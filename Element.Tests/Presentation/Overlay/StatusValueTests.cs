@@ -30,7 +30,7 @@ internal static class StatusValueTests
     Check(Shown(values) == "60", "the number comes back after the render");
 
     // Progress and X-Accuracy are written as the game writes them, and kept whole for places that read more.
-    status.Render(snapshot.WithMetrics(0, .996f, .99996f, UnityEngine.SystemLanguage.English));
+    status.Render(snapshot.WithMetrics(0, .996f, .99996f));
     Check(Text(values, OverlayValueId.ProgressCurrent) == "99", "progress 99.6% shows 99, as the game floors it");
     Check(Text(values, OverlayValueId.Accuracy) == "99.99", "X-Accuracy 99.996% shows 99.99, never rounded up to 100");
     Check(
@@ -38,11 +38,11 @@ internal static class StatusValueTests
       "the number underneath is whole, for a place that reads decimals: " + progress
     );
     // Away from a fourth-decimal edge, so the floats' own noise can't cross it.
-    status.Render(snapshot.WithMetrics(0, .9961234f, .99996f, UnityEngine.SystemLanguage.English));
+    status.Render(snapshot.WithMetrics(0, .9961234f, .99996f));
     long stamp = values.Stamp;
-    status.Render(snapshot.WithMetrics(0, .9961236f, .99996f, UnityEngine.SystemLanguage.English));
+    status.Render(snapshot.WithMetrics(0, .9961236f, .99996f));
     Check(values.Stamp == stamp, "a change past the fourth decimal is no change: nothing redraws");
-    status.Render(snapshot.WithMetrics(0, .997f, .99996f, UnityEngine.SystemLanguage.English));
+    status.Render(snapshot.WithMetrics(0, .997f, .99996f));
     Check(
       values.Stamp > stamp && Text(values, OverlayValueId.ProgressCurrent) == "99",
       "a finer change is one, though it still shows 99"

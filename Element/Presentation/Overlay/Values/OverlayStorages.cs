@@ -5,6 +5,7 @@ using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 
 namespace Element.Presentation.Overlay.Values;
@@ -27,6 +28,9 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   private readonly StringBuilder _shown = new(64);
   private long _seen;
   private int _settles = int.MinValue;
+
+  // The language the kept values' words are in.
+  private int _language;
   public List<OverlayStorageSettings> Settings { get; private set; } = new();
 
   public OverlayStorages(OverlayValues values)
@@ -58,8 +62,9 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         continue;
       OverlayValueDefinition value = OverlayValueCatalog.RegisterStorage(
         item.Key,
-        string.IsNullOrWhiteSpace(item.Name) ? item.Key : item.Name.Trim(),
-        KindOf(OverlayStorageTypes.Of(item))
+        (item.Name ?? "").Trim(),
+        KindOf(OverlayStorageTypes.Of(item)),
+        OverlayChangeTime.Watched(item)
       );
       if (value == null)
         continue;
@@ -115,6 +120,8 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         CollectWatches(put, 0);
       }
     }
+    // A value already held keeps its words, which may be in the language before.
+    Relabel();
     Reset();
   }
 
@@ -134,8 +141,11 @@ internal sealed class OverlayStorages : IOverlayChangeSource
   {
     if (_storages.Count == 0)
       return;
-    // A level started or started again: a fresh start, not a change.
-    if (_settles != _values.Settles)
+    // A level started or started again, or the words written again: a fresh start, not a change.
+    bool relabel = _language != Locale.Version;
+    if (relabel)
+      Relabel();
+    if (relabel || _settles != _values.Settles)
     {
       Reset();
       return;
@@ -174,6 +184,18 @@ internal sealed class OverlayStorages : IOverlayChangeSource
     return previous.Slots.Length == 1 ? previous.Slots[0] : null;
   }
 
+  // True and false are written in the language shown: what is kept is written again after a change.
+  private void Relabel()
+  {
+    _language = Locale.Version;
+    foreach (Storage storage in _storages)
+      if (_values.TryGetDatum(storage.Id, out OverlayDatum kept))
+      {
+        _next.CopyFrom(kept);
+        Put(storage, _next);
+      }
+  }
+
   private void Publish(Storage storage, OverlayDatum value, bool remember = true)
   {
     if (!OverlayVariableTypes.Fits(storage.Type, value.Type))
@@ -187,6 +209,11 @@ internal sealed class OverlayStorages : IOverlayChangeSource
       OverlayStorageValue.Write(storage.Settings.Current ??= new(), value);
       HasUnsavedValues = true;
     }
+    Put(storage, value);
+  }
+
+  private void Put(Storage storage, OverlayDatum value)
+  {
     _shown.Clear();
     Show(_shown, value);
     double number = value.Type switch
@@ -210,7 +237,7 @@ internal sealed class OverlayStorages : IOverlayChangeSource
         output.AppendClock(value.Number);
         break;
       case OverlayValueType.Bool:
-        output.Append(value.Bool ? Ui.Theme.UiLocale.L("참", "true") : Ui.Theme.UiLocale.L("거짓", "false"));
+        output.Append(ValueNames.Truth(value.Bool));
         break;
       case OverlayValueType.Color:
         output.Append(value.Rgba.ToHex());

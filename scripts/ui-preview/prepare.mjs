@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { generate, readLocales } from '../tasks/generate/strings.mjs';
 
 // Copies the sources the UI preview compiles into the Unity fixture, flat:
 // every file name is unique across these folders.
@@ -19,6 +20,7 @@ const folders = [
   'Element/Application/Settings',
   'Element/Application/Effects',
   'Element/Application/Input',
+  'Element/Application/Localization',
   'Element/Application/Fonts',
   'Element/Application/Images',
   'Element/Application/Layout',
@@ -27,6 +29,7 @@ const folders = [
   // The ElementNoteMod move window and the install it drives.
   'Element/Application/ElementNoteMod',
   'Element/Presentation/ElementNoteMod',
+  'Element/Presentation/Localization',
   'Element/Presentation/Ui',
   'Element/Presentation/Settings',
   'Element/Presentation/OverlayEditor',
@@ -53,13 +56,13 @@ const files = [
   // The values texts show; the value writers need the game.
   'Element/Presentation/Overlay/Values/NumberText.cs',
   'Element/Presentation/Overlay/Values/OverlayValues.cs',
-  'Element/Presentation/Overlay/Values/OverlayLabels.cs',
-  'Element/Presentation/Overlay/Values/OverlayLocalization.cs',
+  'Element/Presentation/Overlay/Values/ValueNames.cs',
   // The clock, the keys held, the judgment just made and the storages: the editors read and preview them.
-  ...['ChangeWatch', 'PreviousWatch', 'ClockValues', 'KeyValues', 'HitValues', 'OverlayStorages', 'OverlayKeyLabels']
+  ...['ChangeWatch', 'PreviousWatch', 'ClockValues', 'KeyValues', 'HitValues', 'OverlayStorages', 'StorageNames', 'OverlayKeyLabels']
     .map(name => `Element/Presentation/Overlay/Values/${name}.cs`),
   'Element/Application/Rendering/IRenderVideo.cs',
   'Element/Presentation/Notices/UpdateStatusText.cs',
+  'Element/Presentation/Notices/EffectPresetShortcutNotice.cs',
   'Element/Infrastructure/Storage/BundlePlatform.cs',
   'Element/Infrastructure/Storage/KeyViewerRainBundle.cs',
   ...['OverlayFontCatalog', 'OverlayFontFolder', 'InstalledFontList', 'OverlayFontFiles', 'OverlayFontFaces', 'OverlayFontSampling', 'ProfileFileStore', 'OverlayImageFolder']
@@ -91,6 +94,8 @@ for (const source of sources) {
   if (/^namespace [\w.]+;$/m.test(code)) code = code.replace(/^namespace ([\w.]+);$/m, 'namespace $1\n{') + '\n}\n';
   fs.writeFileSync(path.join(target, name), code);
 }
+// The texts, as the mod's build makes them from the locale files.
+fs.writeFileSync(path.join(target, 'Strings.g.cs'), generate(readLocales(path.join(root, 'Element/Locales'))));
 // Every check file; GameStubs goes with the runtime sources.
 for (const check of fs.readdirSync(path.join(root, 'scripts/ui-preview')))
   if (check.endsWith('.cs') && check !== 'GameStubs.cs')

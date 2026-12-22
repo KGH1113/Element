@@ -72,6 +72,9 @@ internal static class SettingsMigrator
       OverlayElementMigration.ConvertAnimations(settings.OverlayLayouts);
     settings.OverlayStorages ??= new();
     OverlayElementMigration.CollectStorages(settings.OverlayLayouts, settings.OverlayStorages);
+    // Element no longer saves a name it made up, and the storages it made for animation watch their values again.
+    if (version < 16)
+      OverlayElementMigration.UpgradeAnimationStorages(settings.OverlayStorages);
     // Element draws its own key viewers now. New players and players from
     // before start with the default viewers; viewers already there stay.
     settings.KeyViewers ??= new();
@@ -87,12 +90,32 @@ internal static class SettingsMigrator
     // Stored profiles hold their own viewers; the old switch is only ever read, so each is split
     // now, before the settings are saved without it.
     foreach (ElementProfile profile in settings.Profiles)
-      if (profile?.Content?.KeyViewers != null)
+    {
+      if (profile?.Content == null)
+        continue;
+      if (profile.Content.SettingsVersion < 16)
+        UpgradeAnimationStorages(profile.Content);
+      if (profile.Content.KeyViewers != null)
       {
         KeyViewerGraphUpgrade.Run(profile.Content.KeyViewers, profile.Content.SettingsVersion);
         KeyViewerScale.RememberMatching(profile.Content.OverlayLayouts);
       }
+    }
+    // Element's own first profile used to be saved under the language of the moment.
+    if (version < 16)
+      UnnameDefaultProfile(settings.Profiles);
     settings.SettingsVersion = Math.Max(version, ElementSettings.CurrentSettingsVersion);
+  }
+
+  // Saved data from before 16, not texts: the names Element gave the first profile.
+  private const string SavedKoreanDefaultName = "기본",
+    SavedEnglishDefaultName = "Default";
+
+  private static void UnnameDefaultProfile(List<ElementProfile> profiles)
+  {
+    ElementProfile made = profiles.Find(profile => profile?.Name is SavedKoreanDefaultName or SavedEnglishDefaultName);
+    if (made != null)
+      made.Name = "";
   }
 
   /// <summary>Normalizes gameplay tweaks and runs their own versioned steps.</summary>
@@ -112,6 +135,15 @@ internal static class SettingsMigrator
       return;
     judgement.HideXPerfect = judgement.HidePerfect;
     judgement.Version = 1;
+  }
+
+  // Stored values may still keep their storages inside the elements.
+  private static void UpgradeAnimationStorages(ProfileContent content)
+  {
+    OverlayElementMigration.UpgradeAnimationStorages(content.OverlayStorages);
+    if (content.OverlayLayouts != null)
+      foreach (OverlayLayoutSettings layout in content.OverlayLayouts)
+        OverlayElementMigration.UpgradeAnimationStorages(layout?.Storages);
   }
 
   private static void MigrateLayouts(List<OverlayLayoutSettings> layouts, int version)

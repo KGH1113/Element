@@ -12,10 +12,11 @@ using Element.Presentation.Ui.Theme;
 using ElementKit;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
 using Row = Element.Presentation.OverlayEditor.Parts.Inspector.InspectorRowStyle;
+using Strings = Element.Presentation.Localization.Strings;
+using T = Element.Presentation.Localization.Strings.ModEditor;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -35,7 +36,7 @@ internal static class ModParts
   /// <summary>A swatch with its HEX (and opacity) that opens Element's color picker.</summary>
   public static View ColorPicker(string label, Binding<Color> color, bool opacity, ModPickerContext context)
   {
-    string title = Title(label, L("색", "Color"));
+    string title = Title(label, Strings.Common.Paint.Color);
     return Opener(
       context,
       "Color " + label,
@@ -54,7 +55,7 @@ internal static class ModParts
   /// <summary>A swatch that opens the full picker: the highlight color, a color of one's own, or a gradient.</summary>
   public static View PaintPicker(string label, Binding<Paint> paint, ModPickerContext context, bool gradient)
   {
-    string title = Title(label, L("색", "Color"));
+    string title = Title(label, Strings.Common.Paint.Color);
     return Opener(
       context,
       "Paint " + label,
@@ -67,11 +68,11 @@ internal static class ModParts
     );
   }
 
-  /// <summary>The font's name (or that it is missing on this PC) that opens Element's font list.</summary>
+  /// <summary>The font's name (or that it is missing on this computer) that opens Element's font list.</summary>
   public static View FontPicker(string label, Binding<string> font, ModPickerContext context)
   {
     OverlayFonts fonts = context.Fonts;
-    string title = Title(label, L("폰트", "Font"));
+    string title = Title(label, Strings.Common.Font);
     return Opener(
       context,
       "Font " + label,
@@ -86,8 +87,8 @@ internal static class ModParts
           // The column's back row names the list.
           Title = "",
           Current = OverlayFontKey.Normalize(font.Value),
-          DefaultName = L("기본 폰트", "Default font"),
-          DefaultDetail = L("오버레이 기본 폰트를 따라가요", "Follows the overlay's default font"),
+          DefaultName = Strings.Common.DefaultFont,
+          DefaultDetail = T.Picker.FontDefaultDetail,
           ReduceMotion = context.ReduceMotion,
           Bare = true,
           Picked = key => PickFont(font, key, context),
@@ -111,7 +112,7 @@ internal static class ModParts
     Func<GrowPickerViewModel> points
   )
   {
-    string title = Title(label, L("위치", "Point"));
+    string title = Title(label, Strings.Common.Measure.Position);
     return Opener(
       context,
       "Anchor " + label,
@@ -146,7 +147,7 @@ internal static class ModParts
 
   public static View ShortcutField(string label, ShortcutFieldViewModel model, ModPickerContext context)
   {
-    string title = Title(label, L("단축키", "Shortcut"));
+    string title = Title(label, Strings.Common.Shortcut);
     return Opener(
       context,
       "Shortcut " + label,
@@ -164,7 +165,7 @@ internal static class ModParts
           () => Ink(on.IsEnabled)
         ),
       _ =>
-        new ShortcutField(model, UiIconKind.Close, L("지우기", "Clear"), "Shortcut field " + label).Padding(
+        new ShortcutField(model, UiIconKind.Close, Strings.Common.Clear, "Shortcut field " + label).Padding(
           new Insets(2, 0, 0, 0)
         )
     );
@@ -187,8 +188,8 @@ internal static class ModParts
         return null;
       },
       () => shortcut.Value = default,
-      L("왼쪽 Alt + 1", "Left Alt + 1"),
-      L("없음", "None"),
+      T.Picker.ShortcutExample,
+      Strings.Common.None,
       actNeedsShortcut: true
     );
     context.Track(model);
@@ -329,9 +330,9 @@ internal static class ModParts
   {
     paint ??= Paint.Solid(Color.white);
     if (gradient && paint.IsGradient)
-      return L("그라디언트", "Gradient");
+      return Strings.Common.Paint.Gradient;
     return paint.Highlight
-      ? L("하이라이트", "Highlight") + Percent(paint.Color.a)
+      ? Strings.Common.Paint.Highlight + Percent(paint.Color.a)
       : "#" + ColorUtility.ToHtmlStringRGB(paint.Color) + Percent(paint.Color.a);
   }
 
@@ -341,10 +342,10 @@ internal static class ModParts
   {
     string key = OverlayFontKey.Normalize(font);
     if (key.Length == 0)
-      return L("기본", "Default");
+      return Strings.Common.Default;
     string name = OverlayFonts.DisplayName(key);
     if (StatusOf(key, fonts) == OverlayFontStatus.Missing)
-      return L("이 PC에 없음", "Not on this PC");
+      return Strings.Common.NotOnThisComputer;
     return name.Length > FontNameLength ? name.Substring(0, FontNameLength - 1).TrimEnd() + "…" : name;
   }
 
@@ -365,7 +366,7 @@ internal static class ModParts
 
   [ElementUI.Pure]
   private static string ShortcutCaption(bool has, bool modifier, string modifierText, string key) =>
-    !has ? L("없음", "None")
+    !has ? Strings.Common.None
     : modifier ? modifierText + " + " + key
     : key;
 

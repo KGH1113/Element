@@ -6,6 +6,7 @@ using ElementUI;
 using UnityEngine;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.ElementNoteMod;
 
 namespace Element.Presentation.ElementNoteMod;
 
@@ -62,7 +63,11 @@ internal sealed class MoveView : View<MoveViewModel>
         If(
           () => VM.OtherAction != MoveAction.None,
           () =>
-            Button(Text(() => VM.OtherLabel).LineLimit(1).Padding(0, 18).Frame(height: 40), () => VM.Other, ButtonStyle.Plain)
+            Button(
+                Text(() => VM.OtherLabel).LineLimit(1).Padding(0, 18).Frame(height: 40),
+                () => VM.Other,
+                ButtonStyle.Plain
+              )
               .ButtonStyle(Surface(OtherFill))
               .Named("Other")
               .Frame(height: 40)
@@ -98,7 +103,7 @@ internal sealed class MoveView : View<MoveViewModel>
         ButtonStyle.Plain
       )
       .ButtonStyle(Surface(OtherFill))
-      .Hint(MoveWords.CopyError)
+      .Hint(T.Buttons.CopyError)
       .Named("Copy")
       .Frame(width: 40, height: 40);
 

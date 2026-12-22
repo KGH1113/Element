@@ -1,10 +1,13 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
 using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Tests.Support;
+using Newtonsoft.Json.Linq;
 using static Element.Tests.Domain.Overlay.OverlayFixtures;
 using static Element.Tests.Support.Assert;
 
@@ -25,11 +28,32 @@ internal static class OverlayFunctionTests
     ComparisonsOfEveryType();
     TypesFitWhereTheyGo();
     EveryFunctionSavesAsRead();
+    EveryNameIsWritten();
+  }
+
+  private static void EveryNameIsWritten()
+  {
+    foreach (string language in new[] { "ko", "en" })
+    {
+      using Stream file = typeof(OverlayFunctionTests).Assembly.GetManifestResourceStream(
+        "Locales/" + language + "/functions.json"
+      );
+      JObject texts = JObject.Parse(new StreamReader(file).ReadToEnd());
+      foreach (OverlayFunction function in OverlayFunctions.Every)
+      {
+        Check(texts["nameById"][function.Key] != null, function.Key + " has a name in " + language);
+        foreach (OverlayFunctionSlot slot in function.Head.Concat(function.Repeat))
+          Check(texts["slotById"][slot.Id] != null, function.Key + "'s " + slot.Id + " has a name in " + language);
+      }
+    }
   }
 
   private static double Number(string text, Numbers numbers = null)
   {
-    Check(OverlayVariable.Parse(text).TryNumber(numbers ?? new Numbers(), out double result, out _), text + " gives a number");
+    Check(
+      OverlayVariable.Parse(text).TryNumber(numbers ?? new Numbers(), out double result, out _),
+      text + " gives a number"
+    );
     return result;
   }
 
@@ -39,8 +63,14 @@ internal static class OverlayFunctionTests
     Check(Number("map({combo};0;200;40;300)", numbers) == 235, "a range is brought to another");
     Check(Number("map({combo};0;100;40;300)", numbers) == 300, "and kept inside it");
     Check(Number("map(5;3;3;7;9)") == 7, "a range with no width gives its start");
-    Check(Number("round(2.345;2;0;false)") == 2.35 && Number("round(2.5;0;0;false)") == 3, "digits round half away from zero");
-    Check(Number("floor(0.29;2;0;false)") == .29 && Number("ceil(1.001;1;0;false)") == 1.1, "rounding down and up keep exact decimals");
+    Check(
+      Number("round(2.345;2;0;false)") == 2.35 && Number("round(2.5;0;0;false)") == 3,
+      "digits round half away from zero"
+    );
+    Check(
+      Number("floor(0.29;2;0;false)") == .29 && Number("ceil(1.001;1;0;false)") == 1.1,
+      "rounding down and up keep exact decimals"
+    );
     Check(Number("round(2.345;2)") == 2.35, "digits saved before whole digits and commas still read");
     Check(Number("round(42;0;5;true)*2") == 84, "padding only changes how it is written: it still calculates");
     Check(Number("mod(7;4)") == 3 && Number("mod(-1;4)") == 3, "a remainder never negative for a positive divisor");
@@ -63,7 +93,9 @@ internal static class OverlayFunctionTests
     Numbers numbers = new() { [OverlayValueId.ProgressCurrent] = 50 };
     OverlayRgba highlight = new(0, 0, 1, 1);
     Check(
-      OverlayVariable.Parse("mix({progress-current};#FF0000;#00FF00;#0000FF)").TryRgba(numbers, highlight, out OverlayRgba middle)
+      OverlayVariable
+        .Parse("mix({progress-current};#FF0000;#00FF00;#0000FF)")
+        .TryRgba(numbers, highlight, out OverlayRgba middle)
         && OverlayColorMath.Same(middle, new OverlayRgba(0, 1, 0, 1)),
       "half way through three colors is the middle one"
     );
@@ -137,7 +169,10 @@ internal static class OverlayFunctionTests
     Check(Holds("#5AC8FA=#5ac8fa", source) && Holds("#FFFFFF!=#000000", source), "colors are the same or not");
     Check(Holds("true!=false", source), "true or false compares too");
     Check(Holds("img(\"Star.png\")=img(\"star.png\")", source), "images by their names");
-    Check(Holds("at(TopLeft)=at(TopLeft)", source) && Holds("font(\"A|Bold\")!=font(\"B|Bold\")", source), "points and fonts");
+    Check(
+      Holds("at(TopLeft)=at(TopLeft)", source) && Holds("font(\"A|Bold\")!=font(\"B|Bold\")", source),
+      "points and fonts"
+    );
     Check(!Holds("all({accuracy}>99)", source), "a comparison with no data doesn't hold");
   }
 
@@ -153,9 +188,15 @@ internal static class OverlayFunctionTests
     Check(Problem("mix(50;#FFFFFF;3)", OverlayValueType.Color)?.Slot == 2, "its colors must be colors");
     Check(Problem("cut({song-title};5)", OverlayValueType.Any) == null, "words a function writes go in a text");
     Check(Problem("steps({combo};at(TopLeft);50;at(Auto))", OverlayValueType.Point) == null, "steps give points");
-    Check(Problem("steps({combo};font(\"A|Bold\");50;font(\"B|Bold\"))", OverlayValueType.Font) == null, "steps give fonts");
+    Check(
+      Problem("steps({combo};font(\"A|Bold\");50;font(\"B|Bold\"))", OverlayValueType.Font) == null,
+      "steps give fonts"
+    );
     Check(Problem("if({combo}>1;at(TopLeft);at(Auto))", OverlayValueType.Any) != null, "a point shows in no text");
-    Check(Problem("all({combo}>1;#FFFFFF=#FFFFFF)", OverlayValueType.Bool) == null, "a list of comparisons is true or false");
+    Check(
+      Problem("all({combo}>1;#FFFFFF=#FFFFFF)", OverlayValueType.Bool) == null,
+      "a list of comparisons is true or false"
+    );
     Check(Problem("1+map({combo};0;9;0;9)", OverlayValueType.Number) == null, "a number function calculates");
     Check(
       OverlayVariable.Parse("1+mix(5;#FFFFFF;#000000)").Serialize() == "1",

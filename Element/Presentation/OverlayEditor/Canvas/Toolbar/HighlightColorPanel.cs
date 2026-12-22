@@ -1,11 +1,11 @@
 using System;
 using Element.Configuration;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
 using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.Canvas.Toolbar;
 
@@ -37,7 +37,7 @@ internal sealed class HighlightColorPanel : IPopover, IDisposable
   {
     if (!UiTheme.TryParseHighlight(_settings.HighlightColor, out Color color))
       UiTheme.TryParseHighlight(UiTheme.DefaultHighlight, out color);
-    _picker.Show(L("하이라이트 색상", "Highlight color"), color, false, Apply);
+    _picker.Show(Strings.Common.Paint.Highlight, color, false, Apply);
   }
 
   private void Apply(Color color)

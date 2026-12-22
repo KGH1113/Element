@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Element.Application.KeyViewer;
 using Element.Configuration.KeyViewer;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -39,7 +38,7 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     Edit = new KeyViewerColumnEdit(context, actions);
     Back = Command(() => Close());
     Edit.Load();
-    UpdateAxisName();
+    UpdateAxis();
   }
 
   /// <summary>What the rows read and change.</summary>
@@ -73,7 +72,7 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
     Pressing(false);
     StopRecording();
     Edit.Load();
-    UpdateAxisName();
+    UpdateAxis();
     // Up to the nearest page that applies to the new pick.
     while (!Fits(Page.Value) && _under.Count > 0)
       Close();
@@ -167,20 +166,22 @@ internal sealed class KeyViewerColumnViewModel : ViewModel
       return;
     StopRecording();
     Edit.Set(KeyViewerFaceFields.Axis, false, axis);
-    UpdateAxisName();
+    UpdateAxis();
   }
 
-  public readonly State<string> AxisName = new("");
+  /// <summary>The picked knob's axis, empty when it has none.</summary>
+  public readonly State<string> AxisId = new("");
 
-  private void UpdateAxisName()
+  /// <summary>What the device calls that axis.</summary>
+  public readonly State<string> AxisDevice = new("");
+
+  private void UpdateAxis()
   {
     if (Edit.StatCount != 1)
       return;
     string id = Edit.Get(KeyViewerFaceFields.Axis, false);
-    AxisName.Value =
-      string.IsNullOrEmpty(id) ? L("지정 안 됨", "Unassigned")
-      : id == KeyViewerVisual.Wheel ? L("마우스 휠", "Mouse wheel")
-      : Axes?.Label(id) ?? id;
+    AxisId.Value = id ?? "";
+    AxisDevice.Value = string.IsNullOrEmpty(id) || id == KeyViewerVisual.Wheel ? "" : Axes?.Label(id) ?? id;
   }
 
   // ---- Showing pressed colors ----

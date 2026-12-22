@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Grow;
 
@@ -88,50 +89,25 @@ internal sealed class GrowPickerViewModel : ViewModel
     IsAuto.Value = auto;
     AutoFill.Value = auto ? _autoOn : Rest;
     AutoInk.Value = auto ? Colors.Foreground : Colors.Muted;
-    Caption.Value = auto
-      ? L("자동: 화면에 놓인 자리에 맞춰요. 지금은 ", "Auto: follows where it sits. For now, ")
-        + PointName((Anchor9)chosen, false)
-        + L(" 고정.", " stays.")
-      : PointName((Anchor9)chosen, true) + L(" 고정. 화살표 쪽으로 커져요.", " stays. It grows along the arrows.");
+    string name = PointName((Anchor9)chosen);
+    Caption.Value = auto ? T.Grow.AutomaticCaption(name) : T.Grow.FixedCaption(name);
   }
 
-  /// <summary>What a grow button says: "자동", "왼쪽 위" or "Top left".</summary>
-  public static string ShortName(OverlayGrowth growth)
-  {
-    if (!OverlayLayoutPosition.ValidGrowth(growth))
-      return L("자동", "Auto");
-    string name = PointName((Anchor9)(int)growth, true);
-    return Korean ? name : char.ToUpperInvariant(name[4]) + name.Substring(5);
-  }
+  /// <summary>What a grow button says: Automatic, or the point's name.</summary>
+  public static string ShortName(OverlayGrowth growth) =>
+    OverlayLayoutPosition.ValidGrowth(growth) ? PointName((Anchor9)(int)growth) : Strings.Common.Automatic;
 
-  /// <summary>The point's name: "왼쪽 위" or "Top left".</summary>
-  public static string PointName(Anchor9 point, bool sentence)
-  {
-    string english = point switch
+  private static string PointName(Anchor9 point) =>
+    point switch
     {
-      Anchor9.TopLeft => "top left",
-      Anchor9.Top => "top center",
-      Anchor9.TopRight => "top right",
-      Anchor9.Left => "left center",
-      Anchor9.Right => "right center",
-      Anchor9.BottomLeft => "bottom left",
-      Anchor9.Bottom => "bottom center",
-      Anchor9.BottomRight => "bottom right",
-      _ => "center",
+      Anchor9.TopLeft => T.Grow.Point.TopLeft,
+      Anchor9.Top => T.Grow.Point.Top,
+      Anchor9.TopRight => T.Grow.Point.TopRight,
+      Anchor9.Left => T.Grow.Point.Left,
+      Anchor9.Right => T.Grow.Point.Right,
+      Anchor9.BottomLeft => T.Grow.Point.BottomLeft,
+      Anchor9.Bottom => T.Grow.Point.Bottom,
+      Anchor9.BottomRight => T.Grow.Point.BottomRight,
+      _ => T.Grow.Point.Center,
     };
-    if (!Korean)
-      return sentence ? "The " + english : "the " + english;
-    return point switch
-    {
-      Anchor9.TopLeft => "왼쪽 위",
-      Anchor9.Top => "위 가운데",
-      Anchor9.TopRight => "오른쪽 위",
-      Anchor9.Left => "왼쪽 가운데",
-      Anchor9.Right => "오른쪽 가운데",
-      Anchor9.BottomLeft => "왼쪽 아래",
-      Anchor9.Bottom => "아래 가운데",
-      Anchor9.BottomRight => "오른쪽 아래",
-      _ => "가운데",
-    };
-  }
 }

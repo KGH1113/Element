@@ -1,9 +1,10 @@
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
 using static Element.Presentation.OverlayEditor.Parts.EditorControls;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.EditorFrame;
 
@@ -33,11 +34,10 @@ internal sealed class EditorFrameView : View<EditorFrameViewModel>
 
   /// <summary>The header's Cancel.</summary>
   public static View CancelButton(EditorFrameViewModel vm) =>
-    WideButton(L("취소", "Cancel"), vm.Name + " cancel", () => vm.Cancel, 92, 36);
+    WideButton(Strings.Common.Cancel, vm.Name + " cancel", () => vm.Cancel, 92, 36);
 
   /// <summary>The header's Done, with the keys that also finish.</summary>
-  public static View DoneButton(EditorFrameViewModel vm) =>
-    Done(vm).Hint(L("⌘/Ctrl+Enter나 Esc로도 완료돼요", "⌘/Ctrl+Enter or Esc also finishes"));
+  public static View DoneButton(EditorFrameViewModel vm) => Done(vm).Hint(T.Header.DoneHint);
 
   public override View Body =>
     HStack(
@@ -60,7 +60,7 @@ internal sealed class EditorFrameView : View<EditorFrameViewModel>
   private static View Done(EditorFrameViewModel vm) =>
     vm.InDock
       ? Button(
-          UI.Text(L("완료", "Done"))
+          UI.Text(Strings.Common.Done)
             .LineLimit(1)
             .Frame(maxWidth: float.PositiveInfinity, maxHeight: float.PositiveInfinity),
           () => vm.Done,
@@ -69,5 +69,5 @@ internal sealed class EditorFrameView : View<EditorFrameViewModel>
         .ButtonStyle(new ButtonSurfaceStyle(Slate, 8))
         .Named(vm.Name + " done")
         .Frame(width: 96, height: 36)
-      : WideButton(L("완료", "Done"), vm.Name + " done", () => vm.Done, 96, 36, ButtonStyle.Prominent);
+      : WideButton(Strings.Common.Done, vm.Name + " done", () => vm.Done, 96, 36, ButtonStyle.Prominent);
 }

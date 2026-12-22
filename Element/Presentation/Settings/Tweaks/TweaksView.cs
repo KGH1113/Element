@@ -4,8 +4,8 @@ using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
 using static Element.Presentation.Ui.Declarative.Controls.SwitchCards;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.Tweaks;
 
@@ -17,53 +17,23 @@ internal sealed class TweaksView : View<TweaksViewModel>
   public override View Body =>
     VStack(
       spacing: 12,
-      Link(
-        L("에디터", "Editor tweaks"),
-        L("선택 정보, 정밀 회전, 이벤트 좌표", "Selection info, fine rotation and event positions"),
-        () => VM.OpenEditor
-      ),
-      Link(
-        L("판정 표시", "Judgment visuals"),
-        L("어떤 판정 문구를 보여줄지 선택합니다.", "Choose which judgment popups appear."),
-        () => VM.OpenJudgment
-      ),
-      Link(
-        L("행성", "Planet appearance"),
-        L("공, 꼬리, 고리의 색상과 불투명도", "Body, trail and ring color & opacity"),
-        () => VM.OpenPlanets
-      ),
-      Link(
-        L("채터 블로커", "Chatter blocker"),
-        L(
-          "스위치가 튀어 한 번 누른 키가 두 번 입력되는 것을 막습니다.",
-          "Stops a bouncing switch from counting one press twice."
-        ),
-        () => VM.OpenChatter
-      ),
+      Link(T.Tweaks.Editor, T.Tweaks.EditorDetail, () => VM.OpenEditor),
+      Link(T.Tweaks.Judgment, T.Tweaks.JudgmentDetail, () => VM.OpenJudgment),
+      Link(T.Tweaks.Planets, T.Tweaks.PlanetsDetail, () => VM.OpenPlanets),
+      Link(T.Tweaks.Chatter, T.Tweaks.ChatterDetail, () => VM.OpenChatter),
       // Side by side on a wide window: the switches share a row with room for both.
       Grid(minColumnWidth: 374, spacing: 12, Switches())
     );
 
   private View[] Switches()
   {
-    View record = SwitchCard(
-      L("녹화 모드", "Record mode"),
-      L("게임 HUD와 모드 오버레이를 숨깁니다.", "Hide the game HUD and mod overlays."),
-      Bind(() => VM.Settings.RecordMode)
-    );
+    View record = SwitchCard(T.Tweaks.RecordMode, T.Tweaks.RecordModeDetail, Bind(() => VM.Settings.RecordMode));
     if (!VM.HasTrackpad)
       return new[] { record };
     return new[]
     {
       record,
-      SwitchCard(
-        L("macOS 트랙패드", "macOS Trackpad"),
-        L(
-          "레벨·키뷰어 편집기에서 두 손가락으로 이동하고 핀치로 확대·축소합니다.",
-          "Pan with two fingers and pinch to zoom in the level and key viewer editors."
-        ),
-        Bind(() => VM.Settings.NativeEditorTrackpad)
-      ),
+      SwitchCard(T.Tweaks.Trackpad, T.Tweaks.TrackpadDetail, Bind(() => VM.Settings.NativeEditorTrackpad)),
     };
   }
 

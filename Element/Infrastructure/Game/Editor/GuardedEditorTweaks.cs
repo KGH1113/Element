@@ -1,7 +1,8 @@
 using System;
-using Element.Configuration;
-using UnityEngine.SceneManagement;
+using Element.Application.Gameplay;
+using Element.Application.Localization;
 using Element.Configuration.Gameplay;
+using UnityEngine.SceneManagement;
 
 namespace Element.Infrastructure.Game.Editor;
 
@@ -17,10 +18,17 @@ internal sealed class GuardedEditorTweaks : IDisposable
     _failed;
 
   /// <param name="settings">Normalized when they load; the settings window writes only valid values.</param>
-  public GuardedEditorTweaks(EditorTweaksOptions settings, Action<string, Exception> logException)
+  /// <param name="words">What the selection label says.</param>
+  /// <param name="language">The game's language: Korean words need its Korean font.</param>
+  public GuardedEditorTweaks(
+    EditorTweaksOptions settings,
+    IEditorSelectionWords words,
+    ILanguageSource language,
+    Action<string, Exception> logException
+  )
   {
     _logException = logException;
-    _editor = new(settings);
+    _editor = new(settings, words, language);
     SceneManager.sceneUnloaded += SceneUnloaded;
   }
 

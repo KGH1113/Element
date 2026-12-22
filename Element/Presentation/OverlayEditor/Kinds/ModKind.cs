@@ -16,7 +16,7 @@ using Element.Presentation.Ui.Theme;
 using ElementKit;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.OverlayEditor.Kinds;
 
@@ -63,10 +63,10 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
   public override string KindName(IOverlayLayoutTarget target)
   {
     string mod = OverlayElementKinds.ModOf(target.TemplateId);
-    return string.IsNullOrEmpty(mod) ? L("다른 모드", "Another mod") : mod;
+    return string.IsNullOrEmpty(mod) ? T.Mod.OtherMod : mod;
   }
 
-  public override string EditCaption => L("요소 편집", "Edit element");
+  public override string EditCaption => T.Mod.Edit;
 
   public override bool SizedInEditor(IOverlayLayoutTarget target) =>
     ((ModOverlayElement)target).Class?.Info.Scales != true;
@@ -275,16 +275,7 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
   public override AddMenuRow Row()
   {
     int offered = Offered;
-    return new AddMenuRow(
-      UiIconKind.Extension,
-      L("기타", "More"),
-      L(
-        "다른 모드가 추가한 요소 " + offered + "개",
-        offered == 1 ? "1 element from other mods" : offered + " elements from other mods"
-      ),
-      true,
-      ToggleMenu
-    );
+    return new AddMenuRow(UiIconKind.Extension, T.Mod.More, T.Mod.MoreHint(offered), true, ToggleMenu);
   }
 
   // Each type with the mod it comes from, beside the More row.
@@ -307,7 +298,7 @@ internal sealed class ModKind : ContentElementKind<ModOverlayElement>
       _rows.Add(
         new AddMenuRow(
           UiIconKind.Extension,
-          L(type.Info.KoreanName, type.Info.EnglishName),
+          ModElementNames.Of(type.Info.KoreanName, type.Info.EnglishName),
           type.ModId,
           true,
           () => Add(type),

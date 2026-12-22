@@ -143,7 +143,7 @@ internal static class ValueExtensionTests
     OverlayValueCatalog.Withdraw("Hands/left");
     Check(OverlayValueCatalog.Version != version, "withdrawing tells the dock to rebuild");
     OverlayValueDefinition withdrawn = OverlayValueCatalog.Get(left.Id);
-    Check(!withdrawn.Available && withdrawn.KoreanName == "왼손", "a withdrawn value keeps its name for texts");
+    Check(!withdrawn.Available && withdrawn.GivenName?.Korean == "왼손", "a withdrawn value keeps its name for texts");
     Check(!Section(group).Any(), "and leaves the dock");
     Check(
       OverlayValueCatalog.Sections().Take(OverlayValueCatalog.Categories.Length).All(s => s.Group == null),

@@ -29,7 +29,7 @@ internal sealed class FunctionSlotViewModel : ViewModel
 
   public readonly int Slot;
 
-  /// <summary>What goes in it, said while it is empty and in its corner: "최대", "이면".</summary>
+  /// <summary>What goes in it, said while it is empty and in its corner: "decimals", "then".</summary>
   public readonly State<string> Name = new("");
 
   /// <summary>What the slot must give, for its mark while it is empty.</summary>

@@ -7,7 +7,7 @@ using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Popovers;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.TextEditor;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -180,8 +180,10 @@ internal sealed class TextPointerInput
     OverlayVariableWords said = FormulaWords.Current;
     string words = formula.Describe(ValueSectionNames.ValueName, said);
     if (item.SizeFormula.Length > 0)
-      words +=
-        L(" · 크기 ", " · size ") + OverlayVariable.Parse(item.SizeFormula).Describe(ValueSectionNames.ValueName, said);
+      words = T.ValueWithSize(
+        size: OverlayVariable.Parse(item.SizeFormula).Describe(ValueSectionNames.ValueName, said),
+        words: words
+      );
     if (!_map.ItemTop(index, frame, out Vector2 anchor))
     {
       frame.HideTip();

@@ -6,6 +6,7 @@ using ADOFAI;
 using Element.Application.Effects;
 using Element.Configuration.Effects;
 using Element.Infrastructure.Game.Effects;
+using Element.Presentation.Settings.Effects;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Configuration.Effects;
@@ -33,9 +34,9 @@ internal static class EffectPresetTests
       "New installations must start with exactly the requested three presets and Remove All selected."
     );
     Check(
-      settings.Presets[0].Name == "Remove All"
-        && settings.Presets[1].Name == "No Filters"
-        && settings.Presets[2].Name == "Only Tiles",
+      settings.Presets[0].Name == EffectSettings.RemoveAllName
+        && settings.Presets[1].Name == EffectSettings.NoFiltersName
+        && settings.Presets[2].Name == EffectSettings.OnlyTilesName,
       "Default names and gallery order must be stable."
     );
     RemovedEffects all = settings.Presets[0].Effects;
@@ -87,7 +88,7 @@ internal static class EffectPresetTests
     foreach (EffectDefinition definition in EffectCatalog.Entries)
       Check(
         ((EffectCatalog.TrackEffects & definition.Flag) != 0) == (definition.Group == EffectGroup.Track),
-        "The preserved track mask must match the Track editor group: " + definition.Name
+        "The preserved track mask must match the Track editor group: " + definition.Flag
       );
     Check(
       tiles
@@ -210,7 +211,7 @@ internal static class EffectPresetTests
     );
 
     EffectSettings deleted = ReadLegacy();
-    new EffectPresetLibrary(deleted).Remove("focus");
+    new EffectPresetLibrary(deleted, EffectPresetNames.Of).Remove("focus");
     deleted.Normalize();
     Check(
       deleted.Presets.Count == 2 && !deleted.Presets.Exists(p => p.Id == EffectSettings.RemoveAllId),
@@ -233,7 +234,7 @@ internal static class EffectPresetTests
   private static void NamesAndSelection()
   {
     var settings = new EffectSettings();
-    var presets = new EffectPresetLibrary(settings);
+    var presets = new EffectPresetLibrary(settings, EffectPresetNames.Of);
     Check(!settings.Enabled && settings.ActiveEffects == RemovedEffects.None, "Effects must be opt-in.");
     Check(
       !presets.TryAdd(" remove all ", out _, out PresetNameProblem taken) && taken == PresetNameProblem.Taken,

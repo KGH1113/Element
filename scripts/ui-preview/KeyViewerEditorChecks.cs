@@ -213,6 +213,7 @@ namespace Element.Editor
         gallery = Field<ViewerGalleryPanel>(screen, "_gallery");
         Assert(screen.Tab.Limb == KeyViewerLimb.Foot, "a new layout stays with the chosen feet");
         Assert(gallery.Typing && screen.Stats.Count == 0 && screen.Keys.Count == 0, "new viewer opens for naming");
+        Assert(screen.Tab.Name == "", "a new viewer saves no words of any language");
         model = Field<ViewerGalleryViewModel>(gallery, "_model");
         model.Name = "Practice";
         model.End(false);

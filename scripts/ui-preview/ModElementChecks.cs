@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.OverlayEditor.ModEditor;
@@ -13,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Element.Application.Mods;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Configuration.Overlay;
 using Element.Infrastructure.Mods;
@@ -433,7 +435,7 @@ namespace Element.Editor
         SaveFrame(camera, texture, canvases, name + "-mod-editor");
 
         // Grow from on its bar, over the preview: its popover hangs under it.
-        CheckEditorTopLine(mods2, "Mod element editor", L("미리보기 카드 편집", "Edit Preview card"));
+        CheckEditorTopLine(mods2, "Mod element editor", Strings.ModEditor.Title(name: L("미리보기 카드", "Preview card")));
         PropertyButtonViewModel modGrow = Field<PropertyButtonViewModel>(mods2, "_growButton");
         OverlayGrowth growth = Field<OverlayGrowth>(mods2, "_growth");
         Assert(modGrow.Value == GrowPickerViewModel.ShortName(growth), "the bar's Grow from names the element's point: " + modGrow.Value);
@@ -449,7 +451,7 @@ namespace Element.Editor
         Press(modGrowPopover.Root.GetComponentsInChildren<Pressable>(true).Single(point => point.name == "Grow from " + OverlayGrowth.BottomRight));
         Call(mods2, "FitPreview");
         Assert(Field<OverlayGrowth>(mods2, "_growth") == OverlayGrowth.BottomRight && modGrow.Value == GrowPickerViewModel.ShortName(OverlayGrowth.BottomRight)
-          && modGrowPopover.ViewModel.Caption.Value.Contains(L("오른쪽 아래", "bottom right")), "a point picks where the element grows from");
+          && modGrowPopover.ViewModel.Caption.Value.Contains(Strings.EditorParts.Grow.Point.BottomRight), "a point picks where the element grows from");
         mods2.Escape();
         Call(mods2, "FitPreview");
         Assert(mods2.IsOpen && !modGrowPopover.Visible && !modGrow.Active, "Esc closes the popover before the editor");
@@ -501,7 +503,7 @@ namespace Element.Editor
         Assert(Shown(paintBar), "a solid paint becomes a gradient before the bar receives input");
         ByName<Element.Presentation.Ui.Widgets.UiPointerArea>(Column().ToolRoot, "Color bar input").Down(Pointer(BarPoint(paintBar, .6f)));
         Settle();
-        RectTransform removeStop = ByName<RectTransform>(Column().ToolRoot, L("이 색 지우기", "Remove this color"));
+        RectTransform removeStop = ByName<RectTransform>(Column().ToolRoot, "Remove color stop");
         Rect removeRect = ScreenRectOf(removeStop), paintBarRect = ScreenRectOf(paintBar);
         Assert(Shown(paintBar) && viewRect.Contains(paintBarRect.center)
           && viewRect.xMin <= paintBarRect.xMin + .5f && paintBarRect.xMax <= viewRect.xMax + .5f
@@ -1028,7 +1030,7 @@ namespace Element.Editor
       TextMeshProUGUI title = ByName<TextMeshProUGUI>(root, "Editor title");
       Pressable done = ByName<Pressable>(root, "Mod element editor done"), cancel = ByName<Pressable>(root, "Mod element editor cancel"),
         undo = ByName<Pressable>(root, "Undo"), redo = ByName<Pressable>(root, "Redo");
-      Assert(title != null && title.text == L("미리보기 자유 화면 편집", "Edit Preview free screen") && Shown(done) && Shown(cancel) && Shown(undo) && Shown(redo),
+      Assert(title != null && title.text == Strings.ModEditor.Title(name: L("미리보기 자유 화면", "Preview free screen")) && Shown(done) && Shown(cancel) && Shown(undo) && Shown(redo),
         "the mod's own row holds Element's title, undo and redo, Cancel and Done: " + title?.text);
       Assert(!undo.IsInteractable() && !redo.IsInteractable(), "undo and redo wait for a change");
       Rect titleRect = ScreenRectOf(title.rectTransform), doneRect = ScreenRectOf((RectTransform)done.transform);

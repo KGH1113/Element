@@ -1,0 +1,50 @@
+{
+  "switchOn": "켜기",
+  "notes": {
+    "solid": "단색",
+    "topColor": "위 색",
+    "bottomColor": "아래 색",
+    "align": "정렬",
+    "sharedStart": "시작선 맞추기",
+    "offsetX": "가로 이동",
+    "offsetY": "세로 이동",
+    "borderColor": "테두리 색",
+    "borderEdges": "면",
+    "allEdges": "전체",
+    "sideEdges": "좌우",
+    "endEdges": "위아래",
+    "glow": "빛"
+  },
+  "counter": {
+    "inside": "안",
+    "outside": "밖",
+    "side": "방향",
+    "layout": "배치",
+    "ends": "양 끝",
+    "gap": "간격",
+    "motion": "움직임",
+    "scale": "커지는 배율",
+    "duration": "시간 (ms)",
+    "presses": "누른 횟수"
+  },
+  "viewer": {
+    "title": "키뷰어 설정",
+    "padding": "여백",
+    "notes": "레이닝",
+    "speed": "속도",
+    "falling": "아래로 흐르기",
+    "fadeIn": "시작 페이드",
+    "fadeOut": "끝 페이드",
+    "shortNotes": "짧은 노트 늘이기",
+    "shortNoteMs": "기준 시간 (ms)",
+    "shortNoteLength": "최소 길이",
+    "keyDelay": "키 표시 지연 (ms)",
+    "sameAsAll": "모든 키뷰어와 같게"
+  },
+  "add": {
+    "title": "요소 추가",
+    "key": "키",
+    "stat": "통계",
+    "graph": "그래프"
+  }
+}

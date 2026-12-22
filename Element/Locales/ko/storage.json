@@ -1,0 +1,33 @@
+{
+  "newName": "저장공간 {{number, number}}",
+  "unnamed": "이름 없는 저장공간",
+  "whenChanged": "{{name}}{{name|이/가}} 바뀐 시각",
+  "whenValueChanged": "값이 바뀐 시각",
+  "type": {
+    "number": "숫자",
+    "boolean": "참·거짓",
+    "color": "색",
+    "time": "시각",
+    "key": "키",
+    "list": "리스트"
+  },
+  "panel": {
+    "emptyHint": "+를 눌러 모든 요소가 함께 쓸 값을 추가해 주세요."
+  },
+  "card": {
+    "first": "처음",
+    "ifLabel": "만약",
+    "addCondition": "조건",
+    "carriedCondition": "만약 {{number, number}}"
+  },
+  "line": {
+    "first": "{{name}} › 처음",
+    "condition": "{{name}} › 만약 {{number, number}}"
+  },
+  "notice": {
+    "full": "저장공간을 더 만들 수 없어요. 안 쓰는 저장공간을 삭제하고 얼불춤을 다시 켜 주세요.",
+    "inUse": "{{users}}에서 쓰고 있어요. 먼저 거기서 이 저장공간을 빼 주세요.",
+    "storageUser": "‘{{name}}’ 저장공간",
+    "checkField": "표시한 칸의 값을 확인해 주세요."
+  }
+}

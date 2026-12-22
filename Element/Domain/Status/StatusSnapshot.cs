@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace Element.Domain.Status;
 
 internal readonly struct StatusSnapshot
@@ -23,7 +21,6 @@ internal readonly struct StatusSnapshot
 
   public bool HasFps { get; }
   public int Fps { get; }
-  public SystemLanguage Language { get; }
 
   private StatusSnapshot(
     bool hasMetrics,
@@ -38,8 +35,7 @@ internal readonly struct StatusSnapshot
     int mapCurrentSeconds,
     int mapTotalSeconds,
     bool hasFps,
-    int fps,
-    SystemLanguage language
+    int fps
   )
   {
     HasMetrics = hasMetrics;
@@ -55,10 +51,9 @@ internal readonly struct StatusSnapshot
     MapTotalSeconds = mapTotalSeconds;
     HasFps = hasFps;
     Fps = fps;
-    Language = language;
   }
 
-  public StatusSnapshot WithMetrics(float startProgress, float progress, float xAccuracy, SystemLanguage language)
+  public StatusSnapshot WithMetrics(float startProgress, float progress, float xAccuracy)
   {
     return new StatusSnapshot(
       true,
@@ -73,12 +68,11 @@ internal readonly struct StatusSnapshot
       MapCurrentSeconds,
       MapTotalSeconds,
       HasFps,
-      Fps,
-      language
+      Fps
     );
   }
 
-  public StatusSnapshot WithTime(bool isMapTime, int currentSeconds, int totalSeconds, SystemLanguage language)
+  public StatusSnapshot WithTime(bool isMapTime, int currentSeconds, int totalSeconds)
   {
     return new StatusSnapshot(
       HasMetrics,
@@ -93,8 +87,7 @@ internal readonly struct StatusSnapshot
       MapCurrentSeconds,
       MapTotalSeconds,
       HasFps,
-      Fps,
-      language
+      Fps
     );
   }
 
@@ -113,8 +106,7 @@ internal readonly struct StatusSnapshot
       MapCurrentSeconds,
       MapTotalSeconds,
       hasFps,
-      fps,
-      Language
+      fps
     );
   }
 
@@ -133,8 +125,7 @@ internal readonly struct StatusSnapshot
       currentSeconds,
       totalSeconds,
       HasFps,
-      Fps,
-      Language
+      Fps
     );
   }
 }

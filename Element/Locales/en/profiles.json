@@ -1,0 +1,71 @@
+{
+  "title": "Profiles",
+  "count_one": "{{count}} profile",
+  "count_other": "{{count}} profiles",
+  "currentProfile": "In use: {{name}}",
+  "defaultName": "Default",
+  "copyName": "{{name}} copy",
+  "newProfile": "New profile",
+  "newPanel": {
+    "hint": "Starts with fresh settings.",
+    "namePlaceholder": "Profile name",
+    "create": "Create"
+  },
+  "card": {
+    "summary": "{{elements}} · {{presets}}",
+    "presets_one": "{{count}} preset",
+    "presets_other": "{{count}} presets",
+    "deleteConfirm": "Press again to delete",
+    "inUse": "In use",
+    "switchHint": "Click to switch"
+  },
+  "fonts": {
+    "title": "Some fonts aren't on this computer",
+    "hint": "The imported profile uses these fonts. Choose a replacement and it applies right away. Otherwise the default font is used until you install or add them.",
+    "choose": "Choose font",
+    "listTitle": "Use instead",
+    "overlayDefault": "Overlay default",
+    "showingDefault": "Using the default font",
+    "changedToDefault": "Changed to the default font",
+    "changedTo": "Changed to {{name}}"
+  },
+  "dialog": {
+    "importTitle": "Choose an Element profile to import",
+    "exportTitle": "Export “{{name}}”",
+    "fileType": "Element profile"
+  },
+  "message": {
+    "imported": "Imported “{{name}}” and switched to it.",
+    "created": "Created “{{name}}” with fresh settings. Changes you make now are saved to it.",
+    "duplicated": "Made “{{name}}”.",
+    "deleted": "Deleted “{{name}}”. Your settings from before are in the Backups folder.",
+    "deletedAndSwitched": "Deleted “{{deleted}}” and switched to “{{current}}”. Your settings from before are in the Backups folder.",
+    "exported": "Exported as “{{name}}”."
+  },
+  "nameProblem": {
+    "empty": "Give the profile a name.",
+    "tooLong": "Use {{limit, number}} characters or fewer.",
+    "taken": "A profile already has this name. Choose another."
+  },
+  "renameProblem": {
+    "empty": "Kept the old name because the new one was empty.",
+    "tooLong": "Kept the old name. Names can be up to {{limit, number}} characters.",
+    "taken": "Kept the old name. A profile already has that one."
+  },
+  "problem": {
+    "notProfile": "That isn't an Element profile. Choose a .{{extension}} file.",
+    "newerElement": "This profile was made with a newer Element. Update Element, then import it again.",
+    "newerVersion": "This profile was made with Element {{version}}. Update Element, then import it again.",
+    "tooLarge": "That file is too large to be a profile. Check that you chose the right one.",
+    "readFailed": "Couldn't open the file. Make sure it has finished downloading and no other program is using it.",
+    "writeFailed": "Couldn't save the file. Choose another folder and export again.",
+    "dialogUnavailable": "Couldn't open the file dialog. Reinstall Element; the UMM log says why.",
+    "lastProfile": "You can't delete your only profile. Create another one first.",
+    "missing": "This profile was already deleted.",
+    "importDamaged": "The profile file is damaged, so it wasn't imported. Get the file again.",
+    "switchFailed": "Couldn't load that profile, so your current settings are unchanged. The UMM log says why.",
+    "createFailed": "Couldn't create the profile. The UMM log says why.",
+    "exportFailed": "Couldn't export the profile. The UMM log says why.",
+    "deleteFailed": "Couldn't delete the profile. The UMM log says why."
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "switchOn": "On",
+  "notes": {
+    "solid": "Solid",
+    "topColor": "Top color",
+    "bottomColor": "Bottom color",
+    "align": "Align",
+    "sharedStart": "Shared start line",
+    "offsetX": "Offset X",
+    "offsetY": "Offset Y",
+    "borderColor": "Border color",
+    "borderEdges": "Edges",
+    "allEdges": "All",
+    "sideEdges": "Sides",
+    "endEdges": "Ends",
+    "glow": "Glow"
+  },
+  "counter": {
+    "inside": "Inside",
+    "outside": "Outside",
+    "side": "Side",
+    "layout": "Layout",
+    "ends": "Ends",
+    "gap": "Gap",
+    "motion": "Motion",
+    "scale": "Scale",
+    "duration": "Duration (ms)",
+    "presses": "Presses"
+  },
+  "viewer": {
+    "title": "Key viewer settings",
+    "padding": "Padding",
+    "notes": "Notes",
+    "speed": "Speed",
+    "falling": "Fall toward keys",
+    "fadeIn": "Fade in",
+    "fadeOut": "Fade out",
+    "shortNotes": "Stretch short notes",
+    "shortNoteMs": "Shorter than (ms)",
+    "shortNoteLength": "Min length",
+    "keyDelay": "Key delay (ms)",
+    "sameAsAll": "Same as all key viewers"
+  },
+  "add": {
+    "title": "Add element",
+    "key": "Key",
+    "stat": "Stat",
+    "graph": "Graph"
+  }
+}

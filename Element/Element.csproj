@@ -22,6 +22,21 @@
     <Compile Include="../Element.Updater/Packages/*.cs" Link="Updates/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- The texts in Locales become Strings, typed members the code shows them with (docs/process/localization.md). -->
+  <PropertyGroup>
+    <StringsGenerator>$(MSBuildProjectDirectory)/../scripts/tasks/generate/strings.mjs</StringsGenerator>
+    <StringsSource>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)Strings.g.cs</StringsSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <LocaleFile Include="Locales/**/*.json" />
+    <UpToDateCheckInput Include="@(LocaleFile)" />
+    <Compile Include="$(StringsSource)" Link="Presentation/Localization/Strings.g.cs" />
+  </ItemGroup>
+  <Target Name="GenerateStrings" BeforeTargets="BeforeCompile;CoreCompile" Inputs="@(LocaleFile);$(StringsGenerator)" Outputs="$(StringsSource)">
+    <Exec Command="node &quot;$(StringsGenerator)&quot; &quot;$(MSBuildProjectDirectory)/Locales&quot; &quot;$(StringsSource)&quot;" StandardErrorImportance="high" />
+    <Touch Files="$(StringsSource)" />
+  </Target>
+
   <!-- Ships next to Element.dll in each version folder; other mods bind to it. -->
   <ItemGroup>
     <ProjectReference Include="../ElementKit/ElementKit.csproj" />

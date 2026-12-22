@@ -3,8 +3,8 @@ using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using ElementUI;
 using static Element.Presentation.Ui.Declarative.Controls.SwitchCards;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.General;
 
@@ -23,28 +23,20 @@ internal sealed class GeneralView : View<GeneralViewModel>
         : null,
       VStack(
           spacing: 12,
-          Text(L("설정 단축키", "Settings shortcut")).Font(Font.Heading.Sized(17)),
+          Text(T.General.SettingsShortcut).Font(Font.Heading.Sized(17)),
           new ShortcutField(VM.Shortcut, UiIconKind.Reset)
         )
         .Padding(16)
         .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading)
         .Background(Colors.Surface, 12),
       SwitchCard(
-        L("Element 키뷰어의 키만 입력 허용", "Allow only keys from Element viewers"),
+        T.General.ViewerKeysOnly,
         () => VM.ViewerInputStatus.Value,
         Bind(() => VM.Settings.KeyViewerOnlyInput)
       ),
-      SwitchCard(
-        L("움직임 줄이기", "Reduce motion"),
-        L("설정 전환과 스위치 움직임을 즉시 적용합니다.", "Use immediate menu and switch transitions."),
-        Bind(() => VM.Settings.ReduceUiMotion)
-      ),
+      SwitchCard(T.General.ReduceMotion, T.General.ReduceMotionDetail, Bind(() => VM.Settings.ReduceUiMotion)),
       VM.HasUpdates
-        ? SwitchCard(
-          L("자동 업데이트", "Automatic updates"),
-          () => VM.UpdateStatus.Value,
-          Bind(() => VM.Updates.AutomaticUpdates)
-        )
+        ? SwitchCard(T.General.AutomaticUpdates, () => VM.UpdateStatus.Value, Bind(() => VM.Updates.AutomaticUpdates))
         : null
     );
 
@@ -55,7 +47,7 @@ internal sealed class GeneralView : View<GeneralViewModel>
             spacing: 16,
             VStack(
                 spacing: 6,
-                Text(L("프로필", "Profiles")).Font(Font.Heading.Sized(17)),
+                Text(T.General.Profiles).Font(Font.Heading.Sized(17)),
                 Text(() => VM.Window.Profiles.InUse).Font(Font.Caption).Foreground(Colors.Muted).LineLimit(1)
               )
               .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),

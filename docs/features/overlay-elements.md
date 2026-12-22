@@ -42,7 +42,7 @@ What is in front and what is grouped is one list: the overlay draws the saved el
 Some of what ADOFAI draws over a level can be moved and hidden in the same editor: the build label ("Alpha Build", on test branches), the hit error meter (판정선, when the game's settings show it), and the level editor's Otto, No Fail and difficulty buttons at the bottom right.
 
 - **Where they are.** The game's card at the bottom of the order panel opens to the pieces on the current screen, each with a picture of it. The buttons are on the level editor's screen only. A piece the game isn't drawing at that moment (the meter in a menu, the buttons while the editor hides its UI for autoplay) stands where it would be, faint, so it can be placed.
-- **Moving.** A piece moves like an element: dragged, with the arrow keys, lined up, snapped. It keeps the game's size, so the scale is unavailable. Its place is kept in the game's own screen units, so it stays put at any resolution. **Reset element** puts it back where the game has it.
+- **Moving.** A piece moves like an element: dragged, with the arrow keys, lined up, snapped. It keeps the game's size, so the scale is unavailable. Its place is kept in the game's own screen units, so it stays put at any resolution. **Reset selected** puts it back where the game has it.
 - **Buttons.** A moved button still works where it now stands. A hidden one can't be clicked; its key (A for Otto, N for No Fail) still works.
 - **Hiding.** A piece can't be deleted. With only pieces picked, the toolbar's eye (where Delete is, also Cmd/Ctrl + Delete) hides them or shows them again. A hidden piece is faint on the canvas, its card shows a struck-through eye, and the game doesn't draw it.
 - **Always behind.** The pieces are drawn by the game, behind every element: they take no step in the order, can't be carried in the order panel and join no group. Float view leaves them in the game's picture.
@@ -54,18 +54,18 @@ A value is something the game knows, kept live. It behaves as one character: the
 
 | Category | Values |
 | --- | --- |
-| Progress | Start, current |
-| Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, XPerfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale, Judgments (all of them counted), Last judgment |
-| Time | Elapsed, total, map time, map length, Clock |
-| Speed | Tile BPM, current BPM, keys per second |
+| Progress | Start progress, Current progress |
+| Judgment | X-Accuracy, Overload, Too Early, Very Early, Early Perfect, Perfect −, XPerfect, Perfect +, Late Perfect, Very Late, Too Late, Miss, Combo, Timing scale, Judgment count (all of them), Last judgment |
+| Time | Elapsed time, Total time, Level time, Level length, Clock |
+| Speed | Tile BPM, Current BPM, Keys per second |
 | Keys | Keys held, Key |
 | Storage | Saved values shared by all elements in the active preset (see [Storage](#storage)) |
-| Song | Song title, attempts, full attempts |
+| Song | Song title, Attempts, Total attempts |
 | System | FPS |
 
 - **Clock.** The clock (현재 시각) is the time of day to the microsecond, counting on past midnight rather than jumping back. How long ago something happened is the clock minus a time kept in a [storage](#storage). While OrbitRender renders a video, the clock follows the video's in-game frames (the in-game FPS the render was set to), not the slower screen; FPS reads that frame rate too.
 - **Keys held** (눌린 키) is a list of the keys down now, in the order they went down, as the game sees them (after the chatter blocker; the game's own input while async input is off; a rendered replay's recorded keys while it renders). In a text it shows their names, "D K". **Key** (키) is a key of your own: put in, its input method waits for a key, and the next key pressed on the keyboard is it (Shift, Enter and Backspace too; Esc closes without one). Pressing another changes it.
-- **Judgments and the last judgment.** Judgments (판정 횟수) counts every judgment of this attempt, so it moves with each hit; the last judgment (방금 판정) is the judgment just made, by its name ("XPerfect", "Perfect −", "Miss"), for a comparison with words.
+- **Judgments and the last judgment.** Judgment count (판정 횟수) counts every judgment of this attempt, so it moves with each hit; the last judgment (방금 판정) is the judgment just made, by its name ("XPerfect", "Perfect −", "Miss"), for a comparison with words.
 - **Units are words you type.** Values carry no units, so write `%` after progress or accuracy yourself.
 - **Composite values are built from parts.** Values that combined others are gone. The old progress `0%-48%` is now start, `%-`, current and `%`. The old time `1:27~3:48` is elapsed, `~` and total.
 - **Speed is the tile you are on.** Tile BPM, current BPM and KPS change together the moment you land on a tile. In custom levels from 200 BPM, a pseudo chord (keys so close together they are pressed as one) reads as one beat: current BPM is the chord's, KPS counts its keys, and both stay until the chord is played. A stream of equally short tiles keeps its first reading the same way. Tiles are grouped the way JipperResourcePack groups them.
@@ -114,7 +114,7 @@ The numbers around a shape are the same fields, as pills.
 
 Every field the dock opens is an **input space** (입력공간): a text's value, a size, a shape's width, a color. Nothing is typed into it directly. It holds **values**, and the dock's **input method** below the line edits the one picked.
 
-Every value has a type: **number**, **words**, **color**, **image**, **true or false**, **point** or **font**. An input space asks for one type or several (a fill takes a color or an image). It can be finished only when what it holds gives a type it asks for. Each type has one input method:
+Every value has a type: **number**, **text**, **color**, **image**, **true or false**, **point** or **font**. An input space asks for one type or several (a fill takes a color or an image). It can be finished only when what it holds gives a type it asks for. Each type has one input method:
 
 | Type | Input method |
 | --- | --- |
@@ -162,7 +162,7 @@ A **function** is a value too: put values into its slots and one new value comes
 | **Condition** (조건) | left value, sign, right value, then, otherwise | what the place takes |
 | **Mix** (섞기) | an amount from 0 to 100, two or more colors evenly spaced | a color, mixed as eyes see colors (Oklab) |
 | **Digits** (자릿수) | a value, its decimals (0–4), how many whole digits it is padded to, commas or not; rounded, down or up | a number; written in a text with exactly those decimals, zeros in front and commas |
-| **Shorten** (글자 자르기) | words, how many letters stay | words, with … after a cut |
+| **Shorten** (텍스트 자르기) | words, how many letters stay | words, with … after a cut |
 | **Adjust color** (색 조절) | a color, a hue turn in degrees, saturation and brightness in percent | a color |
 | **Count** (개수) | a list, its items shown numbered | a number: how many items it holds |
 | **Includes** (포함) | a list, its items shown with the ones that are the value lit; a value to look for | true or false (✓ or ✕): whether an item is that value, compared as a comparison compares |
@@ -182,7 +182,7 @@ A **function** is a value too: put values into its slots and one new value comes
 - Adding a text, double-clicking one, pressing Enter on a selected one or **Edit text** in the toolbar opens the editor. The game is hidden behind a black screen with a header (what is edited, Cancel, Done), and the text sits at the size the game draws it.
 - **The text is its own content field.** Under each piece of the text, a thin bracket in its type's color and its type's mark: each run of letters that look the same is one **letters value** (T), each game value its own (# for a number), a function a cursive f before its type's mark (f#, fT). Nothing is drawn over the letters. The picked piece's bracket is the accent; the letters the caret types into light up as they grow. A piece across lines gets a bracket per line.
 - **The caret belongs to letters.** Typing between two values starts new letters; a click on the edge two values side by side share puts the caret there. A selection stays inside one letters value (dragging, Shift + arrows, Shift + Home/End); select all takes the letters the caret is in. A click on letters picks their whole letters value, as a click on a value picks it; a click on the picked letters puts the caret there, and a quick one more takes a word. With letters selected, the dock's line names them.
-- The upper row's right holds the fields in two groups. **The whole text** (or **The picked letters**, or **The picked value**, while one is selected): **Size**, **Text color**, **Opacity** and **Font**. **Element**: **Grow from**, **Move** and **Visible**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Storage](#storage).
+- The upper row's right holds the fields in two groups. **Whole text** (or **Selected letters**, or **Selected value**, while one is selected): **Size**, **Text color**, **Opacity** and **Font**. **Element**: **Grow from**, **Move** and **Visible**. Selected letters styled on their own show as their own letters value while a field is open. See [Fonts](#fonts) and [Storage](#storage).
 - Every field opens on the line, which names whose it is ("Whole text › Size", "“FPS” › Font"). Size and Opacity are typed in the input method's place; Text color opens the color picker there and Font the font list. A gradient's color bar and numbers open in the column above, under a back row naming them, with the picked color's square in the input method's place. The field again, Esc or a click elsewhere closes them.
 - A color is a variable: the highlight color (only its opacity is yours), a custom color, or a condition giving colors. See [Colors](#colors).
 - Sizes are what the game draws at 1080p.
@@ -193,9 +193,10 @@ A **function** is a value too: put values into its slots and one new value comes
 
 Open **Storage** (저장공간) on the overlay layout toolbar. Drag the header to move the panel. Each card shows a name, a type and the current value. All text and shape elements in the preset can read the same value from **Values → Storage**.
 
-- Use **+** to choose a number, text, Boolean, color, time, key or list. Edit **First** (처음) to set the starting value. Click a name to rename it or its type mark to change the type.
-- **Add condition** (조건 추가) opens an **If** (만약) input. Choose a Boolean value or function and set the value after **→**. Rules run in order, once per frame and after input or judgment events. Drag the rule number to change the order. The last matching rule determines the final value.
-- For an XPerfect streak, start a number at 0. Use **Just changed(Judgments)** as the trigger. In the result, compare **Last judgment** to **Text** containing `XPerfect`. Add one to the stored number on a match and write 0 otherwise.
+- Use **+** to choose a number, text, true or false, color, time, key or list. Edit **Start** (처음) to set the starting value. Click a name to rename it or its type mark to change the type.
+- A storage you add is named **Storage 1**, **Storage 2** and so on. One without a typed name is called by what it does: a time whose only condition is **Just changed** → **Clock** reads "Combo changed" (콤보가 바뀐 시각), and any other reads "Unnamed storage".
+- **Condition** (조건) opens an **If** (만약) input. Choose a Boolean value or function and set the value after **→**. Rules run in order, once per frame and after input or judgment events. Drag the rule number to change the order. The last matching rule determines the final value.
+- For an XPerfect streak, start a number at 0. Use **Just changed(Judgment count)** as the trigger. In the result, compare **Last judgment** to **Text** containing `XPerfect`. Add one to the stored number on a match and write 0 otherwise.
 - A restart keeps the last value. Element saves changed values when leaving a scene with the editor closed, when saving settings and on normal exit. Exported presets include both the current value and its rules. Each preset has its own copy.
 - To remove a storage, use the card’s **×**. If an element or another storage reads it, the panel names those users. Remove the references first.
 
@@ -222,7 +223,7 @@ A text's color, a shape's fill and its border are color [variables](#variables).
 
 ## Shape
 
-Add Element → Shape asks for a square, triangle or circle, then opens the shape editor. The kind stays fixed afterwards.
+Add element → Shape asks for a square, triangle or circle, then opens the shape editor. The kind stays fixed afterwards.
 
 The default layout has a **progress bar** made of three shapes, as JipperResourcePack draws it: a black bar centered along the top, a light gray track 2 px inside it, and a fill in the highlight color over the track whose width is current progress × 6.36, growing from its left. Select both to move them together. Deleting them keeps them deleted; Reset all brings them back. Layouts from earlier versions get the bar once.
 
@@ -243,14 +244,14 @@ A shape's fill can be a picture: **Image** in the Colors section of the fill's v
 - **The image's input method**, in the keypad's place, has two tabs.
   - **Image**: the folder's line, `Mods/Element/Images`, which opens the folder (files put there by hand show up the next time the list opens); an **Upload** tile, which opens the system's file dialog (PNG and JPEG), copies the files into that folder and picks the first; then the folder's pictures on a checkerboard (where they are see-through), each under its file name, the picked one ringed. Linux has no dialog, so the upload tile opens the folder. A picked picture the folder doesn't have leads the list, hollow, under its name.
   - **Style**: **Fit** is three named keys, each drawing the picked picture in the same wide frame as it **fits** (all of it shows), **fills** (it covers the box, what reaches past it cut off) or **stretches** (it takes the box's shape). Under them the image's style fields, rows like the column's, each showing what it holds:
-    - **Flip across** and **Flip down** (true or false) mirror the picture; the shape and its border stay as they are.
-    - **Keep the image's ratio** (true or false): set to true, the box takes the picture's ratio, its width staying, and H then follows W; typing H sets the W that gives it, and giving H a calculation of its own lets go.
+    - **Flip horizontal** and **Flip vertical** (true or false) mirror the picture; the shape and its border stay as they are.
+    - **Keep aspect ratio** (true or false): set to true, the box takes the picture's ratio, its width staying, and H then follows W; typing H sets the W that gives it, and giving H a calculation of its own lets go.
     - **Tint** (a color): the picture is multiplied by it. White leaves it as it is; the highlight color turns a white silhouette into the highlight. No gradient. The fill's **Opacity** is the picture's.
-    - Each is a field like any: a click opens it in the dock ("Image › Flip across"), with true and false keys or the color picker in the input method's place, and it takes values and conditions ("Combo ≥ 100 → true"). Enter or Esc comes back to the image's input method.
+    - Each is a field like any: a click opens it in the dock ("Image › Flip horizontal"), with true and false keys or the color picker in the input method's place, and it takes values and conditions ("Combo ≥ 100 → true"). Enter or Esc comes back to the image's input method.
   - The tab stays as it was left while the editor is open.
 - **Names are file names.** A picture is called by its file's name everywhere: on the line, in the field, under its tile and on the order panel.
 - **Files.** Added files are copied into the Images folder, which updates keep. The same picture is kept once, whatever it is called; another picture of a name already there gets " (2)". Pictures larger than 8192 pixels on a side or 24 million pixels, or files over 32 MB, are turned away with a shake. Layouts name a picture by its file name.
-- **The box stays as it is** when a picture goes in; with Fit (the default) the picture keeps its own shape inside it, and **keep the image's ratio** gives the box that shape.
+- **The box stays as it is** when a picture goes in; with Fit (the default) the picture keeps its own shape inside it, and **Keep aspect ratio** gives the box that shape.
 - **Conditions give pictures.** Put a condition in the fill and give its answers pictures: "Combo ≥ 100 → Gold.png, otherwise Silver.png". An answer may also be a color. Every picture a layout can show is read when the layouts load, so a condition switching pictures during play only swaps one that is ready.
 - **See-through parts stay see-through.** The colors of a picture's clear pixels are taken from the visible ones beside them before it is drawn, so its edges keep no dark or white fringe at any size. Key viewers behind an image leave out only the pixels the picture draws; its clear parts, and the box around a fitted picture, show the viewer.
 - **Performance.** Pictures are decoded and readied away from the game's thread; the game only hands a ready picture to the GPU, one a frame. Pictures are drawn from at most 2048 pixels on their longer side.
@@ -275,10 +276,10 @@ A shape's fill and border and a text's color can be gradients, as in Figma: line
 - **A shape's shadow** is drawn under its fill and border, in pixels as drawn like the border width. A new shape has none until its shadow has some opacity; a color picked for it starts at 50%. Shapes filled with an image draw no shadow, and their column hides the group.
 - Texts with the same shadow share one material per font, so shadows cost nothing more while they are unchanged.
 
-## Map time
+## Level time
 
-- **Elapsed** and **total** read the song: its place in its clip. A level without a song shows its map time there instead.
-- **Map time** and **map length** always read the level: from the first tile to the last, the way JipperResourcePack's map time reads it, so they differ from the song's time where the song has silence or the level ends before it.
+- **Elapsed time** and **Total time** read the song: its place in its clip. A level without a song shows its level time there instead.
+- **Level time** and **Level length** always read the level: from the first tile to the last, the way JipperResourcePack's map time reads it, so they differ from the song's time where the song has silence or the level ends before it.
 
 ## Move and Visible
 
@@ -291,7 +292,7 @@ When a text or shape changes size (a value grows longer, a width follows progres
 
 ## Key viewer
 
-Choose **Add Element → Key viewer** and open the viewer to edit it. Pick a saved layout by name, start a blank one with **+** or choose **Edit a copy**. The link icon shows how many placements use the same layout. Editing a shared layout updates them all. A copy starts with its own press counts.
+Choose **Add element → Key viewer** and open the viewer to edit it. Pick a saved layout by name, start a blank one with **+** or choose **Edit a copy**. The link icon shows how many placements use the same layout. Editing a shared layout updates them all. A copy starts with its own press counts.
 
 Add keys, stats, graphs, knobs and images. To draw a graph behind the value on an existing KPS strip, select the strip and turn on **Graph**. Choose **Test keys** to try the layout without changing your counts. Esc returns to editing. Choose **Done**, then save the overlay to keep your changes.
 
@@ -299,8 +300,9 @@ The viewer follows the [drawing order](#order-and-groups) and can be grouped wit
 
 ## Settings from earlier versions
 
+- **Storage names (settings version 16):** storages made for "Animate on change" were saved with a Korean name ("… 바뀐 때"). One still as it was made loses that name and is called by what it does, in the game's language; one you renamed or whose conditions you changed keeps its name. Their condition is also written again, because it did not fire.
 - **Shared storage (settings version 15)** moves existing element storages into the active preset and preserves their formula keys. Old formulas using range mapping, range branches, remainder, time formatting or comparison lists still evaluate. New formulas use the keypad for remainder and the Condition inputs for comparisons.
-- **Animate on change (settings version 12):** a value that grew when it changed keeps growing. Its element gets a storage, "… 바뀐 때", whose first value is 0:00 and which takes the clock whenever the value just changed; the value's size grows by about a third from that moment and settles back over half a second, exactly its old size once settled. One that grew only under a condition grows only while it holds. The built-in combo comes this way.
+- **Animate on change (settings version 12):** a value that grew when it changed keeps growing. Its element gets a storage with no name, whose first value is 0:00 and which takes the clock whenever the value just changed; the value's size grows by about a third from that moment and settles back over half a second, exactly its old size once settled. One that grew only under a condition grows only while it holds. The built-in combo comes this way.
 - **Before layers (settings version 11):** elements drew by kind, shapes behind other mods' elements, those behind texts, key viewers over everything. The first load puts the saved list in that order, so everything looks as before, and starts the progress bar and the combo as groups.
 
 - **Before 1.1:** the fixed overlays are converted on the first load into texts with the same values, colors and places. A moved overlay keeps its anchor, offset and size. The combo becomes two texts, "Perfect" and the number, placed where the old combo was. Values that used to fade toward the highlight color (progress, accuracy, BPM) now use the highlight color directly. The labels in front of them ("Progress |", "Music Time |") keep following the game's language until the text is edited; editing turns them into plain words.

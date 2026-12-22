@@ -7,7 +7,7 @@ using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Values;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.ValueBrowser;
 
@@ -69,8 +69,8 @@ internal sealed class ValueBrowserViewModel : ViewModel
         Add(Own(new ValueFolderViewModel(folder, actions.Pick, Jump)));
     _tabs = new[]
     {
-      Own(new ValueTabViewModel(ValueTab.Game, L("값", "Values"), Choose)),
-      Own(new ValueTabViewModel(ValueTab.Functions, L("함수", "Functions"), Choose)),
+      Own(new ValueTabViewModel(ValueTab.Game, T.Browser.ValuesTab, Choose)),
+      Own(new ValueTabViewModel(ValueTab.Functions, T.Browser.FunctionsTab, Choose)),
     };
     // What the dock has open tells the place when it changes.
     Place = Computed(() => ValuePlace.Of(_editing, _caret, Closed.Value));

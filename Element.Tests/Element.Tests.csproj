@@ -13,6 +13,9 @@
   <ItemGroup>
     <!-- Saved files written by an earlier build, read back by SavedFormatTests. -->
     <EmbeddedResource Include="Configuration/Fixtures/*" LogicalName="Fixtures/%(Filename)%(Extension)" />
+    <!-- Read by OverlayFunctionTests: every function and slot has a name in both languages. -->
+    <EmbeddedResource Include="../Element/Locales/ko/functions.json" LogicalName="Locales/ko/functions.json" />
+    <EmbeddedResource Include="../Element/Locales/en/functions.json" LogicalName="Locales/en/functions.json" />
   </ItemGroup>
 
   <ItemGroup>

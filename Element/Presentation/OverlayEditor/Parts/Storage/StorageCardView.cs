@@ -4,8 +4,8 @@ using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Storage;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -33,7 +33,7 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
         ),
         HStack(
           spacing: 6,
-          Label(L("처음", "First")).Frame(width: StorageLook.LabelWidth, alignment: Alignment.Leading),
+          Label(T.Card.First).Frame(width: StorageLook.LabelWidth, alignment: Alignment.Leading),
           Switch(() => VM.Initial, initial => new StorageFieldView(initial))
         ),
         ForEach(() => VM.Rules, rule => rule.Id, rule => new StorageRuleView(rule)),
@@ -98,7 +98,7 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
         HStack(
             spacing: 6,
             Image(ElementIcons.Of(UiIconKind.Add), 14).Foreground(UiPalette.Muted),
-            Text(L("조건", "Condition")).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1)
+            Text(T.Card.AddCondition).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1)
           )
           .Padding(new Insets(0, 9, 0, 12))
           .Frame(height: 32),
@@ -109,6 +109,5 @@ internal sealed class StorageCardView : View<StorageCardViewModel>
       .Named("Storage " + VM.Key + " add rule")
       .Padding(new Insets(0, StorageLook.LabelWidth + 4, 0, 0));
 
-  private static View Label(string text) =>
-    Text(text).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1);
+  private static View Label(string text) => Text(text).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1);
 }

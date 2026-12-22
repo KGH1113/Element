@@ -1,0 +1,69 @@
+{
+  "title": "프로필",
+  "count": "프로필 {{count}}개",
+  "currentProfile": "사용 중: {{name}}",
+  "defaultName": "기본",
+  "copyName": "{{name}} 복사본",
+  "newProfile": "새 프로필",
+  "newPanel": {
+    "hint": "처음 설정으로 시작해요.",
+    "namePlaceholder": "프로필 이름",
+    "create": "만들기"
+  },
+  "card": {
+    "summary": "{{elements}} · {{presets}}",
+    "presets": "프리셋 {{count}}개",
+    "deleteConfirm": "한 번 더 누르면 삭제해요",
+    "inUse": "사용 중",
+    "switchHint": "눌러서 바꾸기"
+  },
+  "fonts": {
+    "title": "이 컴퓨터에 없는 폰트가 있어요",
+    "hint": "가져온 프로필에서 쓰는 폰트예요. 대신 쓸 폰트를 고르면 바로 바뀌어요. 그대로 두면 폰트를 설치하거나 추가할 때까지 기본 폰트로 보여요.",
+    "choose": "폰트 고르기",
+    "listTitle": "대신 쓸 폰트",
+    "overlayDefault": "오버레이 기본값",
+    "showingDefault": "기본 폰트로 보이는 중",
+    "changedToDefault": "기본 폰트로 바꿨어요",
+    "changedTo": "{{name}}{{name|으로/로}} 바꿨어요"
+  },
+  "dialog": {
+    "importTitle": "가져올 Element 프로필 고르기",
+    "exportTitle": "‘{{name}}’ 프로필 내보내기",
+    "fileType": "Element 프로필"
+  },
+  "message": {
+    "imported": "‘{{name}}’ 프로필을 가져왔어요. 지금 이 프로필을 쓰고 있어요.",
+    "created": "‘{{name}}’ 프로필을 처음 설정으로 만들었어요. 이제 바꾸는 설정은 이 프로필에 저장돼요.",
+    "duplicated": "‘{{name}}’ 프로필을 만들었어요.",
+    "deleted": "‘{{name}}’ 프로필을 삭제했어요. 삭제 전 설정은 Backups 폴더에 있어요.",
+    "deletedAndSwitched": "‘{{deleted}}’ 프로필을 삭제하고 ‘{{current}}’ 프로필로 바꿨어요. 삭제 전 설정은 Backups 폴더에 있어요.",
+    "exported": "‘{{name}}’ 파일로 내보냈어요."
+  },
+  "nameProblem": {
+    "empty": "프로필 이름을 입력해 주세요.",
+    "tooLong": "이름은 {{limit, number}}자까지 쓸 수 있어요.",
+    "taken": "같은 이름의 프로필이 있어요. 다른 이름을 입력해 주세요."
+  },
+  "renameProblem": {
+    "empty": "이름이 비어 있어서 바꾸지 않았어요.",
+    "tooLong": "이름이 {{limit, number}}자를 넘어서 바꾸지 않았어요.",
+    "taken": "같은 이름의 프로필이 있어서 이름을 바꾸지 않았어요."
+  },
+  "problem": {
+    "notProfile": "Element 프로필 파일이 아니에요. .{{extension}} 파일을 골라 주세요.",
+    "newerElement": "더 새로운 Element에서 만든 프로필이에요. Element를 업데이트한 뒤 다시 가져와 주세요.",
+    "newerVersion": "Element {{version}}에서 만든 프로필이에요. Element를 업데이트한 뒤 다시 가져와 주세요.",
+    "tooLarge": "프로필이라기에는 파일이 너무 커요. 고른 파일이 맞는지 확인해 주세요.",
+    "readFailed": "파일을 열지 못했어요. 파일을 다 받았는지, 다른 프로그램이 쓰고 있지 않은지 확인해 주세요.",
+    "writeFailed": "파일을 저장하지 못했어요. 다른 폴더를 골라 다시 내보내 주세요.",
+    "dialogUnavailable": "파일 선택 창을 열지 못했어요. Element를 다시 설치해 주세요. 이유는 UMM 로그에 있어요.",
+    "lastProfile": "하나뿐인 프로필은 삭제할 수 없어요. 새 프로필을 만든 뒤 삭제해 주세요.",
+    "missing": "이미 삭제한 프로필이에요.",
+    "importDamaged": "프로필 파일이 손상돼서 가져오지 못했어요. 파일을 다시 받아 주세요.",
+    "switchFailed": "프로필을 불러오지 못해서 지금 설정을 그대로 뒀어요. 이유는 UMM 로그에 있어요.",
+    "createFailed": "프로필을 만들지 못했어요. 이유는 UMM 로그에 있어요.",
+    "exportFailed": "프로필을 내보내지 못했어요. 이유는 UMM 로그에 있어요.",
+    "deleteFailed": "프로필을 삭제하지 못했어요. 이유는 UMM 로그에 있어요."
+  }
+}

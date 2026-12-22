@@ -6,14 +6,20 @@ namespace Element.Application.Effects;
 /// <summary>
 /// Adds, renames and removes the effect presets kept in <see cref="EffectSettings"/>.
 /// A name is trimmed, at most <see cref="EffectSettings.MaximumNameLength"/>
-/// characters, and no other preset has it in any case. No UI.
+/// characters, and no other preset is saved or shown under it in any case. No UI.
 /// </summary>
 internal sealed class EffectPresetLibrary
 {
   private readonly EffectSettings _effects;
 
-  public EffectPresetLibrary(EffectSettings effects) =>
+  private readonly Func<EffectPreset, string> _shownName;
+
+  /// <param name="shownName">What a preset is called on screen, which may differ from the name it is saved with.</param>
+  public EffectPresetLibrary(EffectSettings effects, Func<EffectPreset, string> shownName)
+  {
     _effects = effects ?? throw new ArgumentNullException(nameof(effects));
+    _shownName = shownName ?? throw new ArgumentNullException(nameof(shownName));
+  }
 
   /// <param name="exceptId">The preset being renamed, which may keep its own name; null for a new preset.</param>
   public bool ValidateName(string name, string exceptId, out string normalized, out PresetNameProblem problem)
@@ -40,12 +46,14 @@ internal sealed class EffectPresetLibrary
     return true;
   }
 
+  /// <summary>Renames a preset. Giving it the name it already shows leaves the saved name as it is.</summary>
   public bool TryRename(string id, string name, out PresetNameProblem problem)
   {
     EffectPreset preset = _effects.Presets.Find(p => p.Id == id);
     if (!ValidateName(name, id, out string normalized, out problem) || preset == null)
       return false;
-    preset.Name = normalized;
+    if (normalized != _shownName(preset))
+      preset.Name = normalized;
     return true;
   }
 
@@ -68,5 +76,7 @@ internal sealed class EffectPresetLibrary
   }
 
   private bool NameTaken(string name, string exceptId) =>
-    _effects.Presets.Exists(p => p.Id != exceptId && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+    _effects.Presets.Exists(p => p.Id != exceptId && (Same(p.Name, name) || Same(_shownName(p), name)));
+
+  private static bool Same(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
 }

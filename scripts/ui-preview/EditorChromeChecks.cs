@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock;
@@ -428,8 +429,8 @@ namespace Element.Editor
       TextMeshProUGUI heading = ByName<TextMeshProUGUI>(frame, "Editor title");
       Pressable cancel = ByName<Pressable>(frame, name + " cancel"), done = ByName<Pressable>(frame, name + " done");
       Assert(heading != null && heading.text == title && Shown(cancel) && Shown(done)
-        && cancel.GetComponentInChildren<TextMeshProUGUI>().text == L("취소", "Cancel")
-        && done.GetComponentInChildren<TextMeshProUGUI>().text == L("완료", "Done"),
+        && cancel.GetComponentInChildren<TextMeshProUGUI>().text == Strings.Common.Cancel
+        && done.GetComponentInChildren<TextMeshProUGUI>().text == Strings.Common.Done,
         "the header says what is edited, with Cancel and Done: " + heading?.text);
       Rect headerRect = ScreenRectOf(header), headingRect = ScreenRectOf(heading.rectTransform),
         cancelRect = ScreenRectOf((RectTransform)cancel.transform), doneRect = ScreenRectOf((RectTransform)done.transform);
@@ -496,7 +497,7 @@ namespace Element.Editor
       DockProbe dock = DockOf(editor);
       LineViewModel line = dock.Vm.Line;
       Assert(dock.Owner == GrowFrom.Key && line.Open && !line.Choosing && line.Type == OverlayValueType.Point
-        && line.Name == L("기준점", "Grow from") && line.Whose == "" && line.Root.Pieces.Length == 1,
+        && line.Name == Strings.Common.GrowFrom && line.Whose == "" && line.Root.Pieces.Length == 1,
         "the grow point opens in the dock like any field, of the point type: " + line.Whose + line.Name);
       Assert(dock.Vm.Method.Value == DockMethod.Points && grow.Button.Active, "a point's input method is the nine points; the field is lit");
       Assert(!DockListed(dock, "Value make-point") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")
@@ -519,11 +520,11 @@ namespace Element.Editor
       Settle();
       GrowPickerViewModel model = dock.Vm.Points;
       Assert(grow.Growth(null) == OverlayGrowth.BottomRight && model.Points[8].Look.Value == GrowLook.Chosen && !model.IsAuto.Value
-        && model.Points[0].Look.Value != GrowLook.Chosen && grow.Button.Value.Contains(L("오른쪽 아래", "Bottom right")),
+        && model.Points[0].Look.Value != GrowLook.Chosen && grow.Button.Value.Contains(Strings.EditorParts.Grow.Point.BottomRight),
         "a point's press picks it: its key alone holds, and the field names it: " + grow.Button.Value);
       Press(auto);
       Settle();
-      Assert(grow.Growth(null) == OverlayGrowth.Auto && model.IsAuto.Value && grow.Button.Value.Contains(L("자동", "Auto")),
+      Assert(grow.Growth(null) == OverlayGrowth.Auto && model.IsAuto.Value && grow.Button.Value.Contains(Strings.Common.Automatic),
         "Auto follows where the element sits, and holds instead of a point: " + grow.Button.Value);
       Assert(RemoveKey(dock) == null, "a point is swapped for another, never removed: its pill has no ×");
     }

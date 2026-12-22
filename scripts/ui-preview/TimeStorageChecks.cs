@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Element.Presentation.Localization;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Variables;
@@ -71,7 +72,7 @@ namespace Element.Editor
       Press(types.Single(key => key.name == "Storage types number"));
       DockProbe dock = Probe();
       Assert(!panel.AddMenuOpen.Value && draft().Count == 1 && draft()[0].Type == "number" && draft()[0].Initial == "0"
-        && dock.Vm.Method.Value == DockMethod.Keypad && dock.Vm.Line.Name.EndsWith(L("처음", "First")),
+        && dock.Vm.Method.Value == DockMethod.Keypad && dock.Vm.Line.Name == Strings.Storage.Line.First(draft()[0].Name),
         "a number storage starts at 0, its first value open on the keypad: " + dock.Vm.Line.Name);
       string first = draft()[0].Key;
       Done();
@@ -79,7 +80,7 @@ namespace Element.Editor
       // A condition: 만약 true → 5. The card's head shows what it holds now.
       Press(ByName<Pressable>(frame, "Storage " + first + " add rule"));
       dock = Probe();
-      Assert(draft()[0].Rules.Count == 0 && dock.Vm.Method.Value == DockMethod.Switch && dock.Vm.Line.Name.EndsWith("1 " + L("만약", "If")),
+      Assert(draft()[0].Rules.Count == 0 && dock.Vm.Method.Value == DockMethod.Switch && dock.Vm.Line.Name == Strings.Storage.Line.Condition(draft()[0].Name, 1),
         "a condition opens its 만약 with true and false: " + dock.Vm.Line.Name);
       Press(dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Single(part => part.name == "Switch true"));
       Done();

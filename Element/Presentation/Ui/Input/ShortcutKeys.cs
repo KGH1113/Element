@@ -1,7 +1,7 @@
 using Element.Configuration;
 using Element.Presentation.Ui.Graphics;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Ui.Input;
 
@@ -48,7 +48,7 @@ internal static class ShortcutKeys
   internal static string ModifierLabel(KeyCode key)
   {
     if (IsMac && UiKeySymbol.Symbol(key).Length > 0)
-      return (IsRightModifier(key) ? L("오른쪽 ", "Right ") : L("왼쪽 ", "Left ")) + UiKeySymbol.Symbol(key);
+      return Sided(key, UiKeySymbol.Symbol(key));
     return ModifierName(key);
   }
 
@@ -56,12 +56,16 @@ internal static class ShortcutKeys
   internal static string ModifierName(KeyCode key)
   {
     string modifier = key.ToString()
-      .Replace("Left", L("왼쪽 ", "Left "))
-      .Replace("Right", L("오른쪽 ", "Right "))
+      .Replace("Left", "")
+      .Replace("Right", "")
       .Replace("Control", "Ctrl")
       .Replace("Command", "Cmd");
-    return IsMac ? modifier.Replace("Alt", "Option") : modifier;
+    return Sided(key, IsMac ? modifier.Replace("Alt", "Option") : modifier);
   }
+
+  // Which side's key it is, around what the key is called.
+  private static string Sided(KeyCode key, string name) =>
+    IsRightModifier(key) ? T.Keys.RightOf(key: name) : T.Keys.LeftOf(key: name);
 
   internal static bool IsRightModifier(KeyCode key) =>
     key == KeyCode.RightAlt || key == KeyCode.RightCommand || key == KeyCode.RightControl || key == KeyCode.RightShift;

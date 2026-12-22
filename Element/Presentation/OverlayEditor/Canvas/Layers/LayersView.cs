@@ -7,9 +7,9 @@ using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
 using static Element.Presentation.OverlayEditor.Parts.EditorControls;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas.Layers;
 
@@ -73,7 +73,7 @@ internal sealed class LayersView : View<LayersViewModel>
     HStack(
         spacing: 8,
         Grip("Drag order panel"),
-        Text(LayersViewModel.Title).Font(Font.Body.Sized(16)).Foreground(Colors.Foreground).LineLimit(1).Named("Title"),
+        Text(T.Toolbar.Order).Font(Font.Body.Sized(16)).Foreground(Colors.Foreground).LineLimit(1).Named("Title"),
         Spacer(),
         FloatButton()
       )
@@ -84,7 +84,7 @@ internal sealed class LayersView : View<LayersViewModel>
     HStack(
         spacing: 6,
         Image(ElementIcons.Of(UiIconKind.Up), 14).Foreground(Colors.Muted),
-        Text(LayersViewModel.Front).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1).Named("Front")
+        Text(T.Layers.Front).Font(Font.Caption.Sized(13)).Foreground(Colors.Muted).LineLimit(1).Named("Front")
       )
       .Padding(new Insets(0, 6, 0, 0))
       .Frame(maxWidth: float.PositiveInfinity, height: FrontHeight, alignment: Alignment.Leading);
@@ -95,7 +95,7 @@ internal sealed class LayersView : View<LayersViewModel>
         HStack(
             spacing: 8,
             Image(ElementIcons.Of(UiIconKind.Float), 18).Foreground(Colors.Foreground),
-            Text(L("띄워 보기", "Float view")).Font(Font.Callout.Sized(15)).Foreground(Colors.Foreground).LineLimit(1)
+            Text(T.FloatView.Open).Font(Font.Callout.Sized(15)).Foreground(Colors.Foreground).LineLimit(1)
           )
           .Padding(new Insets(0, 14, 0, 16))
           .Frame(height: HeadHeight - Padding),
@@ -126,7 +126,7 @@ internal sealed class LayersView : View<LayersViewModel>
             VStack(
                 spacing: 2,
                 HAlignment.Leading,
-                Text(L("게임 화면", "The game")).Font(Font.Body.Sized(16)).Foreground(Colors.Muted).LineLimit(1),
+                Text(T.Layers.Game).Font(Font.Body.Sized(16)).Foreground(Colors.Muted).LineLimit(1),
                 Text(() => VM.GameWhat)
                   .Font(Font.Caption.Sized(13))
                   .Foreground(Colors.Muted)
@@ -134,7 +134,7 @@ internal sealed class LayersView : View<LayersViewModel>
                   .Named("Game pieces")
               )
               .Frame(maxWidth: float.PositiveInfinity, alignment: Alignment.Leading),
-            Text(LayersViewModel.Back).Font(Font.Callout.Sized(14)).Foreground(Colors.Muted).Named("Back")
+            Text(T.Layers.Back).Font(Font.Callout.Sized(14)).Foreground(Colors.Muted).Named("Back")
           )
           .Padding(new Insets(0, 8, 0, 12))
           .Frame(maxWidth: float.PositiveInfinity, height: LayerRowView.Height, alignment: Alignment.Leading),

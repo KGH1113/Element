@@ -1,16 +1,20 @@
 using System;
+using Element.Application.Localization;
 using Element.Application.Settings;
 using Element.Application.Updates;
 using Element.Bootstrap.Api;
 using Element.Bootstrap.Composition;
 using Element.Configuration;
 using Element.Infrastructure.Game.Input;
+using Element.Infrastructure.Game.Settings;
 using Element.Infrastructure.Storage;
 using Element.Infrastructure.Updates;
+using Element.Presentation.Localization;
 using Element.Presentation.Notices;
 using Element.Presentation.Settings.Window;
 using UnityEngine;
 using UnityModManagerNet;
+using T = Element.Presentation.Localization.Strings.Updates.ModManager;
 
 namespace Element;
 
@@ -40,6 +44,9 @@ public sealed class Main
   internal ChatterBlocker Chatter { get; } = new();
 
   private bool _enabled;
+
+  /// <summary>Where the language Element is shown in comes from.</summary>
+  internal ILanguageSource LanguageSource { get; } = new GameLanguage();
 
   private Main(UnityModManager.ModEntry modEntry)
   {
@@ -118,11 +125,13 @@ public sealed class Main
     if (Instance?.Settings == null)
       return;
 
+    // Also drawn while the mod is off, when nothing else follows the game's language.
+    Locale.Use(Instance.LanguageSource.Current);
     GUILayout.Label("Element · " + SettingsWindowScreen.ShortcutLabel(Instance.Settings));
     GUILayout.Label(UpdateStatusText.For(Instance.Updates));
     bool wasEnabled = GUI.enabled;
     GUI.enabled = wasEnabled && Instance.Runtime != null;
-    if (GUILayout.Button(RDString.language == SystemLanguage.Korean ? "설정 열기" : "Open settings"))
+    if (GUILayout.Button(T.OpenSettings))
       Instance.Runtime?.OpenSettings();
     GUI.enabled = wasEnabled;
   }

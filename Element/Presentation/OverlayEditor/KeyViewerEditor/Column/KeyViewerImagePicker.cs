@@ -5,7 +5,7 @@ using Element.Presentation.Overlay.Images;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.KeyViewerKeys;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -60,7 +60,7 @@ internal sealed class KeyViewerImagePicker : IImageLibraryActions, IDisposable
     IOverlayImageLibrary library = _images?.Library;
     if (library == null)
       return;
-    OverlayImageImport added = library.ImportFiles(L("이미지 업로드", "Upload images"));
+    OverlayImageImport added = library.ImportFiles(T.Images.Upload);
     if (added.Added.Count > 0)
       PickImage(added.Added[0]);
     else

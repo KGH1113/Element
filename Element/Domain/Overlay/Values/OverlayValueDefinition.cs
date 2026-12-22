@@ -1,3 +1,5 @@
+using Element.Domain.Overlay.Variables;
+
 namespace Element.Domain.Overlay.Values;
 
 internal sealed class OverlayValueDefinition
@@ -6,8 +8,12 @@ internal sealed class OverlayValueDefinition
   public readonly string Key;
   public readonly OverlayValueCategory Category;
   public readonly OverlayValueKind Kind;
-  public readonly string KoreanName;
-  public readonly string EnglishName;
+
+  /// <summary>
+  /// The name a mod or the player gave it; null for a built-in value, which is
+  /// named by its key in the language shown, and for one nobody named.
+  /// </summary>
+  public readonly OverlayGivenName GivenName;
 
   // Shown in the editor while the game has no live value.
   public readonly string Sample;
@@ -29,28 +35,30 @@ internal sealed class OverlayValueDefinition
   /// <summary>How it is brought to fewer decimals: the way the game writes it.</summary>
   public readonly OverlayRounding Rounding;
 
+  /// <summary>For a storage that keeps when something last changed, that something; null otherwise.</summary>
+  public readonly OverlayVariable KeepsChangeOf;
+
   public OverlayValueDefinition(
     OverlayValueId id,
     string key,
     OverlayValueCategory category,
     OverlayValueKind kind,
-    string koreanName,
-    string englishName,
     string sample,
     double sampleNumber,
+    OverlayGivenName givenName = null,
     OverlayValueGroup group = null,
     bool available = true,
     int digits = 0,
     int mostDigits = 0,
-    OverlayRounding rounding = OverlayRounding.Nearest
+    OverlayRounding rounding = OverlayRounding.Nearest,
+    OverlayVariable keepsChangeOf = null
   )
   {
     Id = id;
     Key = key;
     Category = category;
     Kind = kind;
-    KoreanName = koreanName;
-    EnglishName = englishName;
+    GivenName = givenName;
     Sample = sample;
     SampleNumber = sampleNumber;
     Group = group;
@@ -58,6 +66,7 @@ internal sealed class OverlayValueDefinition
     Digits = digits;
     MostDigits = mostDigits;
     Rounding = rounding;
+    KeepsChangeOf = keepsChangeOf;
   }
 
   /// <summary>A number or a time: it can be calculated and compared.</summary>

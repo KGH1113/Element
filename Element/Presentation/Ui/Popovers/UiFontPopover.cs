@@ -9,15 +9,16 @@ using Element.Presentation.Ui.Widgets;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using Strings = Element.Presentation.Localization.Strings;
+using T = Element.Presentation.Localization.Strings.Fonts;
 
 namespace Element.Presentation.Ui.Popovers;
 
 /// <summary>
 /// Picks a font for overlay texts: the default first, then fonts added to the
-/// Fonts folder, then the fonts installed on this PC. A click applies the font
+/// Fonts folder, then the fonts installed on this computer. A click applies the font
 /// at once so the text shows it; the list stays open to try another. Only the
-/// rows in view exist, so a PC with a thousand fonts scrolls as lightly as one
+/// rows in view exist, so a computer with a thousand fonts scrolls as lightly as one
 /// with ten.
 /// </summary>
 internal sealed class UiFontPopover : IPopover, IDisposable
@@ -126,7 +127,7 @@ internal sealed class UiFontPopover : IPopover, IDisposable
       ui,
       Root,
       "Add font file",
-      pick ? L("파일 추가", "Add file") : L("폴더 열기", "Open folder"),
+      pick ? T.AddFile : Strings.Common.OpenFolder,
       0,
       _inset,
       10,
@@ -140,7 +141,7 @@ internal sealed class UiFontPopover : IPopover, IDisposable
       ui,
       Root,
       "Open fonts folder",
-      L("폴더", "Folder"),
+      T.Folder,
       0,
       _inset,
       10,
@@ -155,16 +156,7 @@ internal sealed class UiFontPopover : IPopover, IDisposable
     // Keeps the input's middle alignment: a Midline caret centers on the top
     // edge of the text rect, above the text, while the field is empty.
     _search.textComponent.fontSize = 15;
-    TextMeshProUGUI hint = ui.Text(
-      L("폰트 이름으로 찾기", "Search by name"),
-      _search.textViewport,
-      0,
-      0,
-      10,
-      32,
-      15,
-      new Color(1, 1, 1, .32f)
-    );
+    TextMeshProUGUI hint = ui.Text(T.Search, _search.textViewport, 0, 0, 10, 32, 15, new Color(1, 1, 1, .32f));
     UiFactory.Stretch(hint.rectTransform, 0, 0, 0, 0);
     hint.textWrappingMode = TextWrappingModes.NoWrap;
     hint.alignment = _search.textComponent.alignment;
@@ -239,7 +231,11 @@ internal sealed class UiFontPopover : IPopover, IDisposable
     _height = height;
     UiFactory.Place(Root, x, y, width, height);
     if (resized || _rows.Count == 0)
+    {
       Layout();
+      // A narrower list wraps the status line onto more lines.
+      RefreshStatus(_search.text.Trim(), _library?.Installed == null);
+    }
     if (_scrollPending)
     {
       _scrollPending = false;
@@ -351,16 +347,16 @@ internal sealed class UiFontPopover : IPopover, IDisposable
       _entries.Add(new Entry(EntryKind.Default, "", _defaultName, _defaultDetail));
     IReadOnlyList<OverlayFontFace> imported = _library?.Imported;
     IReadOnlyList<OverlayFontFace> installed = _library?.Installed;
-    // A saved font this PC lacks still shows, so it's clear what is set.
+    // A saved font this computer lacks still shows, so it's clear what is set.
     if (
       !string.IsNullOrEmpty(_current)
       && _fonts.Status(_current) == OverlayFontStatus.Missing
       && OverlayFontKey.TryParse(_current, out string family, out string style)
       && Matches(query, family, style)
     )
-      _entries.Add(new Entry(EntryKind.Font, _current, family, L("이 PC에 없음", "Not on this PC"), true));
-    AddSection(L("가져온 폰트", "Added fonts"), imported, query);
-    AddSection(L("설치된 폰트", "Installed fonts"), installed, query);
+      _entries.Add(new Entry(EntryKind.Font, _current, family, T.NotInstalled, true));
+    AddSection(T.Added, imported, query);
+    AddSection(T.Installed, installed, query);
     _scroll = Mathf.Clamp(_scroll, 0, MaxScroll);
     RefreshRows();
     RefreshStatus(query, installed == null);
@@ -398,22 +394,16 @@ internal sealed class UiFontPopover : IPopover, IDisposable
     }
     else if (!string.IsNullOrEmpty(_current) && _fonts.Status(_current) == OverlayFontStatus.Missing)
     {
-      text = L(
-        OverlayFonts.DisplayName(_current)
-          + " 폰트가 이 PC에 없어서 기본 폰트로 보여요. 설치하거나 파일 추가로 넣어 주세요.",
-        OverlayFonts.DisplayName(_current) + " isn't on this PC, so the default font shows. Install it or add its file."
-      );
+      text = T.Missing(OverlayFonts.DisplayName(_current));
       warning = true;
     }
     else if (loading)
-      text = L("설치된 폰트를 불러오는 중이에요…", "Loading installed fonts…");
+      text = T.Loading;
     else if (query.Length > 0 && !HasFonts())
-      text = L("맞는 폰트가 없어요. 다른 이름으로 찾아보세요.", "No font matches. Try another name.");
+      text = T.NoMatch;
     else
       // In a small place only what needs saying is said.
-      text = Compact
-        ? ""
-        : L("추가한 폰트는 Mods/Element/Fonts에 보관돼요.", "Added fonts are kept in Mods/Element/Fonts.");
+      text = Compact ? "" : T.KeptIn;
     _status.text = text;
     _status.color = warning ? UiPalette.Error : UiPalette.Muted;
     // A long message takes the lines it needs from the list.
@@ -464,18 +454,10 @@ internal sealed class UiFontPopover : IPopover, IDisposable
     if (_library == null)
       return;
     bool pick = _library.CanPickFiles;
-    OverlayFontImport result = _library.ImportFiles(
-      L("오버레이에 쓸 폰트 파일을 고르세요 (TTF, OTF, TTC)", "Choose font files for the overlay (TTF, OTF, TTC)")
-    );
+    OverlayFontImport result = _library.ImportFiles(T.ChooseFiles);
     if (!pick)
     {
-      ShowMessage(
-        L(
-          "Fonts 폴더를 열었어요. 폰트 파일을 넣고 이 목록을 다시 열어 주세요.",
-          "The Fonts folder is open. Put font files in it, then open this list again."
-        ),
-        false
-      );
+      ShowMessage(T.FolderOpened, false);
       return;
     }
     if (result.Cancelled)
@@ -492,32 +474,11 @@ internal sealed class UiFontPopover : IPopover, IDisposable
     Rebuild();
     ScrollToCurrent();
     if (result.Unreadable.Count > 0)
-      ShowMessage(
-        L(
-          string.Join(", ", result.Unreadable) + "에서 폰트를 읽지 못했어요. TTF, OTF, TTC 파일을 골라 주세요.",
-          "No font could be read from " + string.Join(", ", result.Unreadable) + ". Choose a TTF, OTF or TTC file."
-        ),
-        true
-      );
+      ShowMessage(T.Unreadable(string.Join(", ", result.Unreadable)), true);
     else if (result.Failed.Count > 0)
-      ShowMessage(
-        L(
-          string.Join(", ", result.Failed)
-            + "을 Fonts 폴더에 복사하지 못했어요. 저장 공간과 폴더 권한을 확인해 주세요.",
-          "Couldn't copy "
-            + string.Join(", ", result.Failed)
-            + " into the Fonts folder. Check free space and folder permissions."
-        ),
-        true
-      );
+      ShowMessage(T.CopyFailed(string.Join(", ", result.Failed)), true);
     else if (result.Added.Count > 0)
-      ShowMessage(
-        L(
-          "폰트 " + result.Added.Count + "개를 추가하고 첫 번째를 적용했어요.",
-          "Added " + result.Added.Count + (result.Added.Count == 1 ? " font" : " fonts") + " and applied the first."
-        ),
-        false
-      );
+      ShowMessage(T.AddedAndApplied(result.Added.Count), false);
   }
 
   private void ShowMessage(string message, bool warning)

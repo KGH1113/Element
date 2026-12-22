@@ -2,27 +2,24 @@ using Element.Domain.Overlay.Variables;
 
 namespace Element.Domain.Overlay.Functions;
 
-/// <summary>One slot of a function: what it takes and what it is called.</summary>
+/// <summary>One slot of a function: what it takes and the id its name is found by.</summary>
 internal sealed class OverlayFunctionSlot
 {
   public OverlayFunctionSlot(
-    string korean,
-    string english,
+    string id,
     OverlaySlotRule rule,
     OverlayValueType type = OverlayValueType.Any,
     int like = -1
   )
   {
-    Korean = korean;
-    English = english;
+    Id = id;
     Rule = rule;
     Type = type;
     Like = like;
   }
 
-  public readonly string Korean;
-
-  public readonly string English;
+  /// <summary>What it is for: <c>left</c>, <c>decimals</c>.</summary>
+  public readonly string Id;
 
   public readonly OverlaySlotRule Rule;
 
@@ -32,12 +29,9 @@ internal sealed class OverlayFunctionSlot
   /// <summary>The slot whose type a <see cref="OverlaySlotRule.LikeSlot"/> slot follows.</summary>
   public readonly int Like;
 
-  public static OverlayFunctionSlot Typed(OverlayValueType type, string korean, string english) =>
-    new(korean, english, OverlaySlotRule.Fixed, type);
+  public static OverlayFunctionSlot Typed(OverlayValueType type, string id) => new(id, OverlaySlotRule.Fixed, type);
 
-  public static OverlayFunctionSlot Number(string korean, string english) =>
-    Typed(OverlayValueType.Number, korean, english);
+  public static OverlayFunctionSlot Number(string id) => Typed(OverlayValueType.Number, id);
 
-  public static OverlayFunctionSlot Answer(string korean, string english) =>
-    new(korean, english, OverlaySlotRule.Place);
+  public static OverlayFunctionSlot Answer(string id) => new(id, OverlaySlotRule.Place);
 }

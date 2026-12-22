@@ -30,6 +30,9 @@ jobs:
       - name: Shell scripts
         run: ./scripts/run.sh check
 
+      - name: Texts in both languages
+        run: ./scripts/run.sh texts-check
+
       - name: PowerShell scripts
         shell: pwsh
         run: |

@@ -1,12 +1,13 @@
 using System;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Storage;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -51,12 +52,12 @@ internal static class StorageTypeMenu
   public static string Label(OverlayValueType type) =>
     type switch
     {
-      OverlayValueType.Text => L("글자", "Text"),
-      OverlayValueType.Bool => L("참·거짓", "True or false"),
-      OverlayValueType.Color => L("색", "Color"),
-      OverlayValueType.Time => L("시각", "Time"),
-      OverlayValueType.Key => L("키", "Key"),
-      OverlayValueType.List => L("리스트", "List"),
-      _ => L("숫자", "Number"),
+      OverlayValueType.Text => Strings.Common.Text,
+      OverlayValueType.Bool => T.Type.Boolean,
+      OverlayValueType.Color => T.Type.Color,
+      OverlayValueType.Time => T.Type.Time,
+      OverlayValueType.Key => T.Type.Key,
+      OverlayValueType.List => T.Type.List,
+      _ => T.Type.Number,
     };
 }

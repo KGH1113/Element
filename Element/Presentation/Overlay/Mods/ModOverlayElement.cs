@@ -5,13 +5,14 @@ using Element.Configuration.Overlay;
 using Element.Domain.KeyViewer;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Covers;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Fonts;
 using ElementKit;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Elements;
 
 namespace Element.Presentation.Overlay.Mods;
 
@@ -36,6 +37,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   private readonly ModBodyPanel _placeholder;
   private string _placeholderLine;
   private Vector2 _placeholderSize;
+  private int _language;
   private ElementClass _class;
   private OverlayElement _instance;
   private string _loaded;
@@ -73,7 +75,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       return null;
     try
     {
-      return _instance.RunToolbar(Korean, out model);
+      return _instance.RunToolbar(Locale.Korean, out model);
     }
     catch (Exception exception)
     {
@@ -125,10 +127,11 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   public bool Drawn => _instance != null && !_faulted && _body.Shown;
 
   public override string Label =>
-    _class != null ? L(_class.Info.KoreanName, _class.Info.EnglishName)
-    : !string.IsNullOrEmpty(Settings?.Mod?.KoreanName) ? L(Settings.Mod.KoreanName, Settings.Mod.EnglishName)
+    _class != null ? ModElementNames.Of(_class.Info.KoreanName, _class.Info.EnglishName)
+    : !string.IsNullOrEmpty(Settings?.Mod?.KoreanName)
+      ? ModElementNames.Of(Settings.Mod.KoreanName, Settings.Mod.EnglishName)
     : TemplateId.Length > 0 ? "[" + TemplateId + "]"
-    : L("모드 요소", "Mod element");
+    : T.Mod.Element;
 
   /// <summary>What players read when they try to edit an element its mod can't draw now.</summary>
   public string Unavailable
@@ -137,24 +140,10 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     {
       string mod = OverlayElementKinds.ModOf(TemplateId);
       if (_faulted)
-        return L(
-          mod + " 모드에서 오류가 나서 이 요소를 멈췄어요. 모드를 업데이트하거나 만든 분께 알려 주세요.",
-          mod + " stopped with an error, so this element is paused. Update the mod or tell its author."
-        );
+        return T.Mod.Faulted(mod);
       if (_types != null && _types.NeedsNewerElement(TemplateId))
-        return L(
-          mod + " 모드가 더 새 Element에 맞춰져 있어요. Element를 업데이트하면 보여요.",
-          mod + " is made for a newer Element. Update Element to see this element."
-        );
-      return _types != null && _types.IsTurnedOff(TemplateId)
-        ? L(
-          mod + " 모드가 꺼져 있어요. UMM에서 켜면 다시 보여요.",
-          mod + " is turned off. Turn it on in UMM to see this element."
-        )
-        : L(
-          mod + " 모드가 있어야 보여요. 설치하면 그대로 돌아와요.",
-          "This needs " + mod + ". Install it and the element comes back as it was."
-        );
+        return T.Mod.NeedsNewerElement(mod);
+      return _types != null && _types.IsTurnedOff(TemplateId) ? T.Mod.TurnedOff(mod) : T.Mod.NotInstalled(mod);
     }
   }
 
@@ -229,6 +218,9 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       ApplyContent();
       return;
     }
+    // Before the returns below: without its mod the box still says why.
+    if (_preview && _language != Locale.Version)
+      ShowPlaceholder();
     if (_instance == null || _faulted || !Enabled)
       return;
     Show();
@@ -293,7 +285,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
       return;
     try
     {
-      _instance.RunShow(_preview, Korean);
+      _instance.RunShow(_preview, Locale.Korean);
     }
     catch (Exception exception)
     {
@@ -454,6 +446,7 @@ internal sealed class ModOverlayElement : OverlayElementTarget
   // In the editor, a box saying why the element is empty; in the game, nothing.
   private void ShowPlaceholder()
   {
+    _language = Locale.Version;
     string line = _preview && !Drawn ? PlaceholderLine : null;
     if (line == null)
     {
@@ -484,9 +477,9 @@ internal sealed class ModOverlayElement : OverlayElementTarget
     get
     {
       string mod = OverlayElementKinds.ModOf(TemplateId);
-      return _faulted ? L(mod + " 오류로 멈춤", mod + " stopped")
-        : _types != null && _types.IsTurnedOff(TemplateId) ? L(mod + " 모드가 꺼져 있어요", mod + " is off")
-        : L(mod + " 모드가 필요해요", "Needs " + mod);
+      return _faulted ? T.Mod.FaultedLine(mod)
+        : _types != null && _types.IsTurnedOff(TemplateId) ? T.Mod.TurnedOffLine(mod)
+        : T.Mod.NotInstalledLine(mod);
     }
   }
 

@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Element.Presentation.Localization;
 using System.Linq;
 using Element.Application.Layout;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Canvas;
 using Element.Presentation.Overlay.Hud;
 using Element.Presentation.OverlayEditor;
@@ -49,16 +51,16 @@ namespace Element.Editor
         layers.Rows.All(row => !GameParts.All.Contains(row.Id)),
         "the game's pieces are not among the element cards"
       );
-      Assert(layers.GameRows.Length == 0 && layers.GameWhat == L("조각 2개", "2 pieces"), "the game's card says how many pieces it has, closed");
+      Assert(layers.GameRows.Length == 0 && layers.GameWhat == Strings.Canvas.Layers.GamePieces(2), "the game's card says how many pieces it has, closed");
       layers.ToggleGame();
       Call(editor, "UpdateFrames");
       Settle();
       LayerRowViewModel[] rows = layers.GameRows;
       Assert(
         rows.Length == 2
-          && rows[0].Name == L("빌드 표시", "Build label")
-          && rows[1].Name == L("판정선", "Hit error meter")
-          && rows.All(row => row.What == L("게임", "Game") && row.Game),
+          && rows[0].Name == Strings.Elements.Game.BuildLabel
+          && rows[1].Name == Strings.Elements.Game.ErrorMeter
+          && rows.All(row => row.What == Strings.Elements.Game.Kind && row.Game),
         "opened, the game's card lists its pieces on this screen, each named"
       );
       Assert(layers.DragOf(rows[0]) == null, "a piece's card carries nothing: it stays behind the elements");

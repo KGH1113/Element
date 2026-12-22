@@ -73,8 +73,14 @@ namespace Element.Editor
         Settle();
         var after = Capture(camera, target, name + "-gallery-hover");
         int pixels = Changed(before, after, target.width, box, out float center);
-        Assert(pixels > box.width * box.height * .65f && Mathf.Abs(center - box.center.x) < box.width * .1f,
-          name + ": hover lights the whole row: " + pixels + " in " + box);
+        // The miniature is drawn over the row and keeps its own color: a third of a narrow row.
+        // Everything after it lights up, but for the letters.
+        Rect words = box;
+        words.xMin = ViewerPixels(row.GetComponentInChildren<TMP_Text>().rectTransform, camera).xMin;
+        int beside = Changed(before, after, target.width, words, out _);
+        Assert(beside > words.width * words.height * .85f && pixels > box.width * box.height * .6f
+          && Mathf.Abs(center - box.center.x) < box.width * .1f,
+          name + ": hover lights the whole row: " + pixels + " in " + box + ", " + beside + " in " + words);
         Assert(Changed(before, after, target.width, Area(more), out _) == 0 &&
                Changed(before, after, target.width, Area(current), out _) == 0, name + ": hover leaves other buttons alone");
         row.OnPointerExit(pointer);

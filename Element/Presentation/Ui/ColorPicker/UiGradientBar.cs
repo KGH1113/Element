@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Gradient;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.Ui.Graphics;
@@ -12,7 +13,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.Ui.ColorPicker;
 
@@ -94,7 +95,7 @@ internal sealed class UiGradientBar : IGradientBar
     UiCursor.Attach(area.gameObject, UiCursorKind.Pointer);
 
     _kindRow = _ui.Rect("Gradient kinds", root, 0, 0, 256, KindRow);
-    string[] names = { L("선형", "Linear"), L("방사형", "Radial"), L("회전형", "Angular"), L("다이아몬드", "Diamond") };
+    string[] names = { "Linear gradient", "Radial gradient", "Angular gradient", "Diamond gradient" };
     for (int i = 0; i < 4; i++)
     {
       OverlayGradientKind kind = (OverlayGradientKind)i;
@@ -116,18 +117,12 @@ internal sealed class UiGradientBar : IGradientBar
       _kindFrames[i] = frame;
       _kindPreviews[i] = preview;
     }
-    _flip = IconButton(L("뒤집기", "Flip"), _kindRow, UiIconKind.Flip, Flip, KindRow);
-    _rotate = IconButton(L("90° 돌리기", "Turn 90°"), _kindRow, UiIconKind.Rotate, Rotate, KindRow);
+    _flip = IconButton("Flip gradient", _kindRow, UiIconKind.Flip, Flip, KindRow);
+    _rotate = IconButton("Turn gradient", _kindRow, UiIconKind.Rotate, Rotate, KindRow);
 
-    _ui.Text(L("색 배치", "Colors"), root, 0, 0, 200, LabelRow, 12, UiPalette.Muted).raycastTarget = false;
+    _ui.Text(T.Gradient.Bar, root, 0, 0, 200, LabelRow, 12, UiPalette.Muted).raycastTarget = false;
     _positionSlot = _ui.Rect("Position slot", parent, 0, 0, 10, 40);
-    _delete = IconButton(
-      L("이 색 지우기", "Remove this color"),
-      root,
-      UiIconKind.RemoveStop,
-      RemoveSelectedStop,
-      DeleteSize
-    );
+    _delete = IconButton("Remove color stop", root, UiIconKind.RemoveStop, RemoveSelectedStop, DeleteSize);
   }
 
   /// <summary>The bar with its pill row and kinds, top left at the bar's place in the picker.</summary>

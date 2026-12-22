@@ -2,6 +2,7 @@ using System;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Gradient;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.Overlay.Values;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
@@ -10,7 +11,7 @@ using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.OverlayEditor.Parts.Gradient;
 
@@ -85,7 +86,7 @@ internal sealed class GradientEditing
       "%",
       activatePosition,
       reduceMotion,
-      L("위치", "Position")
+      Strings.Common.Measure.Position
     );
     picker.Gradient.HasPosition = true;
     picker.Gradient.GradientBox = box;
@@ -143,7 +144,7 @@ internal sealed class GradientEditing
   public void PlaceNumbers()
   {
     Handles.PlaceAngle();
-    Position.Fill(L("위치", "Position"));
+    Position.Fill(Strings.Common.Measure.Position);
   }
 
   /// <summary>The dock's name for a gradient number; null for others.</summary>
@@ -155,12 +156,9 @@ internal sealed class GradientEditing
         : 1;
     return number switch
     {
-      GradientNumber.Position => L(rank + "번째 색 위치", "Color " + rank + " position"),
-      GradientNumber.Angle => L("그라디언트 각도", "Gradient angle"),
-      GradientNumber.Opacity when PickedStop(color) != null => L(
-        rank + "번째 색 불투명도",
-        "Color " + rank + " opacity"
-      ),
+      GradientNumber.Position => T.Gradient.StopPosition(rank),
+      GradientNumber.Angle => T.Gradient.AngleName,
+      GradientNumber.Opacity when PickedStop(color) != null => T.Gradient.StopOpacity(rank),
       _ => null,
     };
   }

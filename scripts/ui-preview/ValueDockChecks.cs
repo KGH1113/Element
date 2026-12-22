@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
@@ -565,7 +566,7 @@ namespace Element.Editor
         );
         method.Root.anchoredPosition = new Vector2(left + contentWidth - KeypadView.Width, -(top + InputDockView.MethodGap));
         if (open)
-          model.Show("width", L("너비", "Width"), "160 px");
+          model.Show("width", Strings.Common.Measure.Width, "160 px");
         else
           model.Show(null, "", null);
         Settle();
@@ -573,7 +574,7 @@ namespace Element.Editor
         {
           // Nothing open: no values to press, only the dock standing faintly with a pointer and a few words; no keys to press.
           Assert(!panel.Root.GetComponentsInChildren<Pressable>(false).Any(chip => chip.name.StartsWith("Value "))
-            && panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.text.Length > 0).All(label => label.text == L("칸을 눌러 편집", "Click a field to edit"))
+            && panel.Root.GetComponentsInChildren<TextMeshProUGUI>(false).Where(label => label.text.Length > 0).All(label => label.text == Strings.EditorParts.Dock.Idle)
             && method.Root.GetComponentsInChildren<Pressable>(false).All(key => !key.IsInteractable()),
             name + ": with nothing open the dock stands faintly, saying to click a field, and its keys rest");
           SaveFrame(camera, target, new[] { canvas }, name);

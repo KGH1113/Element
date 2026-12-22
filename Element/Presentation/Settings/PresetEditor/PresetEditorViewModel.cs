@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using Element.Application.Effects;
 using Element.Configuration.Effects;
+using Element.Presentation.Localization;
 using Element.Presentation.Settings.Effects;
 using Element.Presentation.Settings.Window;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Effects;
 
 namespace Element.Presentation.Settings.PresetEditor;
 
@@ -68,14 +69,14 @@ internal sealed class PresetEditorViewModel : SettingsPageViewModel
   public readonly ShortcutFieldViewModel Shortcut;
 
   public PresetEditorViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, L("새 프리셋", "New preset"))
+    : base(window, parent, T.NewPreset)
   {
-    _presets = new EffectPresetLibrary(Settings.Effects);
+    _presets = new EffectPresetLibrary(Settings.Effects, EffectPresetNames.Of);
     var groups = (EffectGroup[])Enum.GetValues(typeof(EffectGroup));
     TabNames = new string[groups.Length + 1];
     for (int i = 0; i < groups.Length; i++)
-      TabNames[i] = EffectCatalog.GroupName(groups[i], Korean);
-    TabNames[ShortcutTab] = L("단축키", "Shortcut");
+      TabNames[i] = T.GroupById(groups[i].ToString());
+    TabNames[ShortcutTab] = Strings.Common.Shortcut;
 
     Choices = new EffectChoiceViewModel[EffectCatalog.Entries.Length];
     var byGroup = new List<EffectChoiceViewModel>[groups.Length];
@@ -108,8 +109,8 @@ internal sealed class PresetEditorViewModel : SettingsPageViewModel
           ShortcutKey = KeyCode.None;
           ShortcutModifier = KeyCode.None;
         },
-        L("왼쪽 Alt + 1", "Left Alt + 1"),
-        L("눌러서 단축키 지정", "Click to set a shortcut"),
+        T.Editor.ShortcutExample,
+        T.Editor.ShortcutPrompt,
         actNeedsShortcut: true
       )
     );
@@ -134,8 +135,8 @@ internal sealed class PresetEditorViewModel : SettingsPageViewModel
     _editing = preset;
     IsNew = preset == null;
     EditingId = preset?.Id;
-    Title = IsNew ? L("새 프리셋", "New preset") : L("프리셋 편집", "Edit preset");
-    Name = preset?.Name ?? "";
+    Title = IsNew ? T.NewPreset : T.Editor.EditTitle;
+    Name = preset == null ? "" : EffectPresetNames.Of(preset);
     Zoom = preset?.CameraZoom ?? EffectPreset.DefaultCameraZoom;
     ShortcutKey = preset?.ShortcutKey ?? KeyCode.None;
     ShortcutModifier = preset?.ShortcutModifier ?? KeyCode.None;
@@ -146,6 +147,19 @@ internal sealed class PresetEditorViewModel : SettingsPageViewModel
     if (IsNew)
       FocusName++;
     Window.Show(this);
+  }
+
+  /// <summary>Opens the draft <paramref name="before"/> held, as when the window is built again.</summary>
+  public void Resume(PresetEditorViewModel before)
+  {
+    Edit(before._editing);
+    Name = before.Name;
+    Zoom = before.Zoom;
+    ShortcutKey = before.ShortcutKey;
+    ShortcutModifier = before.ShortcutModifier;
+    for (int i = 0; i < Choices.Length; i++)
+      Choices[i].Removed = before.Choices[i].Removed;
+    Tab = before.Tab;
   }
 
   /// <summary>Every tab press ends shortcut capture, including pressing the selected tab.</summary>
@@ -209,15 +223,9 @@ internal sealed class PresetEditorViewModel : SettingsPageViewModel
       return "";
     return problem switch
     {
-      PresetNameProblem.Empty => L("프리셋 이름을 입력하세요.", "Give this preset a name."),
-      PresetNameProblem.TooLong => L(
-        "이름은 " + EffectSettings.MaximumNameLength + "자 이내로 입력하세요.",
-        "Use " + EffectSettings.MaximumNameLength + " characters or fewer."
-      ),
-      _ => L(
-        "같은 이름의 프리셋이 있어요. 다른 이름을 입력하세요.",
-        "A preset already uses this name. Choose another."
-      ),
+      PresetNameProblem.Empty => T.Editor.NameEmpty,
+      PresetNameProblem.TooLong => T.Editor.NameTooLong(limit: EffectSettings.MaximumNameLength),
+      _ => T.Editor.NameTaken,
     };
   }
 

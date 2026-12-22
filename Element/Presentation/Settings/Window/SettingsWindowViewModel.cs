@@ -11,7 +11,7 @@ using Element.Presentation.Settings.PresetEditor;
 using Element.Presentation.Settings.Profiles;
 using Element.Presentation.Settings.Tweaks;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings.Window;
 
@@ -141,10 +141,7 @@ internal sealed class SettingsWindowViewModel : ViewModel
       SaveError = "";
       return true;
     }
-    SaveError = L(
-      "설정을 저장하지 못했어요. 모드 폴더의 쓰기 권한을 확인하고 다시 닫아주세요.",
-      "Settings could not be saved. Check write permission for the mod folder, then close again."
-    );
+    SaveError = T.Window.SaveFailed;
     Runtime.Probe();
     return false;
   }

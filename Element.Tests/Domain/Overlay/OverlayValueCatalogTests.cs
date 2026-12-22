@@ -3,6 +3,7 @@ using System.Linq;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Values;
+using Element.Presentation.Overlay.Values;
 using static Element.Tests.Support.Assert;
 
 namespace Element.Tests.Domain.Overlay;
@@ -28,7 +29,7 @@ internal static class OverlayValueCatalogTests
       Check(OverlayValueCatalog.TryGet(value.Key, out OverlayValueDefinition found) && found == value, value.Key);
       // A color is never shown as text, so it needs no sample.
       Check(
-        value.IsColor || value.IsMaker || !string.IsNullOrEmpty(value.Sample),
+        value.IsColor || value.IsMaker || !string.IsNullOrEmpty(ValueNames.Sample(value)),
         value.Key + " has a sample for the editor"
       );
     }

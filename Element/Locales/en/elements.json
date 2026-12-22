@@ -1,0 +1,55 @@
+{
+  "game": {
+    "kind": "Game",
+    "buildLabel": "Build label",
+    "errorMeter": "Hit Error Meter",
+    "otto": "Otto",
+    "noFailButton": "No Fail button",
+    "difficultyButton": "Difficulty button"
+  },
+  "text": {
+    "edit": "Edit text",
+    "addHint": "Text with live values like FPS or accuracy",
+    "noFont": "Unavailable: the overlay font didn't load"
+  },
+  "shape": {
+    "edit": "Edit shape",
+    "addHint": "A rectangle, triangle or circle behind text",
+    "square": "Rectangle",
+    "triangle": "Triangle",
+    "circle": "Circle"
+  },
+  "image": {
+    "edit": "Edit image"
+  },
+  "progressBar": {
+    "bar": "Progress bar",
+    "track": "Progress bar track",
+    "fill": "Progress bar fill"
+  },
+  "keyViewer": {
+    "edit": "Edit key viewer",
+    "editHint": "Edit key viewer · Double-click, Enter",
+    "addHint": "Your keys and presses per second",
+    "noEditor": "Couldn't open the key viewer editor.",
+    "switchTitle": "Switch key viewer",
+    "emptyTab": "Empty",
+    "missing": "No key viewer",
+    "noKeys": "{{name}} · No keys"
+  },
+  "mod": {
+    "edit": "Edit element",
+    "element": "Mod element",
+    "otherMod": "Another mod",
+    "more": "More",
+    "moreHint_one": "{{count}} element from other mods",
+    "moreHint_other": "{{count}} elements from other mods",
+    "faulted": "{{name}} ran into an error, so this element is paused. Update the mod or tell its author.",
+    "needsNewerElement": "{{name}} needs a newer Element. Update Element to see this element.",
+    "turnedOff": "{{name}} is off. Turn it on in UMM to see this element.",
+    "notInstalled": "This element needs {{name}}. Install it and the element comes back as it was.",
+    "faultedLine": "Paused: {{name}} error",
+    "turnedOffLine": "{{name}} is off",
+    "notInstalledLine": "Needs {{name}}"
+  }
+}

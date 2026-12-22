@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Gradient;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Input;
@@ -11,8 +12,7 @@ using Element.Presentation.Ui.Widgets;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using NVector2 = System.Numerics.Vector2;
-
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.OverlayEditor.Parts.Gradient;
 
@@ -105,7 +105,7 @@ internal sealed class GradientHandles
     UiCursor.Attach(line.gameObject, UiCursorKind.Pointer);
     for (int i = 0; i < 3; i++)
       _grips[i] = new Grip(ui, _root, i, this);
-    Angle = new FormulaFieldView(ui, _root, "Gradient angle", "°", activateAngle, reduceMotion, L("각도", "Angle"));
+    Angle = new FormulaFieldView(ui, _root, "Gradient angle", "°", activateAngle, reduceMotion, T.Gradient.Angle);
     _root.gameObject.SetActive(false);
   }
 

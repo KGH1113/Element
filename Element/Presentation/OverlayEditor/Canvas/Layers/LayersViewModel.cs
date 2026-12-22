@@ -4,13 +4,14 @@ using Element.Application.Layout;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
 using Element.Domain.Overlay.Defaults;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Hud;
 using Element.Presentation.OverlayEditor.Kinds;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Canvas;
 
 namespace Element.Presentation.OverlayEditor.Canvas.Layers;
 
@@ -58,9 +59,6 @@ internal sealed class LayersViewModel : ViewModel
 
   /// <summary>Float view: the elements stand apart in depth, in the order the cards show.</summary>
   public Command OpenFloatView { get; }
-
-  /// <summary>The panel's name over its cards, as on the toolbar's button that opens it.</summary>
-  public static string Title => L("순서", "Order");
 
   /// <summary>The cards, front-most first.</summary>
   public LayerRowViewModel[] Rows = Array.Empty<LayerRowViewModel>();
@@ -122,7 +120,7 @@ internal sealed class LayersViewModel : ViewModel
       header.Child = false;
       header.Name = GroupNames.Of(layouts, group);
       header.Count = members.Count.ToString();
-      header.What = L("요소 " + members.Count + "개", members.Count == 1 ? "1 element" : members.Count + " elements");
+      header.What = Strings.Common.Elements(members.Count);
       header.Open = _open.Contains(group);
       header.Selected = wholeGroup == group;
       header.Rail = RailOf(group);
@@ -173,7 +171,7 @@ internal sealed class LayersViewModel : ViewModel
       _gameNext.Add(row);
     }
     int count = _gameNext.Count;
-    GameWhat = L("조각 " + count + "개", count == 1 ? "1 piece" : count + " pieces");
+    GameWhat = T.Layers.GamePieces(count);
     if (!GameOpen)
       _gameNext.Clear();
     foreach (LayerRowViewModel row in GameRows)
@@ -440,10 +438,4 @@ internal sealed class LayersViewModel : ViewModel
       row.Dispose();
     _byKey.Clear();
   }
-
-  /// <summary>The top of the list: what is in front.</summary>
-  public static string Front => L("앞", "Front");
-
-  /// <summary>The bottom of the list, beside the game: what is at the back.</summary>
-  public static string Back => L("맨 뒤", "Back");
 }

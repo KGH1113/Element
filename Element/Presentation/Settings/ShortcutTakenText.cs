@@ -1,5 +1,6 @@
 using Element.Configuration.Effects;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using Element.Presentation.Settings.Effects;
+using T = Element.Presentation.Localization.Strings.Settings;
 
 namespace Element.Presentation.Settings;
 
@@ -8,10 +9,5 @@ internal static class ShortcutTakenText
 {
   /// <param name="owner">The preset that has the shortcut, or null when it opens settings.</param>
   public static string For(EffectPreset owner) =>
-    owner == null
-      ? L("설정 화면을 여는 단축키예요. 다른 키를 눌러주세요.", "This shortcut opens settings. Press another one.")
-      : L(
-        "'" + owner.Name + "' 프리셋이 이 단축키를 쓰고 있어요. 다른 키를 눌러주세요.",
-        "'" + owner.Name + "' already uses this shortcut. Press another one."
-      );
+    owner == null ? T.Shortcut.TakenBySettings : T.Shortcut.TakenByPreset(name: EffectPresetNames.Of(owner));
 }

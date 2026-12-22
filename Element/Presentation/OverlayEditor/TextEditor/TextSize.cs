@@ -3,11 +3,12 @@ using Element.Domain.Overlay.Defaults;
 using Element.Domain.Overlay.Text;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Parts.Field;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.TextEditor;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -43,7 +44,7 @@ internal sealed class TextSize
   public PropertyButtonViewModel BuildButton() =>
     _sizeButton = new PropertyButtonViewModel(
       "Text size",
-      L("크기", "Size"),
+      Strings.Common.Measure.Size,
       () => _formulas.Activate(TextFormulas.SizeKey),
       field: OverlayValueType.Number
     );

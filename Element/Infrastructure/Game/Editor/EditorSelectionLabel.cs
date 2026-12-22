@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using ADOFAI;
-using Element.Configuration;
-using UnityEngine;
+using Element.Application.Gameplay;
+using Element.Application.Localization;
 using Element.Configuration.Gameplay;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace Element.Infrastructure.Game.Editor;
 
@@ -17,10 +19,15 @@ namespace Element.Infrastructure.Game.Editor;
 internal sealed class EditorSelectionLabel : IDisposable
 {
   private readonly EditorTweaksOptions _settings;
+  private readonly IEditorSelectionWords _words;
+  private readonly ILanguageSource _language;
   private readonly Dictionary<int, double> _selectedSpeeds = new();
   private readonly StringBuilder _text = new();
   private scrFloor _labelFloor;
   private string _labelText;
+
+  // The number's own font while the label shows in another one.
+  private Font _numberFont;
 
   // Selection stats change only with the selection or level; placement follows
   // the camera. Visibility callbacks fire for every floor crossing the view, so
@@ -32,9 +39,14 @@ internal sealed class EditorSelectionLabel : IDisposable
   private bool _wasPlaying;
   private int _selectionOptions = -1;
 
-  public EditorSelectionLabel(EditorTweaksOptions settings) => _settings = settings;
+  public EditorSelectionLabel(EditorTweaksOptions settings, IEditorSelectionWords words, ILanguageSource language)
+  {
+    _settings = settings;
+    _words = words;
+    _language = language;
+  }
 
-  /// <summary>The selection or the level changed: the stats are read again on the next frame.</summary>
+  /// <summary>The selection, the level or the language changed: the stats are written again on the next frame.</summary>
   public void Invalidate() => _statsDirty = true;
 
   public void OnFloorVisibilityChanged(scrFloor floor)
@@ -146,15 +158,15 @@ internal sealed class EditorSelectionLabel : IDisposable
     }
     _text.Clear();
     if (_settings.ShowAngle)
-      Append(angle, "0.####", "°", "FF9980");
+      Append(_words.Angle(angle), "FF9980");
     if (_settings.ShowBeats)
-      Append(angle / 180, "0.####", " beats", "93C8F4");
+      Append(_words.Beats(angle / 180), "93C8F4");
     if (_settings.ShowCount)
-      Append(count, "0", " tiles", "C5C5C5");
+      Append(_words.Tiles(count), "C5C5C5");
     if (_settings.ShowDuration)
     {
       double denominator = startSpeed * editor.levelData.bpm * 3;
-      Append(denominator > 0 ? angle / denominator : 0, "0.######", " s", "FFFFFF");
+      Append(_words.Duration(denominator > 0 ? angle / denominator : 0), "FFFFFF");
     }
     _labelText = _text.ToString();
     if (anchor != _labelFloor)
@@ -179,9 +191,20 @@ internal sealed class EditorSelectionLabel : IDisposable
   {
     if (floor == null || floor.editorNumText == null || _labelText == null)
       return;
+    UseWordFont(floor.editorNumText.letterText);
     if (floor.editorNumText.letterText.text != _labelText)
       floor.editorNumText.letterText.text = _labelText;
     floor.editorNumText.gameObject.SetActive(true);
+  }
+
+  // The font of the floor numbers is made for digits. Korean words take the game's font for Korean.
+  private void UseWordFont(Text text)
+  {
+    Font font = RDString.fontData.font;
+    if (_language.Current != Language.Korean || font == null || text.font == font)
+      return;
+    _numberFont = text.font;
+    text.font = font;
   }
 
   private static scrFloor NearestSelected(scnEditor editor)
@@ -203,22 +226,25 @@ internal sealed class EditorSelectionLabel : IDisposable
     return anchor;
   }
 
-  private void Append(double value, string format, string suffix, string color)
+  private void Append(string words, string color)
   {
     if (_text.Length > 0)
       _text.Append('\n');
-    _text.Append("<color=#").Append(color).Append('>');
-    _text.Append(value.ToString(format, CultureInfo.InvariantCulture)).Append(suffix).Append("</color>");
+    _text.Append("<color=#").Append(color).Append('>').Append(words).Append("</color>");
   }
 
   private void RestoreLabel(scnEditor editor)
   {
     if (_labelFloor != null && _labelFloor.editorNumText != null)
     {
-      _labelFloor.editorNumText.letterText.text = _labelFloor.seqID.ToString(CultureInfo.InvariantCulture);
+      Text number = _labelFloor.editorNumText.letterText;
+      if (_numberFont != null)
+        number.font = _numberFont;
+      number.text = _labelFloor.seqID.ToString(CultureInfo.InvariantCulture);
       _labelFloor.editorNumText.gameObject.SetActive(editor != null && editor.showFloorNums && !editor.playMode);
     }
     _labelFloor = null;
+    _numberFont = null;
   }
 
   public void Dispose()

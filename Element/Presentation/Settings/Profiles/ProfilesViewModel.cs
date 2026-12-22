@@ -6,7 +6,8 @@ using Element.Configuration.Profiles;
 using Element.Presentation.Settings.Window;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using Strings = Element.Presentation.Localization.Strings;
+using T = Element.Presentation.Localization.Strings.Profiles;
 
 namespace Element.Presentation.Settings.Profiles;
 
@@ -23,7 +24,6 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
   private int _renameCancelledFrame = -1;
 
   private Task<ProfileOutcome> _export;
-
 
   /// <summary>Import and export need the system's file window.</summary>
   public readonly bool FilesSupported;
@@ -63,7 +63,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
   public readonly ProfileFontsViewModel Fonts;
 
   public ProfilesViewModel(SettingsWindowViewModel window, SettingsPageViewModel parent)
-    : base(window, parent, L("프로필", "Profiles"))
+    : base(window, parent, T.Title)
   {
     _profiles = window.Features.Profiles;
     FilesSupported = _profiles.FilesSupported;
@@ -124,6 +124,9 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     Refresh();
   }
 
+  /// <summary>The name a profile is shown by.</summary>
+  public string NameOf(ElementProfile profile) => _profiles.NameOf(profile);
+
   /// <summary>Takes the profiles as they are now. A profile keeps its card.</summary>
   public void Refresh()
   {
@@ -136,7 +139,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       ElementProfile profile = profiles[i];
       ProfileCardViewModel card = Array.Find(previous, item => item != null && item.Id == profile.Id);
       if (card != null)
-        card.Show(profile, _profiles.Summarize(profile), profile == active);
+        card.Show(NameOf(profile), _profiles.Summarize(profile), profile == active);
       else
         card = new ProfileCardViewModel(this, profile, _profiles.Summarize(profile), profile == active);
       next[i] = card;
@@ -148,8 +151,8 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     if (RenamingId != null && Find(RenamingId) == null)
       RenamingId = null;
     int count = next.Length;
-    Count = L("프로필 " + count + "개", count + (count == 1 ? " profile" : " profiles"));
-    InUse = L("사용 중: ", "In use: ") + active?.Name;
+    Count = T.Count(count);
+    InUse = T.CurrentProfile(NameOf(active));
     CanDelete = _profiles.CanDelete;
   }
 
@@ -173,7 +176,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     DeleteArmedId = null;
     RenamingId = null;
     Creating.Close();
-    ProfileOutcome outcome = _profiles.Import(L("가져올 Element 프로필 선택", "Choose an Element profile to import"));
+    ProfileOutcome outcome = _profiles.Import(T.Dialog.ImportTitle, T.Dialog.FileType);
     if (outcome.Problem == ProfileProblem.Cancelled)
       return;
     if (outcome.Ok)
@@ -181,9 +184,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     else
       Refresh();
     ShowMessage(
-      outcome.Ok
-        ? L("'" + outcome.Name + "' 프로필을 가져와 바꿨어요.", "Imported '" + outcome.Name + "' and switched to it.")
-        : ProfileProblemText.For(outcome, ProfileAction.Import),
+      outcome.Ok ? T.Message.Imported(outcome.Name) : ProfileProblemText.For(outcome, ProfileAction.Import),
       !outcome.Ok
     );
     AfterSave(outcome);
@@ -221,13 +222,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     if (!outcome.Ok)
       return ProfileProblemText.For(outcome, ProfileAction.Save);
     Replaced();
-    ShowMessage(
-      L(
-        "'" + outcome.Name + "' 프로필을 처음 설정으로 만들었어요. 이제 바꾸는 설정은 이 프로필에 저장됩니다.",
-        "Created '" + outcome.Name + "' with the initial settings. Changes you make now are saved to it."
-      ),
-      false
-    );
+    ShowMessage(T.Message.Created(outcome.Name), false);
     AfterSave(outcome);
     return null;
   }
@@ -241,7 +236,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       return;
     DeleteArmedId = null;
     Message = "";
-    RenameText = profile.Name;
+    RenameText = NameOf(profile);
     RenamingId = id;
   }
 
@@ -263,7 +258,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     }
     ElementProfile profile = Find(id);
     string name = (RenameText ?? "").Trim();
-    if (profile == null || name == profile.Name)
+    if (profile == null || name == NameOf(profile))
     {
       Runtime.Probe();
       return;
@@ -271,10 +266,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     ProfileOutcome outcome = _profiles.Rename(id, name);
     Refresh();
     if (outcome.Problem == ProfileProblem.Name)
-      ShowMessage(
-        L("이름을 바꾸지 않았어요. ", "The name wasn't changed. ") + ProfileProblemText.Name(outcome.NameProblem),
-        true
-      );
+      ShowMessage(ProfileProblemText.Rename(outcome.NameProblem), true);
     else if (!outcome.Ok)
       ShowMessage(ProfileProblemText.For(outcome, ProfileAction.Save), true);
     AfterSave(outcome);
@@ -302,12 +294,10 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
     RenamingId = null;
     if (profile == null)
       return;
-    ProfileOutcome outcome = _profiles.Duplicate(id, profile.Name + L(" 복사본", " copy"));
+    ProfileOutcome outcome = _profiles.Duplicate(id, T.CopyName(NameOf(profile)));
     Refresh();
     ShowMessage(
-      outcome.Ok
-        ? L("'" + outcome.Name + "' 프로필을 만들었어요.", "Made '" + outcome.Name + "'.")
-        : ProfileProblemText.For(outcome, ProfileAction.Save),
+      outcome.Ok ? T.Message.Duplicated(outcome.Name) : ProfileProblemText.For(outcome, ProfileAction.Save),
       !outcome.Ok
     );
     AfterSave(outcome);
@@ -331,23 +321,8 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       Refresh();
     ShowMessage(
       !outcome.Ok ? ProfileProblemText.For(outcome, ProfileAction.Delete)
-        : wasActive
-          ? L(
-            "'"
-              + outcome.Name
-              + "' 프로필을 삭제하고 '"
-              + _profiles.Active?.Name
-              + "' 프로필로 바꿨어요. 삭제 전 설정은 Backups 폴더에 있어요.",
-            "Deleted '"
-              + outcome.Name
-              + "' and switched to '"
-              + _profiles.Active?.Name
-              + "'. Your settings from before are in the Backups folder."
-          )
-        : L(
-          "'" + outcome.Name + "' 프로필을 삭제했어요. 삭제 전 설정은 Backups 폴더에 있어요.",
-          "Deleted '" + outcome.Name + "'. Your settings from before are in the Backups folder."
-        ),
+        : wasActive ? T.Message.DeletedAndSwitched(current: NameOf(_profiles.Active), deleted: outcome.Name)
+        : T.Message.Deleted(outcome.Name),
       !outcome.Ok
     );
     AfterSave(outcome);
@@ -361,10 +336,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       return;
     if (_export != null)
       return;
-    Task<ProfileOutcome> export = _profiles.Export(
-      id,
-      L("'" + profile.Name + "' 프로필 내보내기", "Export '" + profile.Name + "'")
-    );
+    Task<ProfileOutcome> export = _profiles.Export(id, T.Dialog.ExportTitle(NameOf(profile)), T.Dialog.FileType);
     if (export.IsCompleted)
       ShowExport(export);
     else
@@ -392,7 +364,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       ShowMessage(ProfileProblemText.For(outcome, ProfileAction.Export), true);
       return;
     }
-    ShowMessage(ProfileProblemText.Exported(outcome), false);
+    ShowMessage(T.Message.Exported(outcome.Detail), false);
   }
 
   // ---- Helpers ----

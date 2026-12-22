@@ -2,9 +2,9 @@ using Element.Presentation.OverlayEditor.Parts.Dock.Keypad;
 using Element.Presentation.Ui.Declarative.Controls;
 using ElementUI;
 using static Element.Presentation.OverlayEditor.Parts.Dock.Functions.FunctionParts;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -28,7 +28,10 @@ internal sealed class CountView : View<FunctionFormViewModel>
               .Font(Font.Body.Sized(34).Bolded())
               .LineLimit(1)
               .Named("Count result"),
-            Text(L("개", "items")).Font(Font.Caption.Sized(14)).Foreground(Muted).LineLimit(1)
+            Text(() => VM.Solid.Value == "1" ? T.Items.One : T.Items.Many)
+              .Font(Font.Caption.Sized(14))
+              .Foreground(Muted)
+              .LineLimit(1)
           )
           .MovingPart(VM, FunctionMotion.Result)
       )

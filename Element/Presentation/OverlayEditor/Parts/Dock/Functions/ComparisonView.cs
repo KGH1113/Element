@@ -11,6 +11,7 @@ using UnityEngine;
 using static Element.Presentation.OverlayEditor.Parts.Dock.Functions.FunctionParts;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -36,7 +37,7 @@ internal sealed class ComparisonView : View<FunctionFormViewModel>
                 () => sign.Sign.Value,
                 sign =>
                   sign == '~'
-                    ? Text(UiLocale.L("포함", "has")).Font(Font.Caption.Sized(13)).Foreground(Accent).LineLimit(1)
+                    ? Text(T.Sign.Has).Font(Font.Caption.Sized(13)).Foreground(Accent).LineLimit(1)
                     : Image(ElementIcons.Of(ConditionView.IconOf(sign)), 24).Foreground(sign == '\0' ? Muted : Accent)
               )
               .Frame(width: 48, height: 48),

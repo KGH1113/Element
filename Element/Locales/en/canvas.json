@@ -1,0 +1,71 @@
+{
+  "toolbar": {
+    "selectElement": "Select an element",
+    "selectedGroup": "Group · {{name}}",
+    "storageHint": "Values and conditions shared by all elements",
+    "resetAll": "Reset all",
+    "larger": "Increase size",
+    "smaller": "Decrease size",
+    "scaleRange": "Enter a size from {{min}}% to {{max}}%",
+    "resetSelected": "Reset selected",
+    "snapping": "Snapping",
+    "showPiece": "Show · Cmd/Ctrl + Delete",
+    "hidePiece": "Hide · Cmd/Ctrl + Delete",
+    "deleteElement": "Delete · Cmd/Ctrl + Delete",
+    "addElement": "Add element",
+    "order": "Order",
+    "orderHint": "Front-to-back order and groups",
+    "highlight": "Highlight",
+    "font": "Font"
+  },
+  "floatView": {
+    "open": "Float view",
+    "end": "End Float view",
+    "pauseFirst": "Pause the level to use Float view",
+    "trackpadControls": "Drag elements up or down to reorder · Two fingers to orbit · Pinch to zoom · Double-click empty space to reset",
+    "mouseControls": "Drag elements up or down to reorder · Drag empty space to orbit · Scroll to zoom · Double-click empty space to reset"
+  },
+  "arrange": {
+    "alignLeft": "Align left",
+    "alignCenter": "Align horizontal centers",
+    "alignRight": "Align right",
+    "alignTop": "Align top",
+    "alignMiddle": "Align vertical centers",
+    "alignBottom": "Align bottom",
+    "distributeHorizontal": "Distribute horizontally · 3 or more",
+    "distributeVertical": "Distribute vertically · 3 or more",
+    "alreadyAligned": "Already aligned",
+    "alreadySpacedHorizontally": "Already distributed horizontally · Use the next button for vertical",
+    "alreadySpacedVertically": "Already distributed vertically · Use the previous button for horizontal",
+    "oneGroup": "A single group has nothing to align with · Click into it to align its elements"
+  },
+  "group": {
+    "make": "Group",
+    "makeHint": "Group · Cmd/Ctrl + G",
+    "ungroup": "Ungroup",
+    "ungroupHint": "Ungroup · Cmd/Ctrl + Shift + G",
+    "needTwo": "Select two or more elements to group them",
+    "alreadyGrouped": "Already grouped",
+    "grouped": "Grouped · Click again to select an element inside",
+    "notGroup": "Select a group to ungroup",
+    "ungrouped": "Ungrouped · Everything stayed in place",
+    "newName": "Group {{number, number}}",
+    "unnamed": "Group",
+    "progressBar": "Progress bar",
+    "combo": "Combo"
+  },
+  "layers": {
+    "front": "Front",
+    "back": "Back",
+    "game": "Game screen",
+    "gamePieces_one": "{{count}} piece",
+    "gamePieces_other": "{{count}} pieces",
+    "alreadyFront": "Already in front of everything it overlaps",
+    "alreadyBack": "Already behind everything it overlaps",
+    "gameBehind": "Game pieces always stay behind the elements"
+  },
+  "reset": {
+    "title": "Reset all elements?",
+    "body": "Elements you added are deleted. Default elements, even deleted ones, go back to how they started.\nYou can still undo this."
+  }
+}

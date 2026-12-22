@@ -34,7 +34,7 @@ internal sealed class KeyViewerLayersPanel : IDisposable
   private CanvasGroup _group;
   private ScrollRect _scroll;
   private Rect _placed;
-  private int _themeVersion = -1;
+  private UiLook _look;
   private bool _testing;
 
   public KeyViewerLayersPanel(RectTransform area, IKeyViewerEditorContext context, IKeyViewerEditorActions actions)
@@ -76,8 +76,8 @@ internal sealed class KeyViewerLayersPanel : IDisposable
   {
     if (_panel == null)
       return;
-    // The highlight is drawn in the color the list was mounted in.
-    if (_themeVersion != UiTheme.Version && !ElementUI.DragSession.Active)
+    // The list is drawn in the highlight color and language it was mounted in.
+    if (!_look.IsCurrent && !ElementUI.DragSession.Active)
     {
       Mount();
       return;
@@ -110,7 +110,7 @@ internal sealed class KeyViewerLayersPanel : IDisposable
     _panel?.Dispose();
     _scroll = null;
     _rows.Clear();
-    _themeVersion = UiTheme.Version;
+    _look = UiLook.Now;
     EditorFramePanel frame = _context.Frame;
     _placed = Place();
     _panel = new ScreenPanel("Elements layers", frame.Frame, Fill, keyboard: false, radius: 0);

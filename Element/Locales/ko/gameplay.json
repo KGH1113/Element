@@ -50,7 +50,7 @@
   },
   "chatter": {
     "title": "채터 블로커",
-    "detail": "튀어서 두 번 들어온 키 입력을 한 번만 세요.",
+    "detail": "튀어서 두 번 들어온 입력은 한 번으로 쳐요.",
     "threshold": "채터 기준 시간",
     "thresholdDetail": "같은 키가 이 시간 안에 또 눌리면 무시해요. 빠르게 연타하는 키는 아래에 넣어 주세요.",
     "blocked": "얼불춤을 켠 뒤 막은 입력: {{blocked, number}}",

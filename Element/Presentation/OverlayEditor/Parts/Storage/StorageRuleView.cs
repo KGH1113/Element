@@ -3,8 +3,8 @@ using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Storage;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
@@ -24,14 +24,16 @@ internal sealed class StorageRuleView : View<StorageRuleViewModel>
         spacing: 4,
         HStack(
           spacing: 6,
-          HStack(spacing: 5, Number(), Label(L("만약", "If")))
+          HStack(spacing: 5, Number(), Label(T.Card.IfLabel))
             .Frame(width: StorageLook.LabelWidth, alignment: Alignment.Leading),
           Switch(() => VM.When, when => new StorageFieldView(when)),
           Remove()
         ),
         HStack(
           spacing: 6,
-          Label("→").Padding(new Insets(0, 0, 0, 8)).Frame(width: StorageLook.LabelWidth, alignment: Alignment.Trailing),
+          Label("→")
+            .Padding(new Insets(0, 0, 0, 8))
+            .Frame(width: StorageLook.LabelWidth, alignment: Alignment.Trailing),
           Switch(() => VM.Value, value => new StorageFieldView(value)),
           Spacer().Frame(width: StorageLook.Remove, height: StorageLook.Remove)
         )
@@ -49,8 +51,7 @@ internal sealed class StorageRuleView : View<StorageRuleViewModel>
         state => VM.Targeted.Value = state == DropState.Accepts
       );
 
-  private static View Label(string text) =>
-    Text(text).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1);
+  private static View Label(string text) => Text(text).Font(StorageLook.Label).Foreground(UiPalette.Muted).LineLimit(1);
 
   // The order it runs in; carried, it takes the condition to another place.
   private View Number() =>
@@ -60,7 +61,9 @@ internal sealed class StorageRuleView : View<StorageRuleViewModel>
       .TextAlignment(TextAlign.Center)
       .Frame(width: 20, height: 20)
       .Background(
-        Circle().Fill(() => VM.Hovered.Value ? (UiColor)UiPalette.Foreground : StorageLook.Raised).Named("Storage rule " + VM.Id + " number")
+        Circle()
+          .Fill(() => VM.Hovered.Value ? (UiColor)UiPalette.Foreground : StorageLook.Raised)
+          .Named("Storage rule " + VM.Id + " number")
       )
       .Draggable(() => VM.Drag(), Carried);
 
@@ -74,7 +77,7 @@ internal sealed class StorageRuleView : View<StorageRuleViewModel>
 
   // The carried condition beside the pointer: its number on an opaque pill.
   private static View Carried(StorageRuleDrag drag) =>
-    Text(L("만약", "If") + " " + (drag.Rule + 1))
+    Text(T.Card.CarriedCondition(drag.Rule + 1))
       .Font(StorageLook.Row)
       .Foreground(UiPalette.Foreground)
       .LineLimit(1)

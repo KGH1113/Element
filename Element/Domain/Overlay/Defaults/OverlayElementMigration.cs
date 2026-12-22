@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
@@ -85,8 +86,8 @@ internal static class OverlayElementMigration
 
   /// <summary>
   /// "바뀔 때 애니메이션" is gone: a value that grew when it changed keeps
-  /// growing as a storage and a size. The element gets a storage,
-  /// named by its key, that takes the clock each time the value changes; the value's size
+  /// growing as a storage and a size. The element gets a storage with no
+  /// name that takes the clock each time the value changes; the value's size
   /// grows by a third from that moment and settles back over half a second,
   /// the curve it grew by before, exactly its old size again once settled.
   /// A grow that held only under a condition grows only while it holds.
@@ -127,6 +128,56 @@ internal static class OverlayElementMigration
     }
   }
 
+  // How ConvertAnimation ended the name it saved before version 16. It is saved data, not a text to translate.
+  private const string SavedChangeSuffix = " 바뀐 때";
+
+  /// <summary>
+  /// Before version 16 the storage <see cref="ConvertAnimation"/> makes was
+  /// saved with a Korean name, and a condition that watched one value was
+  /// written so that it read back as watching nothing. The condition is
+  /// written again; a storage still as it was made goes back to having no
+  /// name, and a renamed or edited one keeps its name.
+  /// </summary>
+  public static void UpgradeAnimationStorages(List<OverlayStorageSettings> storages)
+  {
+    if (storages == null)
+      return;
+    foreach (OverlayStorageSettings storage in storages)
+    {
+      if (storage == null || !AnimationKey.IsMatch(storage.Key ?? string.Empty))
+        continue;
+      if (storage.Rules is { Count: 1 } && storage.Rules[0] != null)
+        storage.Rules[0].When = Watching(storage.Rules[0].When);
+      if (
+        storage.Name != null
+        && storage.Name.EndsWith(SavedChangeSuffix, StringComparison.Ordinal)
+        && OverlayChangeTime.Watched(storage) != null
+      )
+        storage.Name = string.Empty;
+    }
+  }
+
+  // "grow3" or "grow3-2", alone or after the element it was made in.
+  private static readonly Regex AnimationKey = new(@"(^|\|)grow[0-9]+(-[0-9]+)?$", RegexOptions.CultureInvariant);
+
+  // "changed(combo)" as versions 12 to 15 wrote it, with the value where it can be read; anything else as it is.
+  private static string Watching(string when)
+  {
+    const string open = "changed(";
+    if (
+      when == null
+      || !when.StartsWith(open, StringComparison.Ordinal)
+      || !when.EndsWith(")", StringComparison.Ordinal)
+    )
+      return when;
+    string watched = when.Substring(open.Length, when.Length - open.Length - 1);
+    return OverlayValueCatalog.TryResolve(watched, out _) ? open + "{" + watched + "}" + ")" : when;
+  }
+
+  // A formula as it is written inside another: a value alone is saved by its bare name, which only reads on its own.
+  private static string Nested(string formula) =>
+    OverlayValueCatalog.TryResolve(formula.Trim(), out _) ? "{" + formula.Trim() + "}" : formula;
+
   /// <summary><see cref="ConvertAnimations"/> for one element.</summary>
   public static void ConvertAnimation(OverlayLayoutSettings layout)
   {
@@ -153,24 +204,25 @@ internal static class OverlayElementMigration
         new OverlayStorageSettings
         {
           Key = key,
-          Name = key,
           Type = OverlayStorageTypes.Name(OverlayValueType.Time),
           Initial = "time(\"0:00\")",
           Rules =
           {
-            new OverlayStorageRule { When = "changed(" + value.Serialize() + ")", Value = "{clock}" },
+            new OverlayStorageRule { When = "changed(" + Nested(value.Serialize()) + ")", Value = "{clock}" },
           },
         }
       );
       string since = "({clock}-{" + OverlayValueCatalog.StorageKey(layout.Id, key) + "})";
       string size = string.IsNullOrEmpty(run.SizeFormula)
         ? Number((run.Size > 0 ? run.Size : OverlayElementDefaults.TextSize) * ScaleOf(layout))
-        : "(" + run.SizeFormula + ")";
+        : "(" + Nested(run.SizeFormula) + ")";
       // 1 + 30/78 × 2^(−10 × the half second gone by), brought to exactly 1 as the half second ends.
       // A stored clock from yesterday may be ahead of today's. Skip the pulse until the next change.
       string pulse = "0.3846*2^(-20*" + since + ")*(1-2*" + since + ")";
       string grown = size + "*(1+if(all(" + since + ">=0);if(all(" + since + "<0.5);" + pulse + ";0);0))";
-      run.SizeFormula = string.IsNullOrEmpty(condition) ? grown : "if(" + condition + ";" + grown + ";" + size + ")";
+      run.SizeFormula = string.IsNullOrEmpty(condition)
+        ? grown
+        : "if(" + Nested(condition) + ";" + grown + ";" + size + ")";
     }
   }
 

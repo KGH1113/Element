@@ -14,7 +14,7 @@ using Element.Presentation.Ui.Theme;
 using ElementUI.Ugui;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Storage;
 
 namespace Element.Presentation.OverlayEditor.Canvas.Storage;
 
@@ -134,7 +134,7 @@ internal sealed class StorageFormulaEditor : IInputDockActions
       _editing.FaceProblem();
       Render();
       _dock.Alarm();
-      _frame.ViewModel.Notice(L("표시된 칸의 값을 확인해 주세요.", "Check the highlighted input."));
+      _frame.ViewModel.Notice(T.Notice.CheckField);
       return;
     }
     if (save && _editing.Typed)

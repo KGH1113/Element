@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
@@ -5,13 +6,13 @@ using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementUI;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.Storage;
 
 namespace Element.Presentation.OverlayEditor.Parts.Storage;
 
 /// <summary>
-/// The movable storage panel: "저장공간" and "+" at its head,
+/// The movable storage panel: its title and "+" at its head,
 /// then a card for each storage. Cards past the panel's height scroll, a slim
 /// bar and a fading edge saying more lies beyond. The types "+" lists stand
 /// over the cards under it.
@@ -51,7 +52,7 @@ internal sealed class StoragePanelView : View<StoragePanelViewModel>
                 If(
                   () => VM.Cards.Value.Length == 0 && !VM.AddMenuOpen.Value,
                   () =>
-                    Text(L("+ 버튼으로 여러 요소에서 쓸 값을 추가하세요.", "Press + to add a value for all elements."))
+                    Text(T.Panel.EmptyHint)
                       .Font(StorageLook.Row)
                       .Foreground(UiPalette.Muted)
                       .Frame(maxWidth: float.PositiveInfinity, minHeight: 72, alignment: Alignment.Center)
@@ -83,7 +84,7 @@ internal sealed class StoragePanelView : View<StoragePanelViewModel>
     HStack(
         spacing: 8,
         EditorControls.Grip("Drag storage panel"),
-        Text(L("저장공간", "Storage")).Font(StorageLook.Title).Foreground(UiPalette.Foreground).LineLimit(1),
+        Text(Strings.Common.Storage).Font(StorageLook.Title).Foreground(UiPalette.Foreground).LineLimit(1),
         Spacer(),
         Button(
             Image(ElementIcons.Of(UiIconKind.Add), 18).Foreground(UiPalette.Foreground),

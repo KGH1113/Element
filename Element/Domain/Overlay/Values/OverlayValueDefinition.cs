@@ -1,3 +1,5 @@
+using Element.Domain.Overlay.Variables;
+
 namespace Element.Domain.Overlay.Values;
 
 internal sealed class OverlayValueDefinition
@@ -33,6 +35,9 @@ internal sealed class OverlayValueDefinition
   /// <summary>How it is brought to fewer decimals: the way the game writes it.</summary>
   public readonly OverlayRounding Rounding;
 
+  /// <summary>For a storage that keeps when something last changed, that something; null otherwise.</summary>
+  public readonly OverlayVariable KeepsChangeOf;
+
   public OverlayValueDefinition(
     OverlayValueId id,
     string key,
@@ -45,7 +50,8 @@ internal sealed class OverlayValueDefinition
     bool available = true,
     int digits = 0,
     int mostDigits = 0,
-    OverlayRounding rounding = OverlayRounding.Nearest
+    OverlayRounding rounding = OverlayRounding.Nearest,
+    OverlayVariable keepsChangeOf = null
   )
   {
     Id = id;
@@ -60,6 +66,7 @@ internal sealed class OverlayValueDefinition
     Digits = digits;
     MostDigits = mostDigits;
     Rounding = rounding;
+    KeepsChangeOf = keepsChangeOf;
   }
 
   /// <summary>A number or a time: it can be calculated and compared.</summary>

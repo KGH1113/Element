@@ -2,8 +2,7 @@
   "toolbar": {
     "selectElement": "Select an element",
     "selectedGroup": "Group · {{name}}",
-    "selectedCount_one": "{{count}} selected",
-    "selectedCount_other": "{{count}} selected",
+    "selectedCount": "{{count}} selected",
     "storageHint": "Values and conditions shared by all elements",
     "resetAll": "Reset all",
     "larger": "Increase size",

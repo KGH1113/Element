@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Element.Presentation.Localization;
 using Element.Application.Settings;
 using Element.Configuration;
 using Element.Configuration.Overlay;
@@ -114,7 +115,7 @@ namespace Element.Editor
         Assert(Mathf.Abs(storage.Root.localScale.x - layers.Root.localScale.x) < .001f,
           "the storage and order panels are drawn at one scale: " + storage.Root.localScale.x + " / " + layers.Root.localScale.x);
         TextMeshProUGUI storageTitle = frame.GetComponentsInChildren<TextMeshProUGUI>(false)
-          .Single(text => text.text == L("저장공간", "Storage"));
+          .Single(text => text.text == Strings.Common.Storage);
         TextMeshProUGUI orderTitle = ByName<TextMeshProUGUI>(layers.Root, "Title");
         Assert(orderTitle != null && Mathf.Abs(storageTitle.fontSize - orderTitle.fontSize) < .01f,
           "the storage panel's name is as big as the order panel's: " + storageTitle.fontSize + " / " + orderTitle?.fontSize);

@@ -59,7 +59,7 @@ const files = [
   'Element/Presentation/Overlay/Values/OverlayLocalization.cs',
   'Element/Presentation/Overlay/Values/ValueNames.cs',
   // The clock, the keys held, the judgment just made and the storages: the editors read and preview them.
-  ...['ChangeWatch', 'PreviousWatch', 'ClockValues', 'KeyValues', 'HitValues', 'OverlayStorages', 'OverlayKeyLabels']
+  ...['ChangeWatch', 'PreviousWatch', 'ClockValues', 'KeyValues', 'HitValues', 'OverlayStorages', 'StorageNames', 'OverlayKeyLabels']
     .map(name => `Element/Presentation/Overlay/Values/${name}.cs`),
   'Element/Application/Rendering/IRenderVideo.cs',
   'Element/Presentation/Notices/UpdateStatusText.cs',

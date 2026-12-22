@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Element.Domain.Overlay.Variables;
 
 namespace Element.Domain.Overlay.Values;
 
@@ -200,8 +201,13 @@ internal static class OverlayValueCatalog
     return bar > 1 && bar < key.Length - 1 && key.IndexOf('}') < 0 && key.IndexOf(':', bar) < 0;
   }
 
-  /// <summary>Publish or update a profile storage by its stable key.</summary>
-  public static OverlayValueDefinition RegisterStorage(string key, string name, OverlayValueKind kind)
+  /// <summary>Publish or update a profile storage by its stable key; <paramref name="name"/> is empty unless typed.</summary>
+  public static OverlayValueDefinition RegisterStorage(
+    string key,
+    string name,
+    OverlayValueKind kind,
+    OverlayVariable keepsChangeOf = null
+  )
   {
     OverlayValueId id;
     if (ByKey.TryGetValue(key, out OverlayValueDefinition existing))
@@ -217,9 +223,16 @@ internal static class OverlayValueCatalog
       kind,
       string.Empty,
       double.NaN,
-      new OverlayGivenName(name, name)
+      Given(name),
+      keepsChangeOf: keepsChangeOf
     );
-    if (existing != null && existing.Available && existing.Kind == kind && existing.GivenName?.Korean == name)
+    if (
+      existing != null
+      && existing.Available
+      && existing.Kind == kind
+      && existing.GivenName?.Korean == definition.GivenName?.Korean
+      && existing.KeepsChangeOf?.Serialize() == keepsChangeOf?.Serialize()
+    )
       return existing;
     if (existing != null)
       Replace(definition);
@@ -237,7 +250,7 @@ internal static class OverlayValueCatalog
       || !value.Available
     )
       return;
-    Replace(MissingStorage(value.Id, key, value.Group, value.GivenName?.Korean, value.Kind));
+    Replace(MissingStorage(value.Id, key, value.Group, value.GivenName?.Korean, value.Kind, value.KeepsChangeOf));
   }
 
   /// <summary>
@@ -464,7 +477,8 @@ internal static class OverlayValueCatalog
     string key,
     OverlayValueGroup owner,
     string name,
-    OverlayValueKind kind = OverlayValueKind.Any
+    OverlayValueKind kind = OverlayValueKind.Any,
+    OverlayVariable keepsChangeOf = null
   ) =>
     new(
       id,
@@ -473,10 +487,15 @@ internal static class OverlayValueCatalog
       kind,
       string.Empty,
       double.NaN,
-      name == null ? null : new OverlayGivenName(name, name),
+      Given(name),
       owner,
-      false
+      false,
+      keepsChangeOf: keepsChangeOf
     );
+
+  // What the player typed is the same in every language; nothing typed is no name.
+  private static OverlayGivenName Given(string name) =>
+    string.IsNullOrEmpty(name) ? null : new OverlayGivenName(name, name);
 
   private static string ClockText(double seconds)
   {

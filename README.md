@@ -74,6 +74,8 @@
 
 그 밖에 [프로필](docs/features/profiles.md)(오버레이·이펙트·Tweaks·키뷰어 묶음을 바꿔 쓰고 파일로 내보내기·가져오기), [자동 업데이트](docs/features/auto-update.md)(게임을 켤 때 새 버전 적용), 녹화 모드(게임 HUD와 오버레이 한 번에 숨기기), [OrbitRender 렌더](docs/features/orbitrender.md)(리플레이 영상에 오버레이와 키뷰어 포함), [TUFReplay 기록](docs/features/tufreplay.md)(리플레이와 영상에 그 플레이의 시도 횟수와 키 카운트), [다른 모드의 요소](ElementKit/README.md)(ElementKit을 쓰는 모드가 더한 값과 오버레이 요소도 Element에서 배치·편집), macOS 트랙패드 제스처, [Element 키뷰어의 키만 입력 허용](docs/features/key-viewer.md#키-리미터), 하이라이트 색 변경, 움직임 줄이기, 한국어·영어 UI를 지원합니다.
 
+ElementChat을 따로 설치하면 채널 주소 한 번으로 YouTube 실시간 채팅을 띄우고 TUFReplay에서 다시 볼 수 있습니다.
+
 ## 시작하기
 
 **필요한 것:** A Dance of Fire and Ice · [UnityModManager](https://github.com/newman55/unity-mod-manager) 0.27 이상 · Harmony

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Element.Configuration;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Input;
 using Element.Presentation.Ui.Theme;
@@ -44,6 +45,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
   private int _screenWidth;
   private int _screenHeight;
   private int _highlightVersion = -1;
+  private bool _korean;
 
   /// <param name="apply">Applies the settings after a change.</param>
   /// <param name="save">Writes the settings file; false when it couldn't.</param>
@@ -87,7 +89,11 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
     _root.SetActive(false);
   }
 
-  /// <summary>Builds the window's screen: on first use, and again when the highlight color or motion setting changed.</summary>
+  /// <summary>
+  /// Builds the window's screen: on first use, again when the highlight color or
+  /// motion setting changed, and when it opens in another language than it was
+  /// built in, as pages keep their titles.
+  /// </summary>
   private void Mount()
   {
     _model?.Dispose();
@@ -105,6 +111,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
     );
     _host.Root.Edited += _model.Changed;
     _highlightVersion = UiTheme.Version;
+    _korean = Locale.Korean;
   }
 
   public bool IsOpen => _root != null && _root.activeSelf;
@@ -117,7 +124,7 @@ internal sealed class SettingsWindowScreen : ISettingsWindowActions, IDisposable
     UnityModManagerNet.UnityModManager.UI.Instance?.ToggleWindow(false);
     EnsureEventSystem();
     _previousSelection = Selected();
-    if (_highlightVersion != UiTheme.Version)
+    if (_highlightVersion != UiTheme.Version || _korean != Locale.Korean)
       Mount();
     SyncMotion();
     SetVisible(true);

@@ -85,8 +85,8 @@ internal static class OverlayElementMigration
 
   /// <summary>
   /// "바뀔 때 애니메이션" is gone: a value that grew when it changed keeps
-  /// growing as a storage and a size. The element gets an unnamed storage
-  /// that takes the clock each time the value changes; the value's size
+  /// growing as a storage and a size. The element gets a storage,
+  /// named by its key, that takes the clock each time the value changes; the value's size
   /// grows by a third from that moment and settles back over half a second,
   /// the curve it grew by before, exactly its old size again once settled.
   /// A grow that held only under a condition grows only while it holds.
@@ -153,6 +153,7 @@ internal static class OverlayElementMigration
         new OverlayStorageSettings
         {
           Key = key,
+          Name = key,
           Type = OverlayStorageTypes.Name(OverlayValueType.Time),
           Initial = "time(\"0:00\")",
           Rules =

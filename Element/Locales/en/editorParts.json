@@ -30,7 +30,7 @@
   },
   "grow": {
     "heading": "Point that stays when the size changes",
-    "automaticCaption": "Automatic: follows where it sits. Now: {{point}}.",
+    "automaticCaption": "Auto: follows where it sits. Now: {{point}}.",
     "fixedCaption": "{{point}} stays put. It grows the way the arrows point.",
     "point": {
       "topLeft": "Top left",

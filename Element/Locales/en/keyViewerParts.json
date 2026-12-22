@@ -11,8 +11,8 @@
     "borderColor": "Border color",
     "borderEdges": "Edges",
     "allEdges": "All",
-    "sideEdges": "Left/right",
-    "endEdges": "Top/bottom",
+    "sideEdges": "Sides",
+    "endEdges": "Ends",
     "glow": "Glow"
   },
   "counter": {

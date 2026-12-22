@@ -127,7 +127,7 @@ internal static class FunctionParts
   public static View MovingPart(this View view, FunctionFormViewModel form, int part) =>
     FunctionMotionView.Move(view, form.Slot(0), part);
 
-  /// <summary>A part's word, small in its top left corner: "if", "then", "최대".</summary>
+  /// <summary>A part's word, small in its top left corner: "if", "then", "from".</summary>
   public static View Corner(Expression<Func<string>> word, float top = 7) =>
     Text(word)
       .Font(Font.Caption.Sized(12))

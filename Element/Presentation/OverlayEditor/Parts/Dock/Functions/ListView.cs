@@ -11,6 +11,7 @@ using UnityEngine;
 using static Element.Presentation.OverlayEditor.Parts.Dock.Functions.FunctionParts;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -50,16 +51,13 @@ internal sealed class ListView : View<FunctionFormViewModel>
     If(
       () => slot.IsComparison.Value,
       () =>
-        HStack(
-            spacing: 6,
-            Side(slot, false, height),
-            Sign(slot, height),
-            Side(slot, true, height)
-          )
+        HStack(spacing: 6, Side(slot, false, height), Sign(slot, height), Side(slot, true, height))
           .Padding(new Insets(0, 6, 0, 6))
           .Frame(width: Width, height: height)
           .Background(Fill, 10)
-          .Overlay(RoundedRectangle(10).Stroke(() => slot.Bad.Value ? Bad : NoEdge, FieldLook.Edge).AllowsHitTesting(false))
+          .Overlay(
+            RoundedRectangle(10).Stroke(() => slot.Bad.Value ? Bad : NoEdge, FieldLook.Edge).AllowsHitTesting(false)
+          )
           .Overlay(If(() => slot.Removable.Value, () => Remove(slot, height))),
       () => Card(slot, height, Width, false, Width - 40)
     );
@@ -74,8 +72,14 @@ internal sealed class ListView : View<FunctionFormViewModel>
               ? TypeMarks.Mark(() => slot.RightType.Value, () => slot.RightFunction.Value, 16)
               : TypeMarks.Mark(() => slot.LeftType.Value, () => slot.LeftFunction.Value, 16),
             right
-              ? If(() => slot.RightBrief.Value.Length > 0, () => Text(() => slot.RightBrief.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104))
-              : If(() => slot.LeftBrief.Value.Length > 0, () => Text(() => slot.LeftBrief.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104)),
+              ? If(
+                () => slot.RightBrief.Value.Length > 0,
+                () => Text(() => slot.RightBrief.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104)
+              )
+              : If(
+                () => slot.LeftBrief.Value.Length > 0,
+                () => Text(() => slot.LeftBrief.Value).Font(Font.Caption.Sized(13)).LineLimit(1).Frame(maxWidth: 104)
+              ),
             Spacer()
           )
           .Padding(new Insets(0, 4, 0, 4))
@@ -95,8 +99,9 @@ internal sealed class ListView : View<FunctionFormViewModel>
             () => slot.Sign.Value,
             sign =>
               sign == '~'
-                ? Text(UiLocale.L("포함", "has")).Font(Font.Caption.Sized(11)).Foreground(Accent).LineLimit(1)
-                : Image(ElementIcons.Of(ConditionView.IconOf(sign)), size * .55f).Foreground(sign == '\0' ? Muted : Accent)
+                ? Text(T.Sign.Has).Font(Font.Caption.Sized(11)).Foreground(Accent).LineLimit(1)
+                : Image(ElementIcons.Of(ConditionView.IconOf(sign)), size * .55f)
+                  .Foreground(sign == '\0' ? Muted : Accent)
           )
           .Frame(width: size, height: size),
         () => slot.EnterSign,

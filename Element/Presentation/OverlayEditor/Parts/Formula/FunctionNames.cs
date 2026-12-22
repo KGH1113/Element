@@ -1,15 +1,15 @@
 using Element.Domain.Overlay.Functions;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Formula;
 
 /// <summary>What the dock calls functions, their slots and a comparison, in the language shown.</summary>
 internal static class FunctionNames
 {
-  /// <summary>A function's name: "범위 제한".</summary>
-  public static string Name(OverlayFunction function) => function == null ? "" : L(function.Korean, function.English);
+  /// <summary>A function's name: "Map range".</summary>
+  public static string Name(OverlayFunction function) => function == null ? "" : T.NameById(function.Key);
 
   /// <summary>
   /// What a function is called where it stands: digits by that name, as on
@@ -20,12 +20,7 @@ internal static class FunctionNames
   {
     if (function == null)
       return "";
-    if (function.Family == OverlayFunctions.Round)
-    {
-      OverlayValueDefinition maker = OverlayValueCatalog.Get(OverlayValueId.MakeRound);
-      return L(maker.KoreanName, maker.EnglishName);
-    }
-    return Name(function);
+    return function.Family == OverlayFunctions.Round ? T.Digits : Name(function);
   }
 
   /// <summary>
@@ -46,32 +41,30 @@ internal static class FunctionNames
         && !first.Slots[OverlayFunctions.Left].IsEmpty
         && !first.Slots[OverlayFunctions.Right].IsEmpty;
       if (!filled)
-        return L(
-          "비교 " + piece.Slots.Length + "개",
-          piece.Slots.Length + (piece.Slots.Length == 1 ? " comparison" : " comparisons")
-        );
-      string more = piece.Slots.Length > 1 ? L(" 외 " + (piece.Slots.Length - 1), " +" + (piece.Slots.Length - 1)) : "";
-      return Comparison(first) + more;
+        return T.Label.Comparisons(piece.Slots.Length);
+      return piece.Slots.Length > 1
+        ? T.Label.More(count: piece.Slots.Length - 1, name: Comparison(first))
+        : Comparison(first);
     }
     if (function.Key == OverlayFunctions.Comparison)
       return Comparison(piece);
     return Title(function);
   }
 
-  /// <summary>What slot <paramref name="slot"/> of <paramref name="owner"/> is called: "최대", "이면".</summary>
+  /// <summary>What slot <paramref name="slot"/> of <paramref name="owner"/> is called: "decimals", "then".</summary>
   public static string SlotName(OverlayPiece owner, int slot)
   {
     if (owner == null || owner.Kind == OverlayPieceKind.Group)
-      return L("묶음", "Group");
+      return T.Group;
     OverlayFunctionSlot spec = OverlayFunctions.Of(owner)?.SlotAt(slot);
-    return spec == null ? "" : L(spec.Korean, spec.English);
+    return spec == null ? "" : T.SlotById(spec.Id);
   }
 
   /// <summary>A comparison in a few words: "콤보 ≥ 100".</summary>
   public static string Comparison(OverlayPiece comparison)
   {
     if (comparison == null || comparison.Slots.Length != 3)
-      return L("비교", "Comparison");
+      return T.NameById(OverlayFunctions.Comparison);
     string left = Brief(comparison.Slots[OverlayFunctions.Left]),
       right = Brief(comparison.Slots[OverlayFunctions.Right]);
     OverlayVariable sign = comparison.Slots[OverlayFunctions.Sign];
@@ -79,8 +72,8 @@ internal static class FunctionNames
     return (left.Length == 0 ? "…" : left) + " " + shown + " " + (right.Length == 0 ? "…" : right);
   }
 
-  /// <summary>A comparison's sign as it reads: ≤, ≠, "포함" for contains.</summary>
-  public static string Sign(char op) => op == '~' ? L("포함", "contains") : OverlayVariable.Symbol(op).ToString();
+  /// <summary>A comparison's sign as it reads: ≤, ≠, "contains" for ~.</summary>
+  public static string Sign(char op) => op == '~' ? T.Sign.Contains : OverlayVariable.Symbol(op).ToString();
 
   // The first piece of a variable in a word or two.
   private static string Brief(OverlayVariable variable)
@@ -94,7 +87,7 @@ internal static class FunctionNames
       OverlayPieceKind.Text => "“" + first.Text + "”",
       OverlayPieceKind.Number => first.Text.Replace('-', '−'),
       OverlayPieceKind.Function => Label(first),
-      OverlayPieceKind.Bool => first.Bool ? L("참", "true") : L("거짓", "false"),
+      OverlayPieceKind.Bool => first.Bool ? T.Formula.Yes : T.Formula.No,
       _ => first.Text,
     };
     return variable.Count > 1 ? word + "…" : word;

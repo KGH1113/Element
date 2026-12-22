@@ -56,96 +56,62 @@ internal static class OverlayFunctions
     new(
       If,
       OverlayValueId.MakeCondition,
-      "조건",
-      "Condition",
       OverlayValueType.Any,
       new[]
       {
-        new OverlayFunctionSlot("왼쪽", "Left", OverlaySlotRule.Comparable),
-        Typed(OverlayValueType.Compare, "기호", "Sign"),
-        new OverlayFunctionSlot("오른쪽", "Right", OverlaySlotRule.LikeSlot, like: Left),
-        Answer("이면", "Then"),
-        Answer("아니면", "Otherwise"),
+        new OverlayFunctionSlot("left", OverlaySlotRule.Comparable),
+        Typed(OverlayValueType.Compare, "sign"),
+        new OverlayFunctionSlot("right", OverlaySlotRule.LikeSlot, like: Left),
+        Answer("then"),
+        Answer("otherwise"),
       }
     ),
     new(
       Map,
       null,
-      "범위 바꾸기",
-      "Map range",
       OverlayValueType.Number,
-      new[]
-      {
-        Number("값", "Value"),
-        Number("입력 시작", "From"),
-        Number("입력 끝", "To"),
-        Number("결과 시작", "New from"),
-        Number("결과 끝", "New to"),
-      }
+      new[] { Number("value"), Number("from"), Number("to"), Number("newFrom"), Number("newTo") }
     ),
     new(
       Mix,
       OverlayValueId.MakeMix,
-      "섞기",
-      "Mix",
       OverlayValueType.Color,
-      new[] { Number("비율", "Amount") },
-      new[] { Typed(OverlayValueType.Color, "색", "Color") },
+      new[] { Number("amount") },
+      new[] { Typed(OverlayValueType.Color, "color") },
       2,
       8
     ),
     new(
       Steps,
       null,
-      "범위에 따라",
-      "By range",
       OverlayValueType.Any,
-      new[] { Number("값", "Value"), Answer("답", "Answer") },
-      new[] { Number("경계", "Bound"), Answer("답", "Answer") },
+      new[] { Number("value"), Answer("answer") },
+      new[] { Number("bound"), Answer("answer") },
       1,
       15
     ),
-    Digits(Round, "반올림", "Round"),
-    Digits(Floor, "버림", "Round down"),
-    Digits(Ceil, "올림", "Round up"),
+    Digits(Round),
+    Digits(Floor),
+    Digits(Ceil),
     new(
       Cut,
       OverlayValueId.MakeCut,
-      "글자 자르기",
-      "Shorten",
       OverlayValueType.Text,
-      new[] { Typed(OverlayValueType.Text, "글자", "Words"), Number("최대 길이", "Longest") }
+      new[] { Typed(OverlayValueType.Text, "text"), Number("longest") }
     ),
     new(
       Tone,
       OverlayValueId.MakeTone,
-      "색 조절",
-      "Adjust color",
       OverlayValueType.Color,
-      new[]
-      {
-        Typed(OverlayValueType.Color, "색", "Color"),
-        Number("색상", "Hue"),
-        Number("채도", "Saturation"),
-        Number("밝기", "Brightness"),
-      }
+      new[] { Typed(OverlayValueType.Color, "color"), Number("hue"), Number("saturation"), Number("brightness") }
     ),
-    new(
-      Mod,
-      null,
-      "나머지",
-      "Remainder",
-      OverlayValueType.Number,
-      new[] { Number("값", "Value"), Number("나눌 수", "Divide by") }
-    ),
+    new(Mod, null, OverlayValueType.Number, new[] { Number("value"), Number("divisor") }),
     new(
       All,
       null,
-      "모두 맞을 때",
-      "All hold",
       OverlayValueType.Bool,
       null,
-      new[] { Typed(OverlayValueType.Bool, "비교", "Comparison") },
+      new[] { Typed(OverlayValueType.Bool, "comparison") },
       1,
       12,
       "comparisons"
@@ -153,11 +119,9 @@ internal static class OverlayFunctions
     new(
       Any,
       null,
-      "하나라도 맞을 때",
-      "Any holds",
       OverlayValueType.Bool,
       null,
-      new[] { Typed(OverlayValueType.Bool, "비교", "Comparison") },
+      new[] { Typed(OverlayValueType.Bool, "comparison") },
       1,
       12,
       "comparisons"
@@ -165,94 +129,58 @@ internal static class OverlayFunctions
     new(
       Comparison,
       null,
-      "비교",
-      "Comparison",
       OverlayValueType.Bool,
       new[]
       {
-        new OverlayFunctionSlot("왼쪽", "Left", OverlaySlotRule.Comparable),
-        Typed(OverlayValueType.Compare, "기호", "Sign"),
-        new OverlayFunctionSlot("오른쪽", "Right", OverlaySlotRule.LikeSlot, like: Left),
+        new OverlayFunctionSlot("left", OverlaySlotRule.Comparable),
+        Typed(OverlayValueType.Compare, "sign"),
+        new OverlayFunctionSlot("right", OverlaySlotRule.LikeSlot, like: Left),
       }
     ),
-    new(
-      TimeText,
-      null,
-      "시각 쓰기",
-      "Write time",
-      OverlayValueType.Text,
-      new[] { Typed(OverlayValueType.Time, "시각", "Time") }
-    ),
+    new(TimeText, null, OverlayValueType.Text, new[] { Typed(OverlayValueType.Time, "time") }),
     new(
       Has,
       OverlayValueId.MakeHas,
-      "포함",
-      "Includes",
       OverlayValueType.Bool,
-      new[]
-      {
-        Typed(OverlayValueType.List, "리스트", "List"),
-        new OverlayFunctionSlot("찾을 값", "Value", OverlaySlotRule.Comparable),
-      }
+      new[] { Typed(OverlayValueType.List, "list"), new OverlayFunctionSlot("sought", OverlaySlotRule.Comparable) }
     ),
     // Items of any type in a row: a list made by hand.
     new(
       Items,
       OverlayValueId.MakeItems,
-      "리스트",
-      "List",
       OverlayValueType.List,
       null,
-      new[] { new OverlayFunctionSlot("항목", "Item", OverlaySlotRule.Comparable) },
+      new[] { new OverlayFunctionSlot("item", OverlaySlotRule.Comparable) },
       0,
       32
     ),
-    new(
-      Count,
-      OverlayValueId.MakeCount,
-      "개수",
-      "Count",
-      OverlayValueType.Number,
-      new[] { Typed(OverlayValueType.List, "리스트", "List") }
-    ),
+    new(Count, OverlayValueId.MakeCount, OverlayValueType.Number, new[] { Typed(OverlayValueType.List, "list") }),
     // A pulse when the input changes.
     new(
       Changed,
       OverlayValueId.MakeChanged,
-      "방금 바뀜",
-      "Just changed",
       OverlayValueType.Bool,
-      new[] { new OverlayFunctionSlot("지켜볼 값", "Watch", OverlaySlotRule.Comparable) },
+      new[] { new OverlayFunctionSlot("watch", OverlaySlotRule.Comparable) },
       needsClock: true
     ),
     // What the input was before it last became something else; the same as now until it first changes.
     new(
       Previous,
       OverlayValueId.MakePrevious,
-      "이전 값",
-      "Previous",
       OverlayValueType.Any,
-      new[] { new OverlayFunctionSlot("지켜볼 값", "Watch", OverlaySlotRule.Place) },
+      new[] { new OverlayFunctionSlot("watch", OverlaySlotRule.Place) },
       needsClock: true
     ),
   };
 
   // Digits: a number kept to so many decimals, rounded one of three ways; written in a text, padded with zeros
   // to so many whole digits, with commas or not. It still gives a number, so it goes into calculations too.
-  private static OverlayFunction Digits(string key, string korean, string english) =>
+  private static OverlayFunction Digits(string key) =>
     new(
       key,
       OverlayValueId.MakeRound,
-      korean,
-      english,
       OverlayValueType.Number,
-      new[]
-      {
-        Number("값", "Value"),
-        Number("소수 자리", "Decimals"),
-        Number("정수 자리", "Whole digits"),
-        Typed(OverlayValueType.Bool, "쉼표", "Commas"),
-      },
+      new[] { Number("value"), Number("decimals"), Number("wholeDigits"), Typed(OverlayValueType.Bool, "commas") },
       family: "round"
     );
 

@@ -1,0 +1,97 @@
+{
+  "nameById": {
+    "if": "조건",
+    "cmp": "비교",
+    "all": "모두 맞을 때",
+    "any": "하나라도 맞을 때",
+    "round": "반올림",
+    "floor": "버림",
+    "ceil": "올림",
+    "map": "범위 바꾸기",
+    "mod": "나머지",
+    "mix": "섞기",
+    "tone": "색 조절",
+    "cut": "텍스트 자르기",
+    "steps": "범위에 따라",
+    "timetext": "시각 쓰기",
+    "has": "포함",
+    "changed": "방금 바뀜",
+    "prev": "이전 값",
+    "list": "리스트",
+    "count": "개수"
+  },
+  "digits": "자릿수",
+  "slotById": {
+    "left": "왼쪽",
+    "sign": "기호",
+    "right": "오른쪽",
+    "then": "이면",
+    "otherwise": "아니면",
+    "answer": "답",
+    "value": "값",
+    "from": "입력 시작",
+    "to": "입력 끝",
+    "newFrom": "결과 시작",
+    "newTo": "결과 끝",
+    "amount": "비율",
+    "color": "색",
+    "bound": "기준",
+    "decimals": "소수 자리",
+    "wholeDigits": "정수 자리",
+    "commas": "쉼표",
+    "text": "텍스트",
+    "longest": "최대 길이",
+    "hue": "색조",
+    "saturation": "채도",
+    "brightness": "밝기",
+    "divisor": "나눌 수",
+    "comparison": "비교",
+    "time": "시각",
+    "list": "리스트",
+    "sought": "찾을 값",
+    "item": "항목",
+    "watch": "지켜볼 값"
+  },
+  "group": "묶음",
+  "formula": {
+    "if": "만약",
+    "and": "그리고",
+    "or": "또는",
+    "yes": "참",
+    "no": "거짓"
+  },
+  "sign": {
+    "contains": "포함",
+    "has": "포함"
+  },
+  "label": {
+    "comparisons": "비교 {{count}}개",
+    "more": "{{name}} 외 {{count}}"
+  },
+  "typeName": {
+    "number": "숫자",
+    "text": "텍스트",
+    "color": "색",
+    "truth": "참·거짓",
+    "sign": "비교 기호",
+    "point": "자리",
+    "image": "이미지",
+    "paint": "색·이미지",
+    "font": "폰트",
+    "comparable": "비교할 값",
+    "time": "시각",
+    "key": "키",
+    "list": "리스트",
+    "any": "아무거나"
+  },
+  "items": {
+    "count": "{{count}}개",
+    "one": "개",
+    "many": "개"
+  },
+  "clock": {
+    "hour": "시",
+    "minute": "분",
+    "second": "초"
+  }
+}

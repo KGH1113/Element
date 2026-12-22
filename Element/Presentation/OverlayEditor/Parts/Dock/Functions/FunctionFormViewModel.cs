@@ -13,6 +13,7 @@ using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
+using T = Element.Presentation.Localization.Strings.Functions;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock.Functions;
 
@@ -275,7 +276,7 @@ internal sealed class FunctionFormViewModel : ViewModel
       OverlayVariable held = function.Slots[slot];
       OverlayFunctionSlot spec = definition.SlotAt(slot);
       OverlayValueType type = OverlayVariableTypes.SlotType(function, slot, Gives.Value);
-      row.Name.Value = spec == null ? "" : UiLocale.L(spec.Korean, spec.English);
+      row.Name.Value = spec == null ? "" : T.SlotById(spec.Id);
       row.Type.Value = type;
       OverlayPiece only = held.Count == 1 ? held[0] : null;
       row.Nested.Value = OverlayFunctions.Of(only)?.FollowsPlace == true;

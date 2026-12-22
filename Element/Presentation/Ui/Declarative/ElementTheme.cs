@@ -15,6 +15,7 @@ internal sealed class ElementTheme : UguiTheme
   public ElementTheme(TMP_FontAsset font, bool reduceMotion)
   {
     Font = font;
+    FontMaterial = UiFonts.ControlMaterial(font);
     // The bundled face is already heavy; synthesized bold smears it.
     BoldIsHeavy = true;
     SetReduceMotion(reduceMotion);
@@ -65,12 +66,14 @@ internal sealed class ElementTheme : UguiTheme
   // A card's words start where the other cards' do: 16 from its edge.
   public override Insets ButtonInsets(ElementUI.ButtonStyle style) =>
     style == ElementUI.ButtonStyle.Card ? new Insets(20, 16)
-    : Compact && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent or ElementUI.ButtonStyle.Destructive
+    : Compact
+    && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent or ElementUI.ButtonStyle.Destructive
       ? new Insets(8, 12)
     : base.ButtonInsets(style);
 
   public override float ButtonRadius(ElementUI.ButtonStyle style, float height) =>
-    Compact && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent or ElementUI.ButtonStyle.Destructive
+    Compact
+    && style is ElementUI.ButtonStyle.Standard or ElementUI.ButtonStyle.Prominent or ElementUI.ButtonStyle.Destructive
       ? CornerRadius
       : base.ButtonRadius(style, height);
 

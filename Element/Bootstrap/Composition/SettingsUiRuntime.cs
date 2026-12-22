@@ -151,5 +151,6 @@ internal sealed class SettingsUiRuntime : IDisposable
     _screens.Dispose();
     _toast.Dispose();
     _tufReplayInput.Dispose();
+    UiFonts.ReleaseMaterials();
   }
 }

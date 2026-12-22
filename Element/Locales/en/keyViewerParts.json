@@ -43,7 +43,7 @@
     "sameAsAll": "Same as all key viewers"
   },
   "add": {
-    "title": "Add an element",
+    "title": "Add element",
     "key": "Key",
     "stat": "Stat",
     "graph": "Graph",

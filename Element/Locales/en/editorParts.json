@@ -11,7 +11,7 @@
     "stretch": "Stretch"
   },
   "header": {
-    "doneHint": "Cmd/Ctrl+Enter or Esc also finishes"
+    "doneHint": "Cmd/Ctrl + Enter or Esc also works"
   },
   "discard": {
     "title": "Discard your changes?",
@@ -33,7 +33,7 @@
     "title": "Grow from",
     "heading": "Point that stays when the size changes",
     "automaticCaption": "Automatic: follows where it sits. Now: {{point}}.",
-    "fixedCaption": "{{point}} stays put. It grows along the arrows.",
+    "fixedCaption": "{{point}} stays put. It grows the way the arrows point.",
     "point": {
       "topLeft": "Top left",
       "top": "Top center",

@@ -12,7 +12,7 @@
     "list": "List"
   },
   "panel": {
-    "emptyHint": "Press + to add a value every element can use."
+    "emptyHint": "Click + to add a value every element can use."
   },
   "card": {
     "first": "Start",

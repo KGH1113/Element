@@ -51,7 +51,7 @@
   },
   "look": {
     "background": "Background",
-    "borderWidth": "Border width",
+    "borderWidth": "Border thickness",
     "style": "Style"
   },
   "images": {
@@ -71,12 +71,12 @@
   },
   "arrange": {
     "left": "Align left",
-    "center": "Center horizontally",
+    "center": "Align horizontal centers",
     "right": "Align right",
     "top": "Align top",
-    "middle": "Center vertically",
+    "middle": "Align vertical centers",
     "bottom": "Align bottom",
-    "across": "Space evenly across",
-    "down": "Space evenly down"
+    "across": "Distribute horizontally",
+    "down": "Distribute vertically"
   }
 }

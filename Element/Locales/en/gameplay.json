@@ -57,7 +57,7 @@
     "otherBlocker": "KeyboardChatterBlocker is also on. Turn one of them off so input isn't filtered twice.",
     "ignoredKeys": "Keys never blocked",
     "ignoredKeysDetail": "These keys are never blocked, however fast you press them.",
-    "capturingDetail": "Press a key to add it, or a listed key to remove it. Press Done or Esc when you're finished.",
+    "capturingDetail": "Press a key to add it, or a listed key to remove it. Click Done or press Esc when you're finished.",
     "changeKeys": "Change keys"
   },
   "selectionLabel": {

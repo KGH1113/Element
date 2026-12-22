@@ -45,10 +45,10 @@
   },
   "shortcut": {
     "prompt": "Press a shortcut…",
-    "recordHint": "Use a key with up to one modifier. Esc cancels.",
+    "recordHint": "You can add one modifier key. Esc cancels.",
     "oneModifier": "Hold only one modifier key, such as {{example}}.",
     "takenBySettings": "This shortcut opens settings. Press another one.",
-    "takenByPreset": "“{{name}}” already uses this shortcut. Press another one."
+    "takenByPreset": "The “{{name}}” preset already uses this shortcut. Press another one."
   },
   "keys": {
     "leftOf": "Left {{key}}",

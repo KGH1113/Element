@@ -25,7 +25,7 @@ Element의 모든 한국어·영어 문구는 이 표의 말을 써요. 게임�
 | Auto | 자동 | 자동 / Auto | `editor.auto` |
 | Pure Perfect (한 판 전체) | 완벽한 플레이 | 완벽한 플레이 / Pure Perfect | `status.allPurePerfect` |
 | Judgment | 판정 | 판정 / judgment | `editor.Hide` |
-| Hit Error Meter | 입력 계기판 | 입력 계기판 / Hit Error Meter | `pauseMenu.settings.hitErrorMeterSize` |
+| Hit Error Meter | 입력 계기판 | 판정선 / Hit Error Meter (플레이어가 부르는 말) | `pauseMenu.settings.hitErrorMeterSize` |
 | X-Accuracy | 절대정확도 | 절대정확도 / X-Accuracy | `status.results.xAccuracy` |
 | Accuracy | 정확도 | 정확도 / accuracy | `status.results.accuracy` |
 | Combo | 콤보 (도전 과제 이름에만) | 콤보 / combo | `XH-3.title` |
@@ -57,7 +57,7 @@ Element의 모든 한국어·영어 문구는 이 표의 말을 써요. 게임�
 
 | English | Element (ko / en) | 키 |
 | --- | --- | --- |
-| Planet | 행성 / planet (‘공’ 아님) | `enum.ObjectDecorationType.Planet` |
+| Planet | 행성 / planet (`공`은 행성의 한 부분, 공·꼬리·고리를 나눌 때만 / ball) | `enum.ObjectDecorationType.Planet` |
 | Fire / Ice / Wind | 불 / 얼음 / 바람 (행성) | `enum.TargetPlanet.*` |
 | Ring | 고리 / ring | — |
 | Tail | 꼬리 / tail (‘trail’ 아님) | `editor.AddObject.planetTailColor` |
@@ -70,7 +70,7 @@ Element의 모든 한국어·영어 문구는 이 표의 말을 써요. 게임�
 | --- | --- | --- |
 | Level editor | 레벨 에디터 / level editor | `scnEditor.title` |
 | Tile, floor | 타일 / tile | `enum.ObjectDecorationType.Floor` |
-| Track | 길 / track | `editor.TrackSettings` |
+| Track | 타일 / track (이벤트 이름을 그대로 부를 때만 `길`) | `editor.TrackSettings` |
 | Angle / Beat / BPM | 각도 / 박자 / BPM | `editor.AddObject.trackAngle`, `enum.RepeatType.Beat`, `editor.unit.bpm` |
 | Move Camera | 카메라 이동 / Move Camera | `editor.MoveCamera` |
 | Flash | 플래시 / Flash | `editor.Flash` |

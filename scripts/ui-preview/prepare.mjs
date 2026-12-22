@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { generate, readLocales } from '../tasks/generate/strings.mjs';
 
 // Copies the sources the UI preview compiles into the Unity fixture, flat:
 // every file name is unique across these folders.
@@ -27,6 +28,7 @@ const folders = [
   // The ElementNoteMod move window and the install it drives.
   'Element/Application/ElementNoteMod',
   'Element/Presentation/ElementNoteMod',
+  'Element/Presentation/Localization',
   'Element/Presentation/Ui',
   'Element/Presentation/Settings',
   'Element/Presentation/OverlayEditor',
@@ -91,6 +93,8 @@ for (const source of sources) {
   if (/^namespace [\w.]+;$/m.test(code)) code = code.replace(/^namespace ([\w.]+);$/m, 'namespace $1\n{') + '\n}\n';
   fs.writeFileSync(path.join(target, name), code);
 }
+// The texts, as the mod's build makes them from the locale files.
+fs.writeFileSync(path.join(target, 'Strings.g.cs'), generate(readLocales(path.join(root, 'Element/Locales'))));
 // Every check file; GameStubs goes with the runtime sources.
 for (const check of fs.readdirSync(path.join(root, 'scripts/ui-preview')))
   if (check.endsWith('.cs') && check !== 'GameStubs.cs')

@@ -5,7 +5,7 @@ using Element.Domain.Overlay.Variables;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Property;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Place;
 
@@ -65,9 +65,9 @@ internal sealed class ElementPlace
 
   /// <summary>What the dock's line calls the field <paramref name="key"/>; null for another.</summary>
   public static string Name(string key) =>
-    key == MoveXKey ? L("이동 →", "Move →")
-    : key == MoveYKey ? L("이동 ↓", "Move ↓")
-    : key == VisibleKey ? L("보이기", "Visible")
+    key == MoveXKey ? T.Place.MoveX
+    : key == MoveYKey ? T.Place.MoveY
+    : key == VisibleKey ? T.Place.Visible
     : null;
 
   /// <summary>Starts from what <paramref name="element"/> has saved.</summary>
@@ -91,7 +91,7 @@ internal sealed class ElementPlace
     MoveYButton = new PropertyButtonViewModel("Move y", "↓", openY, field: OverlayValueType.Number);
     return MoveButton = new PropertyButtonViewModel(
       "Move",
-      L("이동", "Move"),
+      T.Place.Move,
       openX,
       field: OverlayValueType.Number,
       parts: new[] { MoveXButton, MoveYButton }
@@ -100,7 +100,7 @@ internal sealed class ElementPlace
 
   /// <summary>The 보이기 row; <paramref name="open"/> opens it in the dock.</summary>
   public PropertyButtonViewModel BuildVisibleButton(Action open) =>
-    VisibleButton = new PropertyButtonViewModel("Visible", L("보이기", "Visible"), open, field: OverlayValueType.Bool);
+    VisibleButton = new PropertyButtonViewModel("Visible", T.Place.Visible, open, field: OverlayValueType.Bool);
 
   /// <summary>
   /// The rows show what they hold (<paramref name="typed"/> for the one the
@@ -118,7 +118,13 @@ internal sealed class ElementPlace
       Show(VisibleButton, VisibleKey, open, typed, samples);
   }
 
-  private void Show(PropertyButtonViewModel button, string key, string open, OverlayVariable typed, IOverlayNumberSource samples)
+  private void Show(
+    PropertyButtonViewModel button,
+    string key,
+    string open,
+    OverlayVariable typed,
+    IOverlayNumberSource samples
+  )
   {
     bool active = open == key;
     OverlayVariable held = active && typed != null ? typed : Slot(key).Read();

@@ -7,9 +7,9 @@ using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using Font = ElementUI.Font;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using Font = ElementUI.Font;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Dock;
 
@@ -69,18 +69,24 @@ internal sealed class InputDockView : View<InputDockViewModel>
             HStack(
               ValueBrowserView.SideGap,
               VAlignment.Top,
-              VStack(spacing: 4, Faint(ValueBrowserView.SideWidth, row), Faint(ValueBrowserView.SideWidth * .7f, 22), Faint(ValueBrowserView.SideWidth * .7f, 22), Faint(ValueBrowserView.SideWidth, row)),
+              VStack(
+                spacing: 4,
+                Faint(ValueBrowserView.SideWidth, row),
+                Faint(ValueBrowserView.SideWidth * .7f, 22),
+                Faint(ValueBrowserView.SideWidth * .7f, 22),
+                Faint(ValueBrowserView.SideWidth, row)
+              ),
               VStack(spacing: gap, rows)
             )
           )
           .Frame(width: _width, height: Height, alignment: Alignment.TopLeading),
         VStack(
-            spacing: 8,
-            HAlignment.Center,
-            // The pointer is drawn, so it carries the name the checks look for.
-            Image(ElementIcons.Of(UiIconKind.Pointer), 30).Foreground(Colors.Muted).Named("Dock idle"),
-            UI.Text(L("칸을 눌러 편집", "Click a field to edit")).Font(Font.Caption.Sized(14)).Foreground(Colors.Muted).LineLimit(1)
-          )
+          spacing: 8,
+          HAlignment.Center,
+          // The pointer is drawn, so it carries the name the checks look for.
+          Image(ElementIcons.Of(UiIconKind.Pointer), 30).Foreground(Colors.Muted).Named("Dock idle"),
+          UI.Text(T.Dock.Idle).Font(Font.Caption.Sized(14)).Foreground(Colors.Muted).LineLimit(1)
+        )
       )
       .Frame(width: _width, height: Height)
       .AllowsHitTesting(false);

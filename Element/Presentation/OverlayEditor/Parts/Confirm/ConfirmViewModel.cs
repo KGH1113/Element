@@ -1,6 +1,6 @@
 using System;
+using Element.Presentation.Localization;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.Parts.Confirm;
 
@@ -24,7 +24,7 @@ internal sealed class ConfirmViewModel : ViewModel
     Title = title;
     Body = body ?? "";
     ConfirmLabel = confirm;
-    CancelLabel = cancel ?? L("취소", "Cancel");
+    CancelLabel = cancel ?? Strings.Common.Cancel;
     Cancel = Command(() => cancelled());
     Confirm = Command(() => confirmed());
   }

@@ -10,7 +10,7 @@ using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Grow;
 
@@ -54,7 +54,7 @@ internal sealed class GrowFrom
 
   /// <summary>The Grow from field, added where the column has it; <paramref name="open"/> opens it in the dock.</summary>
   public PropertyButtonViewModel BuildButton(Action open) =>
-    Button = new PropertyButtonViewModel("Grow from", L("기준점", "Grow from"), open, field: OverlayValueType.Point);
+    Button = new PropertyButtonViewModel("Grow from", T.Grow.Title, open, field: OverlayValueType.Point);
 
   /// <summary>The dot, over the editor's controls.</summary>
   public void Build(EditorFramePanel screen)

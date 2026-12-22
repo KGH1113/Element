@@ -1,3 +1,4 @@
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Presentation.OverlayEditor.Canvas.Toolbar;
@@ -112,7 +113,7 @@ namespace Element.Editor
       Pressable undo = ToolbarButton(editor, "Undo");
       PointerArea area = undo.GetComponentInParent<PointerArea>();
       area.Hover(true);
-      Assert(Status(editor).Text.Value == L("실행 취소", "Undo") && StatusLabel(editor).text == L("실행 취소", "Undo")
+      Assert(Status(editor).Text.Value == Strings.Common.Undo && StatusLabel(editor).text == Strings.Common.Undo
         && StatusLabel(editor).color == UiPalette.Muted, "a hovered button's hint shows on the status line");
       area.Hover(false);
       Assert(Status(editor).Text.Value == "", "the hint goes when the pointer leaves");

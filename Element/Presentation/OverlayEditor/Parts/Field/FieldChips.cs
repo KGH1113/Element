@@ -2,13 +2,14 @@ using System.Collections.Generic;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts.Dock.Line;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.EditorParts;
 
 namespace Element.Presentation.OverlayEditor.Parts.Field;
 
@@ -30,7 +31,7 @@ internal static class FieldChips
   )
   {
     if (variable == null || variable.IsEmpty)
-      return new[] { new FieldChip("empty", L("비어 있음", "Empty"), OverlayValueType.Any) { Muted = true } };
+      return new[] { new FieldChip("empty", T.Field.Empty, OverlayValueType.Any) { Muted = true } };
     List<FieldChip> chips = new(most + 1);
     for (int i = 0; i < variable.Count && i < most; i++)
       chips.Add(Of(variable[i], i, around));
@@ -47,7 +48,7 @@ internal static class FieldChips
   public static FieldChip[] Of(OverlayColorSettings color, Color shown, OverlayResolvedGradient gradient)
   {
     if (color == null)
-      return new[] { new FieldChip("mixed", L("여러 개", "Mixed"), OverlayValueType.Color) { Muted = true } };
+      return new[] { new FieldChip("mixed", T.Field.Mixed, OverlayValueType.Color) { Muted = true } };
     if (!string.IsNullOrEmpty(color.Formula))
       return Of(OverlayVariable.Parse(color.Formula), OverlayValueType.Color);
     if (color.IsImage)
@@ -56,7 +57,7 @@ internal static class FieldChips
     if (color.IsGradient)
       return new[]
       {
-        new FieldChip("gradient", L("그라데이션", "Gradient"), OverlayValueType.Color)
+        new FieldChip("gradient", Strings.Common.Paint.Gradient, OverlayValueType.Color)
         {
           HasSwatch = true,
           Swatch = shown,
@@ -66,7 +67,7 @@ internal static class FieldChips
     if (color.Highlight)
       return new[]
       {
-        new FieldChip("highlight", L("하이라이트 색", "Highlight color"), OverlayValueType.Color)
+        new FieldChip("highlight", Strings.Common.Paint.Highlight, OverlayValueType.Color)
         {
           HasSwatch = true,
           Swatch = shown,
@@ -101,7 +102,7 @@ internal static class FieldChips
       case OverlayPieceKind.Font:
         return new FieldChip(key, FontLabel(piece.Text), OverlayValueType.Font);
       case OverlayPieceKind.Group:
-        return new FieldChip(key, L("계산", "Calculation"), around);
+        return new FieldChip(key, T.Field.Calculation, around);
       case OverlayPieceKind.Text:
         string words = piece.Text.Length > 8 ? piece.Text.Substring(0, 7) + "…" : piece.Text;
         return new FieldChip(key, words, type) { Blank = piece.Text.Length == 0 };
@@ -136,7 +137,7 @@ internal static class FieldChips
   private static string FontLabel(string key)
   {
     if (string.IsNullOrEmpty(key))
-      return L("기본 글꼴", "Default font");
+      return Strings.Common.DefaultFont;
     int bar = key.IndexOf('|');
     return bar > 0 ? key.Substring(0, bar) : key;
   }

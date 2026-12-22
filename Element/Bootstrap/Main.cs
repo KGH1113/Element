@@ -11,6 +11,7 @@ using Element.Presentation.Notices;
 using Element.Presentation.Settings.Window;
 using UnityEngine;
 using UnityModManagerNet;
+using T = Element.Presentation.Localization.Strings.Updates.ModManager;
 
 namespace Element;
 
@@ -122,7 +123,7 @@ public sealed class Main
     GUILayout.Label(UpdateStatusText.For(Instance.Updates));
     bool wasEnabled = GUI.enabled;
     GUI.enabled = wasEnabled && Instance.Runtime != null;
-    if (GUILayout.Button(RDString.language == SystemLanguage.Korean ? "설정 열기" : "Open settings"))
+    if (GUILayout.Button(T.OpenSettings))
       Instance.Runtime?.OpenSettings();
     GUI.enabled = wasEnabled;
   }

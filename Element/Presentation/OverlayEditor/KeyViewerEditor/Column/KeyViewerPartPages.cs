@@ -1,16 +1,17 @@
 using Element.Configuration.KeyViewer;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Declarative;
 using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using F = Element.Presentation.OverlayEditor.KeyViewerEditor.Column.KeyViewerFaceFields;
 using N = Element.Presentation.OverlayEditor.KeyViewerEditor.Column.KeyViewerNotesFields;
 using Page = Element.Presentation.OverlayEditor.KeyViewerEditor.Column.KeyViewerColumnPage;
 using Row = Element.Presentation.OverlayEditor.Parts.Inspector.InspectorRowStyle;
 using Stack = Element.Presentation.OverlayEditor.KeyViewerEditor.Column.KeyViewerKeyPages;
+using T = Element.Presentation.Localization.Strings.KeyViewerParts;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -27,22 +28,26 @@ internal static class KeyViewerPartPages
     string name = ghost ? "Ghost notes" : "Notes";
     return Stack
       .Stack(
-        Picker(L("채우기", "Fill"), new[] { L("단색", "Solid"), L("그라디언트", "Gradient") }, Gradient(parts, ghost)),
+        Picker(
+          Strings.Common.Paint.Fill,
+          new[] { T.Notes.Solid, Strings.Common.Paint.Gradient },
+          Gradient(parts, ghost)
+        ),
         If(
           () => edit.Get(F.NoteGradient, ghost),
           () =>
             Stack.Stack(
-              parts.ColorRow(L("위 색", "Top color"), F.NoteTop, ghost, name + " top"),
-              parts.ColorRow(L("아래 색", "Bottom color"), F.NoteBottom, ghost, name + " bottom")
+              parts.ColorRow(T.Notes.TopColor, F.NoteTop, ghost, name + " top"),
+              parts.ColorRow(T.Notes.BottomColor, F.NoteBottom, ghost, name + " bottom")
             ),
-          () => parts.ColorRow(L("색", "Color"), F.NoteColor, ghost, name + " color")
+          () => parts.ColorRow(Strings.Common.Paint.Color, F.NoteColor, ghost, name + " color")
         ),
-        Slider(L("불투명도", "Opacity"), parts.Whole(F.NoteOpacity, ghost), 0, 100, 1),
-        NumberField(L("너비", "Width"), parts.Bind(F.NoteWidth, ghost), 0, 1000),
-        Slider(L("둥글기", "Corners"), parts.Bind(F.NoteRadius, ghost), 0, 30, 1),
-        KeyViewerColumnParts.Heading(L("자리", "Place")),
+        Slider(Strings.Common.Paint.Opacity, parts.Whole(F.NoteOpacity, ghost), 0, 100, 1),
+        NumberField(Strings.Common.Measure.Width, parts.Bind(F.NoteWidth, ghost), 0, 1000),
+        Slider(Strings.Common.Measure.Rounding, parts.Bind(F.NoteRadius, ghost), 0, 30, 1),
+        KeyViewerColumnParts.Heading(Strings.Common.Measure.Position),
         parts.Pictures(
-          L("맞춤", "Align"),
+          T.Notes.Align,
           F.NoteAlignment,
           ghost,
           name + " align",
@@ -50,23 +55,23 @@ internal static class KeyViewerPartPages
           (KeyViewerNoteAlignment.Center, UiIconKind.AlignCenter),
           (KeyViewerNoteAlignment.Right, UiIconKind.AlignRight)
         ),
-        Toggle(L("키에서 시작", "Start at the key"), parts.Bind(F.NoteFitsKey, ghost)),
-        NumberField(L("가로 이동", "Offset X"), parts.Bind(F.NoteOffsetX, ghost), -1000, 1000),
-        NumberField(L("세로 이동", "Offset Y"), parts.Bind(F.NoteOffsetY, ghost), -1000, 1000),
-        KeyViewerColumnParts.Heading(L("테두리", "Border")),
-        parts.ColorRow(L("테두리 색", "Border color"), F.NoteBorderColor, ghost, name + " border"),
+        Toggle(T.Notes.SharedStart, parts.Bind(F.NoteFitsKey, ghost)),
+        NumberField(T.Notes.OffsetX, parts.Bind(F.NoteOffsetX, ghost), -1000, 1000),
+        NumberField(T.Notes.OffsetY, parts.Bind(F.NoteOffsetY, ghost), -1000, 1000),
+        KeyViewerColumnParts.Heading(Strings.Common.Paint.Border),
+        parts.ColorRow(T.Notes.BorderColor, F.NoteBorderColor, ghost, name + " border"),
         Picker(
-          L("면", "Sides"),
-          new[] { L("전체", "All"), L("세로", "Sides"), L("가로", "Ends") },
+          T.Notes.BorderEdges,
+          new[] { T.Notes.AllEdges, T.Notes.SideEdges, T.Notes.EndEdges },
           parts.Choice(F.NoteBorderSide, ghost)
         ),
-        Slider(L("두께", "Width"), parts.Bind(F.NoteBorderWidth, ghost), 0, 10, 1),
-        KeyViewerColumnParts.Heading(L("빛", "Glow")),
-        Toggle(L("켜기", "On"), parts.Bind(F.GlowOn, ghost)),
+        Slider(Strings.Common.Measure.Thickness, parts.Bind(F.NoteBorderWidth, ghost), 0, 10, 1),
+        KeyViewerColumnParts.Heading(T.Notes.Glow),
+        Toggle(T.SwitchOn, parts.Bind(F.GlowOn, ghost)),
         Stack
           .Stack(
-            parts.ColorRow(L("색", "Color"), F.GlowColor, ghost, name + " glow"),
-            Slider(L("크기", "Size"), parts.Bind(F.GlowSize, ghost), 0, 60, 1)
+            parts.ColorRow(Strings.Common.Paint.Color, F.GlowColor, ghost, name + " glow"),
+            Slider(Strings.Common.Measure.Size, parts.Bind(F.GlowSize, ghost), 0, 60, 1)
           )
           .Disabled(() => !edit.Get(F.GlowOn, ghost))
       )
@@ -79,12 +84,12 @@ internal static class KeyViewerPartPages
     string name = ghost ? "Ghost count" : "Count";
     View rows = Stack.Stack(
       Picker(
-        L("자리", "Place"),
-        new[] { L("안", "Inside"), L("밖", "Outside") },
+        Strings.Common.Measure.Position,
+        new[] { T.Counter.Inside, T.Counter.Outside },
         parts.Choice(F.CounterPlacement, ghost)
       ),
       parts.Pictures(
-        L("방향", "Side"),
+        T.Counter.Side,
         F.CounterSide,
         ghost,
         name + " side",
@@ -94,18 +99,24 @@ internal static class KeyViewerPartPages
         (KeyViewerCounterSide.Right, UiIconKind.Forward)
       ),
       Picker(
-        L("정렬", "Alignment"),
-        new[] { L("가운데", "Center"), L("양끝", "Spread") },
+        T.Counter.Layout,
+        new[] { Strings.Common.Place.Center, T.Counter.Ends },
         parts.Choice(F.CounterArrangement, ghost)
       ),
-      Slider(L("간격", "Gap"), parts.Bind(F.CounterGap, ghost), 0, 40, 1),
-      KeyViewerColumnParts.Heading(L("글자", "Text")),
-      parts.ColorPair(L("채우기", "Fill"), F.CounterIdleFill, F.CounterActiveFill, ghost, name + " fill"),
-      parts.ColorPair(L("외곽선", "Outline"), F.CounterIdleStroke, F.CounterActiveStroke, ghost, name + " outline"),
-      parts.FontRow(L("폰트", "Font"), F.CounterFont, ghost),
-      Slider(L("크기", "Size"), parts.Bind(F.CounterFontSize, ghost), 6, 72, 1),
+      Slider(T.Counter.Gap, parts.Bind(F.CounterGap, ghost), 0, 40, 1),
+      KeyViewerColumnParts.Heading(Strings.Common.Text),
+      parts.ColorPair(Strings.Common.Paint.Fill, F.CounterIdleFill, F.CounterActiveFill, ghost, name + " fill"),
+      parts.ColorPair(
+        Strings.Common.Paint.Outline,
+        F.CounterIdleStroke,
+        F.CounterActiveStroke,
+        ghost,
+        name + " outline"
+      ),
+      parts.FontRow(Strings.Common.Font, F.CounterFont, ghost),
+      Slider(Strings.Common.Measure.Size, parts.Bind(F.CounterFontSize, ghost), 6, 72, 1),
       parts.Letters(
-        L("스타일", "Style"),
+        T.Counter.Style,
         F.CounterBold,
         F.CounterItalic,
         F.CounterUnderline,
@@ -113,18 +124,18 @@ internal static class KeyViewerPartPages
         ghost,
         name
       ),
-      KeyViewerColumnParts.Heading(L("움직임", "Motion")),
-      Toggle(L("켜기", "On"), parts.Bind(F.CounterAnimated, ghost)),
+      KeyViewerColumnParts.Heading(T.Counter.Motion),
+      Toggle(T.SwitchOn, parts.Bind(F.CounterAnimated, ghost)),
       Stack
         .Stack(
-          Slider(L("커지기", "Grow"), parts.Bind(F.CounterScale, ghost), 1, 2, .05f),
-          Slider(L("시간", "Time"), parts.Whole(F.CounterDuration, ghost), 0, 1000, 10)
+          Slider(T.Counter.Scale, parts.Bind(F.CounterScale, ghost), 1, 2, .05f),
+          Slider(T.Counter.Duration, parts.Whole(F.CounterDuration, ghost), 0, 1000, 10)
         )
         .Disabled(() => !edit.Get(F.CounterAnimated, ghost))
     );
     // A statistic's value comes from live input, not a saved press count.
     if (!ghost && edit.StatCount == 0)
-      rows = Stack.Stack(rows, NumberField(L("누른 횟수", "Presses"), Count(parts), 0, 99999999));
+      rows = Stack.Stack(rows, NumberField(T.Counter.Presses, Count(parts), 0, 99999999));
     return rows.Disabled(() => !edit.Get(F.CounterOn, ghost));
   }
 
@@ -135,9 +146,9 @@ internal static class KeyViewerPartPages
   {
     KeyViewerColumnEdit edit = parts.VM.Edit;
     return Stack.Stack(
-      Row.Heading(L("키뷰어 설정", "Key viewer settings")),
-      NumberField(L("여백", "Padding"), Binding.Create(() => edit.Padding, value => edit.Padding = value), 0, 300),
-      Row.Heading(L("레이닝", "Notes")),
+      Row.Heading(T.Viewer.Title),
+      NumberField(T.Viewer.Padding, Binding.Create(() => edit.Padding, value => edit.Padding = value), 0, 300),
+      Row.Heading(T.Viewer.Notes),
       ViewerNotes(parts)
     );
   }
@@ -146,29 +157,24 @@ internal static class KeyViewerPartPages
   {
     KeyViewerColumnEdit edit = parts.VM.Edit;
     return Stack.Stack(
+      NumberField(T.Viewer.Speed, parts.Notes(N.Speed), KeyViewerNoteSettings.MinSpeed, KeyViewerNoteSettings.MaxSpeed),
       NumberField(
-        L("속도", "Speed"),
-        parts.Notes(N.Speed),
-        KeyViewerNoteSettings.MinSpeed,
-        KeyViewerNoteSettings.MaxSpeed
-      ),
-      NumberField(
-        L("높이", "Height"),
+        Strings.Common.Measure.Height,
         parts.Notes(N.TrackHeight),
         KeyViewerNoteSettings.MinTrackHeight,
         KeyViewerNoteSettings.MaxTrackHeight
       ),
-      Toggle(L("아래로 흐르기", "Fall down"), parts.Notes(N.Reverse)),
-      Slider(L("시작 페이드", "Fade in"), parts.Notes(N.FadeNear), 0, KeyViewerNoteSettings.MaxFade, 1),
-      Slider(L("끝 페이드", "Fade out"), parts.Notes(N.FadeFar), 0, KeyViewerNoteSettings.MaxFade, 1),
-      Toggle(L("짧은 노트", "Short notes"), parts.Notes(N.DelayedNotes)),
+      Toggle(T.Viewer.Falling, parts.Notes(N.Reverse)),
+      Slider(T.Viewer.FadeIn, parts.Notes(N.FadeNear), 0, KeyViewerNoteSettings.MaxFade, 1),
+      Slider(T.Viewer.FadeOut, parts.Notes(N.FadeFar), 0, KeyViewerNoteSettings.MaxFade, 1),
+      Toggle(T.Viewer.ShortNotes, parts.Notes(N.DelayedNotes)),
       Stack
         .Stack(
-          NumberField(L("기준 ms", "Under ms"), parts.Notes(N.ShortNoteMs), 0, 1000),
-          NumberField(L("최소 길이", "Min length"), parts.Notes(N.ShortNoteLength), 0, 500)
+          NumberField(T.Viewer.ShortNoteMs, parts.Notes(N.ShortNoteMs), 0, 1000),
+          NumberField(T.Viewer.ShortNoteLength, parts.Notes(N.ShortNoteLength), 0, 500)
         )
         .Disabled(() => !edit.Notes(N.DelayedNotes)),
-      NumberField(L("키 표시 지연 ms", "Key delay ms"), parts.Notes(N.KeyDelayMs), 0, 1000),
+      NumberField(T.Viewer.KeyDelay, parts.Notes(N.KeyDelayMs), 0, 1000),
       If(() => edit.OwnNotes, () => SameAsAll(edit))
     );
   }
@@ -178,7 +184,7 @@ internal static class KeyViewerPartPages
     Button(
         Row.Of(
           Row.Icon(UiIconKind.Reset, () => Colors.Foreground),
-          Row.Name(L("모든 키뷰어와 같게", "Same as every viewer"), () => Colors.Foreground),
+          Row.Name(T.Viewer.SameAsAll, () => Colors.Foreground),
           false
         ),
         () => edit.SameAsEveryViewer(),
@@ -194,14 +200,14 @@ internal static class KeyViewerPartPages
     return VStack(
       10,
       HAlignment.Leading,
-      Row.Heading(L("요소 추가", "Add an element")),
+      Row.Heading(T.Add.Title),
       HStack(
         6,
-        AddRow(L("키", "Key"), UiIconKind.KeyCap, vm.AddKey, "Add key"),
-        AddRow(L("통계", "Stat"), UiIconKind.Stat, () => vm.AddStat(KeyViewerStatKind.Kps), "Add stat"),
-        AddRow(L("그래프", "Graph"), UiIconKind.Graph, vm.AddGraph, "Add graph"),
-        AddRow(L("노브", "Knob"), UiIconKind.Knob, () => vm.AddVisual(KeyViewerVisualKind.Knob), "Add knob"),
-        AddRow(L("이미지", "Image"), UiIconKind.Image, () => vm.AddVisual(KeyViewerVisualKind.Image), "Add image")
+        AddRow(T.Add.Key, UiIconKind.KeyCap, vm.AddKey, "Add key"),
+        AddRow(T.Add.Stat, UiIconKind.Stat, () => vm.AddStat(KeyViewerStatKind.Kps), "Add stat"),
+        AddRow(T.Add.Graph, UiIconKind.Graph, vm.AddGraph, "Add graph"),
+        AddRow(T.Add.Knob, UiIconKind.Knob, () => vm.AddVisual(KeyViewerVisualKind.Knob), "Add knob"),
+        AddRow(Strings.Common.Image, UiIconKind.Image, () => vm.AddVisual(KeyViewerVisualKind.Image), "Add image")
       )
     );
   }
@@ -242,7 +248,4 @@ internal static class KeyViewerPartPages
     KeyViewerColumnEdit edit = parts.VM.Edit;
     return Binding.Create(() => (float)edit.Count, value => edit.SetCount(UnityEngine.Mathf.RoundToInt(value)));
   }
-
-  [ElementUI.Pure]
-  private static string SpeedText(int speed, int height) => speed + " · " + height;
 }

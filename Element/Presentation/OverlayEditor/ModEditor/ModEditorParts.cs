@@ -10,8 +10,8 @@ using Element.Presentation.Ui.Theme;
 using ElementKit;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using Strings = Element.Presentation.Localization.Strings;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -97,13 +97,13 @@ internal sealed class ModEditorParts : IEditorParts
   public View UndoButton()
   {
     ModHistoryViewModel history = _surface.Commands;
-    return EditorControls.IconButton(UiIconKind.Undo, "Undo", L("실행 취소", "Undo"), () => history.Undo, 36);
+    return EditorControls.IconButton(UiIconKind.Undo, "Undo", Strings.Common.Undo, () => history.Undo, 36);
   }
 
   public View RedoButton()
   {
     ModHistoryViewModel history = _surface.Commands;
-    return EditorControls.IconButton(UiIconKind.Redo, "Redo", L("다시 실행", "Redo"), () => history.Redo, 36);
+    return EditorControls.IconButton(UiIconKind.Redo, "Redo", Strings.Common.Redo, () => history.Redo, 36);
   }
 
   public View Preview() =>

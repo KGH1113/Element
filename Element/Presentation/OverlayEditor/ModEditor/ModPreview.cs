@@ -2,6 +2,7 @@ using System;
 using Element.Application.Mods;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.Ui.Theme;
@@ -9,7 +10,6 @@ using Element.Presentation.Ui.Widgets;
 using ElementKit;
 using ElementKit.Hosting;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -68,7 +68,7 @@ internal sealed class ModPreview
       () =>
       {
         instance.RunLoad(data);
-        instance.RunShow(true, Korean);
+        instance.RunShow(true, Locale.Korean);
       }
     );
   }

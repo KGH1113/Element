@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Element.Application.Mods;
 using Element.Presentation.OverlayEditor.Parts.EditorFrame;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.ModEditor;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -48,23 +48,17 @@ internal sealed class ModFailureGuard
     if (!_failed.Add(doing))
       return;
     _report?.Invoke(Type, doing + " in its editing screen", exception);
-    Screen?.ViewModel.Notice(
-      L(
-        Type.ModId
-          + " 모드가 이 요소를 "
-          + KoreanDoing(doing)
-          + " 오류가 났어요. 모드를 업데이트하거나 만든 분께 알려 주세요.",
-        Type.ModId + " stopped while " + doing + ". Update the mod or tell its author."
-      )
-    );
+    Screen?.ViewModel.Notice(Sentence(doing, Type.ModId));
   }
 
-  private static string KoreanDoing(string doing) =>
+  // A whole sentence for each thing the mod was doing.
+  private static string Sentence(string doing, string mod) =>
     doing switch
     {
-      "being made" or "starting" => "여는 중에",
-      "laying out its editing screen" => "편집 화면을 만드는 중에",
-      "updating" => "그리는 중에",
-      _ => "바꾸는 중에",
+      "being made" or "starting" => T.Failed.Opening(mod),
+      "laying out its editing screen" => T.Failed.Layout(mod),
+      "showing a setting" or "loading its settings" => T.Failed.Applying(mod),
+      "saving its settings" => T.Failed.Saving(mod),
+      _ => T.Failed.Drawing(mod),
     };
 }

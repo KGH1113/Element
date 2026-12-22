@@ -8,10 +8,10 @@ using Element.Presentation.Ui.Theme;
 using Element.Presentation.Ui.Widgets;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
 using Row = Element.Presentation.OverlayEditor.Parts.Inspector.InspectorRowStyle;
+using Strings = Element.Presentation.Localization.Strings;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -333,7 +333,7 @@ internal class ModColumnStyle : ControlStyle
         count++;
       }
     if (count == 0)
-      return L("없음", "None");
+      return Strings.Common.None;
     StringBuilder text = new();
     float used = 0;
     int shown = 0;

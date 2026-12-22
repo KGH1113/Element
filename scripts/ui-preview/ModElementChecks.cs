@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Element.Application.Mods;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.Canvas;
 using Element.Configuration.Overlay;
 using Element.Infrastructure.Mods;
@@ -433,7 +434,7 @@ namespace Element.Editor
         SaveFrame(camera, texture, canvases, name + "-mod-editor");
 
         // Grow from on its bar, over the preview: its popover hangs under it.
-        CheckEditorTopLine(mods2, "Mod element editor", L("미리보기 카드 편집", "Edit Preview card"));
+        CheckEditorTopLine(mods2, "Mod element editor", Strings.ModEditor.Title(name: L("미리보기 카드", "Preview card")));
         PropertyButtonViewModel modGrow = Field<PropertyButtonViewModel>(mods2, "_growButton");
         OverlayGrowth growth = Field<OverlayGrowth>(mods2, "_growth");
         Assert(modGrow.Value == GrowPickerViewModel.ShortName(growth), "the bar's Grow from names the element's point: " + modGrow.Value);
@@ -1028,7 +1029,7 @@ namespace Element.Editor
       TextMeshProUGUI title = ByName<TextMeshProUGUI>(root, "Editor title");
       Pressable done = ByName<Pressable>(root, "Mod element editor done"), cancel = ByName<Pressable>(root, "Mod element editor cancel"),
         undo = ByName<Pressable>(root, "Undo"), redo = ByName<Pressable>(root, "Redo");
-      Assert(title != null && title.text == L("미리보기 자유 화면 편집", "Edit Preview free screen") && Shown(done) && Shown(cancel) && Shown(undo) && Shown(redo),
+      Assert(title != null && title.text == Strings.ModEditor.Title(name: L("미리보기 자유 화면", "Preview free screen")) && Shown(done) && Shown(cancel) && Shown(undo) && Shown(redo),
         "the mod's own row holds Element's title, undo and redo, Cancel and Done: " + title?.text);
       Assert(!undo.IsInteractable() && !redo.IsInteractable(), "undo and redo wait for a change");
       Rect titleRect = ScreenRectOf(title.rectTransform), doneRect = ScreenRectOf((RectTransform)done.transform);

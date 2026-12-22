@@ -2,13 +2,14 @@ using System;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.OverlayEditor.Parts.Dock;
 using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.Colors;
 
 namespace Element.Presentation.OverlayEditor.Parts.ColorPicker;
 
@@ -61,7 +62,7 @@ internal sealed class ColorCases
   public bool OnCase => _onCase;
 
   /// <summary>What the column's back row says while the picker shows a color inside a condition.</summary>
-  public static string CaseTitle => L("조건 안의 색", "Color in the condition");
+  public static string CaseTitle => T.Condition.Title;
 
   /// <summary>The owner showed the color as a whole in the picker again.</summary>
   public void ShowingOwn()

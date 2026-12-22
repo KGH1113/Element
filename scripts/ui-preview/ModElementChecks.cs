@@ -501,7 +501,7 @@ namespace Element.Editor
         Assert(Shown(paintBar), "a solid paint becomes a gradient before the bar receives input");
         ByName<Element.Presentation.Ui.Widgets.UiPointerArea>(Column().ToolRoot, "Color bar input").Down(Pointer(BarPoint(paintBar, .6f)));
         Settle();
-        RectTransform removeStop = ByName<RectTransform>(Column().ToolRoot, L("이 색 지우기", "Remove this color"));
+        RectTransform removeStop = ByName<RectTransform>(Column().ToolRoot, "Remove color stop");
         Rect removeRect = ScreenRectOf(removeStop), paintBarRect = ScreenRectOf(paintBar);
         Assert(Shown(paintBar) && viewRect.Contains(paintBarRect.center)
           && viewRect.xMin <= paintBarRect.xMin + .5f && paintBarRect.xMax <= viewRect.xMax + .5f

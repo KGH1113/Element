@@ -1,0 +1,24 @@
+{
+  "source": {
+    "highlight": "하이라이트",
+    "custom": "직접 고르기"
+  },
+  "error": {
+    "hex": "BA712B처럼 6자리로 입력해 주세요",
+    "opacity": "불투명도는 0–100%로 입력해 주세요"
+  },
+  "gradient": {
+    "create": "그라데이션 만들기",
+    "bar": "색 배치",
+    "angle": "각도",
+    "angleName": "그라데이션 각도",
+    "stopPosition": "{{rank, number}}번째 색 위치",
+    "stopOpacity": "{{rank, number}}번째 색 불투명도"
+  },
+  "row": {
+    "value": "값"
+  },
+  "condition": {
+    "title": "조건 안의 색"
+  }
+}

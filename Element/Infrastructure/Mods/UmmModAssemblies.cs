@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Element.Application.Mods;
 using UnityModManagerNet;
 
@@ -15,7 +14,7 @@ internal sealed class UmmModAssemblies : IModAssemblies
 {
   private readonly List<ModAssembly> _mods = new();
   private readonly Dictionary<Assembly, bool> _usesKit = new();
-  private int _signature = int.MinValue;
+  private (UnityModManager.ModEntry Entry, Assembly Assembly)[] _snapshot;
   private int _version;
 
   public int Version
@@ -44,24 +43,38 @@ internal sealed class UmmModAssemblies : IModAssemblies
     List<UnityModManager.ModEntry> entries = UnityModManager.modEntries;
     if (entries == null)
       return;
-    int signature = entries.Count;
-    foreach (UnityModManager.ModEntry entry in entries)
-      signature = unchecked(
-        signature * 31 + (entry?.Assembly == null ? 0 : RuntimeHelpers.GetHashCode(entry.Assembly))
-      );
-    if (signature == _signature)
+    // Compare references directly. A replacement entry may use the same
+    // assembly but has its own Active flag. Reloading can also replace only
+    // Assembly on the same entry. Neither should depend on a hash collision.
+    if (Unchanged(entries))
       return;
-    _signature = signature;
+    if (_snapshot == null || _snapshot.Length != entries.Count)
+      _snapshot = new (UnityModManager.ModEntry, Assembly)[entries.Count];
     _mods.Clear();
-    foreach (UnityModManager.ModEntry entry in entries)
+    for (int i = 0; i < entries.Count; i++)
     {
+      UnityModManager.ModEntry entry = entries[i];
       Assembly assembly = entry?.Assembly;
+      _snapshot[i] = (entry, assembly);
       if (assembly == null || !UsesKit(assembly))
         continue;
       UnityModManager.ModEntry mod = entry;
       _mods.Add(new ModAssembly(mod.Info.Id, assembly, () => mod.Active, mod.Info.DisplayName));
     }
     _version++;
+  }
+
+  private bool Unchanged(List<UnityModManager.ModEntry> entries)
+  {
+    if (_snapshot == null || entries.Count != _snapshot.Length)
+      return false;
+    for (int i = 0; i < _snapshot.Length; i++)
+    {
+      var entry = entries[i];
+      if (!ReferenceEquals(entry, _snapshot[i].Entry) || !ReferenceEquals(entry?.Assembly, _snapshot[i].Assembly))
+        return false;
+    }
+    return true;
   }
 
   private bool UsesKit(Assembly assembly)

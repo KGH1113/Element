@@ -4,6 +4,7 @@
   "search": "Search by name",
   "added": "Added fonts",
   "installed": "Installed fonts",
+  "notInstalled": "Not installed",
   "missing": "“{{name}}” isn't on this computer, so the default font shows. Install it or add its file.",
   "loading": "Loading installed fonts…",
   "noMatch": "No font matches. Try another name.",

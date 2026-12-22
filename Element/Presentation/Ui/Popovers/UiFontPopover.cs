@@ -231,7 +231,11 @@ internal sealed class UiFontPopover : IPopover, IDisposable
     _height = height;
     UiFactory.Place(Root, x, y, width, height);
     if (resized || _rows.Count == 0)
+    {
       Layout();
+      // A narrower list wraps the status line onto more lines.
+      RefreshStatus(_search.text.Trim(), _library?.Installed == null);
+    }
     if (_scrollPending)
     {
       _scrollPending = false;
@@ -350,7 +354,7 @@ internal sealed class UiFontPopover : IPopover, IDisposable
       && OverlayFontKey.TryParse(_current, out string family, out string style)
       && Matches(query, family, style)
     )
-      _entries.Add(new Entry(EntryKind.Font, _current, family, Strings.Common.NotOnThisComputer, true));
+      _entries.Add(new Entry(EntryKind.Font, _current, family, T.NotInstalled, true));
     AddSection(T.Added, imported, query);
     AddSection(T.Installed, installed, query);
     _scroll = Mathf.Clamp(_scroll, 0, MaxScroll);

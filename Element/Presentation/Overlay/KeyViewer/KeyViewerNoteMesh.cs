@@ -115,14 +115,36 @@ internal sealed class KeyViewerNoteMesh
         fade = Mathf.Min(fade, Mathf.Clamp01((1 - ratio) * length / fadeBottom));
       Color body = Color.LerpUnclamped(paint.Top, paint.Bottom, ratio);
       Color glowColor = Color.LerpUnclamped(paint.GlowTop, paint.GlowBottom, ratio);
+      Vector2 center = track.At(s);
+      float y = s - middle;
+      int row = Colors.Count;
       for (int c = 0; c < columns; c++)
       {
         float x = _across[c];
-        float y = s - middle;
-        Vector2 point = track.At(s) + across * x;
+        Vector2 point = center + across * x;
         Positions.Add(new Vector3(point.x, -point.y, 0));
+        // Shade depends on |x|. Reuse the opposite column for the rounded
+        // edge, glow and border. A narrow center line supplies its own color.
+        int mirror = columns - 1 - c;
         Colors.Add(
-          Shade(x, y, half, halfLength, paint, body, glowColor, glow, border, borderAcross, borderAlong, aa, fade)
+          mirror < c && _across[mirror] == -x
+            ? Colors[row + mirror]
+            : Shade(
+              x,
+              y,
+              half,
+              halfLength,
+              radius,
+              paint,
+              body,
+              glowColor,
+              glow,
+              border,
+              borderAcross,
+              borderAlong,
+              aa,
+              fade
+            )
         );
       }
     }
@@ -148,6 +170,7 @@ internal sealed class KeyViewerNoteMesh
     float y,
     float halfWidth,
     float halfLength,
+    float radius,
     in KeyViewerNotePaint paint,
     Color body,
     Color glowColor,
@@ -159,7 +182,6 @@ internal sealed class KeyViewerNoteMesh
     float fade
   )
   {
-    float radius = Mathf.Clamp(paint.Radius, 0, Mathf.Min(halfWidth, halfLength));
     float qx = Mathf.Abs(x) - (halfWidth - radius),
       qy = Mathf.Abs(y) - (halfLength - radius);
     float outsideX = Mathf.Max(qx, 0),

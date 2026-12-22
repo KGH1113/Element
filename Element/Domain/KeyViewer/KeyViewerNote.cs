@@ -25,4 +25,7 @@ internal readonly struct KeyViewerNote
   public float Near { get; }
 
   public float Far { get; }
+
+  public bool SameAs(in KeyViewerNote other) =>
+    Key == other.Key && Ghost == other.Ghost && Near == other.Near && Far == other.Far;
 }

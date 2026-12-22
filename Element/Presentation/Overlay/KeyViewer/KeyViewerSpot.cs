@@ -42,6 +42,7 @@ internal sealed class KeyViewerSpot
   private readonly TextMeshProUGUI _label;
   private readonly TextMeshProUGUI _count;
   private readonly TextMeshProUGUI _outside;
+  private TextMeshProUGUI CounterText => _counter.Placement == KeyViewerCounterPlacement.Outside ? _outside : _count;
   private readonly OverlayShapeSettings _boxShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
   private readonly OverlayShapeSettings _pictureShape = OverlayShapeGeometry.Create(OverlayShapeKind.Square);
 
@@ -300,14 +301,15 @@ internal sealed class KeyViewerSpot
   public void SetState(bool active, int count, double countedAt, double now)
   {
     _countedAt = countedAt;
-    if (_countShown && count != _countValue)
+    bool countChanged = _countShown && count != _countValue;
+    if (countChanged)
     {
       _countValue = count;
-      _count.SetText(CountFormat, count);
-      _outside.SetText(CountFormat, count);
-      Layout();
+      // Configure resets the value when placement changes. Only the selected
+      // label needs new glyphs or a width measurement for this press.
+      CounterText.SetText(CountFormat, count);
     }
-    Apply(active, false);
+    Apply(active, false, countChanged);
     Bouncing = !_hidden && _countShown && KeyViewerBounce.Bouncing(_counter, now, _countedAt);
     if (Bouncing)
       Animate(now);
@@ -360,11 +362,22 @@ internal sealed class KeyViewerSpot
       Apply(_active, true);
   }
 
-  private void Apply(bool active, bool force)
+  private void Apply(bool active, bool force, bool countChanged = false)
   {
     _active = active;
     if (_style == null)
       return;
+    OverlayImage idle = Image(_style.IdleImage);
+    OverlayImage held = Image(_style.ActiveImage);
+    bool imageReady = (idle != null && idle.Ready) || (held != null && held.Ready);
+    // A single key event visits every spot. Hidden/configuration changes
+    // force a redraw, so unchanged spots need no Unity object queries.
+    if (!force && _drawn && _drawnActive == active && imageReady == _imageReady)
+    {
+      if (countChanged)
+        Layout();
+      return;
+    }
     bool transparent = active ? _style.ActiveTransparent : _style.IdleTransparent;
     bool shown = !_hidden && !transparent;
     if (_object.activeSelf != shown)
@@ -372,11 +385,6 @@ internal sealed class KeyViewerSpot
     bool outsideShown = !_hidden && _countShown && _counter.Placement == KeyViewerCounterPlacement.Outside;
     if (_outside.gameObject.activeSelf != outsideShown)
       _outside.gameObject.SetActive(outsideShown);
-    OverlayImage idle = Image(_style.IdleImage);
-    OverlayImage held = Image(_style.ActiveImage);
-    bool imageReady = (idle != null && idle.Ready) || (held != null && held.Ready);
-    if (!force && _drawn && _drawnActive == active && imageReady == _imageReady)
-      return;
     _drawn = true;
     _drawnActive = active;
     _imageReady = imageReady;
@@ -429,7 +437,7 @@ internal sealed class KeyViewerSpot
     Rect content = new(0, 0, Mathf.Max(0, _rect.width - border * 2), Mathf.Max(0, _rect.height - border * 2));
     // CSS "leading-none": the label's line is as tall as its letters.
     Vector2 label = new(_labelWidth, _style.FontSize);
-    Vector2 count = new(_countShown ? _count.preferredWidth : 0, _countLine);
+    Vector2 count = new(_countShown ? CounterText.preferredWidth : 0, _countLine);
     if (_countShown && _counter.Placement == KeyViewerCounterPlacement.Inside && _count.gameObject.activeSelf)
     {
       KeyViewerCounterLayout.Inside(

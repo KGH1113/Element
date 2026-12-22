@@ -22,6 +22,7 @@ internal static class ViewerCoverTests
     DrawOrder();
     SurfaceOrder();
     RectanglePixels();
+    QuadParity();
     RingPixels();
     JoinedRectangles();
     TooManyRectangles();
@@ -136,6 +137,12 @@ internal static class ViewerCoverTests
   // A pixel counts when its center is inside; everything is kept to the clip.
   private static void RectanglePixels()
   {
+    for (int i = -1024; i <= 1024; i++)
+    {
+      float edge = i / 16f;
+      int expected = (int)System.Math.Ceiling(System.Math.Clamp(edge - .5f, -14, 32));
+      Check(ViewerCoverRuns.FirstPixel(edge, -13, 31) == expected, "pixel centers remain inclusive across zero");
+    }
     ViewerCoverRuns runs = new();
     runs.Reset(0, 0, 10, 10);
     runs.FillRect(.4f, .4f, 2.2f, 1.2f);
@@ -161,6 +168,43 @@ internal static class ViewerCoverTests
     runs.Reset(0, 0, 10, 10);
     runs.FillQuad(new Vector2(1, 1), new Vector2(5, 1), new Vector2(5, 3), new Vector2(1, 3));
     Sequence(new[] { "1:1-5", "2:1-5" }, Runs(runs));
+  }
+
+  // Check the four-corner shortcut against the general polygon path.
+  private static void QuadParity()
+  {
+    var slow = new ViewerCoverRuns();
+    var fast = new ViewerCoverRuns();
+    var points = new Vector2[4];
+    var contour = new[] { 0 };
+    var random = new System.Random(371);
+    for (int pass = 0; pass < 2048; pass++)
+    {
+      slow.Reset(-7, -3, 29, 41);
+      fast.Reset(-7, -3, 29, 41);
+      for (int i = 0; i < points.Length; i++)
+        points[i] = new Vector2(random.Next(-80, 240) * .25f, random.Next(-80, 240) * .25f);
+      if (pass % 4 == 0)
+        points[3] = points[2];
+      if (pass % 4 == 1)
+      {
+        points[1] = new Vector2(points[0].X, points[2].Y);
+        points[3] = new Vector2(points[2].X, points[0].Y);
+      }
+      if (pass % 101 == 0)
+        points[3].X = float.NaN;
+      if (pass % 137 == 0)
+        points[0].Y = float.NegativeInfinity;
+      slow.FillEvenOdd(points, contour);
+      fast.FillQuad(points[0], points[1], points[2], points[3]);
+      Check(fast.Count == slow.Count, "Quad and contour row counts match");
+      for (int i = 0; i < slow.Count; i++)
+      {
+        slow.Run(i, out int row, out int a, out int b);
+        fast.Run(i, out int actual, out int from, out int to);
+        Check(actual == row && a == from && b == to, "Quad and contour have the same clipped pixels");
+      }
+    }
   }
 
   // Even-odd: an outline inside another cuts a hole, as a shape's border alone does.

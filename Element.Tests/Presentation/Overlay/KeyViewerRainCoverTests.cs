@@ -12,6 +12,7 @@ internal static class KeyViewerRainCoverTests
   [Suite("key viewer rain masks preserve transparent borders, hollow ghosts, glow, fades and rotation")]
   public static void Contours()
   {
+    GridCoverage();
     KeyViewerRainCover cover = new();
     ViewerCoverRuns rows = new();
     KeyViewerNoteStyle style = new()
@@ -69,5 +70,61 @@ internal static class KeyViewerRainCoverTests
     track = new KeyViewerTrack(new Vector2(10, 50), new Vector2(1, 0), 80, 40);
     Draw();
     Check(Covers(12, 50) && Covers(65, 50) && !Covers(50, 25), "the mask rotates with its track");
+  }
+
+  // Compare the union of covered pixels with clipping the original triangles
+  // separately, including a second note whose grid starts in the same mesh.
+  private static void GridCoverage()
+  {
+    var mesh = new KeyViewerNoteMesh();
+    var expected = new ViewerCoverRuns();
+    var actual = new ViewerCoverRuns();
+    var random = new System.Random(86253);
+    var before = new bool[10000];
+    var after = new bool[10000];
+    var axes = new[] { new Vector2(0, -1), new Vector2(1, 0), new Vector2(.6f, -.8f), new Vector2(-.8f, .6f) };
+    for (int i = 0; i < 1024; i++)
+    {
+      mesh.Clear();
+      for (int j = 0; j < 2; j++)
+      {
+        var paint = new KeyViewerNotePaint(
+          new KeyViewerNoteStyle
+          {
+            Opacity = (i % 7) == 0 ? 0 : random.Next(101),
+            Radius = random.Next(15),
+            BorderWidth = random.Next(6),
+            BorderOpacity = random.Next(101),
+            BorderSide = (KeyViewerNoteBorderSide)(i % 3),
+            Glow = (i & 2) == 0,
+            GlowOpacity = random.Next(101),
+            GlowSize = random.Next(1, 17),
+          }
+        );
+        var track = new KeyViewerTrack(new Vector2(25 + j * 31, 65), axes[(i + j) % 4], 84, random.Next(2, 56));
+        mesh.Add(track, paint, random.Next(10), random.Next(11, 90), (i & 1) != 0, random.Next(40), random.Next(18), 1);
+      }
+      var matrix = Matrix4x4.Translate(new Vector3(i % 5 * .25f, 100 - i % 3 * .5f, 0));
+      expected.Reset(4, 5, 94, 91);
+      actual.Reset(4, 5, 94, 91);
+      ViewerDrawingCover.Trace(mesh.Positions, mesh.Colors, mesh.Triangles, matrix, 100, expected);
+      ViewerDrawingCover.Trace(mesh, matrix, 100, actual);
+      Paint(expected, before);
+      Paint(actual, after);
+      for (int p = 0; p < before.Length; p++)
+        if (before[p] != after[p])
+          Check(false, $"note grid {i} changed mask at ({p % 100}, {p / 100}), expected {before[p]}");
+    }
+
+    static void Paint(ViewerCoverRuns runs, bool[] pixels)
+    {
+      System.Array.Clear(pixels, 0, pixels.Length);
+      for (int i = 0; i < runs.Count; i++)
+      {
+        runs.Run(i, out int y, out int left, out int right);
+        for (int x = left; x < right; x++)
+          pixels[100 * y + x] = true;
+      }
+    }
   }
 }

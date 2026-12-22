@@ -13,12 +13,9 @@ namespace Element.Domain.KeyViewer;
 /// </summary>
 internal sealed class ViewerCoverRuns
 {
-  private static readonly int[] OneContour = { 0 };
-
   // Triples: row, first pixel, the pixel after the last.
   private readonly List<int> _runs = new();
   private readonly List<float> _crossings = new();
-  private readonly List<Vector2> _quad = new(4);
 
   // The box the runs fill, so joining them looks only there.
   private int _minRow,
@@ -73,14 +70,20 @@ internal sealed class ViewerCoverRuns
   {
     if (row < Top || row >= Bottom)
       return;
-    start = Math.Max(start, Left);
-    end = Math.Min(end, Right);
+    if (start < Left)
+      start = Left;
+    if (end > Right)
+      end = Right;
     if (end <= start)
       return;
-    _minRow = Math.Min(_minRow, row);
-    _endRow = Math.Max(_endRow, row + 1);
-    _minColumn = Math.Min(_minColumn, start);
-    _endColumn = Math.Max(_endColumn, end);
+    if (row < _minRow)
+      _minRow = row;
+    if (row >= _endRow)
+      _endRow = row + 1;
+    if (start < _minColumn)
+      _minColumn = start;
+    if (end > _endColumn)
+      _endColumn = end;
     int last = _runs.Count - 3;
     // A run touching the one before it on the same row grows it instead.
     if (last >= 0 && _runs[last] == row && _runs[last + 1] <= end && _runs[last + 2] >= start)
@@ -110,13 +113,79 @@ internal sealed class ViewerCoverRuns
   /// <summary>A quadrilateral given by its corners in order, such as a glyph's box.</summary>
   public void FillQuad(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
   {
-    _quad.Clear();
-    _quad.Add(a);
-    _quad.Add(b);
-    _quad.Add(c);
-    _quad.Add(d);
-    FillEvenOdd(_quad, OneContour);
+    if (
+      !Finite(a.X)
+      || !Finite(a.Y)
+      || !Finite(b.X)
+      || !Finite(b.Y)
+      || !Finite(c.X)
+      || !Finite(c.Y)
+      || !Finite(d.X)
+      || !Finite(d.Y)
+    )
+      return;
+    float top = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y));
+    float bottom = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
+    int first = Math.Max(Top, FirstPixel(top, Top, Bottom));
+    int after = Math.Min(Bottom, FirstPixel(bottom, Top, Bottom));
+    if (first >= after)
+      return;
+
+    // Text boxes are often axis aligned. Keep the original endpoints to
+    // avoid a rounding difference at a pixel center on the far side.
+    if (
+      (a.X == b.X && b.Y == c.Y && c.X == d.X && d.Y == a.Y) || (a.Y == b.Y && b.X == c.X && c.Y == d.Y && d.X == a.X)
+    )
+    {
+      int left = FirstPixel(Math.Min(a.X, c.X), Left, Right);
+      int right = FirstPixel(Math.Max(a.X, c.X), Left, Right);
+      for (int row = first; row < after; row++)
+        Add(row, left, right);
+      return;
+    }
+
+    // When opposite corners straddle a scanline each path between them
+    // crosses just once. This includes every clipped note triangle (c == d).
+    for (int row = first; row < after; row++)
+    {
+      float y = row + .5f;
+      bool aa = a.Y <= y,
+        bb = b.Y <= y,
+        cc = c.Y <= y,
+        dd = d.Y <= y;
+      float x1,
+        x2;
+      if (aa != cc)
+      {
+        x1 = aa != bb ? Crossing(a, b, y) : Crossing(b, c, y);
+        x2 = cc != dd ? Crossing(c, d, y) : Crossing(d, a, y);
+      }
+      else if (bb != dd)
+      {
+        x1 = bb != cc ? Crossing(b, c, y) : Crossing(c, d, y);
+        x2 = dd != aa ? Crossing(d, a, y) : Crossing(a, b, y);
+      }
+      else
+      {
+        if (aa != bb)
+        {
+          // Concave or self-crossing quads can make two distinct runs.
+          _crossings.Clear();
+          _crossings.Add(Crossing(d, a, y));
+          _crossings.Add(Crossing(a, b, y));
+          _crossings.Add(Crossing(b, c, y));
+          _crossings.Add(Crossing(c, d, y));
+          FillCrossings(row);
+        }
+        continue;
+      }
+      if (x1 > x2)
+        (x1, x2) = (x2, x1);
+      Add(row, FirstPixel(x1, Left, Right), FirstPixel(x2, Left, Right));
+    }
   }
+
+  private static float Crossing(Vector2 a, Vector2 b, float y) => a.X + (y - a.Y) * (b.X - a.X) / (b.Y - a.Y);
 
   /// <summary>
   /// The closed outlines made of <paramref name="points"/> (screen pixels),
@@ -158,17 +227,15 @@ internal sealed class ViewerCoverRuns
           // Half open, so a corner on the row's middle counts once.
           if ((a.Y <= y) == (b.Y <= y))
             continue;
-          _crossings.Add(a.X + (y - a.Y) * (b.X - a.X) / (b.Y - a.Y));
+          _crossings.Add(Crossing(a, b, y));
         }
       }
-      SortCrossings();
-      for (int k = 0; k + 1 < _crossings.Count; k += 2)
-        Add(row, FirstPixel(_crossings[k], Left, Right), FirstPixel(_crossings[k + 1], Left, Right));
+      FillCrossings(row);
     }
   }
 
   // Few crossings per row (two for a convex outline): insertion sort, no allocation.
-  private void SortCrossings()
+  private void FillCrossings(int row)
   {
     for (int i = 1; i < _crossings.Count; i++)
     {
@@ -181,6 +248,8 @@ internal sealed class ViewerCoverRuns
       }
       _crossings[j + 1] = value;
     }
+    for (int k = 0; k + 1 < _crossings.Count; k += 2)
+      Add(row, FirstPixel(_crossings[k], Left, Right), FirstPixel(_crossings[k + 1], Left, Right));
   }
 
   /// <summary>
@@ -190,8 +259,15 @@ internal sealed class ViewerCoverRuns
   /// </summary>
   public static int FirstPixel(float edge, int low, int high)
   {
-    float value = Math.Max(low - 1, Math.Min(high + 1, edge - .5f));
-    return (int)Math.Ceiling(value);
+    float value = edge - .5f;
+    if (value <= low - 1)
+      return low - 1;
+    if (value >= high + 1)
+      return high + 1;
+    // The cast truncates towards zero. For negative coordinates this
+    // already gives the ceiling, without a Math.Ceiling call per edge.
+    int pixel = (int)value;
+    return value > pixel ? pixel + 1 : pixel;
   }
 
   private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

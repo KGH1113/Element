@@ -1,6 +1,7 @@
 using System;
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.Overlay.Text;
 using Element.Presentation.Overlay.Values;
@@ -16,7 +17,7 @@ using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.TextEditor;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -121,7 +122,7 @@ internal sealed class TextColor
   public PropertyButtonViewModel BuildButton() =>
     _colorButton = new PropertyButtonViewModel(
       "Text color",
-      L("글자 색", "Text color"),
+      T.Color,
       OpenPicker,
       opens: true,
       field: OverlayValueType.Color
@@ -133,7 +134,7 @@ internal sealed class TextColor
   public PropertyButtonViewModel BuildOpacityButton() =>
     _opacityButton = new PropertyButtonViewModel(
       "Text opacity",
-      L("불투명도", "Opacity"),
+      Strings.Common.Paint.Opacity,
       () => _formulas.Activate(TextFormulas.OpacityKey),
       field: OverlayValueType.Number
     );
@@ -240,7 +241,7 @@ internal sealed class TextColor
   {
     UiColorPicker picker = _picker.Picker;
     Cases.ShowingOwn();
-    Title = OwnTitle = L("그림자 색", "Shadow color");
+    Title = OwnTitle = T.Shadow.Color;
     picker.ExternalOpacity = true;
     picker.ShowSource(
       Title,
@@ -269,7 +270,7 @@ internal sealed class TextColor
   {
     UiColorPicker picker = _picker.Picker;
     Cases.ShowingOwn();
-    Title = OwnTitle = _text.HasSelection ? L("선택한 글자 색", "Selected text color") : L("글자 색", "Text color");
+    Title = OwnTitle = _text.HasSelection ? T.SelectedColor : T.Color;
     picker.ExternalOpacity = true;
     picker.ShowSource(
       Title,

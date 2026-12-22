@@ -21,7 +21,7 @@ using Element.Presentation.Ui.Popovers;
 using ElementUI.Ugui;
 using TMPro;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.TextEditor;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -248,7 +248,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       _parent,
       _uiFont,
       _reduceMotion,
-      L("텍스트 편집", "Edit text"),
+      T.Title,
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: true,
@@ -303,7 +303,7 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
       ),
       _place.BuildVisibleButton(() => _formulas.Activate(ElementPlace.VisibleKey))
     );
-    _grow.Button.Section.Value = L("요소", "Element");
+    _grow.Button.Section.Value = T.Element;
   }
 
   // The column's back row: the rows come back, with whatever the tool had open.
@@ -494,14 +494,14 @@ internal sealed class TextEditorScreen : IContentEditor, ITextEditorContext, ITe
   private string LookHeading()
   {
     if (!_text.HasSelection)
-      return L("글 전체의 모습", "The whole text");
+      return T.WholeText;
     _text.Range(out int start, out int end);
     if (_formulas.EditedValue >= 0 || (end - start == 1 && _text.Document[start].IsValue))
-      return L("고른 값의 모습 · ", "The picked value · ") + _formulas.LookOwner();
+      return T.Heading.Value(_formulas.LookOwner());
     string letters = _text.Document.PlainText(start, end, _ => "");
     if (letters.Length > 12)
       letters = letters.Substring(0, 11) + "…";
-    return L("고른 글자의 모습 · “" + letters + "”", "The picked letters · “" + letters + "”");
+    return T.Heading.Letters(letters);
   }
 
   // The column's fields show the range's look and the grow point; the look's

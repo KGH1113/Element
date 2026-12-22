@@ -1378,7 +1378,7 @@ namespace Element.Editor
       TextEditorScreen text = (TextEditorScreen)Kind<TextKind>(editor).Editor;
       Assert(text.IsOpen && editor.NativeExclusionBounds == new Rect(0, 0, Screen.width, Screen.height), "Edit text opens the editor over everything");
       EditorFramePanel screen = Field<EditorFramePanel>(text, "_frame");
-      TextMeshProUGUI[] titles = screen.Root.GetComponentsInChildren<TextMeshProUGUI>(true).Where(label => label.text == "텍스트 편집" || label.text == "Edit text").ToArray();
+      TextMeshProUGUI[] titles = screen.Root.GetComponentsInChildren<TextMeshProUGUI>(true).Where(label => label.text == Strings.TextEditor.Title).ToArray();
       Assert(titles.Length == 1 && titles[0].transform.IsChildOf(ByName<RectTransform>(screen.Frame, "Header")),
         "the editor's name shows once, in its header: no title card");
       CanvasGroup editorFade = screen.Root.GetComponent<CanvasGroup>();
@@ -1391,7 +1391,7 @@ namespace Element.Editor
       DockProbe dock = DockOf(text);
       Assert(dock.Root.gameObject.activeInHierarchy && dock.MethodRoot.gameObject.activeInHierarchy && dock.Owner == null && !dock.Vm.Line.Open,
         "the input dock is always there, its line clear while nothing is open");
-      CheckEditorTopLine(text, "Text editor", L("텍스트 편집", "Edit text"));
+      CheckEditorTopLine(text, "Text editor", Strings.TextEditor.Title);
       RectTransform format = EditorBarRoot(text);
       PropertyButtonViewModel sizeButton = Field<TextSize>(text, "_size").Button, colorButton = TextColorOf(text).Button,
         textGrow = Grow(text).Button, fontButton = Field<TextFonts>(text, "_fonts").Button,
@@ -1407,15 +1407,17 @@ namespace Element.Editor
           .All(part => barButtons.Any(button => button.name == part))
         && textPlace.MoveButton.Parts.Length == 2,
         "size, color, opacity, font, the shadow, the grow point, 이동 and 보이기 are fields in one column: " + barButtons.Length);
-      Assert(sizeButton.Section.Value == L("글 전체의 모습", "The whole text") && textGrow.Section.Value == L("요소", "Element")
+      Assert(sizeButton.Section.Value == Strings.TextEditor.WholeText && textGrow.Section.Value == Strings.TextEditor.Element
         && textBar.Count(button => button.Section.Value.Length > 0) == 2, "the column has two groups: the text's look and the element");
       Rect formatRect = ScreenRectOf(format), keypadColumn = KeypadRect(DockOf(text));
       Assert(Mathf.Abs(formatRect.xMin - keypadColumn.xMin) < 1 && Mathf.Abs(formatRect.xMax - keypadColumn.xMax) < 1 && formatRect.yMin > keypadColumn.yMax,
         "the properties stand in a column above the keypad, as wide as it: " + formatRect + " / " + keypadColumn);
       Assert(ScreenRectOf(TextPreviewOf(text).Text.rectTransform).xMax < formatRect.xMin, "the text stays left of the column");
-      string[] textLabels = Korean(name)
-        ? new[] { "크기", "글자 색", "불투명도", "폰트", "기준점" }
-        : new[] { "Size", "Text color", "Opacity", "Font", "Grow from" };
+      string[] textLabels =
+      {
+        Strings.Common.Measure.Size, Strings.TextEditor.Color, Strings.Common.Paint.Opacity, Strings.Common.Font,
+        L("기준점", "Grow from"),
+      };
       for (int i = 0; i < textBar.Length; i++)
       {
         Pressable drawn = BarButton(text, textBar[i]);
@@ -1652,7 +1654,7 @@ namespace Element.Editor
       Assert(!DockListed(dock, "Value custom-color"), "a value in the text lists no colors");
       // With the value picked, the color field colors it alone.
       PressBar(text, colorButton);
-      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == L("선택한 글자 색", "Selected text color"),
+      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == Strings.TextEditor.SelectedColor,
         "the color field opens on the picked value");
       PickOwnColor(dock, picker);
       Settle();
@@ -1667,7 +1669,7 @@ namespace Element.Editor
         && document[0].Color.Hex == "#40C0FF", "one undo takes back the value's color, not the selection's before it");
       SetField(TextDocumentOf(text), "_anchor", 2); SetField(TextDocumentOf(text), "_caretIndex", 2);
       Call(text, "Render");
-      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == L("글자 색", "Text color"),
+      Assert(picker.Visible && colorButton.Active && TextColorOf(text).Title == Strings.TextEditor.Color,
         "a click that selects nothing keeps the picker open, now on the whole text's color");
       text.Escape();
       Assert(text.IsOpen && !picker.Visible, "Esc still closes it");
@@ -1861,7 +1863,7 @@ namespace Element.Editor
       PropertyButtonViewModel textFont = Field<TextFonts>(text, "_fonts").Button;
       Assert(textFont.Value.StartsWith("American") && textFont.Active, "the row takes the selection's font, lit while the list is open: " + textFont.Value);
       Assert(DockOf(text).Vm.Method.Value == Element.Presentation.OverlayEditor.Parts.Dock.DockMethod.Fonts
-        && DockOf(text).Vm.Line.Name == L("폰트", "Font") && DockOf(text).Vm.Line.Whose == "“FPS” ›"
+        && DockOf(text).Vm.Line.Name == Strings.Common.Font && DockOf(text).Vm.Line.Whose == Strings.TextEditor.SelectedLetters("FPS") + " ›"
         && DockListed(DockOf(text), "Value make-condition") && !DockListed(DockOf(text), "Value make-steps")
         && DockListed(DockOf(text), "Value default-font") && !DockListed(DockOf(text), "Value custom-color"),
         "the line holds the font, and the list offers the default font and the functions that give fonts: " + DockOf(text).Vm.Line.Whose);
@@ -1878,9 +1880,9 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 3);
       SetField(TextDocumentOf(text), "_caretIndex", 5);
       Call(text, "Render");
-      Assert(textFonts.Visible && textFont.Active && textFont.Value == L("기본 글꼴", "Default font")
+      Assert(textFonts.Visible && textFont.Active && textFont.Value == Strings.Common.DefaultFont
         && Field<string>(textFonts, "_current") == "", "another selection keeps the font list open, marking its font: " + textFont.Value);
-      Assert(DockOf(text).Vm.Line.Whose.StartsWith("“"), "the line names the new selection's font");
+      Assert(DockOf(text).Vm.Line.Whose.StartsWith(Strings.TextEditor.SelectedLetters("").Substring(0, 1)), "the line names the new selection's font");
       Call(textFonts, "Pick", (int)textFonts.GetType().GetMethod("IndexOf", Private).Invoke(textFonts, new object[] { typewriter }));
       Assert(TextDocumentOf(text).Document[3].Font.Length > 0 && TextDocumentOf(text).Document[5].Font == "",
         "the font goes to the new selection");
@@ -1890,7 +1892,7 @@ namespace Element.Editor
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 0);
       Call(text, "Render");
-      Assert(textFonts.Visible && DockOf(text).Vm.Line.Whose == L("글 전체 ›", "Whole text ›"), "a click that selects nothing keeps the list open, now the whole text's");
+      Assert(textFonts.Visible && DockOf(text).Vm.Line.Whose == Strings.TextEditor.WholeText + " ›", "a click that selects nothing keeps the list open, now the whole text's");
       SetField(TextDocumentOf(text), "_anchor", 0);
       SetField(TextDocumentOf(text), "_caretIndex", 3);
       Call(text, "Render");

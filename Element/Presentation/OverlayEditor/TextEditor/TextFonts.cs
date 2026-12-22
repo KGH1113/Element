@@ -1,5 +1,6 @@
 using Element.Configuration.Overlay;
 using Element.Domain.Overlay.Variables;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.OverlayEditor.Parts.Dock;
@@ -11,7 +12,7 @@ using Element.Presentation.Ui.ColorPicker;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Popovers;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
+using T = Element.Presentation.Localization.Strings.TextEditor;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -70,7 +71,7 @@ internal sealed class TextFonts
   public PropertyButtonViewModel BuildButton() =>
     _fontButton = new PropertyButtonViewModel(
       "Text font",
-      L("폰트", "Font"),
+      Strings.Common.Font,
       () => _formulas.Activate(TextFormulas.FontKey),
       field: OverlayValueType.Font
     );
@@ -193,17 +194,12 @@ internal sealed class TextFonts
   {
     string font = PickedFont() ?? _text.RangeFont();
     if (font == null)
-      return L("여러 개", "Mixed");
+      return T.MixedFonts;
     if (font.Length == 0)
-      return L("기본 글꼴", "Default font");
+      return Strings.Common.DefaultFont;
     string name = OverlayFonts.DisplayName(font);
     return name.Length > FontLabelLength ? name.Substring(0, FontLabelLength - 1).TrimEnd() + "…" : name;
   }
-
-  internal static string DefaultFontName(OverlayFonts fonts) =>
-    fonts == null || fonts.DefaultKey.Length == 0
-      ? L("메이플스토리", "MapleStory")
-      : OverlayFonts.DisplayName(fonts.DefaultKey);
 
   // Where the dock draws an input method: the list is the font field's.
   public void Place(InputDockPanel dock)

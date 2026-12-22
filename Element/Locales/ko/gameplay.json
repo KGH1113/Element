@@ -5,7 +5,9 @@
     "hintUnlinked": "보여 줄 판정을 골라 주세요. 경쟁 모드를 켜면 얼불춤 설정과 함께 바뀌어요.",
     "showAll": "모두 보이기",
     "hideAll": "모두 숨기기",
-    "perfectPair": "-정확 / 정확+"
+    "perfectPair": "-정확 / 정확+",
+    "tooEarlyMark": "너무 빠름 표시",
+    "deathMark": "데스 표시"
   },
   "judgmentLimit": {
     "title": "판정 제한",

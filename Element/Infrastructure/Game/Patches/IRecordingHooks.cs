@@ -12,6 +12,4 @@ internal interface IRecordingHooks
   void ReapplyUi();
 
   void HideErrorMeter();
-
-  void HideMissIndicator(scrMissIndicator indicator);
 }

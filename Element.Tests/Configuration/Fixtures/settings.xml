@@ -37,6 +37,8 @@
       <HideTooLate>true</HideTooLate>
       <HideMiss>true</HideMiss>
       <HideOverload>true</HideOverload>
+      <HideTooEarlyMark>true</HideTooEarlyMark>
+      <HideDeathMark>true</HideDeathMark>
     </Judgement>
     <JudgementLimit>
       <Enabled>true</Enabled>
@@ -994,6 +996,8 @@
             <HideTooLate>true</HideTooLate>
             <HideMiss>true</HideMiss>
             <HideOverload>true</HideOverload>
+            <HideTooEarlyMark>true</HideTooEarlyMark>
+            <HideDeathMark>true</HideDeathMark>
           </Judgement>
           <JudgementLimit>
             <Enabled>true</Enabled>

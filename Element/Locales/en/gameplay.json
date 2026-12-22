@@ -5,7 +5,9 @@
     "hintUnlinked": "Choose the popups to show. Turn on Competitive Mode to sync with ADOFAI.",
     "showAll": "Show all",
     "hideAll": "Hide all",
-    "perfectPair": "Perfect − / +"
+    "perfectPair": "Perfect − / +",
+    "tooEarlyMark": "Too early mark",
+    "deathMark": "Death mark"
   },
   "judgmentLimit": {
     "title": "Judgment limit",

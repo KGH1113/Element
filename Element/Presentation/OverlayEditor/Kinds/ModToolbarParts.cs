@@ -8,8 +8,8 @@ using ElementKit;
 using ElementUI;
 using UnityEngine;
 using static Element.Presentation.OverlayEditor.Parts.EditorControls;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.ModEditor;
 
 namespace Element.Presentation.OverlayEditor.Kinds;
 
@@ -39,8 +39,8 @@ internal sealed class ModToolbarParts : IEditorParts
   // Nothing to open without an editing screen: an If that never shows takes no room in a row.
   public View EditButton() =>
     _bar.Editable
-      ? WideButton(L("요소 편집", "Edit element"), "Edit mod element", () => _bar.Edit, 172, 40, ButtonStyle.Prominent)
-        .Hint(L("요소 편집 · 더블클릭, Enter", "Edit element · Double-click, Enter"))
+      ? WideButton(T.Toolbar.EditElement, "Edit mod element", () => _bar.Edit, 172, 40, ButtonStyle.Prominent)
+        .Hint(T.Toolbar.EditElementHint)
       : If(() => false, () => null);
 
   // As wide as its words: "Grow from  Bottom right" doesn't fit a toolbar button's usual width.
@@ -49,7 +49,7 @@ internal sealed class ModToolbarParts : IEditorParts
         HStack(
             spacing: 6,
             Image(ElementIcons.Of(UiIconKind.GrowFrom), 18),
-            Text(L("기준점", "Grow from")).LineLimit(1),
+            Text(T.GrowFrom).LineLimit(1),
             Text(() => _bar.Growth.Value).Foreground(Colors.Muted).LineLimit(1)
           )
           .Padding(new Insets(0, 14, 0, 14))

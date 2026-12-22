@@ -5,6 +5,7 @@ using Element.Application.Layout;
 using Element.Application.Mods;
 using Element.Configuration.Overlay;
 using Element.Domain.Layout;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Fonts;
 using Element.Presentation.Overlay.Mods;
 using Element.Presentation.OverlayEditor.Parts;
@@ -20,8 +21,8 @@ using ElementUI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.ModEditor;
 
 namespace Element.Presentation.OverlayEditor.ModEditor;
 
@@ -148,7 +149,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     return true;
   }
 
-  private string TypeName => L(_type.Info.KoreanName, _type.Info.EnglishName);
+  private string TypeName => Locale.Korean ? _type.Info.KoreanName : _type.Info.EnglishName;
 
   // ---- What Element's parts on the screen reach (IModEditorSurface) ----
 
@@ -252,7 +253,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
       _parent,
       _font,
       _reduceMotion,
-      L(TypeName + " 편집", "Edit " + TypeName),
+      T.Title(name: TypeName),
       () => Close(false, true),
       () => Close(true, true),
       noticesInDock: false,
@@ -266,7 +267,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     _headers = 0;
     _growButton = new PropertyButtonViewModel(
       "Grow from",
-      L("기준점", "Grow from"),
+      T.GrowFrom,
       ToggleGrow,
       value: true,
       icon: UiIconKind.GrowFrom,
@@ -296,7 +297,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     View view = null;
     ViewModel model = null;
     if (fromMod)
-      _guard.Run("laying out its editing screen", () => view = _preview.Instance.RunEditor(Korean, out model));
+      _guard.Run("laying out its editing screen", () => view = _preview.Instance.RunEditor(Locale.Korean, out model));
     if (view != null && Mount(view, model))
       return;
     Mount(EditorParts.StandardEditor(), null);

@@ -135,6 +135,6 @@ for (const [at, { area, used }] of texts)
 if (problems.length > 0) {
   console.error(problems.join('\n'));
   console.error(`\n${problems.length} problem(s) with texts. The rules: docs/process/localization.md`);
-  process.exit(1);
-}
-console.log(`Texts: ${texts.size} in ${areas.length} areas, in both languages, all used, none left in the code.`);
+  // Not process.exit: a long list may still be on its way out.
+  process.exitCode = 1;
+} else console.log(`Texts: ${texts.size} in ${areas.length} areas, in both languages, all used, none left in the code.`);

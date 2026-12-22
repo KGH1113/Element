@@ -329,6 +329,6 @@ if (import.meta.filename === fs.realpathSync(process.argv[1] ?? '')) {
   } catch (problem) {
     if (!(problem instanceof LocaleProblems)) throw problem;
     console.error(problem.problems.join('\n'));
-    process.exit(1);
+    process.exitCode = 1;
   }
 }

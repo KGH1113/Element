@@ -5,13 +5,12 @@
     "contains": "포함"
   },
   "images": {
-    "style": "스타일",
     "fit": "맞추기",
     "fill": "채우기",
-    "stretch": "늘리기"
+    "stretch": "늘이기"
   },
   "header": {
-    "doneHint": "Cmd/Ctrl+Enter나 Esc로도 완료돼요"
+    "doneHint": "Cmd/Ctrl + Enter나 Esc로도 완료돼요"
   },
   "discard": {
     "title": "바뀐 내용을 버릴까요?",
@@ -30,7 +29,6 @@
     "visible": "보이기"
   },
   "grow": {
-    "title": "기준점",
     "heading": "크기가 바뀔 때 고정할 점",
     "automaticCaption": "자동: 놓인 자리에 맞춰요. 지금은 {{point}}에 고정돼요.",
     "fixedCaption": "{{point}}에 고정해요. 화살표 쪽으로 커져요.",

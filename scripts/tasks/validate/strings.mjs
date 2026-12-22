@@ -14,6 +14,7 @@ const element = path.join(root, 'Element');
 // Korean in code that is no text of Element's screens, and why.
 const saved = 'names earlier versions saved in the settings';
 const korean = new Map([
+  ['Element/Presentation/Localization/Particle.cs', 'the grammar of Korean particles'],
   ['Element/Domain/Overlay/Defaults/OverlayElementMigration.cs', saved],
   ['Element/Application/Settings/SettingsMigrator.cs', saved],
   ['Element/Infrastructure/Game/Effects/EffectLevelFilter.cs', "a value of ADOFAI's level files"],

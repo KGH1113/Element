@@ -141,7 +141,7 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
     if (!same || picked != _pickedShown)
     {
       _pickedShown = picked;
-      Set(ref SelectionText, picked == 0 ? "" : T.Layers.Selected(picked));
+      Set(ref SelectionText, picked == 0 ? "" : Strings.Common.SelectedCount(picked));
     }
     // A pick made somewhere else (the canvas, undo) is brought into view; a click in the list stays where it is.
     int hash = SelectionHash();
@@ -373,7 +373,7 @@ internal sealed class KeyViewerLayersViewModel : ViewModel
       ref row.Name,
       !string.IsNullOrWhiteSpace(stat.LayerName) ? stat.LayerName.Trim()
         : row.Kind == KeyViewerLayerKind.Graph ? GraphName(stat.Kind)
-        : row.Kind == KeyViewerLayerKind.Knob ? T.Layers.Knob
+        : row.Kind == KeyViewerLayerKind.Knob ? Strings.Common.Knob
         : row.Kind == KeyViewerLayerKind.Image ? Strings.Common.Image
         : !string.IsNullOrEmpty(label) ? label
         : KeyViewerKeyNames.Stat(stat.Kind)

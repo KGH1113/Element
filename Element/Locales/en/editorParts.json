@@ -5,7 +5,6 @@
     "contains": "Contains"
   },
   "images": {
-    "style": "Style",
     "fit": "Fit",
     "fill": "Fill",
     "stretch": "Stretch"
@@ -30,7 +29,6 @@
     "visible": "Visible"
   },
   "grow": {
-    "title": "Grow from",
     "heading": "Point that stays when the size changes",
     "automaticCaption": "Automatic: follows where it sits. Now: {{point}}.",
     "fixedCaption": "{{point}} stays put. It grows the way the arrows point.",

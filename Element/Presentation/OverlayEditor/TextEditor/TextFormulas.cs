@@ -231,7 +231,7 @@ internal sealed class TextFormulas
         : _fieldSlot == FontKey ? Strings.Common.Font
         : _fieldSlot == OpacityKey ? Strings.Common.Paint.Opacity
         : TextShadow.Owns(_fieldSlot) ? TextShadow.Name(_fieldSlot)
-        : _fieldSlot == GrowFrom.Key ? T.GrowFrom
+        : _fieldSlot == GrowFrom.Key ? Strings.Common.GrowFrom
         : ElementPlace.Owns(_fieldSlot) ? ElementPlace.Name(_fieldSlot)
         : owner == ColorCases.Key ? _color.OwnTitle
         : T.SelectedValue

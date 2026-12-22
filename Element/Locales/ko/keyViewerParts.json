@@ -20,9 +20,8 @@
     "outside": "밖",
     "side": "방향",
     "layout": "배치",
-    "ends": "양끝",
+    "ends": "양 끝",
     "gap": "간격",
-    "style": "스타일",
     "motion": "움직임",
     "scale": "커지는 배율",
     "duration": "시간 (ms)",
@@ -46,7 +45,6 @@
     "title": "요소 추가",
     "key": "키",
     "stat": "통계",
-    "graph": "그래프",
-    "knob": "노브"
+    "graph": "그래프"
   }
 }

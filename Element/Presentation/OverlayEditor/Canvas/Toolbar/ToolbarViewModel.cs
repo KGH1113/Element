@@ -233,7 +233,7 @@ internal sealed class ToolbarViewModel : ViewModel
     {
       _countShown = count;
       _countLanguage = Locale.Version;
-      _countLabel = T.Toolbar.SelectedCount(count);
+      _countLabel = Strings.Common.SelectedCount(count);
     }
     return _countLabel;
   }

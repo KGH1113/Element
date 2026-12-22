@@ -124,7 +124,7 @@ Element의 모든 한국어·영어 문구는 이 표의 말을 써요. 게임�
 | 레이닝 | notes | 눌린 키에서 막대가 흐르는 기능 |
 | 노트 | note | 레이닝의 막대 하나 |
 | 고스트 키 | ghost key | |
-| 저장공간 | storage | 디스크는 `저장 공간`(띄어 씀) / disk space |
+| 저장공간 | storage | 컴퓨터의 것은 `디스크 공간` / disk space |
 | 값 | value | |
 | 함수 | function | 수식·formula라고 하지 않아요 |
 | 조건 | condition | rule 아님 |

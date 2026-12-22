@@ -13,7 +13,6 @@ using Element.Presentation.OverlayEditor.Parts.Formula;
 using Element.Presentation.OverlayEditor.Parts.Property;
 using Element.Presentation.Ui.Theme;
 using UnityEngine;
-using T = Element.Presentation.Localization.Strings.TextEditor;
 
 namespace Element.Presentation.OverlayEditor.TextEditor;
 
@@ -63,11 +62,11 @@ internal sealed class TextShadow
   public static string Name(string key) =>
     key switch
     {
-      OpacityKey => T.Shadow.OpacityName,
-      XKey => T.Shadow.OffsetXName,
-      YKey => T.Shadow.OffsetYName,
-      SizeKey => T.Shadow.ThicknessName,
-      BlurKey => T.Shadow.BlurName,
+      OpacityKey => Strings.Common.Shadow.Opacity,
+      XKey => Strings.Common.Shadow.OffsetX,
+      YKey => Strings.Common.Shadow.OffsetY,
+      SizeKey => Strings.Common.Shadow.Thickness,
+      BlurKey => Strings.Common.Shadow.BlurName,
       _ => null,
     };
 
@@ -115,7 +114,7 @@ internal sealed class TextShadow
     );
     _place = new PropertyButtonViewModel(
       "Text shadow offset",
-      T.Shadow.Offset,
+      Strings.Common.Shadow.Offset,
       () => _formulas.Activate(XKey),
       field: OverlayValueType.Number,
       parts: new[] { _x, _y }
@@ -128,7 +127,7 @@ internal sealed class TextShadow
     );
     _blur = new PropertyButtonViewModel(
       "Text shadow blur",
-      T.Shadow.Blur,
+      Strings.Common.Shadow.Blur,
       () => _formulas.Activate(BlurKey),
       field: OverlayValueType.Number
     );

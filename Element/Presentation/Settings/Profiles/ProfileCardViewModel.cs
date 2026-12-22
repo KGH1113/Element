@@ -62,7 +62,10 @@ internal sealed class ProfileCardViewModel : ViewModel
   {
     Name = name;
     InUse = inUse;
-    Summary = T.Card.Summary(Strings.Common.Elements(summary.Elements), T.Card.Presets(summary.Presets));
+    Summary = T.Card.Summary(
+      elements: Strings.Common.Elements(summary.Elements),
+      presets: T.Card.Presets(summary.Presets)
+    );
   }
 
   [ElementUI.Pure]

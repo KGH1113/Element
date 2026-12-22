@@ -1,4 +1,5 @@
 using System;
+using Element.Presentation.Localization;
 using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.OverlayEditor.Parts;
 using Element.Presentation.Ui.Declarative;
@@ -49,7 +50,7 @@ internal sealed class ModToolbarParts : IEditorParts
         HStack(
             spacing: 6,
             Image(ElementIcons.Of(UiIconKind.GrowFrom), 18),
-            Text(T.GrowFrom).LineLimit(1),
+            Text(Strings.Common.GrowFrom).LineLimit(1),
             Text(() => _bar.Growth.Value).Foreground(Colors.Muted).LineLimit(1)
           )
           .Padding(new Insets(0, 14, 0, 14))

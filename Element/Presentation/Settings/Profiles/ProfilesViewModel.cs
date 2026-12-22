@@ -321,7 +321,7 @@ internal sealed class ProfilesViewModel : SettingsPageViewModel
       Refresh();
     ShowMessage(
       !outcome.Ok ? ProfileProblemText.For(outcome, ProfileAction.Delete)
-        : wasActive ? T.Message.DeletedAndSwitched(NameOf(_profiles.Active), outcome.Name)
+        : wasActive ? T.Message.DeletedAndSwitched(current: NameOf(_profiles.Active), deleted: outcome.Name)
         : T.Message.Deleted(outcome.Name),
       !outcome.Ok
     );

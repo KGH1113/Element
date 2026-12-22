@@ -22,15 +22,13 @@
     "hint": "가져온 프로필에서 쓰는 폰트예요. 대신 쓸 폰트를 고르면 바로 바뀌어요. 그대로 두면 폰트를 설치하거나 추가할 때까지 기본 폰트로 보여요.",
     "choose": "폰트 고르기",
     "listTitle": "대신 쓸 폰트",
-    "mapleStory": "메이플스토리",
-    "builtIn": "기본 제공",
     "overlayDefault": "오버레이 기본값",
     "showingDefault": "기본 폰트로 보이는 중",
     "changedToDefault": "기본 폰트로 바꿨어요",
     "changedTo": "{{name}}{{name|으로/로}} 바꿨어요"
   },
   "dialog": {
-    "importTitle": "가져올 Element 프로필 선택",
+    "importTitle": "가져올 Element 프로필 고르기",
     "exportTitle": "‘{{name}}’ 프로필 내보내기",
     "fileType": "Element 프로필"
   },
@@ -57,9 +55,9 @@
     "newerElement": "더 새로운 Element에서 만든 프로필이에요. Element를 업데이트한 뒤 다시 가져와 주세요.",
     "newerVersion": "Element {{version}}에서 만든 프로필이에요. Element를 업데이트한 뒤 다시 가져와 주세요.",
     "tooLarge": "프로필이라기에는 파일이 너무 커요. 고른 파일이 맞는지 확인해 주세요.",
-    "readFailed": "파일을 열지 못했어요. 내려받기가 끝났는지, 다른 프로그램이 쓰고 있지 않은지 확인해 주세요.",
+    "readFailed": "파일을 열지 못했어요. 파일을 다 받았는지, 다른 프로그램이 쓰고 있지 않은지 확인해 주세요.",
     "writeFailed": "파일을 저장하지 못했어요. 다른 폴더를 골라 다시 내보내 주세요.",
-    "dialogUnavailable": "파일 창을 열지 못했어요. Element를 다시 설치해 주세요. 이유는 UMM 로그에 있어요.",
+    "dialogUnavailable": "파일 선택 창을 열지 못했어요. Element를 다시 설치해 주세요. 이유는 UMM 로그에 있어요.",
     "lastProfile": "하나뿐인 프로필은 삭제할 수 없어요. 새 프로필을 만든 뒤 삭제해 주세요.",
     "missing": "이미 삭제한 프로필이에요.",
     "importDamaged": "프로필 파일이 손상돼서 가져오지 못했어요. 파일을 다시 받아 주세요.",

@@ -18,7 +18,7 @@
     "connecting": "연결 중",
     "reconnecting": "다시 연결 중 {{attempt, number}}/2",
     "checking": "확인 중",
-    "unpacking": "넣는 중",
+    "unpacking": "압축 푸는 중",
     "received": "{{received}} / {{total}} MB",
     "receivedAgain": "다시 받는 중 · {{received}} / {{total}} MB",
     "size": "{{size}} MB"

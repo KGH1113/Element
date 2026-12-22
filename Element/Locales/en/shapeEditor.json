@@ -6,7 +6,6 @@
   "section": {
     "element": "Element"
   },
-  "growFrom": "Grow from",
   "corner": {
     "rounding": "Rounding",
     "roundingOf": "Corner {{number, number}} rounding"
@@ -18,16 +17,6 @@
     "color": "Border color",
     "thickness": "Border thickness",
     "opacity": "Border opacity"
-  },
-  "shadow": {
-    "color": "Shadow color",
-    "opacity": "Shadow opacity",
-    "offset": "Offset",
-    "offsetX": "Shadow offset →",
-    "offsetY": "Shadow offset ↓",
-    "thickness": "Shadow thickness",
-    "blur": "Blur",
-    "blurName": "Shadow blur"
   },
   "image": {
     "tint": "Tint",

@@ -158,7 +158,7 @@ internal static class KeyViewerKeyPages
   private static View VisualRows(KeyViewerColumnParts parts, bool knob)
   {
     KeyViewerColumnViewModel vm = parts.VM;
-    string title = knob ? T.Knob.Title : Strings.Common.Image;
+    string title = knob ? Strings.Common.Knob : Strings.Common.Image;
     View primary = parts.HasImages
       ? parts.ImageRow(Strings.Common.Image, F.IdleImage, F.IdleImageFit, false, false, "visual")
       : Text(T.Images.NoFolder).Font(ElementUI.Font.Caption);
@@ -358,7 +358,7 @@ internal static class KeyViewerKeyPages
       parts.FontRow(Strings.Common.Font, F.Font, ghost),
       Slider(Strings.Common.Measure.Size, parts.Bind(F.FontSize, ghost), 6, 72, 1),
       parts.ColorPair(Strings.Common.Paint.Color, F.IdleText, F.ActiveText, ghost, name + " color"),
-      parts.Letters(T.Look.Style, F.Bold, F.Italic, F.Underline, F.Strikethrough, ghost, name)
+      parts.Letters(Strings.Common.Style, F.Bold, F.Italic, F.Underline, F.Strikethrough, ghost, name)
     );
   }
 
@@ -403,7 +403,7 @@ internal static class KeyViewerKeyPages
 
   [ElementUI.Pure]
   private static string SeveralHeading(int keys, int stats) =>
-    stats == 0 ? T.Heading.Keys(keys) : T.Heading.Selected(keys + stats);
+    stats == 0 ? T.Heading.Keys(keys) : Strings.Common.SelectedCount(keys + stats);
 
   [ElementUI.Pure]
   public static string StatName(KeyViewerStatKind kind) =>

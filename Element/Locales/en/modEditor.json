@@ -1,6 +1,5 @@
 {
   "title": "Edit {{name}}",
-  "growFrom": "Grow from",
   "toolbar": {
     "editElement": "Edit element",
     "editElementHint": "Edit element · Double-click or Enter"

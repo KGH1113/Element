@@ -54,14 +54,12 @@
   },
   "layers": {
     "title": "Elements",
-    "knob": "Knob",
     "graphs": {
       "kps": "KPS graph",
       "averageKps": "Average KPS graph",
       "maxKps": "Max KPS graph",
       "total": "Total graph"
     },
-    "selected": "{{count}} selected",
     "moreBelow": "{{count}} more below"
   }
 }

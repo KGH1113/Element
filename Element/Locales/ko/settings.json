@@ -23,7 +23,7 @@
     "settingsShortcut": "설정 단축키",
     "viewerKeysOnly": "Element 키뷰어의 키만 입력받기",
     "viewerKeysOnlyDetail": "오버레이의 키뷰어에 있는 키만 게임에 입력돼요(고스트 키 제외). ElementNote의 키 제한은 멈춰요.",
-    "noViewerKeys": "키뷰어에 허용할 키가 없어 얼불춤의 키 제한 설정을 따라요. ElementNote의 키 제한은 멈춰 있어요.",
+    "noViewerKeys": "키뷰어에 키가 없어서 얼불춤의 키 제한 설정을 따라요. ElementNote의 키 제한은 멈춰 있어요.",
     "reduceMotion": "움직임 줄이기",
     "reduceMotionDetail": "화면과 스위치가 움직임 없이 바로 바뀌어요.",
     "automaticUpdates": "자동 업데이트"
@@ -31,7 +31,7 @@
   "tweaks": {
     "title": "게임플레이",
     "editor": "에디터 편의 기능",
-    "editorDetail": "선택 정보, 정밀 회전, 이벤트 좌표",
+    "editorDetail": "선택 정보, 정밀 회전, 이벤트 위치",
     "judgment": "판정 표시",
     "judgmentDetail": "화면에 보여 줄 판정을 골라요.",
     "planets": "행성",
@@ -45,7 +45,7 @@
   },
   "shortcut": {
     "prompt": "새 단축키를 눌러 주세요…",
-    "recordHint": "보조 키는 하나까지 함께 누를 수 있어요. Esc를 누르면 취소해요.",
+    "recordHint": "보조 키는 하나까지 함께 누를 수 있어요. Esc를 누르면 취소돼요.",
     "oneModifier": "보조 키는 하나만 눌러 주세요. 예: {{example}}",
     "takenBySettings": "설정 화면을 여는 단축키예요. 다른 키를 눌러 주세요.",
     "takenByPreset": "‘{{name}}’ 프리셋이 이 단축키를 쓰고 있어요. 다른 키를 눌러 주세요."

@@ -267,7 +267,7 @@ internal sealed class ModEditorScreen : IContentEditor, IModEditorSurface
     _headers = 0;
     _growButton = new PropertyButtonViewModel(
       "Grow from",
-      T.GrowFrom,
+      Strings.Common.GrowFrom,
       ToggleGrow,
       value: true,
       icon: UiIconKind.GrowFrom,

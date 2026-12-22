@@ -140,7 +140,7 @@ internal sealed class ToolbarView : View<ToolbarViewModel>
                 HStack(
                     spacing: 6,
                     Image(ElementIcons.Of(UiIconKind.Font), 20),
-                    Text(Strings.Common.DefaultFont).LineLimit(1).Frame(maxWidth: float.PositiveInfinity)
+                    Text(T.Toolbar.Font).LineLimit(1).Frame(maxWidth: float.PositiveInfinity)
                   )
                   .Foreground(Ink(() => VM.Font)),
                 "Default font",

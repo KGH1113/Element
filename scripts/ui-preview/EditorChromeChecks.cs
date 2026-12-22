@@ -497,7 +497,7 @@ namespace Element.Editor
       DockProbe dock = DockOf(editor);
       LineViewModel line = dock.Vm.Line;
       Assert(dock.Owner == GrowFrom.Key && line.Open && !line.Choosing && line.Type == OverlayValueType.Point
-        && line.Name == Strings.EditorParts.Grow.Title && line.Whose == "" && line.Root.Pieces.Length == 1,
+        && line.Name == Strings.Common.GrowFrom && line.Whose == "" && line.Root.Pieces.Length == 1,
         "the grow point opens in the dock like any field, of the point type: " + line.Whose + line.Name);
       Assert(dock.Vm.Method.Value == DockMethod.Points && grow.Button.Active, "a point's input method is the nine points; the field is lit");
       Assert(!DockListed(dock, "Value make-point") && DockListed(dock, "Value make-condition") && !DockListed(dock, "Value combo")

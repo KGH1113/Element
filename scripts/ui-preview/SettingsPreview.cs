@@ -544,7 +544,7 @@ namespace Element.Editor
       Assert(shapeGrow.Value.Contains(Korean(name) ? "자동" : "Auto"), "the grow button says where the shape grows from");
       PropertyButtonViewModel fillOpacity = ShapeColorsOf(shapes).FillOpacityButton, strokeOpacity = ShapeColorsOf(shapes).StrokeOpacityButton;
       PropertyButtonViewModel[] shapeBar = { fillButton, fillOpacity, strokeButton, strokeWidth, strokeOpacity, shapeGrow };
-      string[] shapeLabels = { Strings.Common.Paint.Fill, Strings.Common.Paint.Opacity, Strings.Common.Paint.Color, Strings.Common.Measure.Thickness, Strings.Common.Paint.Opacity, Strings.ShapeEditor.GrowFrom };
+      string[] shapeLabels = { Strings.Common.Paint.Fill, Strings.Common.Paint.Opacity, Strings.Common.Paint.Color, Strings.Common.Measure.Thickness, Strings.Common.Paint.Opacity, Strings.Common.GrowFrom };
       Assert(fillButton.Section.Value == Strings.Common.Paint.Fill && strokeButton.Section.Value == Strings.Common.Paint.Border && shapeGrow.Section.Value == Strings.ShapeEditor.Section.Element
         && shapeBar.Count(row => row.Section.Value.Length > 0) == 3 && shapeBar.All(row => row.IsField),
         "the column is fields in three groups: the fill, the border and the element");
@@ -1085,7 +1085,7 @@ namespace Element.Editor
       Assert(root.GetComponentsInChildren<CanvasOutlineGraphic>(false).All(outline => !Field<bool>(outline, "_handles")),
         "several selected show no resize handles");
       Settle();
-      Assert(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "Selection").text == Strings.Canvas.Toolbar.SelectedCount(2), "the toolbar counts the selection");
+      Assert(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "Selection").text == Strings.Common.SelectedCount(2), "the toolbar counts the selection");
       TMP_InputField scaleInput = ScaleField(editor);
       Assert(!Shown(ToolbarButton(editor, "Edit element")) && Shown(scaleInput) && !scaleInput.interactable
         && scaleInput.text == "—" && !Shown(ByName<TextMeshProUGUI>(Toolbar(editor).Root, "%"))

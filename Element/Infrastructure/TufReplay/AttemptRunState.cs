@@ -8,4 +8,7 @@ internal sealed class AttemptRunState
 {
   public int Attempt;
   public int FullAttempt;
+
+  /// <summary>The best progress the run started with, 0 to 1; null for a run recorded before it was saved.</summary>
+  public float? Best;
 }

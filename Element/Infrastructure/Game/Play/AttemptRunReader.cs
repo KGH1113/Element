@@ -23,7 +23,12 @@ internal sealed class AttemptRunReader : IAttemptRunSource, IDisposable
 
     // Play sets every planet to the start tile's speed before this runs.
     double speed = conductor.song.pitch * player.planetarySystem.speed;
-    run = new AttemptRun(map, new AttemptKey(startFloor, speed), !RDC.auto && !controller.noFail);
+    run = new AttemptRun(
+      map,
+      new AttemptKey(startFloor, speed),
+      !RDC.auto && !controller.noFail,
+      PlayProgressReader.On(startFloor)
+    );
     return true;
   }
 

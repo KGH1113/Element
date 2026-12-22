@@ -42,6 +42,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
   private readonly Action _releaseFallbackGlyphs;
 
   /// <param name="attempts">Null when attempt counting could not start.</param>
+  /// <param name="best">Follows every tile, shown or not, so a play the overlay sits out still sets a record.</param>
   /// <param name="save">Saves the settings; false when they could not be written.</param>
   /// <param name="settingsOpen">The settings window or the layout editor is open.</param>
   public GameEvents(
@@ -50,6 +51,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
     GameplaySession session,
     OverlayRuntime overlay,
     AttemptTracker attempts,
+    ReplayedBest best,
     RecordingModeController recording,
     HitTextHideSync hitTextSync,
     Func<bool> save,
@@ -76,6 +78,7 @@ internal sealed class GameEvents : IGameplayHooks, IRecordingHooks
     _refreshFloor = () =>
     {
       attempts?.MarkPlayed();
+      best.Reach();
       overlay.RefreshFloor();
     };
     _refreshBpm = overlay.RefreshBpm;

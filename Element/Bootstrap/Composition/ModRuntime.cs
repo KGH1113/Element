@@ -51,6 +51,7 @@ internal sealed class ModRuntime : IDisposable
   private RenderSession _render;
   private ReplayRuntime _replays;
   private ReplayedAttempts _replayedAttempts;
+  private ReplayedBest _replayedBest;
   private TufReplayApi _tufReplay;
   private readonly OfflineRender _offlineRender = new();
   private RecordingModeController _recordingMode;
@@ -145,15 +146,18 @@ internal sealed class ModRuntime : IDisposable
       _sceneHooked = true;
       KeyboardChatterBlockerCheck.WarnIfLoaded(_main.LogWarning);
 
-      _attempts = CreateAttemptTracker();
-      // During TUFReplay's replays and renders the overlay shows the run's recorded attempts.
+      PlayProgressReader progress = new();
+      _attempts = CreateAttemptTracker(progress, out BestTracker best);
+      // During TUFReplay's replays and renders the overlay shows the run's recorded attempts and best.
       _replayedAttempts = new ReplayedAttempts(_attempts);
+      _replayedBest = new ReplayedBest(best, progress);
       _tufReplay = new TufReplayApi();
       _viewerCounts = new KeyViewerCountFile(_main.Path, _main.LogException);
       _overlay = new OverlayRuntime(
         _main,
         framesPerSecond => _events?.OnTimeTick(framesPerSecond),
         _replayedAttempts,
+        _replayedBest,
         _offlineRender,
         _viewerCounts.Counts
       );
@@ -202,6 +206,7 @@ internal sealed class ModRuntime : IDisposable
         _session,
         _overlay,
         _attempts,
+        _replayedBest,
         _recordingMode,
         _hitTextSync,
         () => _settingsUi?.Save() == true,
@@ -467,7 +472,7 @@ internal sealed class ModRuntime : IDisposable
     {
       new(
         AttemptRunStateProvider.Id,
-        new AttemptRunStateProvider(_attempts, _replayedAttempts, () => _overlay?.RefreshAll())
+        new AttemptRunStateProvider(_attempts, _replayedAttempts, _replayedBest, () => _overlay?.RefreshAll())
       ),
       new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_viewerCounts.Counts, _overlayKeys)),
     };
@@ -495,17 +500,22 @@ internal sealed class ModRuntime : IDisposable
   }
 
   // Counting is optional: a failure here leaves the rest of the mod running.
-  private AttemptTracker CreateAttemptTracker()
+  private AttemptTracker CreateAttemptTracker(IPlayProgressSource progress, out BestTracker best)
   {
+    best = null;
     try
     {
       _attemptRuns = new AttemptRunReader();
-      return new AttemptTracker(
+      BestTracker bests = new(progress, new BestFileStore(_main.Path, _main.LogException, _main.LogWarning));
+      AttemptTracker attempts = new(
         _attemptRuns,
         new AttemptFileStore(_main.Path, _main.LogException, _main.LogWarning),
         AttemptCounter.Rules,
-        _main.LogException
+        _main.LogException,
+        bests
       );
+      best = bests;
+      return attempts;
     }
     catch (Exception exception)
     {

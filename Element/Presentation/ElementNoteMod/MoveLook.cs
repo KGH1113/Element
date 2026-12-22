@@ -1,5 +1,7 @@
 using Element.Application.ElementNoteMod;
 using Element.Presentation.Ui.Graphics;
+using Common = Element.Presentation.Localization.Strings.Common;
+using T = Element.Presentation.Localization.Strings.ElementNoteMod;
 
 namespace Element.Presentation.ElementNoteMod;
 
@@ -30,12 +32,12 @@ internal static class MoveLook
   public static string Title(in MoveSnapshot now) =>
     now.Step switch
     {
-      ElementNoteModStep.Installing => MoveWords.InstallingTitle,
-      ElementNoteModStep.Installed => MoveWords.RestartTitle,
+      ElementNoteModStep.Installing => T.Titles.Installing,
+      ElementNoteModStep.Installed => T.Titles.Restart,
       ElementNoteModStep.Failed => now.Problem == ElementNoteModProblem.LayoutNotSaved
-        ? MoveWords.InstalledTitle
-        : MoveWords.StoppedTitle,
-      _ => MoveWords.AskTitle,
+        ? T.Titles.Installed
+        : T.Titles.Stopped,
+      _ => T.Titles.Ask,
     };
 
   public static MoveRowState Row(in MoveSnapshot now, int row)
@@ -63,8 +65,8 @@ internal static class MoveLook
       MoveRowState.Done => UiIconKind.Check,
       MoveRowState.Bad => UiIconKind.Close,
       _ => row == Download ? UiIconKind.Download
-        : row == Viewers ? UiIconKind.Spot
-        : UiIconKind.Reset,
+      : row == Viewers ? UiIconKind.Spot
+      : UiIconKind.Reset,
     };
 
   public static string RowText(in MoveSnapshot now, int row) =>
@@ -86,14 +88,14 @@ internal static class MoveLook
       case MoveRowState.Active:
         return now.Stage switch
         {
-          ElementNoteModStage.Connecting => MoveWords.Connecting,
-          ElementNoteModStage.Reconnecting => MoveWords.Reconnecting(now.Attempt),
-          ElementNoteModStage.Checking => MoveWords.Checking,
-          ElementNoteModStage.Unpacking => MoveWords.Unpacking,
+          ElementNoteModStage.Connecting => T.Status.Connecting,
+          ElementNoteModStage.Reconnecting => T.Status.Reconnecting(now.Attempt),
+          ElementNoteModStage.Checking => T.Status.Checking,
+          ElementNoteModStage.Unpacking => T.Status.Unpacking,
           _ => MoveWords.Bytes(now.Received, now.Total, now.Again),
         };
       default:
-        return MoveWords.Source;
+        return MoveWords.GitHub;
     }
   }
 
@@ -115,7 +117,10 @@ internal static class MoveLook
   {
     if (now.Step == ElementNoteModStep.Installed || now.Problem == ElementNoteModProblem.LayoutNotSaved)
       return 1;
-    if (now.Step == ElementNoteModStep.Installing && now.Stage is ElementNoteModStage.Checking or ElementNoteModStage.Unpacking)
+    if (
+      now.Step == ElementNoteModStep.Installing
+      && now.Stage is ElementNoteModStage.Checking or ElementNoteModStage.Unpacking
+    )
       return 1;
     if (now.Step == ElementNoteModStep.Failed && now.Failure != null)
       return now.Failure.Total > 0 ? Clamp((float)now.Failure.Received / now.Failure.Total) : 0;
@@ -218,7 +223,18 @@ internal static class MoveLook
           break;
       }
     }
-    return new MoveRoutePicture(fill, cut, head, waits, github, internet, computer, githubIcon, internetIcon, computerIcon);
+    return new MoveRoutePicture(
+      fill,
+      cut,
+      head,
+      waits,
+      github,
+      internet,
+      computer,
+      githubIcon,
+      internetIcon,
+      computerIcon
+    );
   }
 
   /// <summary>The words under each stop: its name, or what broke there.</summary>
@@ -226,18 +242,18 @@ internal static class MoveLook
   {
     ElementNoteModProblem? problem = now.Problem;
     if (node == Internet)
-      return problem == ElementNoteModProblem.Offline ? MoveWords.NoNetwork : MoveWords.Internet;
+      return problem == ElementNoteModProblem.Offline ? T.Places.NoNetwork : T.Places.Internet;
     if (node == GitHub)
       return MoveWords.GitHub;
     return problem switch
     {
-      ElementNoteModProblem.ClockWrong => MoveWords.Clock,
+      ElementNoteModProblem.ClockWrong => T.Places.Clock,
       ElementNoteModProblem.ElementTooOld => MoveWords.Element,
-      ElementNoteModProblem.Damaged => MoveWords.Downloaded,
+      ElementNoteModProblem.Damaged => T.Places.DownloadedFile,
       ElementNoteModProblem.DiskFull => MoveWords.Drive(now.Failure?.Drive),
-      ElementNoteModProblem.FolderLocked => MoveWords.ModsFolder,
-      ElementNoteModProblem.AntivirusRemoved => MoveWords.Antivirus,
-      _ => MoveWords.ThisComputer,
+      ElementNoteModProblem.FolderLocked => T.Places.ModsFolder,
+      ElementNoteModProblem.AntivirusRemoved => T.Places.Antivirus,
+      _ => T.Places.ThisComputer,
     };
   }
 
@@ -283,18 +299,18 @@ internal static class MoveLook
   public static string Label(MoveAction action, in MoveSnapshot now) =>
     action switch
     {
-      MoveAction.Later => MoveWords.Later,
-      MoveAction.Install => MoveWords.Install,
-      MoveAction.Cancel => MoveWords.Cancel,
-      MoveAction.Close => MoveWords.Close,
-      MoveAction.Continue => MoveWords.Continue,
+      MoveAction.Later => T.Buttons.Later,
+      MoveAction.Install => T.Buttons.Install,
+      MoveAction.Cancel => Common.Cancel,
+      MoveAction.Close => Common.Close,
+      MoveAction.Continue => T.Buttons.Continue,
       MoveAction.Retry => now.Problem == ElementNoteModProblem.SiteTrouble && now.Wait > 0
         ? MoveWords.RetryIn(now.Wait)
-        : MoveWords.Retry,
-      MoveAction.Resume => MoveWords.Resume,
-      MoveAction.Redownload => MoveWords.Redownload,
-      MoveAction.Quit => MoveWords.Quit,
-      MoveAction.Resave => MoveWords.Resave,
+        : T.Buttons.Retry,
+      MoveAction.Resume => T.Buttons.Resume,
+      MoveAction.Redownload => T.Buttons.Redownload,
+      MoveAction.Quit => T.Buttons.Quit,
+      MoveAction.Resave => T.Buttons.Resave,
       _ => "",
     };
 
@@ -313,5 +329,8 @@ internal static class MoveLook
       _ => UiIconKind.Monitor,
     };
 
-  private static float Clamp(float value) => value < 0 ? 0 : value > 1 ? 1 : value;
+  private static float Clamp(float value) =>
+    value < 0 ? 0
+    : value > 1 ? 1
+    : value;
 }

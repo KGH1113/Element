@@ -3,6 +3,7 @@ using System.IO;
 using Element.Application.ElementNoteMod;
 using Element.Configuration;
 using Element.Presentation.ElementNoteMod;
+using Element.Presentation.Localization;
 using Element.Presentation.Ui.Theme;
 using TMPro;
 using UnityEditor;
@@ -41,7 +42,7 @@ namespace Element.Editor
     {
       public string Name;
       public Action<PreviewInstall> Set;
-      public string[] Korean, English;
+      public Func<string[]> Words;
     }
 
     private const long Package = 40_475_000;
@@ -69,33 +70,34 @@ namespace Element.Editor
     private static MoveFrame[] MoveFrames() =>
       new[]
       {
-        Frame("ask", i => { }, new[] { "ElementNote 키뷰어가", "ElementNoteMod 받기", "키뷰어를 쓰던 자리에", "손 · 발", "나중에", "ElementNoteMod 설치" }, new[] { "moved to ElementNoteMod", "Later", "Install ElementNoteMod" }),
-        Frame("connecting", i => Installing(i, ElementNoteModStage.Connecting, 0), new[] { "ElementNoteMod 설치 중", "연결 중", "GitHub", "인터넷", "이 컴퓨터", "취소" }, new[] { "Connecting", "Internet", "This computer", "Cancel" }),
-        Frame("downloading", i => Installing(i, ElementNoteModStage.Downloading, .624), new[] { "24.1 / 38.6 MB", "취소" }, new[] { "24.1 / 38.6 MB" }),
-        Frame("reconnecting", i => { Installing(i, ElementNoteModStage.Reconnecting, .624); i.Attempt = 1; }, new[] { "다시 연결 중 1/2" }, new[] { "Reconnecting 1/2" }),
-        Frame("unpacking", i => Installing(i, ElementNoteModStage.Unpacking, 1), new[] { "넣는 중" }, new[] { "Unpacking" }),
-        Frame("installed", i => { i.Step = ElementNoteModStep.Installed; i.Received = Package; }, new[] { "얼불춤을 다시 켜주세요", "38.6 MB", "계속하기", "얼불춤 끄기" }, new[] { "Please restart ADOFAI", "Continue", "Quit ADOFAI" }),
-        Failed("offline", ElementNoteModProblem.Offline, 0, ElementNoteModStage.Connecting, new[] { "인터넷이 끊겨 있어요", "연결되면 바로 이어서 받아요", "연결 없음", "닫기" }, new[] { "You're offline", "No network" }),
-        Failed("blocked", ElementNoteModProblem.SiteBlocked, 0, ElementNoteModStage.Connecting, new[] { "GitHub에 들어가지 못했어요", "다시 시도" }, new[] { "Couldn't reach GitHub", "Try again" }),
-        Failed("clock", ElementNoteModProblem.ClockWrong, 0, ElementNoteModStage.Connecting, new[] { "컴퓨터 시계가 맞지 않아요", "시계" }, new[] { "Your computer's clock is off", "Clock" }),
-        Failed("interrupted", ElementNoteModProblem.Interrupted, .624, ElementNoteModStage.Downloading, new[] { "받는 중에 연결이 끊겼어요", "24.1 MB까지 받아 두었어요", "이어 받기" }, new[] { "The download was cut off", "24.1 MB is saved", "Resume" }),
-        Frame("trouble", i => Fail(i, new ElementNoteModFailure(ElementNoteModProblem.SiteTrouble) { RetryAt = DateTime.UtcNow.AddSeconds(160.5), Stage = ElementNoteModStage.Connecting }, 0), new[] { "GitHub에 잠깐 문제가 생겼어요", "2분 41초 뒤에 다시 받을 수 있어요", "다시 시도 2:41" }, new[] { "GitHub is having trouble", "Try again 2:41" }),
-        Failed("missing", ElementNoteModProblem.NotPublished, 0, ElementNoteModStage.Connecting, new[] { "아직 ElementNoteMod가 올라오지 않았어요", "닫기" }, new[] { "ElementNoteMod isn't out yet", "Close" }),
-        Failed("mismatch", ElementNoteModProblem.NoMatchingVersion, 0, ElementNoteModStage.Connecting, new[] { "이 Element에 맞는 파일이 아직 없어요" }, new[] { "No ElementNoteMod fits this Element yet" }),
-        Failed("old", ElementNoteModProblem.ElementTooOld, 0, ElementNoteModStage.Connecting, new[] { "Element를 업데이트하면 받을 수 있어요", "얼불춤 끄기" }, new[] { "Update Element to get it", "Quit ADOFAI" }),
-        Failed("damaged", ElementNoteModProblem.Damaged, 1, ElementNoteModStage.Checking, new[] { "받은 파일이 망가져 있었어요", "받은 파일", "다시 받기" }, new[] { "The download arrived broken", "Download again" }),
-        Frame("disk", i => Fail(i, new ElementNoteModFailure(ElementNoteModProblem.DiskFull) { NeededBytes = 120L * 1024 * 1024, Drive = "C", Stage = ElementNoteModStage.Connecting }, 0), new[] { "저장 공간이 모자라요", "C 드라이브를 120 MB 비우면 설치할 수 있어요", "C 드라이브" }, new[] { "Not enough space", "Free up 120 MB on drive C to install", "Drive C" }),
-        Failed("locked", ElementNoteModProblem.FolderLocked, 0, ElementNoteModStage.Connecting, new[] { "Mods 폴더에 파일을 넣을 수 없어요", "Mods 폴더" }, new[] { "Files can't go into the Mods folder", "Mods folder" }),
-        Failed("antivirus", ElementNoteModProblem.AntivirusRemoved, 1, ElementNoteModStage.Unpacking, new[] { "백신이 ElementNoteMod 파일을 지웠어요", "백신" }, new[] { "Your antivirus removed ElementNoteMod", "Antivirus" }),
-        Failed("layout", ElementNoteModProblem.LayoutNotSaved, 1, ElementNoteModStage.Unpacking, new[] { "ElementNoteMod를 설치했어요", "키뷰어 위치를 저장하지 못했어요", "위치만 다시 저장할 수 있어요", "계속하기", "위치 다시 저장" }, new[] { "ElementNoteMod is installed", "Save again" }),
-        Frame("other", i => Fail(i, new ElementNoteModFailure(ElementNoteModProblem.Unknown) { Details = "Downloading: IOException: The pipe broke.", Stage = ElementNoteModStage.Downloading }, .3), new[] { "ElementNoteMod를 설치하지 못했어요", "오류 내용을 복사해서 물어볼 수 있어요" }, new[] { "Couldn't install ElementNoteMod" }),
+        Frame("ask", i => { }, () => new[] { Strings.ElementNoteMod.Titles.Ask, Strings.ElementNoteMod.Steps.Download, Strings.ElementNoteMod.Steps.Viewers, Strings.ElementNoteMod.Status.HandAndFoot, Strings.ElementNoteMod.Buttons.Later, Strings.ElementNoteMod.Buttons.Install }),
+        Frame("connecting", i => Installing(i, ElementNoteModStage.Connecting, 0), () => new[] { Strings.ElementNoteMod.Titles.Installing, Strings.ElementNoteMod.Status.Connecting, "GitHub", Strings.ElementNoteMod.Places.Internet, Strings.ElementNoteMod.Places.ThisComputer, Strings.Common.Cancel }),
+        Frame("downloading", i => Installing(i, ElementNoteModStage.Downloading, .624), () => new[] { Strings.ElementNoteMod.Status.Received(received: "24.1", total: "38.6"), Strings.Common.Cancel }),
+        Frame("reconnecting", i => { Installing(i, ElementNoteModStage.Reconnecting, .624); i.Attempt = 1; }, () => new[] { Strings.ElementNoteMod.Status.Reconnecting(1) }),
+        Frame("retrying", i => { Installing(i, ElementNoteModStage.Downloading, .624); i.Again = true; }, () => new[] { Strings.ElementNoteMod.Status.ReceivedAgain(received: "24.1", total: "38.6") }),
+        Frame("unpacking", i => Installing(i, ElementNoteModStage.Unpacking, 1), () => new[] { Strings.ElementNoteMod.Status.Unpacking }),
+        Frame("installed", i => { i.Step = ElementNoteModStep.Installed; i.Received = Package; }, () => new[] { Strings.ElementNoteMod.Titles.Restart, Strings.ElementNoteMod.Status.Size("38.6"), Strings.ElementNoteMod.Buttons.Continue, Strings.ElementNoteMod.Buttons.Quit }),
+        Failed("offline", ElementNoteModProblem.Offline, 0, ElementNoteModStage.Connecting, () => new[] { Strings.ElementNoteMod.Failures.Offline, Strings.ElementNoteMod.Advice.Offline, Strings.ElementNoteMod.Places.NoNetwork, Strings.Common.Close }),
+        Failed("blocked", ElementNoteModProblem.SiteBlocked, 0, ElementNoteModStage.Connecting, () => new[] { Strings.ElementNoteMod.Failures.SiteBlocked, Strings.ElementNoteMod.Advice.SiteBlocked, Strings.ElementNoteMod.Buttons.Retry }),
+        Failed("clock", ElementNoteModProblem.ClockWrong, 0, ElementNoteModStage.Connecting, () => new[] { Strings.ElementNoteMod.Failures.ClockWrong, Strings.ElementNoteMod.Advice.ClockWrong, Strings.ElementNoteMod.Places.Clock }),
+        Failed("interrupted", ElementNoteModProblem.Interrupted, .624, ElementNoteModStage.Downloading, () => new[] { Strings.ElementNoteMod.Failures.Interrupted, Strings.ElementNoteMod.Advice.Interrupted("24.1"), Strings.ElementNoteMod.Buttons.Resume }),
+        Frame("trouble", i => Fail(i, new ElementNoteModFailure(ElementNoteModProblem.SiteTrouble) { RetryAt = DateTime.UtcNow.AddSeconds(160.5), Stage = ElementNoteModStage.Connecting }, 0), () => new[] { Strings.ElementNoteMod.Failures.SiteTrouble, Strings.ElementNoteMod.Times.MinutesAndSeconds(minutes: 2, seconds: 41), Strings.ElementNoteMod.Buttons.RetryIn("2:41") }),
+        Failed("missing", ElementNoteModProblem.NotPublished, 0, ElementNoteModStage.Connecting, () => new[] { Strings.ElementNoteMod.Failures.NotPublished, Strings.ElementNoteMod.Advice.NotPublished, Strings.Common.Close }),
+        Failed("mismatch", ElementNoteModProblem.NoMatchingVersion, 0, ElementNoteModStage.Connecting, () => new[] { Strings.ElementNoteMod.Failures.NoMatchingVersion, Strings.ElementNoteMod.Advice.NoMatchingVersion }),
+        Failed("old", ElementNoteModProblem.ElementTooOld, 0, ElementNoteModStage.Connecting, () => new[] { Strings.ElementNoteMod.Failures.ElementTooOld, Strings.ElementNoteMod.Advice.ElementTooOld, Strings.ElementNoteMod.Buttons.Quit }),
+        Failed("damaged", ElementNoteModProblem.Damaged, 1, ElementNoteModStage.Checking, () => new[] { Strings.ElementNoteMod.Failures.Damaged, Strings.ElementNoteMod.Places.DownloadedFile, Strings.ElementNoteMod.Buttons.Redownload }),
+        Frame("disk", i => Fail(i, new ElementNoteModFailure(ElementNoteModProblem.DiskFull) { NeededBytes = 120L * 1024 * 1024, Drive = "C", Stage = ElementNoteModStage.Connecting }, 0), () => new[] { Strings.ElementNoteMod.Failures.DiskFull, Strings.ElementNoteMod.Advice.DiskFullDrive(amount: "120", drive: "C"), Strings.ElementNoteMod.Places.Drive("C") }),
+        Failed("locked", ElementNoteModProblem.FolderLocked, 0, ElementNoteModStage.Connecting, () => new[] { Strings.ElementNoteMod.Failures.FolderLocked, Strings.ElementNoteMod.Advice.FolderLockedWindows, Strings.ElementNoteMod.Places.ModsFolder }),
+        Failed("antivirus", ElementNoteModProblem.AntivirusRemoved, 1, ElementNoteModStage.Unpacking, () => new[] { Strings.ElementNoteMod.Failures.AntivirusRemoved, Strings.ElementNoteMod.Advice.AntivirusRemoved, Strings.ElementNoteMod.Places.Antivirus }),
+        Failed("layout", ElementNoteModProblem.LayoutNotSaved, 1, ElementNoteModStage.Unpacking, () => new[] { Strings.ElementNoteMod.Titles.Installed, Strings.ElementNoteMod.Failures.LayoutNotSaved, Strings.ElementNoteMod.Advice.LayoutNotSaved, Strings.ElementNoteMod.Buttons.Continue, Strings.ElementNoteMod.Buttons.Resave }),
+        Frame("other", i => Fail(i, new ElementNoteModFailure(ElementNoteModProblem.Unknown) { Details = "Downloading: IOException: The pipe broke.", Stage = ElementNoteModStage.Downloading }, .3), () => new[] { Strings.ElementNoteMod.Failures.Unknown, Strings.ElementNoteMod.Advice.Unknown }),
       };
 
-    private static MoveFrame Frame(string name, Action<PreviewInstall> set, string[] korean, string[] english) =>
-      new MoveFrame { Name = name, Set = set, Korean = korean, English = english };
+    private static MoveFrame Frame(string name, Action<PreviewInstall> set, Func<string[]> words) =>
+      new MoveFrame { Name = name, Set = set, Words = words };
 
-    private static MoveFrame Failed(string name, ElementNoteModProblem problem, double fraction, ElementNoteModStage stage, string[] korean, string[] english) =>
-      Frame(name, i => Fail(i, new ElementNoteModFailure(problem) { Stage = stage }, fraction), korean, english);
+    private static MoveFrame Failed(string name, ElementNoteModProblem problem, double fraction, ElementNoteModStage stage, Func<string[]> words) =>
+      Frame(name, i => Fail(i, new ElementNoteModFailure(problem) { Stage = stage }, fraction), words);
 
     private static void Installing(PreviewInstall install, ElementNoteModStage stage, double fraction)
     {
@@ -141,7 +143,7 @@ namespace Element.Editor
       bool korean = language == SystemLanguage.Korean;
       if (korean)
         CheckWordBreaks(card, name);
-      foreach (string expected in korean ? frame.Korean : frame.English)
+      foreach (string expected in frame.Words())
         Assert(words.Contains(expected), name + ": shows \"" + expected + "\": " + words.Replace("\n", " | "));
       CheckMoveButtons(screen, install, name);
       UiTidyAudit.Inspect(name);

@@ -2,6 +2,7 @@ using System;
 using System.Linq.Expressions;
 using Element.Configuration.KeyViewer;
 using Element.Configuration.Overlay;
+using Element.Presentation.Localization;
 using Element.Presentation.Overlay.Elements;
 using Element.Presentation.OverlayEditor.ModEditor;
 using Element.Presentation.OverlayEditor.Parts.Dock.Images;
@@ -11,10 +12,10 @@ using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
 using UnityEngine;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
 using Font = ElementUI.Font;
 using Row = Element.Presentation.OverlayEditor.Parts.Inspector.InspectorRowStyle;
+using T = Element.Presentation.Localization.Strings.KeyViewerKeys;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -200,8 +201,8 @@ internal sealed class KeyViewerColumnParts
         Spacer(minLength: 8),
         HStack(
           4,
-          Swatch(L("평소", "Idle"), title, idle, ghost, false, name + " idle"),
-          Swatch(L("누를 때", "Pressed"), title, active, ghost, true, name + " pressed")
+          Swatch(T.Images.Idle, title, idle, ghost, false, name + " idle"),
+          Swatch(T.Images.Pressed, title, active, ghost, true, name + " pressed")
         )
       )
       .Padding(new Insets(0, 0, 0, 6))
@@ -434,14 +435,13 @@ internal sealed class KeyViewerColumnParts
     KeyViewerColumnViewModel vm = _vm;
     KeyViewerColumnEdit edit = _vm.Edit;
     int mine = ghost ? 1 : 0;
-    string waiting = L("키를 누르세요", "Press a key");
     UiColor waitingInk = UiPalette.SoftAccent;
     return Button(
         Row.Of(
           Row.Icon(UiIconKind.Keyboard, () => Colors.Foreground),
-          Row.Name(L("입력", "Input"), () => Colors.Foreground),
+          Row.Name(T.Key.Input, () => Colors.Foreground),
           false,
-          UI.Text(() => Cap(vm.Recording.Value == mine, waiting, edit.Binding(ghost)))
+          UI.Text(() => Cap(vm.Recording.Value == mine, edit.Binding(ghost)))
             .Font(Font.Caption.Sized(12))
             .Foreground(() => vm.Recording.Value == mine ? waitingInk : Colors.Foreground)
             .LineLimit(1)
@@ -484,20 +484,20 @@ internal sealed class KeyViewerColumnParts
 
   [ElementUI.Pure]
   private static string ColorName(KeyViewerColor color) =>
-    (color.Highlight ? L("하이라이트", "Highlight") : "#" + ColorUtility.ToHtmlStringRGB(color.Custom))
+    (color.Highlight ? Strings.Common.Paint.Highlight : "#" + ColorUtility.ToHtmlStringRGB(color.Custom))
     + (color.a < .995f ? "  " + Mathf.RoundToInt(color.a * 100) + "%" : "");
 
   [ElementUI.Pure]
-  private static string Cap(bool recording, string waiting, string binding) =>
-    recording ? waiting
-    : string.IsNullOrEmpty(binding) ? L("없음", "None")
+  private static string Cap(bool recording, string binding) =>
+    recording ? T.Key.Press
+    : string.IsNullOrEmpty(binding) ? Strings.Common.None
     : binding;
 
   [ElementUI.Pure]
   private static string ImageName(string image)
   {
     if (string.IsNullOrEmpty(image))
-      return L("없음", "None");
+      return Strings.Common.None;
     return image.Length > 16 ? image.Substring(0, 15) + "…" : image;
   }
 }

@@ -4,8 +4,8 @@ using Element.Presentation.Ui.Declarative.Controls;
 using Element.Presentation.Ui.Graphics;
 using Element.Presentation.Ui.Theme;
 using ElementUI;
-using static Element.Presentation.Ui.Theme.UiLocale;
 using static ElementUI.UI;
+using T = Element.Presentation.Localization.Strings.KeyViewerKeys;
 
 namespace Element.Presentation.OverlayEditor.KeyViewerEditor.Column;
 
@@ -28,14 +28,14 @@ internal static class KeyViewerArrangeView
 
     return HStack(
       4,
-      Item(UiIconKind.AlignLeft, L("왼쪽 정렬", "Align left"), LayoutAlignment.Left),
-      Item(UiIconKind.AlignCenter, L("가로 가운데 정렬", "Center horizontally"), LayoutAlignment.Center),
-      Item(UiIconKind.AlignRight, L("오른쪽 정렬", "Align right"), LayoutAlignment.Right),
-      Item(UiIconKind.AlignTop, L("위쪽 정렬", "Align top"), LayoutAlignment.Top),
-      Item(UiIconKind.AlignMiddle, L("세로 가운데 정렬", "Center vertically"), LayoutAlignment.Middle),
-      Item(UiIconKind.AlignBottom, L("아래쪽 정렬", "Align bottom"), LayoutAlignment.Bottom),
-      Item(UiIconKind.DistributeHorizontal, L("가로 간격 맞추기", "Space horizontally"), null, true),
-      Item(UiIconKind.DistributeVertical, L("세로 간격 맞추기", "Space vertically"))
+      Item(UiIconKind.AlignLeft, T.Arrange.Left, LayoutAlignment.Left),
+      Item(UiIconKind.AlignCenter, T.Arrange.Center, LayoutAlignment.Center),
+      Item(UiIconKind.AlignRight, T.Arrange.Right, LayoutAlignment.Right),
+      Item(UiIconKind.AlignTop, T.Arrange.Top, LayoutAlignment.Top),
+      Item(UiIconKind.AlignMiddle, T.Arrange.Middle, LayoutAlignment.Middle),
+      Item(UiIconKind.AlignBottom, T.Arrange.Bottom, LayoutAlignment.Bottom),
+      Item(UiIconKind.DistributeHorizontal, T.Arrange.Across, null, true),
+      Item(UiIconKind.DistributeVertical, T.Arrange.Down)
     );
   }
 }

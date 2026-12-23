@@ -12,19 +12,25 @@ namespace Element.Infrastructure.ElementNoteMod;
 
 /// <summary>
 /// ElementNoteMod in the game's Mods folder, as its package stages it:
-/// <c>ElementNoteMod/</c> with ElementNoteMod.dll, Info.json, the ADOFAI-IPC
-/// runtime and ElementNote. A package is unpacked beside the Mods folder's
-/// mods and moved in whole, so UMM never finds half a mod.
+/// <c>ElementNoteMod/</c> with Info.json, the ADOFAI-IPC runtime and
+/// <c>Runtime/</c>, which holds its launcher and each version with its
+/// ElementNote. A package is unpacked beside the Mods folder's mods and moved
+/// in whole, so UMM never finds half a mod.
 /// </summary>
 /// <remarks>
 /// Everything it leaves beside the mods while it works (downloads, unpacked
 /// packages, a set-aside broken folder) starts with <c>.ElementNoteMod-</c>;
 /// the next download sweeps what a closed game left behind.
 /// </remarks>
-internal sealed class ModsFolderElementNoteMod : IElementNoteModFolder
+internal sealed class ModsFolderElementNoteMod : IElementNoteModUpgradeFolder
 {
   public const string ModId = "ElementNoteMod";
   private const string Prefix = "." + ModId + "-";
+  private const string InfoFile = "Info.json";
+  private const string RuntimeFolder = "Runtime";
+
+  // Where Info.json points UMM once ElementNoteMod starts through its launcher, which updates it.
+  private const string Launchers = RuntimeFolder + "/launchers/";
   private const long MaximumUnpackedBytes = 512L * 1024 * 1024;
 
   // A file another program holds for a moment (an antivirus scanning it) is tried again for this long.
@@ -47,6 +53,8 @@ internal sealed class ModsFolderElementNoteMod : IElementNoteModFolder
   private string Target => Path.Combine(_mods, ModId);
 
   public bool IsInstalled => Loads(Target);
+
+  public bool NeedsUpgrade => Loads(Target) && !StartsLauncher(Target);
 
   public string NewDownload()
   {
@@ -80,8 +88,19 @@ internal sealed class ModsFolderElementNoteMod : IElementNoteModFolder
   public void Install(string archive)
   {
     // Put there some other way while this one downloaded: done.
-    if (IsInstalled)
-      return;
+    if (!IsInstalled)
+      Unpacked(archive, MoveIn);
+  }
+
+  public void Upgrade(string archive)
+  {
+    if (NeedsUpgrade)
+      Unpacked(archive, MoveVersionIn);
+  }
+
+  // Unpacks a package beside the mods and hands its checked ElementNoteMod folder on.
+  private void Unpacked(string archive, Action<string> use)
+  {
     List<string> files = FilesIn(archive, out long size);
     string unpacked = Path.Combine(_mods, Prefix + Guid.NewGuid().ToString("N"));
     try
@@ -96,7 +115,7 @@ internal sealed class ModsFolderElementNoteMod : IElementNoteModFolder
             file + " disappeared right after it was unpacked; an antivirus may have taken it."
           );
       Validate(mod);
-      MoveIn(mod);
+      use(mod);
     }
     finally
     {
@@ -164,32 +183,57 @@ internal sealed class ModsFolderElementNoteMod : IElementNoteModFolder
   }
 
   // The unpacked mod takes ElementNoteMod's place, a broken earlier folder set aside rather than deleted.
-  private void MoveIn(string mod)
+  private void MoveIn(string mod) =>
+    Patiently(() =>
+    {
+      if (IsInstalled)
+        return;
+      string aside = null;
+      if (Directory.Exists(Target))
+      {
+        aside = Path.Combine(_mods, Prefix + "old-" + Guid.NewGuid().ToString("N"));
+        Directory.Move(Target, aside);
+      }
+      try
+      {
+        Directory.Move(mod, Target);
+      }
+      catch
+      {
+        if (aside != null && !Directory.Exists(Target))
+          Directory.Move(aside, Target);
+        throw;
+      }
+      if (aside != null)
+        Discard(aside);
+    });
+
+  // The unpacked version goes in beside the one that runs now, whose files are in
+  // use. UMM reads Info.json at the next start only, so it goes last: until then
+  // nothing has changed for the player. The launcher it names clears the old files
+  // away; Settings.xml and Profiles are where they were.
+  private void MoveVersionIn(string mod)
+  {
+    if (!StartsLauncher(mod))
+      throw Broken("The ElementNoteMod package can't update itself.");
+    string runtime = Path.Combine(Target, RuntimeFolder);
+    Patiently(() =>
+    {
+      // Left by an upgrade a closed game cut off; nothing starts it yet.
+      Discard(runtime);
+      Directory.Move(Path.Combine(mod, RuntimeFolder), runtime);
+    });
+    Patiently(() => AtomicFile.Copy(Path.Combine(mod, InfoFile), Path.Combine(Target, InfoFile)));
+  }
+
+  // Moves files, waiting out a program that holds one for a moment.
+  private void Patiently(Action move)
   {
     for (int attempt = 1; ; attempt++)
     {
       try
       {
-        if (IsInstalled)
-          return;
-        string aside = null;
-        if (Directory.Exists(Target))
-        {
-          aside = Path.Combine(_mods, Prefix + "old-" + Guid.NewGuid().ToString("N"));
-          Directory.Move(Target, aside);
-        }
-        try
-        {
-          Directory.Move(mod, Target);
-        }
-        catch
-        {
-          if (aside != null && !Directory.Exists(Target))
-            Directory.Move(aside, Target);
-          throw;
-        }
-        if (aside != null)
-          Discard(aside);
+        move();
         return;
       }
       catch (Exception error) when (attempt < BusyTries && (error is UnauthorizedAccessException || (error is IOException busy && (ElementNoteModErrors.IsInUse(busy) || ElementNoteModErrors.IsAccessDenied(busy)))))
@@ -217,27 +261,39 @@ internal sealed class ModsFolderElementNoteMod : IElementNoteModFolder
   // ElementNoteMod as UMM loads it: its Info.json names it and its assembly is there.
   private static bool Loads(string mod)
   {
+    string assembly = AssemblyOf(mod);
+    return assembly != null && File.Exists(Path.Combine(mod, assembly));
+  }
+
+  // It starts through its launcher, so it updates itself.
+  private static bool StartsLauncher(string mod) =>
+    Loads(mod) && AssemblyOf(mod).Replace('\\', '/').StartsWith(Launchers, StringComparison.OrdinalIgnoreCase);
+
+  // The assembly UMM starts, inside the folder; null when the folder isn't an ElementNoteMod UMM can read.
+  private static string AssemblyOf(string mod)
+  {
     try
     {
-      string info = Path.Combine(mod, "Info.json");
+      string info = Path.Combine(mod, InfoFile);
       if (!File.Exists(info))
-        return false;
+        return null;
       JObject entry = JObject.Parse(File.ReadAllText(info));
       string assembly = entry.Value<string>("AssemblyName");
-      return entry.Value<string>("Id") == ModId
-        && !string.IsNullOrEmpty(assembly)
-        && File.Exists(PackageArchive.Contained(mod, assembly));
+      if (entry.Value<string>("Id") != ModId || string.IsNullOrEmpty(assembly))
+        return null;
+      PackageArchive.Contained(mod, assembly);
+      return assembly;
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or InvalidCastException or FormatException)
     {
-      return false;
+      return null;
     }
   }
 
   // The package must be ElementNoteMod as UMM loads it, or nothing is moved in.
   private static void Validate(string mod)
   {
-    string info = Path.Combine(mod, "Info.json");
+    string info = Path.Combine(mod, InfoFile);
     if (!File.Exists(info))
       throw Broken("The ElementNoteMod package has no ElementNoteMod/Info.json.");
     JObject entry;

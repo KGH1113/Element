@@ -16,11 +16,13 @@ namespace Element.Infrastructure.ElementNoteMod;
 /// <code>
 /// ElementNoteMod.update.json
 /// { "schemaVersion": 1, "version": "1.7.0", "elementKit": 1,
-///   "packages": { "macos": { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…", "unpackedBytes": 1 },
+///   "packages": { "macos": { "asset": "ElementNoteMod-macos.zip", "bytes": 1, "sha256": "…",
+///                            "runtimePath": "ElementNoteMod/Runtime/versions/1.7.0", "unpackedBytes": 1 },
 ///                 "windows": { … } } }
 /// </code>
 /// <c>elementKit</c> is the ElementKit version ElementNoteMod was built with;
 /// a release without it was built before ElementKit 1 and isn't installed.
+/// <c>runtimePath</c> is what ElementNoteMod's own updater takes; 1.0.0 had neither.
 /// </summary>
 internal sealed class GitHubElementNoteModSource : IElementNoteModSource
 {
@@ -102,7 +104,15 @@ internal sealed class GitHubElementNoteModSource : IElementNoteModSource
     if (bytes <= 0 || bytes > MaximumPackageBytes || !PackageChecksum.IsSha256(sha256))
       throw Unpublished("The ElementNoteMod manifest's size or checksum is invalid.");
     long unpacked = Math.Max(0, Read<long>(entry, "unpackedBytes") ?? 0);
-    return new ElementNoteModPackage(version, asset, bytes, sha256, unpacked, Read<int>(root, "elementKit"));
+    return new ElementNoteModPackage(
+      version,
+      asset,
+      bytes,
+      sha256,
+      unpacked,
+      Read<int>(root, "elementKit"),
+      updatesItself: !string.IsNullOrEmpty(Text(entry, "runtimePath"))
+    );
   }
 
   // The release's tag is v and the version; a version written with its v gets it once.

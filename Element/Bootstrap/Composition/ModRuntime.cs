@@ -72,6 +72,7 @@ internal sealed class ModRuntime : IDisposable
   private Canvas.WillRenderCanvases _coverCanvases;
   private SettingsUiRuntime _settingsUi;
   private ElementNoteModMoveRuntime _elementNoteModMove;
+  private ElementNoteModUpgradeRuntime _elementNoteModUpgrade;
   private GameplaySession _session;
   private GameEvents _events;
   private FrameLoop _frameLoop;
@@ -187,6 +188,7 @@ internal sealed class ModRuntime : IDisposable
         () => _settingsUi?.Save() == true,
         ReloadSettings
       );
+      _elementNoteModUpgrade = new ElementNoteModUpgradeRuntime(_main);
       _settingsUi = new SettingsUiRuntime(
         _main,
         _overlay.Canvas,
@@ -386,6 +388,8 @@ internal sealed class ModRuntime : IDisposable
 
     _elementNoteModMove?.Dispose();
     _elementNoteModMove = null;
+    _elementNoteModUpgrade?.Dispose();
+    _elementNoteModUpgrade = null;
     Locale.Changed -= LanguageChanged;
     if (_settingsUi != null)
       _settingsUi.SettingsChanged -= SettingsChanged;

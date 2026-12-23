@@ -25,7 +25,8 @@ public static class Entry
     }
     catch (Exception exception)
     {
-      modEntry.Info.DisplayName = displayName + " <color=red>[Could not start - reinstall Element]</color>";
+      modEntry.Info.DisplayName =
+        displayName + " <color=red>[Could not start - reinstall " + ModLayout.ModId + "]</color>";
       Warn(modEntry, "The installed runtime is damaged.", exception);
       return false;
     }
@@ -98,7 +99,7 @@ public static class Entry
       case UpdaterResponse.Candidate:
         return OpenCandidate(modEntry, store, state, current, response);
       case UpdaterResponse.Deferred:
-        // The updater reports the download itself until it finishes.
+        // Nothing to start yet: the updater reports the download, or what the update waits for, itself.
         return null;
       case UpdaterResponse.Skipped:
         UpdateReport.Of(UpdateOutcomes.Skipped, current.Version, response.Version).Publish();

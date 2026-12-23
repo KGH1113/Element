@@ -9,7 +9,8 @@ internal sealed class ElementNoteModPackage
     long bytes,
     string sha256,
     long unpackedBytes,
-    int? elementKit
+    int? elementKit,
+    bool updatesItself = false
   )
   {
     Version = version;
@@ -18,6 +19,7 @@ internal sealed class ElementNoteModPackage
     Sha256 = sha256;
     UnpackedBytes = unpackedBytes;
     ElementKit = elementKit;
+    UpdatesItself = updatesItself;
   }
 
   /// <summary>ElementNoteMod's version, such as "1.7.0".</summary>
@@ -37,4 +39,7 @@ internal sealed class ElementNoteModPackage
 
   /// <summary>The ElementKit version ElementNoteMod was built with; null when the release doesn't say (built before ApiVersion 1).</summary>
   public int? ElementKit { get; }
+
+  /// <summary>Whether it brings its own updater: every release after 1.0.0.</summary>
+  public bool UpdatesItself { get; }
 }

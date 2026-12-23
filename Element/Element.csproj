@@ -14,6 +14,7 @@
   <!-- The update status and preference files the launcher also reads. -->
   <ItemGroup>
     <Compile Include="../Element.Updater/Shared/AtomicFile.cs" Link="Updates/AtomicFile.cs" />
+    <Compile Include="../Element.Updater/Shared/ModIdentity.cs" Link="Updates/ModIdentity.cs" />
     <Compile Include="../Element.Updater/Shared/ModLayout.cs" Link="Updates/ModLayout.cs" />
     <Compile Include="../Element.Updater/Shared/SemanticVersion.cs" Link="Updates/SemanticVersion.cs" />
     <Compile Include="../Element.Updater/Shared/UpdatePreferences.cs" Link="Updates/UpdatePreferences.cs" />

@@ -1,0 +1,11 @@
+<Project>
+  <!-- What the launcher, the updater and the mod itself share. A mod other than
+       Element compiles these with its own ModIdentity.cs in place of Element's. -->
+  <ItemGroup>
+    <Compile
+      Include="$(MSBuildThisFileDirectory)*.cs"
+      Exclude="$(MSBuildThisFileDirectory)ModIdentity.cs"
+      Link="Updates/%(Filename)%(Extension)"
+    />
+  </ItemGroup>
+</Project>

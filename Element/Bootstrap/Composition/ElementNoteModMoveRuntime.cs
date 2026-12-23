@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Threading.Tasks;
 using Element.Application.ElementNoteMod;
 using Element.Infrastructure.ElementNoteMod;
@@ -19,12 +18,6 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
 {
   // Lets the game's first screen settle before the window covers it.
   private const float ShowAfterSeconds = 1.5f;
-
-  /// <summary>
-  /// A package to install instead of the real source: a path to an
-  /// ElementNoteMod-&lt;os&gt;.zip, for trying the window on a development PC.
-  /// </summary>
-  private const string PackageOverride = "ELEMENT_ELEMENTNOTEMOD_PACKAGE";
 
   private readonly ElementNoteModMove _move;
   private readonly MoveScreen _screen;
@@ -46,7 +39,7 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
     _busy = busy ?? (() => false);
     _move = new ElementNoteModMove(
       () => main.Settings,
-      Source(),
+      ElementNoteModPackages.Source(),
       ModsFolderElementNoteMod.Beside(main.Path),
       save,
       layoutsChanged,
@@ -82,22 +75,6 @@ internal sealed class ElementNoteModMoveRuntime : IDisposable
     // Once a start: Later closes it until the next one.
     _ask = false;
     _screen.Open();
-  }
-
-  /// <summary>The latest GitHub release of ElementNote, or the override's package.</summary>
-  private static IElementNoteModSource Source()
-  {
-    string package = Environment.GetEnvironmentVariable(PackageOverride);
-    if (!string.IsNullOrEmpty(package) && File.Exists(package))
-      return new LocalElementNoteModSource(package, null, Kit.ApiVersion);
-    string platform = UnityEngine.Application.platform switch
-    {
-      RuntimePlatform.WindowsPlayer or RuntimePlatform.WindowsEditor => "windows",
-      RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor => "macos",
-      // ElementNoteMod is built for Windows and macOS only.
-      _ => null,
-    };
-    return new GitHubElementNoteModSource(new Uri("https://github.com/KGH1113/ElementNote/releases/"), platform);
   }
 
   public void Dispose()

@@ -7,21 +7,26 @@ namespace Element.Updates;
 /// UpdateSettings.json) stays at the mod root; every version runs from its own
 /// folder, so a running version is never overwritten.
 /// <code>
-/// Mods/Element/
+/// Mods/&lt;mod&gt;/
 ///   Info.json                        UMM entry: the launcher of the current version
 ///   Runtime/state.json               Current / Previous / Trial / Failed
-///   Runtime/launchers/&lt;v&gt;/          Element.Launcher.dll
+///   Runtime/launchers/&lt;v&gt;/          &lt;mod&gt;.Launcher.dll
 ///   Runtime/versions/&lt;v&gt;/           the mod, its updater, native libraries and fonts
 /// </code>
 /// </summary>
 internal static class ModLayout
 {
-  public const string ModId = "Element";
-  public const string PayloadAssembly = "Element.dll";
-  public const string PayloadEntry = "Element.Main.Load";
-  public const string LauncherAssembly = "Element.Launcher.dll";
+  public const string ModId = ModIdentity.Id;
+  public const string PayloadName = ModId;
+  public const string PayloadAssembly = PayloadName + ".dll";
+  public const string PayloadEntry = ModIdentity.EntryMethod;
+  public const string LauncherName = ModId + ".Launcher";
+  public const string LauncherAssembly = LauncherName + ".dll";
+
+  /// <summary>The same for every mod, whose launchers share these sources.</summary>
   public const string LauncherEntry = "Element.Launcher.Entry.Load";
-  public const string UpdaterAssembly = "Element.Updater.dll";
+  public const string UpdaterName = ModId + ".Updater";
+  public const string UpdaterAssembly = UpdaterName + ".dll";
   public const string InfoFile = "Info.json";
 
   /// <summary>Marks a version installed by ./scripts/run.sh install; it never updates itself.</summary>

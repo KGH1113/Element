@@ -72,6 +72,7 @@ internal sealed class ModRuntime : IDisposable
   private Canvas.WillRenderCanvases _coverCanvases;
   private SettingsUiRuntime _settingsUi;
   private ElementNoteModMoveRuntime _elementNoteModMove;
+  private ElementNoteModUpgradeRuntime _elementNoteModUpgrade;
   private GameplaySession _session;
   private GameEvents _events;
   private FrameLoop _frameLoop;
@@ -187,6 +188,11 @@ internal sealed class ModRuntime : IDisposable
         () => _settingsUi?.Save() == true,
         ReloadSettings
       );
+      // Its own guard: Element starts whatever becomes of another mod's upgrade.
+      _guard.Run(
+        "Upgrade ElementNoteMod",
+        () => _elementNoteModUpgrade = new ElementNoteModUpgradeRuntime(_main)
+      );
       _settingsUi = new SettingsUiRuntime(
         _main,
         _overlay.Canvas,
@@ -256,6 +262,8 @@ internal sealed class ModRuntime : IDisposable
               _hitTextSync.Start();
           }
         ),
+        // Mods load after Element: their elements are made now, not when the first play shows the overlay.
+        new FrameTask("Make the elements of other mods", () => _overlay.Canvas?.TickHidden()),
         new FrameTask("Apply the key limiter", () => _gameKeyLimiter?.Tick()),
         new FrameTask("Publish Element settings", PublishSettings),
         new FrameTask("Join TUFReplay runs", _replays.Tick)
@@ -384,6 +392,8 @@ internal sealed class ModRuntime : IDisposable
 
     _elementNoteModMove?.Dispose();
     _elementNoteModMove = null;
+    _elementNoteModUpgrade?.Dispose();
+    _elementNoteModUpgrade = null;
     Locale.Changed -= LanguageChanged;
     if (_settingsUi != null)
       _settingsUi.SettingsChanged -= SettingsChanged;

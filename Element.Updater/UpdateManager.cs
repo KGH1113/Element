@@ -42,17 +42,26 @@ internal sealed class UpdateManager : IDisposable
   private readonly string _platform;
   private readonly UpdateSource _source;
   private readonly UpdateTimings _timings;
+  private readonly int? _elementKit;
   private readonly HttpClient _client;
 
-  public UpdateManager(string install, string platform, UpdateSource source, UpdateTimings timings = null)
+  /// <param name="elementKit">The ElementKit version of the running Element; null when none runs.</param>
+  public UpdateManager(
+    string install,
+    string platform,
+    UpdateSource source,
+    UpdateTimings timings = null,
+    int? elementKit = null
+  )
   {
     _install = Path.GetFullPath(install ?? throw new ArgumentNullException(nameof(install)));
     _runtimeRoot = ModLayout.RuntimeRoot(_install);
     _platform = platform ?? throw new ArgumentNullException(nameof(platform));
     _source = source ?? throw new ArgumentNullException(nameof(source));
     _timings = timings ?? UpdateTimings.Default;
+    _elementKit = elementKit;
     _client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-    _client.DefaultRequestHeaders.UserAgent.ParseAdd("Element-Updater/1");
+    _client.DefaultRequestHeaders.UserAgent.ParseAdd(ModLayout.ModId + "-Updater/1");
   }
 
   /// <summary>
@@ -76,6 +85,9 @@ internal sealed class UpdateManager : IDisposable
       return UpdateResult.None();
     if ((skipped ?? Enumerable.Empty<string>()).Any(item => SemanticVersion.Same(item, version)))
       return UpdateResult.Skipped(version);
+    // Beside an older Element it would stay off, where the running version works.
+    if (_elementKit.HasValue && manifest.ElementKit > _elementKit)
+      return UpdateResult.NeedsElement(version);
 
     string target = ModLayout.VersionPath(_install, version);
     if (IsInstalled(target, version, package))
@@ -259,6 +271,10 @@ internal sealed class UpdateResult
   [Newtonsoft.Json.JsonIgnore]
   public Task<string> Completion { get; private set; }
 
+  /// <summary>A deferred update that waits for a newer Element rather than for its download; not serialized.</summary>
+  [Newtonsoft.Json.JsonIgnore]
+  public bool WaitsForElement { get; private set; }
+
   public static UpdateResult None() => new() { Outcome = NoneOutcome };
 
   public static UpdateResult Skipped(string version) => new() { Outcome = SkippedOutcome, Version = version };
@@ -277,6 +293,15 @@ internal sealed class UpdateResult
       Outcome = DeferredOutcome,
       Version = version,
       Completion = completion,
+    };
+
+  // Deferred for the launcher, which has nothing to start; the updater says why itself.
+  public static UpdateResult NeedsElement(string version) =>
+    new()
+    {
+      Outcome = DeferredOutcome,
+      Version = version,
+      WaitsForElement = true,
     };
 
   public static UpdateResult Failed(string error) => new() { Outcome = ErrorOutcome, Error = error };

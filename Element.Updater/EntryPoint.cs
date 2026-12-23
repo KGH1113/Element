@@ -18,6 +18,8 @@ namespace Element.Updater;
 /// </summary>
 public static class EntryPoint
 {
+  private const string ElementId = "Element";
+
   public static string Resolve(UnityModManager.ModEntry modEntry, string requestJson)
   {
     UpdateManager manager = null;
@@ -30,9 +32,15 @@ public static class EntryPoint
       string platform = CurrentPlatform();
       if (platform == null)
         return Serialize(UpdateResult.None());
+      // Element loads first and asks GitHub first. When it just got no answer, asking
+      // again would only hold the game's start for another timeout.
+      if (request.Source == null && UpdateReport.OfMod(ElementId)?.Error == UpdateErrors.Network)
+        return Serialize(UpdateResult.Failed(UpdateErrors.Network));
       UpdateSource source = request.Source != null ? UpdateSource.Local(new Uri(request.Source)) : UpdateSource.GitHub;
-      manager = new UpdateManager(request.InstallPath, platform, source);
+      manager = new UpdateManager(request.InstallPath, platform, source, elementKit: LoadedElementKit.Version());
       UpdateResult result = manager.Resolve(request.CurrentVersion, request.Skipped);
+      if (result.WaitsForElement)
+        UpdateReport.Of(UpdateOutcomes.NeedsElement, request.CurrentVersion, result.Version).Publish();
       if (result.Completion == null)
       {
         manager.Dispose();

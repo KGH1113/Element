@@ -1,4 +1,5 @@
 using System;
+using Element.Updates;
 
 namespace Element.Updater;
 
@@ -9,16 +10,7 @@ namespace Element.Updater;
 /// </summary>
 internal sealed class UpdateSource
 {
-  /// <summary>
-  /// Element.update.json is left to 1.x updaters, which need the AdofaiIpc
-  /// bundle in every version folder; it always names the 2.0.1 bridge that
-  /// still carries it (scripts/lib/update-bridge.sh).
-  /// </summary>
-  public const string ManifestAsset = "Element.latest.json";
-  public static readonly UpdateSource GitHub = new(
-    new Uri("https://github.com/KGH1113/Element/releases/"),
-    local: false
-  );
+  public static readonly UpdateSource GitHub = new(new Uri(ModIdentity.Releases), local: false);
 
   private readonly Uri _releases;
   private readonly bool _local;
@@ -32,7 +24,7 @@ internal sealed class UpdateSource
   /// <summary>A loopback test server laid out like GitHub's release URLs.</summary>
   public static UpdateSource Local(Uri releases) => new(releases, local: true);
 
-  public Uri Manifest => new(_releases, "latest/download/" + ManifestAsset);
+  public Uri Manifest => new(_releases, "latest/download/" + ModIdentity.Manifest);
 
   public Uri Package(string version, string asset) => new(_releases, "download/v" + version + "/" + asset);
 

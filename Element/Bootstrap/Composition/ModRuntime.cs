@@ -188,7 +188,11 @@ internal sealed class ModRuntime : IDisposable
         () => _settingsUi?.Save() == true,
         ReloadSettings
       );
-      _elementNoteModUpgrade = new ElementNoteModUpgradeRuntime(_main);
+      // Its own guard: Element starts whatever becomes of another mod's upgrade.
+      _guard.Run(
+        "Upgrade ElementNoteMod",
+        () => _elementNoteModUpgrade = new ElementNoteModUpgradeRuntime(_main)
+      );
       _settingsUi = new SettingsUiRuntime(
         _main,
         _overlay.Canvas,

@@ -73,6 +73,34 @@ GitHub에 릴리스가 없거나 매니페스트가 없으면 업데이트할 �
 
 모드는 버전 폴더(`Main.RuntimePath`)에서 폰트와 네이티브 라이브러리를 읽습니다. 설정은 모드 루트(`Main.Path`)에 둡니다.
 
+## 다른 모드와 함께 쓰는 소스
+
+런처와 업데이터의 소스에서 Element만의 것은 `Element.Updater/Shared/ModIdentity.cs`
+하나입니다(이름, 릴리스 주소, 매니페스트, 예전 파일). ElementKit으로 만든 모드는
+`Element.Launcher/Launcher.projitems`와 `Element.Updater/Updater.projitems`를 가져오고 자기
+`ModIdentity.cs`를 넣으면 같은 방식으로 업데이트됩니다. ElementNoteMod가 이렇게 합니다.
+
+그런 모드에만 쓰이는 규칙이 업데이터에 두 가지 있습니다. 매니페스트의 `elementKit`이
+실행 중인 Element의 ElementKit보다 높은 릴리스는 받지 않고 기다립니다. Element가 방금
+GitHub에 닿지 못했으면 다시 묻지 않습니다.
+
+ElementNote 저장소의 `./scripts/run.sh update-check`는 이 런처와 업데이터를 진짜
+UnityModManager로 여러 번 켜 봅니다. 게임 없이 업데이트, 롤백, 끊긴 네트워크를 확인합니다.
+
+## ElementNoteMod 1.0.0 올리기
+
+ElementNoteMod 1.0.0은 업데이터 없이 나와서 스스로는 새 버전을 받지 못합니다. Element가
+게임을 켤 때 이런 설치를 찾으면(`Info.json`이 런처를 가리키지 않음) 업데이터가 있는 최신
+릴리스를 백그라운드에서 받습니다. 새 버전을 `Mods/ElementNoteMod/Runtime`에 넣고
+`Info.json`을 마지막에 바꾸므로, 실행 중인 1.0.0과 플레이어의 `Settings.xml`,
+`Profiles/`는 건드리지 않습니다. 다음 실행부터 새 버전이 켜지고 그 뒤로는 스스로
+업데이트합니다.
+
+플레이어에게는 알리지 않고 UMM 로그에 한 줄만 남깁니다. 실패하면 다음 실행에서 다시
+합니다. Element의 자동 업데이트를 껐거나 개발 빌드면 하지 않습니다. 코드는
+`Application/ElementNoteMod/ElementNoteModUpgrade.cs`이고, 1.0.0을 쓰는 사람이 없어지면
+지웁니다.
+
 ## 개발 빌드
 
 `./scripts/run.sh build`/`install`, `windows-install`로 설치한 버전에는

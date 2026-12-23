@@ -25,6 +25,20 @@ internal sealed class ModElementKind : OverlayElementKind<ModOverlayElement>
     return new ModOverlayElement(Layer, _host.ModElements, _host.Fonts, _host.Surfaces);
   }
 
+  /// <summary>
+  /// Once a frame while the overlay is hidden: an element whose mod loaded
+  /// after Element is made at once, so a screen layer that takes a while to
+  /// load is ready before the first play shows it.
+  /// </summary>
+  public void FollowMods()
+  {
+    if (Elements.Count == 0)
+      return;
+    _host.ModElements?.Refresh();
+    for (int i = 0; i < Elements.Count; i++)
+      Elements[i].FollowMod();
+  }
+
   public override void Tick(OverlayValueMask changes, bool settle)
   {
     if (Elements.Count == 0)

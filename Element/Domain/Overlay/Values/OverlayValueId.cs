@@ -5,7 +5,9 @@ internal enum OverlayValueId
 {
   ProgressStart,
   ProgressCurrent,
+  BestProgress,
   Accuracy,
+  MaxAccuracy,
   Overload,
   TooEarly,
   VeryEarly,

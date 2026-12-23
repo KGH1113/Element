@@ -2,7 +2,7 @@ using System;
 using ElementUI;
 using UnityEngine;
 
-namespace Element.Presentation.OverlayEditor.Parts;
+namespace Element.Presentation.Ui.Declarative;
 
 /// <summary>
 /// A short sideways shake that says "no" where words would: what can't be
@@ -10,7 +10,7 @@ namespace Element.Presentation.OverlayEditor.Parts;
 /// again. A view offsets itself by <see cref="X"/>; nothing runs while it
 /// rests. With reduced motion it stays still, and its owner's color says it.
 /// </summary>
-internal sealed class EditorShake : IDisposable
+internal sealed class RefusalShake : IDisposable
 {
   private const float Duration = .36f,
     Reach = 7,

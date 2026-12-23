@@ -18,14 +18,22 @@ internal sealed class LocalElementNoteModSource : IElementNoteModSource
   private readonly string _package;
   private readonly string _sha256;
   private readonly int? _elementKit;
+  private readonly bool _updatesItself;
 
   /// <param name="sha256">The checksum it must have; null takes it as it is.</param>
   /// <param name="elementKit">The ElementKit version it says it was built with; null as a release from before ElementKit 1.</param>
-  public LocalElementNoteModSource(string package, string sha256 = null, int? elementKit = 1)
+  /// <param name="updatesItself">Whether it says it brings its own updater.</param>
+  public LocalElementNoteModSource(
+    string package,
+    string sha256 = null,
+    int? elementKit = 1,
+    bool updatesItself = true
+  )
   {
     _package = package ?? throw new ArgumentNullException(nameof(package));
     _sha256 = sha256;
     _elementKit = elementKit;
+    _updatesItself = updatesItself;
   }
 
   public Task<ElementNoteModPackage> FindAsync(CancellationToken cancellation)
@@ -35,7 +43,7 @@ internal sealed class LocalElementNoteModSource : IElementNoteModSource
     if (_sha256 != null && !PackageChecksum.IsSha256(_sha256))
       throw new ElementNoteModException(ElementNoteModProblem.NotPublished, "The ElementNoteMod package has no valid checksum.");
     return Task.FromResult(
-      new ElementNoteModPackage("local", _package, new FileInfo(_package).Length, _sha256, 0, _elementKit)
+      new ElementNoteModPackage("local", _package, new FileInfo(_package).Length, _sha256, 0, _elementKit, _updatesItself)
     );
   }
 

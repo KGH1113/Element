@@ -1,0 +1,9 @@
+<Project>
+  <!-- Element's updater for another mod that updates itself: that mod's project
+       adds its ModIdentity.cs, its AssemblyInfo and references to UMM and Newtonsoft.Json. -->
+  <Import Project="$(MSBuildThisFileDirectory)Shared/Shared.projitems" />
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)Packages/*.cs" Link="Packages/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

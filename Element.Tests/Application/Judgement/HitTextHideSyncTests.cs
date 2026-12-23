@@ -16,6 +16,7 @@ internal static class HitTextHideSyncTests
     StartKeepsExtraHiddenJudgments();
     PushAndPull();
     CompetitiveModeOff();
+    MarksStayTheModsOwn();
   }
 
   // Checked against the game's own rule, so a game update that changes its steps fails here.
@@ -146,6 +147,25 @@ internal static class HitTextHideSyncTests
       game.Stored == HitMarginHidePreset.HidePerfect && options.HideMiss,
       "turning Competitive Mode on keeps what the player sees now"
     );
+  }
+
+  // Hide Judgment Text is about the texts: ADOFAI has nothing for the marks on the track.
+  private static void MarksStayTheModsOwn()
+  {
+    FakeGame game = new() { Stored = HitMarginHidePreset.HidePerfect };
+    JudgementVisualOptions options = new() { HideTooEarlyMark = true };
+    HitTextHideSync sync = New(options, game, out Func<int> changes);
+    sync.Start();
+    Check(!sync.Push() && game.Writes == 0 && changes() == 0, "hiding a mark changes nothing in the game");
+    foreach (HitMarginHidePreset step in new[] { HitMarginHidePreset.HideAll, HitMarginHidePreset.None })
+    {
+      game.Stored = step;
+      sync.PullFromGame();
+      Check(
+        options.HideTooEarlyMark && !options.HideDeathMark,
+        "the game's " + step + " leaves the marks as they were"
+      );
+    }
   }
 
   private static HitTextHideSync New(JudgementVisualOptions options, FakeGame game, out Func<int> changes)

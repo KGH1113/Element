@@ -3,8 +3,10 @@ using System;
 using System.IO;
 using Element.Tests.Support;
 using Element.Updates;
+using Newtonsoft.Json.Linq;
 using static Element.Tests.Support.Assert;
 using static Element.Tests.Updater.ReleaseFixtures;
+using EntryPoint = updater::Element.Updater.EntryPoint;
 using ReleaseManifest = updater::Element.Updater.ReleaseManifest;
 using UpdateManager = updater::Element.Updater.UpdateManager;
 using UpdateResult = updater::Element.Updater.UpdateResult;
@@ -27,6 +29,8 @@ internal static class UpdateManagerTests
     IgnoresTheSameOrAnOlderRelease();
     TreatsAMissingManifestAsNoUpdate();
     SkipsAVersionThatFailedToStart();
+    WaitsForAnElementWithTheElementKitItNeeds();
+    DoesNotAskAgainWhenElementGotNoAnswer();
     RejectsAPackageWithTheWrongChecksum();
     RejectsAPackageWithTheWrongSize();
     RejectsAPackageThatEscapesItsFolder();
@@ -127,6 +131,76 @@ internal static class UpdateManagerTests
     Check(server.PackageRequests == 0, "A skipped version is not downloaded.");
   }
 
+  private static void WaitsForAnElementWithTheElementKitItNeeds()
+  {
+    byte[] package = Package("0.3.0");
+    using ReleaseServer server = new(Manifest("0.3.0", package, elementKit: 4), package);
+    using (TempFolder install = new("element-update-test-", "Element"))
+    {
+      UpdateResult result = Resolve(install, server, "0.2.0", elementKit: 3);
+      Check(
+        result.Outcome == UpdateResult.DeferredOutcome && result.WaitsForElement && result.Version == "0.3.0",
+        "A mod built with a newer ElementKit waits for Element: " + result.Outcome
+      );
+      Check(server.PackageRequests == 0, "and isn't downloaded yet.");
+      Check(
+        Resolve(install, server, "0.3.0", elementKit: 3).Outcome == UpdateResult.NoneOutcome,
+        "The running version has nothing to wait for."
+      );
+      Check(
+        Resolve(install, server, "0.2.0", elementKit: 4).Outcome == UpdateResult.CandidateOutcome,
+        "An Element with that ElementKit gets it."
+      );
+    }
+    using TempFolder alone = new("element-update-test-", "Element");
+    Check(
+      Resolve(alone, server, "0.2.0").Outcome == UpdateResult.CandidateOutcome,
+      "Without an Element nothing holds it back."
+    );
+  }
+
+  private static void DoesNotAskAgainWhenElementGotNoAnswer()
+  {
+    const string Report = "Element.UpdateReport";
+    object before = AppDomain.CurrentDomain.GetData(Report);
+    using TempFolder install = new("element-update-test-", "Element");
+    byte[] package = Package("0.3.0");
+    using ReleaseServer server = new(Manifest("0.3.0", package), package);
+    try
+    {
+      UpdateReport.Of(UpdateOutcomes.Error, "2.0.0", error: UpdateErrors.Network).Publish();
+      JObject answer = Ask(install, "0.2.0", null);
+      Check(
+        answer.Value<string>("Outcome") == UpdateResult.ErrorOutcome
+          && answer.Value<string>("Error") == UpdateErrors.Network,
+        "GitHub didn't answer Element a moment ago, so the game's start isn't held up again: " + answer
+      );
+      Check(
+        Ask(install, "0.2.0", server.Releases).Value<string>("Outcome") == UpdateResult.CandidateOutcome,
+        "A local test server is asked all the same."
+      );
+    }
+    finally
+    {
+      AppDomain.CurrentDomain.SetData(Report, before);
+    }
+  }
+
+  // The updater as the launcher calls it.
+  private static JObject Ask(TempFolder install, string current, Uri source) =>
+    JObject.Parse(
+      EntryPoint.Resolve(
+        null,
+        new JObject
+        {
+          ["InstallPath"] = install.Path,
+          ["CurrentVersion"] = current,
+          ["Skipped"] = new JArray(),
+          ["Source"] = source?.AbsoluteUri,
+        }.ToString()
+      )
+    );
+
   private static void RejectsAPackageWithTheWrongChecksum()
   {
     using TempFolder install = new("element-update-test-", "Element");
@@ -217,9 +291,20 @@ internal static class UpdateManagerTests
   private static bool Newer(string left, string right) =>
     SemanticVersion.Parse(left).CompareTo(SemanticVersion.Parse(right)) > 0;
 
-  private static UpdateResult Resolve(TempFolder install, ReleaseServer server, string current, string[] skipped = null)
+  private static UpdateResult Resolve(
+    TempFolder install,
+    ReleaseServer server,
+    string current,
+    string[] skipped = null,
+    int? elementKit = null
+  )
   {
-    using UpdateManager manager = new(install.Path, ReleaseFixtures.Platform, UpdateSource.Local(server.Releases));
+    using UpdateManager manager = new(
+      install.Path,
+      ReleaseFixtures.Platform,
+      UpdateSource.Local(server.Releases),
+      elementKit: elementKit
+    );
     return manager.Resolve(current, skipped);
   }
 

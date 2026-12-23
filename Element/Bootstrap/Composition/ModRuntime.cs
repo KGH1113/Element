@@ -10,6 +10,7 @@ using Element.Application.KeyViewer;
 using Element.Application.Rendering;
 using Element.Bootstrap.Hosting;
 using Element.Configuration.Gameplay;
+using Element.Domain.Judgement;
 using Element.Infrastructure.Game.Editor;
 using Element.Infrastructure.Game.Effects;
 using Element.Infrastructure.Game.Input;
@@ -51,9 +52,11 @@ internal sealed class ModRuntime : IDisposable
   private RenderSession _render;
   private ReplayRuntime _replays;
   private ReplayedAttempts _replayedAttempts;
+  private ReplayedBest _replayedBest;
   private TufReplayApi _tufReplay;
   private readonly OfflineRender _offlineRender = new();
   private RecordingModeController _recordingMode;
+  private JudgementMarks _marks;
   private EditorTrackpadController _trackpad;
   private GuardedEditorTweaks _editorTweaks;
   private GuardedPlanetAppearance _planetAppearance;
@@ -61,6 +64,7 @@ internal sealed class ModRuntime : IDisposable
   private AttemptRunReader _attemptRuns;
   private AttemptTracker _attempts;
   private HitTextHideSync _hitTextSync;
+  private JudgementLimitRun _judgementLimit;
   private OverlayRuntime _overlay;
   private OverlayKeyFeed _overlayKeys;
   private KeyViewerCountFile _viewerCounts;
@@ -68,6 +72,7 @@ internal sealed class ModRuntime : IDisposable
   private Canvas.WillRenderCanvases _coverCanvases;
   private SettingsUiRuntime _settingsUi;
   private ElementNoteModMoveRuntime _elementNoteModMove;
+  private ElementNoteModUpgradeRuntime _elementNoteModUpgrade;
   private GameplaySession _session;
   private GameEvents _events;
   private FrameLoop _frameLoop;
@@ -131,6 +136,9 @@ internal sealed class ModRuntime : IDisposable
       _effects = new EffectsController(() => _main.Settings.Effects);
       GameHooks.Effects = _effects;
       _recordingMode = new RecordingModeController();
+      _marks = new JudgementMarks(mark =>
+        JudgementVisualPolicy.ShouldShowMark(_main.Settings.Gameplay.Judgement, _recordingMode.IsActive, mark)
+      );
       var gameHitText = new GameHitTextHide(
         () => _events?.OnGameHitTextHideChanged(),
         () => _events?.OnCompetitiveModeChanged()
@@ -141,19 +149,26 @@ internal sealed class ModRuntime : IDisposable
         gameHitText,
         () => _settingsUi?.Save()
       );
+      // Without its hooks the game isn't held to a limit, and no run may be saved as limited.
+      bool limits = !FailedPatchGroups.Contains(PatchGroupNames.JudgementLimit);
+      _judgementLimit = new JudgementLimitRun(() => limits ? _main.Settings.Gameplay.JudgementLimit : null);
+      GameHooks.JudgementLimit = new JudgementLimiter(_judgementLimit, _main.LogException);
       SceneManager.sceneUnloaded += OnSceneUnloaded;
       _sceneHooked = true;
       KeyboardChatterBlockerCheck.WarnIfLoaded(_main.LogWarning);
 
-      _attempts = CreateAttemptTracker();
-      // During TUFReplay's replays and renders the overlay shows the run's recorded attempts.
+      PlayProgressReader progress = new();
+      _attempts = CreateAttemptTracker(progress, out BestTracker best);
+      // During TUFReplay's replays and renders the overlay shows the run's recorded attempts and best.
       _replayedAttempts = new ReplayedAttempts(_attempts);
+      _replayedBest = new ReplayedBest(best, progress);
       _tufReplay = new TufReplayApi();
       _viewerCounts = new KeyViewerCountFile(_main.Path, _main.LogException);
       _overlay = new OverlayRuntime(
         _main,
         framesPerSecond => _events?.OnTimeTick(framesPerSecond),
         _replayedAttempts,
+        _replayedBest,
         _offlineRender,
         _viewerCounts.Counts
       );
@@ -172,6 +187,11 @@ internal sealed class ModRuntime : IDisposable
         () => _playState.IsPlaying || _offlineRender.IsRendering || _settingsUi?.IsOpen == true,
         () => _settingsUi?.Save() == true,
         ReloadSettings
+      );
+      // Its own guard: Element starts whatever becomes of another mod's upgrade.
+      _guard.Run(
+        "Upgrade ElementNoteMod",
+        () => _elementNoteModUpgrade = new ElementNoteModUpgradeRuntime(_main)
       );
       _settingsUi = new SettingsUiRuntime(
         _main,
@@ -202,14 +222,21 @@ internal sealed class ModRuntime : IDisposable
         _session,
         _overlay,
         _attempts,
+        _replayedBest,
         _recordingMode,
+        _marks,
         _hitTextSync,
         () => _settingsUi?.Save() == true,
         () => _settingsUi?.IsOpen == true
       );
       GameHooks.Gameplay = _events;
       GameHooks.Recording = _events;
-      _applySettings = _session.ApplySettings;
+      _applySettings = () =>
+      {
+        _session.ApplySettings();
+        // Last: record mode, which was just switched, hides the marks too.
+        _marks.Refresh();
+      };
       _frameLoop = new FrameLoop(
         _guard,
         // Before every task that draws: each screen compares what it was drawn in.
@@ -235,6 +262,8 @@ internal sealed class ModRuntime : IDisposable
               _hitTextSync.Start();
           }
         ),
+        // Mods load after Element: their elements are made now, not when the first play shows the overlay.
+        new FrameTask("Make the elements of other mods", () => _overlay.Canvas?.TickHidden()),
         new FrameTask("Apply the key limiter", () => _gameKeyLimiter?.Tick()),
         new FrameTask("Publish Element settings", PublishSettings),
         new FrameTask("Join TUFReplay runs", _replays.Tick)
@@ -363,6 +392,8 @@ internal sealed class ModRuntime : IDisposable
 
     _elementNoteModMove?.Dispose();
     _elementNoteModMove = null;
+    _elementNoteModUpgrade?.Dispose();
+    _elementNoteModUpgrade = null;
     Locale.Changed -= LanguageChanged;
     if (_settingsUi != null)
       _settingsUi.SettingsChanged -= SettingsChanged;
@@ -399,6 +430,8 @@ internal sealed class ModRuntime : IDisposable
 
     _recordingMode?.Dispose();
     _recordingMode = null;
+    _marks?.Dispose();
+    _marks = null;
     _hitTextSync = null;
 
     if (_sceneHooked)
@@ -463,13 +496,14 @@ internal sealed class ModRuntime : IDisposable
   // Without a render runtime, Element stays out of rendered replays but keeps its run states.
   private KeyValuePair<string, object>[] CreateReplayProviders()
   {
-    var providers = new List<KeyValuePair<string, object>>(3)
+    var providers = new List<KeyValuePair<string, object>>(4)
     {
       new(
         AttemptRunStateProvider.Id,
-        new AttemptRunStateProvider(_attempts, _replayedAttempts, () => _overlay?.RefreshAll())
+        new AttemptRunStateProvider(_attempts, _replayedAttempts, _replayedBest, () => _overlay?.RefreshAll())
       ),
       new(KeyCountRunStateProvider.Id, new KeyCountRunStateProvider(_viewerCounts.Counts, _overlayKeys)),
+      new(JudgementLimitRunStateProvider.Id, new JudgementLimitRunStateProvider(_judgementLimit)),
     };
     if (_render != null)
       providers.Add(new(ReplayRenderProvider.Id, new ReplayRenderProvider(_render, _overlayKeys)));
@@ -495,17 +529,22 @@ internal sealed class ModRuntime : IDisposable
   }
 
   // Counting is optional: a failure here leaves the rest of the mod running.
-  private AttemptTracker CreateAttemptTracker()
+  private AttemptTracker CreateAttemptTracker(IPlayProgressSource progress, out BestTracker best)
   {
+    best = null;
     try
     {
       _attemptRuns = new AttemptRunReader();
-      return new AttemptTracker(
+      BestTracker bests = new(progress, new BestFileStore(_main.Path, _main.LogException, _main.LogWarning));
+      AttemptTracker attempts = new(
         _attemptRuns,
         new AttemptFileStore(_main.Path, _main.LogException, _main.LogWarning),
         AttemptCounter.Rules,
-        _main.LogException
+        _main.LogException,
+        bests
       );
+      best = bests;
+      return attempts;
     }
     catch (Exception exception)
     {

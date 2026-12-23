@@ -2,7 +2,9 @@
   "nameById": {
     "progress-start": "Start progress",
     "progress-current": "Current progress",
+    "progress-best": "Best progress",
     "accuracy": "X-Accuracy",
+    "accuracy-max": "Max X-Accuracy",
     "combo": "Combo",
     "timing-scale": "Timing scale",
     "time-current": "Elapsed time",

@@ -7,19 +7,23 @@ using Newtonsoft.Json.Linq;
 namespace Element.Updater;
 
 /// <summary>
-/// Element.latest.json (and, for 1.x, Element.update.json), published with every release:
+/// The manifest published with every release (<see cref="ModIdentity.Manifest"/>):
 /// <code>
-/// { "schemaVersion": 1, "version": "0.3.0",
-///   "packages": { "macos":   { "asset": "Element-macos.zip", "bytes": 1, "sha256": "…",
-///                              "runtimePath": "Element/Runtime/versions/0.3.0" },
+/// { "schemaVersion": 1, "version": "0.3.0", "elementKit": 3,
+///   "packages": { "macos":   { "asset": "&lt;mod&gt;-macos.zip", "bytes": 1, "sha256": "…",
+///                              "runtimePath": "&lt;mod&gt;/Runtime/versions/0.3.0" },
 ///                 "windows": { … } } }
 /// </code>
+/// <c>elementKit</c> is there for a mod built with ElementKit: the version it needs.
 /// </summary>
 internal sealed class ReleaseManifest
 {
   public const int SchemaVersion = 1;
 
   public string Version { get; private set; }
+
+  /// <summary>The ElementKit version the release was built with; null for one that needs none.</summary>
+  public int? ElementKit { get; private set; }
 
   private JObject _packages;
 
@@ -39,7 +43,12 @@ internal sealed class ReleaseManifest
     string version = root.Value<string>("version");
     if (!SemanticVersion.TryParse(version, out SemanticVersion parsed) || parsed.ToString() != version)
       throw new InvalidDataException("The update manifest version is invalid: " + version);
-    return new ReleaseManifest { Version = version, _packages = root["packages"] as JObject };
+    return new ReleaseManifest
+    {
+      Version = version,
+      ElementKit = root.Value<int?>("elementKit"),
+      _packages = root["packages"] as JObject,
+    };
   }
 
   /// <summary>The package for <paramref name="platform"/> (macos or windows), validated.</summary>

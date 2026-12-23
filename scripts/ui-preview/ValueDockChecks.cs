@@ -474,7 +474,9 @@ namespace Element.Editor
       void Number(OverlayValueId id, string shown, double number) => live.Set(id, new StringBuilder(shown), number);
       Number(OverlayValueId.ProgressStart, "0", 0);
       Number(OverlayValueId.ProgressCurrent, "48", 48);
+      Number(OverlayValueId.BestProgress, "72", 72);
       Number(OverlayValueId.Accuracy, "99.81", 99.81);
+      Number(OverlayValueId.MaxAccuracy, "99.90", 99.9);
       Number(OverlayValueId.Overload, "0", 0);
       Number(OverlayValueId.TooEarly, "0", 0);
       Number(OverlayValueId.VeryEarly, "3", 3);

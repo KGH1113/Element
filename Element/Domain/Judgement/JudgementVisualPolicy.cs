@@ -28,4 +28,19 @@ internal static class JudgementVisualPolicy
       _ => true,
     };
   }
+
+  /// <summary>Whether <paramref name="mark"/> is seen on the track. ADOFAI has no setting of its own for the marks.</summary>
+  public static bool ShouldShowMark(JudgementVisualOptions settings, bool recording, JudgementMark mark)
+  {
+    if (recording)
+      return false;
+    if (settings == null)
+      return true;
+    return mark switch
+    {
+      JudgementMark.TooEarly => !settings.HideTooEarlyMark,
+      JudgementMark.Death => !settings.HideDeathMark,
+      _ => true,
+    };
+  }
 }

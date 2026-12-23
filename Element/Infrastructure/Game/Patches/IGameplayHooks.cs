@@ -1,3 +1,5 @@
+using Element.Domain.Judgement;
+
 namespace Element.Infrastructure.Game.Patches;
 
 /// <summary>
@@ -29,4 +31,7 @@ internal interface IGameplayHooks
 
   /// <summary>Whether the game may show its judgment text for <paramref name="hitMargin"/>.</summary>
   bool ShouldShowHitText(HitMargin hitMargin);
+
+  /// <summary>The game left a mark on the track, not drawn yet.</summary>
+  void OnMarkLeft(scrMissIndicator indicator, JudgementMark mark);
 }

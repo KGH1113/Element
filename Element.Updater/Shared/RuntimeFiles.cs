@@ -11,9 +11,9 @@ internal static class RuntimeFiles
 {
   private static readonly (string File, string Assembly)[] Assemblies =
   {
-    (ModLayout.PayloadAssembly, "Element"),
-    (ModLayout.LauncherAssembly, "Element.Launcher"),
-    (ModLayout.UpdaterAssembly, "Element.Updater"),
+    (ModLayout.PayloadAssembly, ModLayout.PayloadName),
+    (ModLayout.LauncherAssembly, ModLayout.LauncherName),
+    (ModLayout.UpdaterAssembly, ModLayout.UpdaterName),
   };
 
   /// <summary>Throws <see cref="InvalidDataException"/> unless <paramref name="directory"/> runs <paramref name="version"/>.</summary>

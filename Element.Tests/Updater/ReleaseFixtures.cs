@@ -75,12 +75,14 @@ internal static class ReleaseFixtures
     string sha256 = null,
     long? bytes = null,
     string asset = null,
-    string runtimePath = null
+    string runtimePath = null,
+    int? elementKit = null
   ) =>
     new JObject
     {
       ["schemaVersion"] = 1,
       ["version"] = version,
+      ["elementKit"] = elementKit,
       ["packages"] = new JObject
       {
         [Platform] = new JObject
@@ -141,7 +143,7 @@ internal static class ReleaseFixtures
       {
         string path = context.Request.Url?.AbsolutePath ?? "";
         byte[] body = null;
-        if (path == "/releases/latest/download/" + UpdateSource.ManifestAsset)
+        if (path == "/releases/latest/download/" + ModIdentity.Manifest)
           body = _manifest;
         else if (
           path.StartsWith("/releases/download/v", StringComparison.Ordinal)

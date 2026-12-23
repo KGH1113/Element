@@ -2,6 +2,7 @@ using Element.Infrastructure.Game.Editor;
 using Element.Infrastructure.Game.Effects;
 using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.Game.Planets;
+using Element.Infrastructure.Game.Play;
 using Element.Infrastructure.Game.Settings;
 
 namespace Element.Infrastructure.Game.Patches;
@@ -18,6 +19,8 @@ internal static class GameHooks
   public static IRecordingHooks Recording { get; set; }
 
   public static GameHitTextHide HitTextHide { get; set; }
+
+  public static JudgementLimiter JudgementLimit { get; set; }
 
   /// <summary>Read on SkyHook's native thread too.</summary>
   public static ChatterBlocker Chatter { get; set; }
@@ -38,6 +41,7 @@ internal static class GameHooks
     Gameplay = null;
     Recording = null;
     HitTextHide = null;
+    JudgementLimit = null;
     Chatter = null;
     OverlayKeys = null;
     Effects = null;

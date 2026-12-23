@@ -1,0 +1,9 @@
+<Project>
+  <!-- Element's launcher for another mod that updates itself: that mod's project
+       adds its ModIdentity.cs, its AssemblyInfo and references to UMM and Newtonsoft.Json.
+       The launcher can't be rolled back, so every mod runs the one that is proven. -->
+  <Import Project="$(MSBuildThisFileDirectory)../Element.Updater/Shared/Shared.projitems" />
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

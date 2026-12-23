@@ -25,6 +25,7 @@ protected override View Body(ElementContext<object> e)
 | `Covers` | The list of rectangles to leave empty for elements in front and editor panels. Same screen coordinates; empty while the element is hidden |
 
 - It is called only when one of the three changes, on the main thread. It is also called once when the element is first placed, and once when it is finally hidden.
+- For an element placed earlier, the first call comes when the game starts, before any play, with `Shown` false. A layer that takes time to load can get ready then, so it shows the moment a play starts.
 - Hook it inside `Body`, like `Poll`. When a new `Body` is made, the old one goes away.
 - You can also read the same values through `e.ScreenRect`, `e.Shown` and `e.Covers`.
 

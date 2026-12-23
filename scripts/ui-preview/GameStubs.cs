@@ -39,6 +39,7 @@ public sealed class scrController
   public scrPlanet planetRed, planetBlue, planetGreen;
 }
 public sealed class scrPlanet { public PlanetRenderer planetRenderer; }
+public sealed class scrMissIndicator { public SpriteRenderer sprite; }
 public sealed class PlanetRenderer : MonoBehaviour
 {
   public PlanetSprite sprite;

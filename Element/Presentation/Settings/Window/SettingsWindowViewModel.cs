@@ -6,6 +6,7 @@ using Element.Presentation.Settings.Effects;
 using Element.Presentation.Settings.General;
 using Element.Presentation.Settings.Home;
 using Element.Presentation.Settings.Judgment;
+using Element.Presentation.Settings.JudgmentLimit;
 using Element.Presentation.Settings.Planets;
 using Element.Presentation.Settings.PresetEditor;
 using Element.Presentation.Settings.Profiles;
@@ -31,6 +32,7 @@ internal sealed class SettingsWindowViewModel : ViewModel
   public readonly TweaksViewModel Tweaks;
   public readonly EditorTweaksViewModel EditorTweaks;
   public readonly JudgmentViewModel Judgment;
+  public readonly JudgmentLimitViewModel JudgmentLimit;
   public readonly PlanetsViewModel Planets;
   public readonly ChatterViewModel Chatter;
   public readonly EffectsViewModel Effects;
@@ -64,6 +66,7 @@ internal sealed class SettingsWindowViewModel : ViewModel
     Tweaks = Own(new TweaksViewModel(this, Home));
     EditorTweaks = Own(new EditorTweaksViewModel(this, Tweaks));
     Judgment = Own(new JudgmentViewModel(this, Tweaks));
+    JudgmentLimit = Own(new JudgmentLimitViewModel(this, Tweaks));
     Planets = Own(new PlanetsViewModel(this, Tweaks));
     Chatter = Own(new ChatterViewModel(this, Tweaks));
     Effects = Own(new EffectsViewModel(this, Home));
@@ -79,6 +82,7 @@ internal sealed class SettingsWindowViewModel : ViewModel
           Tweaks,
           EditorTweaks,
           Judgment,
+          JudgmentLimit,
           Planets,
           Chatter,
           Effects,
@@ -92,6 +96,7 @@ internal sealed class SettingsWindowViewModel : ViewModel
           Tweaks,
           EditorTweaks,
           Judgment,
+          JudgmentLimit,
           Planets,
           Chatter,
           Effects,

@@ -19,7 +19,8 @@ namespace Element.Tests.Infrastructure.ElementNoteMod;
 /// game's): a local package copied with its bytes counted and going on from
 /// what arrived, checked, unpacked whole, and refused with the reason the
 /// window shows; the GitHub release's manifest and GitHub's answers read the
-/// way the window tells them apart.
+/// way the window tells them apart. And a version without an updater gives way
+/// to one that has it, beside its own files and the player's.
 /// </summary>
 internal static class ElementNoteModInstallTests
 {
@@ -47,6 +48,9 @@ internal static class ElementNoteModInstallTests
     SweepsWhatAClosedGameLeft();
     RefusesWhatIsNotElementNoteMod();
     SaysHowMuchRoomIsMissing();
+    UpgradesAVersionThatCannotUpdateItself();
+    GoesOnFromAnUpgradeCutOff();
+    LeavesEveryOtherInstallAlone();
     InstallsTheBuiltPackage();
   }
 
@@ -127,6 +131,16 @@ internal static class ElementNoteModInstallTests
       "The release names this OS's package, its size, checksum, unpacked size and ElementKit."
     );
     Equal(0L, GitHubElementNoteModSource.Package(manifest, "macos").UnpackedBytes);
+    Check(
+      !windows.UpdatesItself
+        && GitHubElementNoteModSource
+          .Package(
+            manifest.Replace("\"bytes\":5678", "\"runtimePath\":\"ElementNoteMod/Runtime/versions/1.7.0\",\"bytes\":5678"),
+            "windows"
+          )
+          .UpdatesItself,
+      "A release with a version folder brings its own updater; 1.0.0 had none."
+    );
     Check(
       GitHubElementNoteModSource.Package(manifest.Replace("\"elementKit\":1,", ""), "macos").ElementKit == null,
       "A release from before ElementKit 1 says nothing of it."
@@ -301,9 +315,122 @@ internal static class ElementNoteModInstallTests
     folder.Discard(download);
     Check(folder.IsInstalled, "ElementNote's own package installs.");
     Check(
-      File.Exists(Path.Combine(mods.Path, "ElementNoteMod", "ElementNote", "macos", "ElementNote.app.zip")),
+      Directory.GetFiles(ModIn(mods.Path), "ElementNote.app.zip", SearchOption.AllDirectories).Length == 1,
       "It brings ElementNote with it."
     );
+  }
+
+  private static void UpgradesAVersionThatCannotUpdateItself()
+  {
+    using TempFolder mods = new("element-enm-upgrade-", "Mods");
+    string mod = InstallOld(mods.Path);
+    ModsFolderElementNoteMod folder = new(mods.Path);
+    Check(folder.IsInstalled && folder.NeedsUpgrade, "1.0.0 is installed and can't update itself.");
+    string download = WriteUpdatingPackage(folder.NewDownload(), "1.1.0");
+    folder.Upgrade(download);
+    folder.Discard(download);
+    Check(folder.IsInstalled && !folder.NeedsUpgrade, "UMM starts the launcher of the new version next.");
+    Check(
+      File.ReadAllText(Path.Combine(mod, "Info.json")).Contains("Runtime/launchers/1.1.0/")
+        && File.Exists(Path.Combine(mod, "Runtime", "state.json"))
+        && File.Exists(Path.Combine(mod, "Runtime", "versions", "1.1.0", "ElementNoteMod.dll")),
+      "Its version and launcher are in place."
+    );
+    Check(
+      File.ReadAllText(Path.Combine(mod, "ElementNoteMod.dll")) == "mod"
+        && File.ReadAllText(Path.Combine(mod, "ipc", "manifest.json")) == "{}",
+      "The files of the version that runs now are untouched."
+    );
+    Check(
+      File.ReadAllText(Path.Combine(mod, "Settings.xml")) == "the player's"
+        && File.ReadAllText(Path.Combine(mod, "Profiles", "a.json")) == "key viewers"
+        && File.ReadAllText(Path.Combine(mod, "Profiles", "Backups", "b.json")) == "older ones",
+      "The player's settings and key viewers stay."
+    );
+    Equal(1, Directory.GetFileSystemEntries(mods.Path).Length);
+  }
+
+  private static void GoesOnFromAnUpgradeCutOff()
+  {
+    using TempFolder mods = new("element-enm-cutoff-", "Mods");
+    string mod = InstallOld(mods.Path);
+    // The game closed after the version went in and before Info.json did.
+    Directory.CreateDirectory(Path.Combine(mod, "Runtime", "versions", "1.1.0"));
+    File.WriteAllText(Path.Combine(mod, "Runtime", "versions", "1.1.0", "half.dll"), "half");
+    ModsFolderElementNoteMod folder = new(mods.Path);
+    Check(folder.NeedsUpgrade, "1.0.0 still runs, so it still needs the upgrade.");
+    string broken = WritePackage(folder.NewDownload());
+    Same(ElementNoteModProblem.Damaged, Problem(() => folder.Upgrade(broken)), "A package without an updater");
+    folder.Discard(broken);
+    Check(folder.NeedsUpgrade && File.Exists(Path.Combine(mod, "ElementNoteMod.dll")), "1.0.0 keeps running.");
+    string download = WriteUpdatingPackage(folder.NewDownload(), "1.2.0");
+    folder.Upgrade(download);
+    folder.Discard(download);
+    Check(
+      !folder.NeedsUpgrade
+        && Directory.GetDirectories(Path.Combine(mod, "Runtime", "versions")).Length == 1
+        && Directory.Exists(Path.Combine(mod, "Runtime", "versions", "1.2.0")),
+      "The next start puts the latest version in, and nothing of the half one stays."
+    );
+  }
+
+  private static void LeavesEveryOtherInstallAlone()
+  {
+    using TempFolder mods = new("element-enm-leave-", "Mods");
+    ModsFolderElementNoteMod folder = new(mods.Path);
+    Check(!folder.NeedsUpgrade, "Without ElementNoteMod there is nothing to upgrade.");
+    string first = WriteUpdatingPackage(folder.NewDownload(), "1.1.0");
+    folder.Upgrade(first);
+    Check(!folder.IsInstalled, "and an upgrade never installs it.");
+    folder.Install(first);
+    folder.Discard(first);
+    Check(folder.IsInstalled && !folder.NeedsUpgrade, "A version with its own updater is left to it.");
+    string second = WriteUpdatingPackage(folder.NewDownload(), "1.2.0");
+    folder.Upgrade(second);
+    folder.Discard(second);
+    Check(
+      File.ReadAllText(Path.Combine(ModIn(mods.Path), "Info.json")).Contains("/1.1.0/"),
+      "Element doesn't touch it any more."
+    );
+  }
+
+  private static string ModIn(string mods) => Path.Combine(mods, ModsFolderElementNoteMod.ModId);
+
+  // ElementNoteMod 1.0.0 as players have it: its files at the root, theirs beside them.
+  private static string InstallOld(string mods)
+  {
+    ModsFolderElementNoteMod folder = new(mods);
+    string download = WritePackage(folder.NewDownload());
+    folder.Install(download);
+    folder.Discard(download);
+    string mod = ModIn(mods);
+    Directory.CreateDirectory(Path.Combine(mod, "Profiles", "Backups"));
+    File.WriteAllText(Path.Combine(mod, "Settings.xml"), "the player's");
+    File.WriteAllText(Path.Combine(mod, "Profiles", "a.json"), "key viewers");
+    File.WriteAllText(Path.Combine(mod, "Profiles", "Backups", "b.json"), "older ones");
+    return mod;
+  }
+
+  /// <summary>A package with its own updater, laid out as ElementNote's scripts/package.sh stages it since 1.1.0.</summary>
+  internal static string WriteUpdatingPackage(string path, string version)
+  {
+    using FileStream file = new(path, FileMode.CreateNew);
+    using ZipArchive zip = new(file, ZipArchiveMode.Create);
+    string launcher = "Runtime/launchers/" + version + "/ElementNoteMod.Launcher.dll";
+    string runtime = "ElementNoteMod/Runtime/versions/" + version + "/";
+    Add(
+      zip,
+      "ElementNoteMod/Info.json",
+      "{\"Id\":\"ElementNoteMod\",\"Version\":\"" + version + "\",\"AssemblyName\":\"" + launcher + "\"}"
+    );
+    Add(zip, "ElementNoteMod/" + launcher, "launcher");
+    Add(zip, "ElementNoteMod/Runtime/state.json", "{\"Current\":\"" + version + "\"}");
+    Add(zip, runtime + "Info.json", "{\"Id\":\"ElementNoteMod\",\"AssemblyName\":\"ElementNoteMod.dll\"}");
+    Add(zip, runtime + "ElementNoteMod.dll", "new mod");
+    Add(zip, runtime + "ElementNote/macos/ElementNote.app.zip", new string('b', 300_000));
+    foreach (string name in new[] { "AdofaiIpc.Contracts.dll", "AdofaiIpc.Loader.dll", "ipc/AdofaiIpc.Runtime.dll", "ipc/manifest.json" })
+      Add(zip, "ElementNoteMod/" + name, "newer " + name);
+    return path;
   }
 
   /// <summary>A package laid out as ElementNote's scripts/package.sh stages it.</summary>

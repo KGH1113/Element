@@ -34,6 +34,8 @@
     "editorDetail": "선택 정보, 정밀 회전, 이벤트 위치",
     "judgment": "판정 표시",
     "judgmentDetail": "화면에 보여 줄 판정을 골라요.",
+    "judgmentLimit": "판정 제한",
+    "judgmentLimitDetail": "제한한 판정이 나오면 실패하거나 재시작해요.",
     "planets": "행성",
     "planetsDetail": "공, 꼬리, 고리의 색과 불투명도",
     "chatter": "채터 블로커",

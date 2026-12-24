@@ -45,6 +45,7 @@ Some of what ADOFAI draws over a level can be moved and hidden in the same edito
 - **Moving.** A piece moves like an element: dragged, with the arrow keys, lined up, snapped. It keeps the game's size, so the scale is unavailable. Its place is kept in the game's own screen units, so it stays put at any resolution. **Reset selected** puts it back where the game has it.
 - **Buttons.** A moved button still works where it now stands. A hidden one can't be clicked; its key (A for Otto, N for No Fail) still works.
 - **Hiding.** A piece can't be deleted. With only pieces picked, the toolbar's eye (where Delete is, also Cmd/Ctrl + Delete) hides them or shows them again. A hidden piece is faint on the canvas, its card shows a struck-through eye, and the game doesn't draw it.
+- **In videos.** OrbitRender draws the game's pieces into a video where they were moved, and leaves hidden ones out.
 - **Always behind.** The pieces are drawn by the game, behind every element: they take no step in the order, can't be carried in the order panel and join no group. Float view leaves them in the game's picture.
 - Each change is one undo step. Profiles and exported files keep the pieces' places, and **Reset all** puts every piece back where the game has it, shown.
 

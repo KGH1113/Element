@@ -16,6 +16,9 @@ internal static class PatchGroupNames
 
   /// <summary>Progress and timing scale when a planet moves to the next floor.</summary>
   public const string Floor = "Floor";
+
+  /// <summary>The game's own HUD pieces the layout moves and hides.</summary>
+  public const string Hud = "Hud";
   public const string Input = "Input";
   public const string Judgement = "Judgement";
   public const string JudgementLimit = "JudgementLimit";

@@ -81,6 +81,20 @@ internal sealed class GameHud : IGameHud, IDisposable
       Run(piece.Id, nameof(Release), piece.Release);
   }
 
+  /// <summary>
+  /// The game laid a hit error meter out. A render draws its video with a meter
+  /// it makes itself, long after the scene loaded: that one is set here.
+  /// </summary>
+  public void OnMeterLaidOut(scrHitErrorMeter meter)
+  {
+    // The screen's own meter is laid out while it wakes, when nothing can be put
+    // around it yet, and then switched off: it is set once its scene has loaded.
+    if (_disposed || meter == null || !meter.isActiveAndEnabled)
+      return;
+    HudPiece piece = _pieces[GameParts.ErrorMeter];
+    Run(piece.Id, nameof(HudPiece.ApplyTo), () => piece.ApplyTo(meter.wrapperRectTransform));
+  }
+
   // A new screen: its pieces are found and set as before.
   private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
   {

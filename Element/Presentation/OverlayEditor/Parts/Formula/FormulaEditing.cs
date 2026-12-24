@@ -1276,14 +1276,33 @@ internal sealed class FormulaEditing : Observable
       OverlayVariable into = function.Slots[WrapSlot(function, taken, place)];
       into.Clear();
       into.Add(taken);
+      CutLikeTheGame(function);
       Working.Set(_selected, function);
       Commit();
       return FormulaDropResult.Applied;
     }
+    FormulaFrame frame = _path[_path.Count - 1];
+    bool fillsDigits = frame.Slot == OverlayFunctions.DigitsValue && frame.Variable.IsEmpty;
     Put(Made(value, NeededAt(_selected, Replaces())));
+    if (fillsDigits)
+      CutLikeTheGame(frame.Owner);
     _newOperand = null;
     Commit();
     return FormulaDropResult.Applied;
+  }
+
+  // New digits round to the nearest. Given a value the game cuts (progress, X-Accuracy), they start rounding down
+  // like it, so 99.5 never reads 100; the player can still choose another way.
+  private static void CutLikeTheGame(OverlayPiece digits)
+  {
+    if (
+      !OverlayFunctions.Is(digits, OverlayFunctions.Round)
+      || !digits.Slots[OverlayFunctions.DigitsValue].IsSingleValue(out OverlayValueId id)
+    )
+      return;
+    OverlayValueDefinition value = OverlayValueCatalog.Get(id);
+    if (value.HasDigits && value.Rounding != OverlayRounding.Nearest)
+      digits.Text = OverlayFunctions.Floor;
   }
 
   // A function picked while a value is picked wraps that value: a game value, words or another function. A number,

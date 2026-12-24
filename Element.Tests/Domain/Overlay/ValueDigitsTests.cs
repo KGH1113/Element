@@ -1,3 +1,4 @@
+using System;
 using Element.Domain.Overlay.Values;
 using Element.Domain.Overlay.Variables;
 using Element.Tests.Support;
@@ -17,6 +18,7 @@ internal static class ValueDigitsTests
     EachValueCutsLikeTheGame();
     DigitsSaveWithTheValue();
     ConditionsCompareWhatIsRead();
+    DigitsReadEveryDecimal();
   }
 
   private static void EachValueCutsLikeTheGame()
@@ -97,6 +99,41 @@ internal static class ValueDigitsTests
     Check(
       OverlayVariable.Parse("{accuracy:4}*1").TryNumber(numbers, out double fine, out _) && fine == 99.996,
       "read at four decimals it is all of it: " + fine
+    );
+  }
+
+  // Digits choose the decimals: a value in them isn't cut to what the overlay shows first.
+  private static void DigitsReadEveryDecimal()
+  {
+    Numbers numbers = new()
+    {
+      [OverlayValueId.ProgressCurrent] = 36.5678,
+      [OverlayValueId.Accuracy] = 99.5234,
+      [OverlayValueId.Combo] = 120,
+    };
+    void Reads(string text, double expected, string why)
+    {
+      double got = Evaluate(text, numbers, out _);
+      Check(Math.Abs(got - expected) < 1e-9, text + " is " + got + ", not " + expected + ": " + why);
+    }
+    Reads("floor({progress-current};2;0;false)", 36.56, "progress has its decimals, not 36.00");
+    Reads("round({progress-current};2;0;false)", 36.57, "rounded from all of them");
+    Reads("ceil({progress-current};0;0;false)", 37, "and rounded up from them");
+    Reads("floor({accuracy};4;0;false)", 99.5234, "X-Accuracy past the two it shows");
+    Reads("round({combo};2;0;false)", 120, "a count has none");
+    Reads("floor(100-{progress-current};2;0;false)", 63.43, "inside a calculation too");
+    Reads("floor(({progress-current})/2;2;0;false)", 18.28, "and a group");
+    Reads("floor(map({progress-current};0;100;0;10);2;0;false)", 3.65, "and a function");
+    Reads("floor(if(all({combo}>=100);{progress-current};0);1;0;false)", 36.5, "and a condition's answer");
+    Reads("floor({progress-current:1};2;0;false)", 36.5, "decimals a value chose itself stay");
+    Reads("floor(if(all({progress-current}=36);1.25;0);2;0;false)", 1.25, "a condition compares what is shown");
+    Reads("{progress-current}*1", 36, "outside digits it calculates as it shows");
+    Reads("if(all(floor({progress-current};1;0;false)!=36);1;0)", 1, "digits bring decimals to a condition");
+
+    OverlayValueDefinition progress = OverlayValueCatalog.Get(OverlayValueId.ProgressCurrent);
+    Check(
+      progress.Sample == "48" && progress.SampleNumber != Math.Floor(progress.SampleNumber),
+      "the editor's example shows whole, with decimals for digits: " + progress.Sample
     );
   }
 }

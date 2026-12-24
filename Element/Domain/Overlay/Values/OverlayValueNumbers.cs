@@ -20,10 +20,13 @@ internal static class OverlayValueNumbers
   /// <summary>
   /// How many decimals <paramref name="piece"/> reads its value at: what it
   /// chose, or the value's own while it chose nothing; 0 for a value with none.
+  /// <paramref name="finest"/>: a piece that chose nothing is read at every
+  /// decimal it has, for digits to bring to theirs.
   /// </summary>
-  public static int DigitsOf(OverlayPiece piece, OverlayValueDefinition value) =>
+  public static int DigitsOf(OverlayPiece piece, OverlayValueDefinition value, bool finest = false) =>
     value.MostDigits <= 0 ? 0
     : piece != null && piece.Digits >= 0 ? Math.Min(piece.Digits, value.MostDigits)
+    : finest ? value.MostDigits
     : value.Digits;
 
   /// <summary>Whether <paramref name="piece"/> chose its own decimals rather than the value's.</summary>

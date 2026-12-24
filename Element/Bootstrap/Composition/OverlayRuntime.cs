@@ -39,6 +39,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   private OverlayCoordinator _coordinator;
   private StatusTimeTicker _timeTicker;
   private readonly JudgementReader _judgements = new();
+  private readonly BpmReader _bpm = new();
   private GameHud _gameHud;
 
   /// <param name="attempts">Null when attempt counting could not start.</param>
@@ -114,7 +115,7 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
       _coordinator = new OverlayCoordinator(
         new JudgementFeature(_judgements, new JudgementValues(values)),
         new StatusFeature(new StatusReader(video), new StatusValues(values)),
-        new BpmFeature(new BpmReader(), new BpmValues(values)),
+        new BpmFeature(_bpm, new BpmValues(values)),
         new ComboFeature(new ComboValues(values, SongTitleMirror.Create(Canvas.Root.transform, video))),
         new TimingScaleFeature(new TimingScaleReader(), new TimingScaleValues(values)),
         new AttemptFeature(attempts, new AttemptValues(values)),
@@ -201,7 +202,12 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
 
   public void RefreshFloor() => _coordinator?.RefreshFloor();
 
-  public void RefreshBpm() => _coordinator?.RefreshBpm();
+  /// <summary>A hit finished with <paramref name="planet"/> as the one to follow.</summary>
+  public void RefreshBpm(scrPlanet planet)
+  {
+    if (_coordinator is { IsVisible: true })
+      _coordinator.RefreshBpm(_bpm.Read(planet));
+  }
 
   public void RefreshTime(int framesPerSecond) => _coordinator?.RefreshTime(framesPerSecond);
 

@@ -3,6 +3,7 @@ using Element.Application.Attempts;
 using Element.Application.Bpm;
 using Element.Application.Judgement;
 using Element.Application.Status;
+using Element.Domain.Bpm;
 using Element.Domain.Judgement;
 
 namespace Element.Application.Overlay;
@@ -115,11 +116,11 @@ internal sealed class OverlayCoordinator : IDisposable
     _maxXAccuracy.Refresh();
   }
 
-  /// <summary>A hit finished and the chosen planet is the one that landed: its tile's BPM.</summary>
-  public void RefreshBpm()
+  /// <summary>A hit finished: the BPM of the tile the planet landed on.</summary>
+  public void RefreshBpm(in BpmReading landed)
   {
     if (IsVisible)
-      _bpm.Refresh();
+      _bpm.Refresh(landed);
   }
 
   public void RefreshAccuracy()

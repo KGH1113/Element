@@ -1,5 +1,6 @@
 using Element.Infrastructure.Game.Editor;
 using Element.Infrastructure.Game.Effects;
+using Element.Infrastructure.Game.Hud;
 using Element.Infrastructure.Game.Input;
 using Element.Infrastructure.Game.Planets;
 using Element.Infrastructure.Game.Play;
@@ -17,6 +18,8 @@ internal static class GameHooks
   public static IGameplayHooks Gameplay { get; set; }
 
   public static IRecordingHooks Recording { get; set; }
+
+  public static GameHud Hud { get; set; }
 
   public static GameHitTextHide HitTextHide { get; set; }
 
@@ -40,6 +43,7 @@ internal static class GameHooks
   {
     Gameplay = null;
     Recording = null;
+    Hud = null;
     HitTextHide = null;
     JudgementLimit = null;
     Chatter = null;

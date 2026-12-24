@@ -45,6 +45,7 @@ Some of what ADOFAI draws over a level can be moved and hidden in the same edito
 - **Moving.** A piece moves like an element: dragged, with the arrow keys, lined up, snapped. It keeps the game's size, so the scale is unavailable. Its place is kept in the game's own screen units, so it stays put at any resolution. **Reset selected** puts it back where the game has it.
 - **Buttons.** A moved button still works where it now stands. A hidden one can't be clicked; its key (A for Otto, N for No Fail) still works.
 - **Hiding.** A piece can't be deleted. With only pieces picked, the toolbar's eye (where Delete is, also Cmd/Ctrl + Delete) hides them or shows them again. A hidden piece is faint on the canvas, its card shows a struck-through eye, and the game doesn't draw it.
+- **In videos.** OrbitRender draws the game's pieces into a video where they were moved, and leaves hidden ones out.
 - **Always behind.** The pieces are drawn by the game, behind every element: they take no step in the order, can't be carried in the order panel and join no group. Float view leaves them in the game's picture.
 - Each change is one undo step. Profiles and exported files keep the pieces' places, and **Reset all** puts every piece back where the game has it, shown.
 
@@ -176,6 +177,7 @@ A **function** is a value too: put values into its slots and one new value comes
   - digits show their value on top and under it the number they write, place by place: a faint zero in front pads the number to it, a decimal keeps the number to it, the point writes it whole; then round, down or up, and the commas
   - shorten shows what it writes, what it drops faint
   - an adjusted color is the color, an arrow and what comes out, over three bars
+- **Digits and a value's decimals.** Digits read their value at all its decimals (up to four), then keep the ones chosen: progress shows 36 by itself and 36.56 in digits with two. That holds for a calculation, a group, a function or a condition's answer in the value's slot; what a condition compares, and what **Previous value** kept, stay as shown. Digits given a value the game cuts (progress, X-Accuracy, their best and max) start as **Round down**, so 99.5 never reads 100; any other value starts as **Round**.
 - **Decimals in a text.** Only digits choose them (and a value's own decimals saved by an earlier version). Any other result is written up to two decimals, trailing zeros dropped.
 - **Missing data.** A condition uses its otherwise answer when the comparison has no data.
 

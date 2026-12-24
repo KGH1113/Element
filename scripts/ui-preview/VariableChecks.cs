@@ -1056,8 +1056,8 @@ namespace Element.Editor
       Call(text, "Render");
       Settle();
       string Formula() => document.Document[accuracy].Value;
-      Assert(Formula() == "round({accuracy};0;0;false)" && dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Round,
-        "digits picked while X-Accuracy is picked take it as their value, in its place: " + Formula());
+      Assert(Formula() == "floor({accuracy};0;0;false)" && dock.Vm.Method.Value == DockMethod.Function && dock.Vm.Form.Key.Value == OverlayFunctions.Floor,
+        "digits picked while X-Accuracy is picked take it as their value, cut as the game cuts it, in its place: " + Formula());
       Pressable Place(string place)
       {
         Settle();
@@ -1070,32 +1070,39 @@ namespace Element.Editor
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(Formula() == "round({accuracy};2;0;false)" && previewText.text.Contains("99.50"),
+      Assert(Formula() == "floor({accuracy};2;0;false)" && previewText.text.Contains("99.50"),
         "the second decimal pressed keeps two, zeros too: " + Formula());
       // The nearest faint zero in front: the number is padded to it.
       Press(Place(dock.Vm.Form.Whole.First(glyph => glyph.Shown.Value && !glyph.Solid.Value).Name));
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(Formula() == "round({accuracy};2;3;false)" && previewText.text.Contains("099.50"),
+      Assert(Formula() == "floor({accuracy};2;3;false)" && previewText.text.Contains("099.50"),
         "a faint zero in front pressed pads the number to it: " + Formula());
       SaveFrame(camera, texture, canvases, name + "-fn-round");
       Press(Place("Digit whole 1"));
       Settle();
-      Assert(Formula() == "round({accuracy};2;0;false)", "a digit of its own pressed pads none: " + Formula());
+      Assert(Formula() == "floor({accuracy};2;0;false)", "a digit of its own pressed pads none: " + Formula());
       Press(Place("Digit point"));
       Settle();
       Call(text, "Render");
       Settle();
-      Assert(Formula() == "round({accuracy};0;0;false)" && previewText.text.Contains("100"), "the point pressed writes it whole: " + Formula());
+      Assert(Formula() == "floor({accuracy};0;0;false)" && previewText.text.Contains("99") && !previewText.text.Contains("100"),
+        "the point pressed writes it whole, 99 while it isn't 100 yet: " + Formula());
       Assert(dock.MethodRoot.GetComponentsInChildren<RectTransform>(false).Any(part => part.name == "Digits way"),
         "round, down or up is chosen in one control of three");
+      dock.Vm.Form.FamilyIndex = 0;
+      Settle();
+      Call(text, "Render");
+      Settle();
+      Assert(Formula() == "round({accuracy};0;0;false)" && previewText.text.Contains("100"),
+        "rounding to the nearest instead makes 100: " + Formula());
       dock.Vm.Form.FamilyIndex = 1;
       Settle();
       Call(text, "Render");
       Settle();
       Assert(Formula() == "floor({accuracy};0;0;false)" && previewText.text.Contains("99") && !previewText.text.Contains("100"),
-        "rounding down instead keeps 99: " + Formula());
+        "rounding down again keeps 99: " + Formula());
       // Digits give a number: the keypad's operators stand small under them, and × with a 2 calculates with the result.
       Assert(dock.Vm.Form.Calculates.Value && dock.MethodRoot.GetComponentsInChildren<Pressable>(false).Any(key => key.name == "Key ×"),
         "under digits, the keypad's operators stand small");
@@ -1113,6 +1120,18 @@ namespace Element.Editor
       Call(text, "Render");
       Settle();
       Assert(Formula() == "floor({accuracy};0;0;false)", "two backspaces leave digits alone again: " + Formula());
+      // Progress shows whole by itself; in digits it brings its decimals, on the card and in the text.
+      formulas.Editing.Enter(OverlayFunctions.DigitsValue);
+      formulas.Editing.Drop(formulas.Editing.Slot, OverlayValueCatalog.Get(OverlayValueId.ProgressCurrent));
+      formulas.Editing.Back();
+      Press(Place("Digit decimal 2"));
+      Settle();
+      Call(text, "Render");
+      Settle();
+      string decimals = string.Concat(dock.Vm.Form.Decimals.Select(glyph => glyph.Text.Value));
+      Assert(Formula() == "floor({progress-current};2;0;false)" && previewText.text.Contains("48.27") && decimals == "2700",
+        "progress in digits has its decimals, not zeros: " + Formula() + ", " + decimals);
+      SaveFrame(camera, texture, canvases, name + "-fn-round-progress");
       // Under the text, the value that is a function wears f before its type's glyph.
       Call(text, "CloseOpen");
       Settle();
@@ -1121,7 +1140,7 @@ namespace Element.Editor
       UiIcon f = previewText.GetComponentsInChildren<UiIcon>(false).FirstOrDefault(icon => icon.name == "Function" && icon.enabled);
       Assert(f != null, "the value that is a function is marked f# under the text");
       SaveFrame(camera, texture, canvases, name + "-text-function-mark");
-      for (int step = 0; step < 8 && document.Document[accuracy].Value != "accuracy"; step++)
+      for (int step = 0; step < 16 && document.Document[accuracy].Value != "accuracy"; step++)
         document.Undo();
       Call(text, "CloseOpen");
       Settle();

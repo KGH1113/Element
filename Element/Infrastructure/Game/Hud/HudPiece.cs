@@ -107,18 +107,28 @@ internal abstract class HudPiece
   public void Apply()
   {
     RectTransform root = Root;
-    if (root == null)
-      return;
+    if (root != null)
+      _holder = SetOn(root, _holder);
+  }
+
+  /// <summary>
+  /// Sets the same on <paramref name="other"/>, an object that draws the piece in
+  /// place of the screen's own for a while. The piece stays the screen's own.
+  /// </summary>
+  public void ApplyTo(RectTransform other)
+  {
+    if (other != null && other != _root)
+      SetOn(other, null);
+  }
+
+  private HudHolder SetOn(RectTransform root, HudHolder holder)
+  {
     bool untouched = _offset == Vector2.zero && Mathf.Approximately(_opacity, 1);
-    if (_holder == null)
-    {
-      if (untouched)
-        return;
-      _holder = HudHolder.Around(root);
-      if (_holder == null)
-        return;
-    }
-    _holder.Set(_offset, _opacity);
+    if (holder == null && !untouched)
+      holder = HudHolder.Around(root);
+    if (holder != null)
+      holder.Set(_offset, _opacity);
+    return holder;
   }
 
   public RectTransform Copy(Transform parent, out Rect screen)

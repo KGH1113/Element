@@ -44,12 +44,19 @@ internal static class OverlayValueCatalog
       OverlayValueId.ProgressCurrent,
       "progress-current",
       OverlayValueCategory.Progress,
-      48,
+      48.27,
       0,
       OverlayRounding.Floor
     ),
     // The farthest progress from this start at this speed, cut as the progress it is compared with.
-    Fraction(OverlayValueId.BestProgress, "progress-best", OverlayValueCategory.Progress, 72, 0, OverlayRounding.Floor),
+    Fraction(
+      OverlayValueId.BestProgress,
+      "progress-best",
+      OverlayValueCategory.Progress,
+      72.64,
+      0,
+      OverlayRounding.Floor
+    ),
     Fraction(OverlayValueId.Accuracy, "accuracy", OverlayValueCategory.Judgement, 99.5, 2, OverlayRounding.Truncate),
     // What X-Accuracy can still end at; at the end it reads the same.
     Fraction(
@@ -524,6 +531,7 @@ internal static class OverlayValueCatalog
   ) => new(id, key, category, OverlayValueKind.Number, SampleText(sample), sample);
 
   // A number with decimals: shown at <paramref name="digits"/> unless a place chooses up to four, cut the game's way.
+  // Its example is too, so digits have decimals to show in the editor while no level plays.
   private static OverlayValueDefinition Fraction(
     OverlayValueId id,
     string key,
@@ -537,7 +545,7 @@ internal static class OverlayValueCatalog
       key,
       category,
       OverlayValueKind.Number,
-      SampleText(sample),
+      SampleText(OverlayValueNumbers.Cut(sample, digits, rounding)),
       sample,
       digits: digits,
       mostDigits: OverlayValueNumbers.Most,

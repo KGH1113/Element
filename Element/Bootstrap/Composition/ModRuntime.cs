@@ -172,6 +172,7 @@ internal sealed class ModRuntime : IDisposable
         _offlineRender,
         _viewerCounts.Counts
       );
+      GameHooks.Hud = _overlay.GameHud;
       _overlay.Canvas.Keys.Source = _overlayKeys;
       if (_trackpad != null)
         _overlay.Canvas.WindowPoints = _trackpad.WindowPoints;

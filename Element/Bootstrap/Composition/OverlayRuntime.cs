@@ -135,6 +135,10 @@ internal sealed class OverlayRuntime : IGameplayOverlay, IDisposable
   public const string ImagesFolder = "Images";
 
   public OverlayCanvasHost Canvas { get; private set; }
+
+  /// <summary>The game's own HUD pieces the layout moves and hides.</summary>
+  public GameHud GameHud => _gameHud;
+
   public bool Available => _coordinator != null;
 
   /// <summary>The bundled font, which the settings UI also uses.</summary>

@@ -26,8 +26,12 @@ internal interface IGameplayHooks
   /// <summary>A planet moved to the next tile. The chosen planet is still the one that left.</summary>
   void OnFloorChanged();
 
-  /// <summary>scrPlayer.Hit finished: the chosen planet is now the one that landed.</summary>
-  void OnPlayerHit();
+  /// <summary>
+  /// A hit finished and <paramref name="planet"/> is the one to follow from now on: the one
+  /// that landed, or the same one when the hit passed no tile. The game's chosen planet may
+  /// still be the one that left.
+  /// </summary>
+  void OnPlanetChosen(scrPlanet planet);
 
   /// <summary>Whether the game may show its judgment text for <paramref name="hitMargin"/>.</summary>
   bool ShouldShowHitText(HitMargin hitMargin);

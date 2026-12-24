@@ -30,9 +30,11 @@ internal sealed class BpmFeature : IOverlayFeature
     _view.Hide();
   }
 
-  public void Refresh()
+  public void Refresh() => Refresh(_reader.Read());
+
+  /// <summary>Follows the tile of <paramref name="reading"/>, which the game may not call current yet.</summary>
+  public void Refresh(in BpmReading reading)
   {
-    BpmReading reading = _reader.Read();
     if (!reading.IsValid)
       return;
 

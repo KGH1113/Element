@@ -7,6 +7,7 @@ namespace Element.Infrastructure.Game.Patches;
 /// </summary>
 internal static class PatchGroupNames
 {
+  /// <summary>BPM and KPS of the tile a planet landed on.</summary>
   public const string Bpm = "Bpm";
   public const string ChatterBlocker = "ChatterBlocker";
 

@@ -22,6 +22,7 @@ internal static class PatchGroupTests
   {
     EveryPatchLivesInPatchesAndNamesItsGroup();
     GroupsRunInTheDocumentedOrder();
+    BpmFollowsEveryHit();
     TrackpadPatchesApplyOnlyOnMac();
   }
 
@@ -42,11 +43,34 @@ internal static class PatchGroupTests
     // SkyHookManager.HookCallback: the chatter blocker before the input gate.
     Before(PatchGroupNames.ChatterBlocker, PatchGroupNames.Input);
     // scrPlanet.MoveToNextFloor: the overlay's floor values before record mode.
-    Before(PatchGroupNames.Bpm, PatchGroupNames.Recording);
+    Before(PatchGroupNames.Floor, PatchGroupNames.Recording);
     // SettingsMenu.UpdateSetting: the judgment text sync before the key limiter.
     Before(PatchGroupNames.JudgmentTextSync, PatchGroupNames.KeyLimiter);
     // scnEditor.Update: the input gate's prefix before the trackpad's.
     Before(PatchGroupNames.Input, PatchGroupNames.Trackpad);
+  }
+
+  /// <summary>
+  /// TUFReplay's replays and renders hit through scrPlanet.SwitchChosen and never call
+  /// scrPlayer.Hit; BPM and KPS stood still there while they hung on the latter.
+  /// </summary>
+  private static void BpmFollowsEveryHit()
+  {
+    Type patch = PatchClasses()
+      .Single(type => type.GetCustomAttribute<PatchGroupAttribute>()?.Name == PatchGroupNames.Bpm);
+    IList<CustomAttributeTypedArgument> target = patch
+      .GetCustomAttributesData()
+      .Single(data => data.AttributeType.FullName == "HarmonyLib.HarmonyPatch")
+      .ConstructorArguments;
+    Check((Type)target[0].Value == typeof(scrPlanet), "BPM hangs on the planet");
+    Check((string)target[1].Value == "SwitchChosen", "BPM hangs on the call every hit makes");
+
+    // Read from the result: the caller has not made it the chosen planet yet.
+    ParameterInfo landed = patch
+      .GetMethod("Postfix", BindingFlags.Static | BindingFlags.NonPublic)
+      .GetParameters()
+      .Single();
+    Check(landed.Name == "__result", "BPM reads the planet that landed");
   }
 
   private static void TrackpadPatchesApplyOnlyOnMac()

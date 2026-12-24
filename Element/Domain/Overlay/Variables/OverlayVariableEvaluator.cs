@@ -161,6 +161,13 @@ internal static class OverlayVariableEvaluator
   ) => Calculate(variable, start, end, source, 0, out result, out isTime);
 
   /// <summary>
+  /// The number digits start from: what their value's slot gives, every value
+  /// in it at all its decimals rather than the ones the overlay shows.
+  /// </summary>
+  public static bool TryFinest(OverlayVariable variable, IOverlayNumberSource source, out double result) =>
+    TryNumber(variable, source, 0, out result, out _, finest: true);
+
+  /// <summary>
   /// The decimals digits keeps (<paramref name="decimals"/>): written in a
   /// text, its result shows exactly that many, zeros kept.
   /// False for any other piece, or while its decimals can't be worked out.
@@ -214,12 +221,15 @@ internal static class OverlayVariableEvaluator
 
   // ---- Numbers ----
 
+  // <paramref name="finest"/>: for digits, a value is read at every decimal it has; cut to what the overlay shows
+  // first, progress would reach them whole and only ever read 36.00. What a condition compares stays as shown.
   private static bool TryNumber(
     OverlayVariable variable,
     IOverlayNumberSource source,
     int depth,
     out double result,
-    out bool isTime
+    out bool isTime,
+    bool finest = false
   )
   {
     result = 0;
@@ -229,7 +239,7 @@ internal static class OverlayVariableEvaluator
     // Pieces side by side give no one number.
     if (variable.SegmentEnd(0) != variable.Count)
       return false;
-    return Calculate(variable, 0, variable.Count, source, depth, out result, out isTime);
+    return Calculate(variable, 0, variable.Count, source, depth, out result, out isTime, finest);
   }
 
   private static bool Calculate(
@@ -239,7 +249,8 @@ internal static class OverlayVariableEvaluator
     IOverlayNumberSource source,
     int depth,
     out double result,
-    out bool isTime
+    out bool isTime,
+    bool finest = false
   )
   {
     result = 0;
@@ -280,7 +291,7 @@ internal static class OverlayVariableEvaluator
         i++;
         continue;
       }
-      if (!Power(variable, ref i, end, source, depth, out double operand, out bool time))
+      if (!Power(variable, ref i, end, source, depth, finest, out double operand, out bool time))
         return false;
       if (!hasTerm || multiplyOperator == '\0')
       {
@@ -337,11 +348,12 @@ internal static class OverlayVariableEvaluator
     int end,
     IOverlayNumberSource source,
     int depth,
+    bool finest,
     out double number,
     out bool time
   )
   {
-    if (!Operand(variable[i], source, depth, out number, out time))
+    if (!Operand(variable[i], source, depth, finest, out number, out time))
       return false;
     i++;
     if (i + 1 >= end || variable[i].Kind != OverlayPieceKind.Operator || variable[i].Op != '^')
@@ -353,7 +365,7 @@ internal static class OverlayVariableEvaluator
       i++;
       return true;
     }
-    if (!Power(variable, ref i, end, source, depth, out double exponent, out _))
+    if (!Power(variable, ref i, end, source, depth, finest, out double exponent, out _))
       return false;
     number = Math.Pow(number, exponent);
     time = false;
@@ -364,6 +376,7 @@ internal static class OverlayVariableEvaluator
     OverlayPiece piece,
     IOverlayNumberSource source,
     int depth,
+    bool finest,
     out double number,
     out bool time
   )
@@ -384,13 +397,13 @@ internal static class OverlayVariableEvaluator
           return false;
         // A value with decimals is compared and calculated at as many as this place reads, cut the game's way.
         if (value.HasDigits)
-          number = OverlayValueNumbers.Cut(number, OverlayValueNumbers.DigitsOf(piece, value), value.Rounding);
+          number = OverlayValueNumbers.Cut(number, OverlayValueNumbers.DigitsOf(piece, value, finest), value.Rounding);
         time = value.Kind == OverlayValueKind.Time;
         return true;
       case OverlayPieceKind.Function:
-        return FunctionNumber(piece, source, depth, out number, out time);
+        return FunctionNumber(piece, source, depth, finest, out number, out time);
       case OverlayPieceKind.Group:
-        return TryNumber(piece.Slots[0], source, depth + 1, out number, out time);
+        return TryNumber(piece.Slots[0], source, depth + 1, out number, out time, finest);
       default:
         return false;
     }
@@ -401,6 +414,7 @@ internal static class OverlayVariableEvaluator
     OverlayPiece piece,
     IOverlayNumberSource source,
     int depth,
+    bool finest,
     out double number,
     out bool time
   )
@@ -411,7 +425,11 @@ internal static class OverlayVariableEvaluator
     if (function == null || depth > MaxDepth)
       return false;
     if (function.FollowsPlace)
-      return TryNumber(Chosen(piece, source, depth), source, depth + 1, out number, out time);
+    {
+      // What its input was is kept as it showed: it has no finer decimals to give.
+      finest &= function.Key != OverlayFunctions.Previous;
+      return TryNumber(Chosen(piece, source, depth), source, depth + 1, out number, out time, finest);
+    }
     OverlayVariable[] slots = piece.Slots;
     switch (function.Key)
     {
@@ -433,6 +451,8 @@ internal static class OverlayVariableEvaluator
       case OverlayFunctions.Floor:
       case OverlayFunctions.Ceil:
       {
+        // Digits choose the decimals, so their value comes with all of its own.
+        finest = true;
         if (!Number(slots, 0, out double x, out time) || !TryFixedDecimals(piece, source, out int decimals))
           return false;
         double scale = Math.Pow(10, decimals),
@@ -467,7 +487,7 @@ internal static class OverlayVariableEvaluator
     {
       value = 0;
       isTime = false;
-      return index < all.Length && TryNumber(all[index], source, depth + 1, out value, out isTime);
+      return index < all.Length && TryNumber(all[index], source, depth + 1, out value, out isTime, finest);
     }
   }
 
@@ -1046,7 +1066,7 @@ internal static class OverlayVariableEvaluator
       case OverlayFunctions.Ceil:
       {
         if (
-          !FunctionNumber(piece, source, depth + 1, out double number, out _)
+          !FunctionNumber(piece, source, depth + 1, false, out double number, out _)
           || !TryDigitsWriting(piece, source, out int decimals, out int whole, out bool commas)
         )
           return false;

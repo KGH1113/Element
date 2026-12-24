@@ -177,6 +177,7 @@ A **function** is a value too: put values into its slots and one new value comes
   - digits show their value on top and under it the number they write, place by place: a faint zero in front pads the number to it, a decimal keeps the number to it, the point writes it whole; then round, down or up, and the commas
   - shorten shows what it writes, what it drops faint
   - an adjusted color is the color, an arrow and what comes out, over three bars
+- **Digits and a value's decimals.** Digits read their value at all its decimals (up to four), then keep the ones chosen: progress shows 36 by itself and 36.56 in digits with two. That holds for a calculation, a group, a function or a condition's answer in the value's slot; what a condition compares, and what **Previous value** kept, stay as shown. Digits given a value the game cuts (progress, X-Accuracy, their best and max) start as **Round down**, so 99.5 never reads 100; any other value starts as **Round**.
 - **Decimals in a text.** Only digits choose them (and a value's own decimals saved by an earlier version). Any other result is written up to two decimals, trailing zeros dropped.
 - **Missing data.** A condition uses its otherwise answer when the comparison has no data.
 

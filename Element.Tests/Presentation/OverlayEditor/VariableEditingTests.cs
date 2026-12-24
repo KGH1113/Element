@@ -354,9 +354,32 @@ internal static class VariableEditingTests
     );
     size.Drop(size.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeRound));
     Check(
-      sized[0].Serialize() == "round({accuracy};0;0;false)"
-        && OverlayFunctions.Is(size.SelectedPiece, OverlayFunctions.Round),
-      "digits take the picked X-Accuracy as their value, picked in its place: " + sized[0].Serialize()
+      sized[0].Serialize() == "floor({accuracy};0;0;false)"
+        && OverlayFunctions.Is(size.SelectedPiece, OverlayFunctions.Floor),
+      "digits take the picked X-Accuracy as their value, cut as the game cuts it, picked in its place: "
+        + sized[0].Serialize()
+    );
+    (FormulaEditing bpm, OverlayVariable[] beats) = Field(OverlayValueType.Number, "{tile-bpm}");
+    bpm.Drop(bpm.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeRound));
+    Check(
+      beats[0].Serialize() == "round({tile-bpm};0;0;false)",
+      "BPM, which the game doesn't cut, rounds: " + beats[0].Serialize()
+    );
+    (FormulaEditing filled, OverlayVariable[] fills) = Field(OverlayValueType.Number, "1");
+    filled.Drop(filled.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeRound));
+    filled.Enter(OverlayFunctions.DigitsValue);
+    filled.Drop(filled.Slot, OverlayValueCatalog.Get(OverlayValueId.ProgressCurrent));
+    Check(
+      fills[0].Serialize() == "floor({progress-current};0;0;false)",
+      "empty digits filled with progress cut it too: " + fills[0].Serialize()
+    );
+    filled.Back();
+    filled.SetFunction(OverlayFunctions.Round);
+    filled.Enter(OverlayFunctions.DigitsValue);
+    filled.Drop(filled.Slot, OverlayValueCatalog.Get(OverlayValueId.BestProgress));
+    Check(
+      fills[0].Serialize() == "round({progress-best};0;0;false)",
+      "a way chosen by the player stays when the value is swapped: " + fills[0].Serialize()
     );
     (FormulaEditing color, _) = Field(OverlayValueType.Color, "{highlight-color}");
     color.Drop(color.Slot, OverlayValueCatalog.Get(OverlayValueId.MakeMix));

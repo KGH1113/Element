@@ -482,13 +482,14 @@ internal sealed class FunctionFormViewModel : ViewModel
   // offered faint), the point, and the decimals (solid as far as it keeps, the rest of the value's own faint).
   private void ShowDigits(OverlayPiece function, IOverlayNumberSource samples)
   {
-    double raw = _all[OverlayFunctions.DigitsValue].Number.Value;
+    double raw = 0;
     int decimals = 0,
       whole = 0;
     bool commas = false;
     double rounded = 0;
     bool known =
-      !double.IsNaN(raw)
+      samples != null
+      && OverlayVariableEvaluator.TryFinest(function.Slots[OverlayFunctions.DigitsValue], samples, out raw)
       && OverlayVariableEvaluator.TryNumber(new OverlayVariable(function), samples, out rounded, out _)
       && OverlayVariableEvaluator.TryDigitsWriting(function, samples, out decimals, out whole, out commas);
     if (!known)

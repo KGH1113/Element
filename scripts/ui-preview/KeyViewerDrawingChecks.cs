@@ -81,7 +81,10 @@ namespace Element.Editor
         footPlay.Advance(.6);
 
         KeyViewerDrawing handView = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
+        // The game can configure the viewer before its overlay becomes visible.
+        handView.Root.gameObject.SetActive(false);
         handView.Show(hand, settings.Notes, settings.Padding);
+        handView.Root.gameObject.SetActive(true);
         handView.Root.anchoredPosition = new Vector2(40, -40);
         KeyViewerDrawing footView = new KeyViewerDrawing(overlay, host.Fonts, host.Images, host.ViewerRainShader);
         footView.Show(foot, settings.Notes, settings.Padding);
@@ -110,6 +113,9 @@ namespace Element.Editor
           "the graph box shows no words");
         Assert(footView.NotesDrawn == 0, "foot notes are see-through in the first run and draw nothing");
         Frame(camera, target, "keyviewer-first-run");
+        TextMeshProUGUI kpsLabel = kpsCount.transform.parent.Find("Label").GetComponent<TextMeshProUGUI>();
+        Assert(kpsLabel.rectTransform.rect.width >= kpsLabel.renderedWidth - 1,
+          "KPS label must fit after activation: " + kpsLabel.rectTransform.rect.width + " vs " + kpsLabel.renderedWidth);
 
         // Twice the size for detail: edges stay one screen pixel soft.
         footView.Root.gameObject.SetActive(false);

@@ -435,6 +435,8 @@ internal sealed class KeyViewerSpot
   {
     float border = _boxShape.StrokeWidth;
     Rect content = new(0, 0, Mathf.Max(0, _rect.width - border * 2), Mathf.Max(0, _rect.height - border * 2));
+    // Keep the outer edge fixed even if TMP refines the glyph width after activation.
+    TextAlignmentOptions alignment = TextAlignmentOptions.Center;
     // CSS "leading-none": the label's line is as tall as its letters.
     Vector2 label = new(_labelWidth, _style.FontSize);
     Vector2 count = new(_countShown ? CounterText.preferredWidth : 0, _countLine);
@@ -450,11 +452,20 @@ internal sealed class KeyViewerSpot
         out Rect labelRect,
         out Rect countRect
       );
+      if (_counter.Arrangement == KeyViewerCounterArrangement.Between)
+      {
+        if (_counter.Side == KeyViewerCounterSide.Right)
+          alignment = TextAlignmentOptions.Left;
+        else if (_counter.Side == KeyViewerCounterSide.Left)
+          alignment = TextAlignmentOptions.Right;
+      }
       Place(_label.rectTransform, labelRect);
       Place(_count.rectTransform, countRect);
     }
     else
       Place(_label.rectTransform, content);
+    if (_label.alignment != alignment)
+      _label.alignment = alignment;
     if (_outside.gameObject.activeSelf)
       PlaceOutside(count);
   }
@@ -563,6 +574,8 @@ internal sealed class KeyViewerSpot
     GameObject child = new(name, typeof(RectTransform));
     child.transform.SetParent(parent, false);
     TextMeshProUGUI text = child.AddComponent<TextMeshProUGUI>();
+    // An inactive overlay delays TMP's Awake. Measure in canvas units from the first Configure.
+    text.isOrthographic = true;
     text.raycastTarget = false;
     text.richText = false;
     text.parseCtrlCharacters = false;

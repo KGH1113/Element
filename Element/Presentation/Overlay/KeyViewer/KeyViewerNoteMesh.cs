@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Element.Presentation.Overlay.KeyViewer;
 
 /// <summary>
-/// CPU fallback for platforms without the rain shader. Each note is a rounded box with a one-pixel soft edge, its color and opacity
+/// CPU fallback for platforms without the rain shader. Each note is a rounded box with its color and opacity
 /// running from the far end of the track to the key, a border on the chosen
 /// sides, a glow fading with the square of the distance and scaled by the
 /// note's own opacity, and fades at the track's ends. The colors are worked out at the corners of a grid laid on
@@ -21,8 +21,8 @@ internal sealed class KeyViewerNoteMesh
   public const int MaxVertices = 64000;
 
   // Grid lines along a note's width (c, from its middle) and length (s, from the track's start).
-  private readonly float[] _across = new float[16]; // up to 7 lines a side
-  private readonly float[] _along = new float[24];
+  private readonly float[] _across = new float[18]; // up to 7 lines and 2 splits per side
+  private readonly float[] _along = new float[28];
   private int _acrossCount,
     _alongCount;
 
@@ -45,7 +45,7 @@ internal sealed class KeyViewerNoteMesh
   /// Adds one note from <paramref name="near"/> to <paramref name="far"/> along
   /// <paramref name="track"/>. <paramref name="reverse"/> says the track starts
   /// at its far end, so the key is at its end. <paramref name="feather"/> is
-  /// one screen pixel in viewer units. False only when this mesh is too full
+  /// one screen pixel in viewer units or zero with AA off. False only when this mesh is too full
   /// for the note: it goes into another one.
   /// </summary>
   public bool Add(
@@ -72,8 +72,8 @@ internal sealed class KeyViewerNoteMesh
     float half = track.Width * .5f;
     float halfLength = (hi - lo) * .5f;
     float glow = paint.Glow;
-    float aa = Mathf.Max(1e-3f, feather);
-    float border = paint.BorderColor.a > 0 || paint.Border > 0 ? paint.Border : 0;
+    bool hardSides = track.AxisAligned || feather == 0;
+    float border = paint.Border;
     // Where the rounded corners end, so a corner's fade stays in its corner.
     float radius = Mathf.Clamp(paint.Radius, 0, Mathf.Min(half, halfLength));
     bool borderAcross = border > 0 && paint.Side != KeyViewerNoteBorderSide.Horizontal;
@@ -81,19 +81,19 @@ internal sealed class KeyViewerNoteMesh
 
     // Across: the glow's reach, the soft edge, the border's inner edge, on both sides.
     _acrossCount = 0;
-    AddDepths(_across, ref _acrossCount, half, glow, aa, borderAcross ? border : 0, radius);
+    float inset = borderAcross ? border : 0;
+    float sideFeather = hardSides && radius == 0 ? 0 : feather;
+    AddDepths(_across, ref _acrossCount, half, glow, sideFeather, inset, feather > 0 ? radius : 0, hardSides);
     // Along: the same at both ends, then where the fades and the track's ends bend the look.
     _alongCount = 0;
     float middle = lo + halfLength;
-    AddDepths(_along, ref _alongCount, halfLength, glow, aa, borderAlong ? border : 0, radius);
-    for (int i = 0; i < _alongCount; i++)
-      _along[i] += middle;
+    AddDepths(_along, ref _alongCount, halfLength, glow, feather, borderAlong ? border : 0, radius, feather == 0);
     float first = _along[0],
       last = _along[_alongCount - 1];
-    AddBend(0, first, last);
-    AddBend(length, first, last);
-    AddBend(reverse ? length - fadeBottom : fadeBottom, first, last);
-    AddBend(reverse ? fadeTop : length - fadeTop, first, last);
+    AddBend(-middle, first, last);
+    AddBend(length - middle, first, last);
+    AddBend((reverse ? length - fadeBottom : fadeBottom) - middle, first, last);
+    AddBend((reverse ? fadeTop : length - fadeTop) - middle, first, last);
     Sort(_along, _alongCount);
 
     int columns = _acrossCount,
@@ -104,7 +104,8 @@ internal sealed class KeyViewerNoteMesh
     int start = Positions.Count;
     for (int r = 0; r < rows; r++)
     {
-      float s = _along[r];
+      float y = _along[r];
+      float s = middle + y;
       // Where this row is from the key, measured along the track: 0 at the key.
       float fromKey = reverse ? length - s : s;
       float ratio = 1 - Mathf.Clamp01(fromKey / length);
@@ -116,41 +117,66 @@ internal sealed class KeyViewerNoteMesh
       Color body = Color.LerpUnclamped(paint.Top, paint.Bottom, ratio);
       Color glowColor = Color.LerpUnclamped(paint.GlowTop, paint.GlowBottom, ratio);
       Vector2 center = track.At(s);
-      float y = s - middle;
+      float absY = Mathf.Abs(y);
+      bool sharp = hardSides && (feather == 0 || radius == 0 || absY <= halfLength - radius);
+      KeyViewerRainSection section = sharp
+        ? new(half, halfLength, radius, absY, paint, feather, Outside(_along, r, rows))
+        : default;
+      bool followArc = feather == 0 && radius > 0 && absY > halfLength - radius;
       int row = Colors.Count;
       for (int c = 0; c < columns; c++)
       {
-        float x = _across[c];
+        float column = _across[c];
+        float x = column;
+        if (followArc)
+        {
+          if (Mathf.Abs(column) == half)
+            x = Mathf.Sign(column) * section.Outer;
+          else if (Mathf.Abs(column) == half - inset)
+            x = Mathf.Sign(column) * section.Inner;
+        }
         Vector2 point = center + across * x;
         Positions.Add(new Vector3(point.x, -point.y, 0));
         // Shade depends on |x|. Reuse the opposite column for the rounded
         // edge, glow and border. A narrow center line supplies its own color.
         int mirror = columns - 1 - c;
+        if (mirror < c && _across[mirror] == -column)
+        {
+          Colors.Add(Colors[row + mirror]);
+          continue;
+        }
+        float outer = sharp ? section.OuterAlpha : 1,
+          inner = sharp ? section.InnerAlpha : 1;
+        if (hardSides)
+        {
+          bool outside = Outside(_across, c, columns);
+          float offset = Mathf.Abs(column);
+          if (!Inside(offset, half, outside))
+            outer = 0;
+          if (!Inside(offset, half - inset, outside))
+            inner = 0;
+        }
         Colors.Add(
-          mirror < c && _across[mirror] == -x
-            ? Colors[row + mirror]
-            : Shade(
-              x,
-              y,
-              half,
-              halfLength,
-              radius,
-              paint,
-              body,
-              glowColor,
-              glow,
-              border,
-              borderAcross,
-              borderAlong,
-              aa,
-              fade
-            )
+          Shade(
+            Mathf.Abs(x) - half,
+            absY - halfLength,
+            radius,
+            paint,
+            body,
+            glowColor,
+            sharp ? 0 : feather,
+            outer,
+            inner,
+            fade
+          )
         );
       }
     }
     for (int r = 0; r < rows - 1; r++)
     for (int c = 0; c < columns - 1; c++)
     {
+      if (_across[c] == _across[c + 1] || _along[r] == _along[r + 1])
+        continue;
       int a = start + r * columns + c;
       int b = a + columns;
       Triangles.Add(a);
@@ -164,47 +190,50 @@ internal sealed class KeyViewerNoteMesh
     return true;
   }
 
-  // The note shader at one point, (x, y) from the note's middle.
+  // x and y are signed distances to the straight edges. Hard rows already
+  // have their coverage from the mesh, so only a glow needs the distance.
   private static Color32 Shade(
     float x,
     float y,
-    float halfWidth,
-    float halfLength,
     float radius,
     in KeyViewerNotePaint paint,
     Color body,
     Color glowColor,
-    float glow,
-    float border,
-    bool borderAcross,
-    bool borderAlong,
     float aa,
+    float outer,
+    float inner,
     float fade
   )
   {
-    float qx = Mathf.Abs(x) - (halfWidth - radius),
-      qy = Mathf.Abs(y) - (halfLength - radius);
-    float outsideX = Mathf.Max(qx, 0),
-      outsideY = Mathf.Max(qy, 0);
-    float distance = Mathf.Sqrt(outsideX * outsideX + outsideY * outsideY) + Mathf.Min(Mathf.Max(qx, qy), 0) - radius;
-    float outer = Mathf.Clamp01(1 - distance / aa);
-    float inner = outer;
-    if (border > 0)
+    float distance = 0;
+    if (aa > 0 || paint.Glow > 0)
     {
-      if (borderAcross && borderAlong)
-        inner = Mathf.Clamp01(1 - (distance + border) / aa);
-      else
+      float qx = x + radius,
+        qy = y + radius;
+      float outsideX = Mathf.Max(qx, 0),
+        outsideY = Mathf.Max(qy, 0);
+      distance = Mathf.Sqrt(outsideX * outsideX + outsideY * outsideY) + Mathf.Min(Mathf.Max(qx, qy), 0) - radius;
+    }
+    if (aa > 0)
+    {
+      outer *= Mathf.Clamp01(1 - distance / aa);
+      if (paint.Border > 0)
       {
-        float edge = borderAcross ? halfWidth - Mathf.Abs(x) : halfLength - Mathf.Abs(y);
-        inner = outer * (1 - Mathf.Clamp01((border - edge) / aa));
+        float side = paint.Side == KeyViewerNoteBorderSide.Vertical ? x : y;
+        inner *=
+          paint.Side == KeyViewerNoteBorderSide.All
+            ? Mathf.Clamp01(1 - (distance + paint.Border) / aa)
+            : outer * Mathf.Clamp01(1 - (side + paint.Border) / aa);
       }
+      else
+        inner = outer;
     }
     float bodyAlpha = body.a * inner * fade;
     float borderAlpha = paint.BorderColor.a * (outer - inner) * fade;
     float glowAlpha = 0;
-    if (glow > 0)
+    if (paint.Glow > 0)
     {
-      float falloff = Mathf.Clamp01(1 - Mathf.Max(distance, 0) / glow);
+      float falloff = Mathf.Clamp01(1 - Mathf.Max(distance, 0) / paint.Glow);
       glowAlpha = glowColor.a * body.a * falloff * falloff * fade;
     }
     float alpha = bodyAlpha + borderAlpha + glowAlpha;
@@ -221,6 +250,16 @@ internal sealed class KeyViewerNoteMesh
     return new Color32(Byte(r / kept), Byte(g / kept), Byte(b / kept), Byte(kept));
   }
 
+  // Coincident grid lines let the two adjacent cells have different colors at the same edge.
+  private static bool Outside(float[] lines, int i, int count)
+  {
+    int neighbor = lines[i] < 0 ? i + 1 : i - 1;
+    return neighbor >= 0 && neighbor < count && lines[i] == lines[neighbor];
+  }
+
+  private static bool Inside(float position, float extent, bool outside) =>
+    position < extent || (position == extent && !outside);
+
   // Lines at these depths into a span of half-width `half` from both its sides,
   // as offsets from its middle: the glow's reach and its middle (the square
   // falloff drawn in two straight pieces), the soft edge, the border's inner
@@ -232,7 +271,8 @@ internal sealed class KeyViewerNoteMesh
     float glow,
     float aa,
     float border,
-    float radius
+    float radius,
+    bool split
   )
   {
     int before = count;
@@ -242,29 +282,43 @@ internal sealed class KeyViewerNoteMesh
       if (glow * .5f > aa)
         lines[count++] = -(half + glow * .5f);
     }
-    lines[count++] = -(half + aa);
+    if (aa > 0)
+      lines[count++] = -(half + aa);
     lines[count++] = -half;
     if (border > 0 && border < half)
     {
-      if (border - aa > 0)
+      if (aa > 0 && border > aa)
         lines[count++] = -(half - border + aa);
       lines[count++] = -(half - border);
     }
-    if (radius > aa * .5f && radius < half)
+    if (radius > 0)
       lines[count++] = -(half - radius);
+    if (aa == 0 && radius > 0)
+    {
+      lines[count++] = -(half - radius * .5f);
+      lines[count++] = -(half - radius * .125f);
+    }
     Sort(lines, before, count);
-    // Lines closer than a hundredth of a unit are one.
+    // Keep exact edge positions, even for a subpixel border.
     int kept = before + 1;
     for (int i = before + 1; i < count; i++)
-      if (lines[i] > lines[kept - 1] + 1e-2f)
+      if (lines[i] > lines[kept - 1])
         lines[kept++] = lines[i];
     count = kept;
+    if (split)
+    {
+      if (aa > 0 || glow > 0)
+        lines[count++] = -half;
+      if (border > 0 && border < half)
+        lines[count++] = -(half - border);
+      Sort(lines, before, count);
+    }
     // The other side mirrors this one; a span too thin for the inner lines meets in the middle.
     int side = count - before;
     for (int i = side - 1; i >= 0; i--)
     {
       float mirrored = -lines[before + i];
-      if (mirrored > lines[count - 1] + 1e-2f)
+      if (mirrored > 0)
         lines[count++] = mirrored;
     }
   }

@@ -85,6 +85,74 @@ namespace Element.Editor
       int empty = view.NotesDrawnVersion;
       Tick(4);
       Assert(view.NotesDrawnVersion == empty, "empty tracks stay idle");
+      CheckRainEdges(overlay, host, camera, target, gpu);
+    }
+
+    // Hold the same notes through live AA changes, including two 50px lanes 54px apart.
+    private static void CheckRainEdges(RectTransform overlay, OverlayCanvasHost host, Camera camera, RenderTexture target, bool gpu)
+    {
+      var tab = new KeyViewerTab { Id = "rain-edges" };
+      void Add(string binding, float x, float rotation)
+      {
+        var key = new KeyViewerKey { Id = binding, Binding = binding, X = x, Width = 50, Height = 50, Rotation = rotation };
+        key.Note.AutoYCorrection = false;
+        key.Note.Opacity = 100;
+        key.Note.Radius = 6;
+        key.Note.Color = Color.blue;
+        key.Note.BorderWidth = 5;
+        key.Note.BorderColor = Color.green;
+        tab.Keys.Add(key);
+      }
+      Add("A", 0, 0);
+      Add("B", 54, 0);
+      tab.Keys[1].Note.BorderSide = KeyViewerNoteBorderSide.Vertical;
+      Add("C", 140, 90);
+      Add("D", 480, 45);
+      var notes = new KeyViewerNoteSettings { Speed = 300, TrackHeight = 240, FadeTop = 0 };
+      using var view = new KeyViewerDrawing(overlay, host.Fonts, host.Images, gpu ? host.ViewerRainShader : null);
+      var play = new KeyViewerPlay(tab, notes);
+      view.Show(tab, notes, 0);
+      view.Root.anchoredPosition = new Vector2(140, -100);
+      foreach (var key in tab.Keys)
+        play.Press(key.Binding, 0);
+      play.Advance(.5);
+      Color Read(float x, float y) => ViewerPaint(view, camera, target, x, y);
+      int saved = QualitySettings.antiAliasing;
+      try
+      {
+        foreach (int samples in new[] { 4, 0, 2, 8 })
+        {
+          QualitySettings.antiAliasing = samples;
+          view.Tick(play);
+          Canvas.ForceUpdateCanvases();
+          string label = $"rain gpu={gpu} samples={samples}";
+          for (int x = 44; x <= 59; x++)
+          {
+            Color pixel = Read(x, -80);
+            bool expected = x == 44 || x == 59 ? pixel.b > .98f
+              : x >= 50 && x < 54 ? pixel.g < .16f && pixel.b < .19f : pixel.g > .98f;
+            Assert(expected, $"{label} straight side at {x}: {pixel}");
+          }
+          Assert(Read(270, 0).g < .16f && Read(270, 5).g > .98f && Read(270, 6).b > .98f,
+            label + " horizontal sides stay sharp");
+          Color end = Read(25, -150);
+          Color corner = Read(4, -150);
+          Color diagonal = Read(593, -27);
+          Assert(samples == 0 ? end.g < .16f : end.g > .3f && end.g < .8f, label + " moving end " + end);
+          Assert(samples == 0 ? corner.g < .16f : corner.g > .2f && corner.g < .8f, label + " rounded corner " + corner);
+          Assert(Read(50, -144).g < .16f && Read(49, -144).g > .95f,
+            label + " rounded corner stays within the straight side");
+          Assert(samples == 0 ? diagonal.g < .16f : diagonal.g > .3f && diagonal.g < .8f,
+            label + " tilted side " + diagonal);
+          view.Root.anchoredPosition = new Vector2(140.25f, -100);
+          Assert(Read(49, -80).g > .98f && Read(50, -80).g < .16f, label + " fractional placement");
+          view.Root.anchoredPosition = new Vector2(140, -100);
+        }
+      }
+      finally
+      {
+        QualitySettings.antiAliasing = saved;
+      }
     }
 
     private static void MeasureRain(RectTransform overlay, OverlayCanvasHost host, KeyViewerTab hand,

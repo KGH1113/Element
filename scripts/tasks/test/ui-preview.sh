@@ -8,15 +8,20 @@ if [[ -e "$fixture" ]]; then
   exit 1
 fi
 # TextMesh Pro writes the glyphs it drew into its fallback font asset; the
-# committed one comes back afterwards. Unity's C# project files are not
+# committed one comes back afterwards. Switching AA during rain checks also
+# makes Unity reserialize the quality settings. Unity's C# project files are not
 # committed, so it may rewrite them freely.
 fallback="$ELEMENT_UNITY_PROJECT/Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset"
-backup="$(mktemp "${TMPDIR:-/tmp}/element-ui-preview.XXXXXX")"
-cp -p "$fallback" "$backup"
+quality="$ELEMENT_UNITY_PROJECT/ProjectSettings/QualitySettings.asset"
+backup="$(mktemp -d "${TMPDIR:-/tmp}/element-ui-preview.XXXXXX")"
+cp -p "$fallback" "$backup/font"
+cp -p "$quality" "$backup/quality"
 cleanup() {
   rm -rf "$fixture" "$fixture.meta"
-  cp -p "$backup" "$fallback"
-  rm -f "$backup"
+  cp -p "$backup/font" "$fallback"
+  cp -p "$backup/quality" "$quality"
+  rm -f "$backup/font" "$backup/quality"
+  rmdir "$backup"
 }
 trap cleanup EXIT
 mkdir -p "$fixture/Editor" "$ELEMENT_PROJECT_ROOT/build/ui-preview"

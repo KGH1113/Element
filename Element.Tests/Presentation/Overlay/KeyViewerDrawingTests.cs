@@ -115,18 +115,21 @@ internal static class KeyViewerDrawingTests
     KeyViewerNotePaint flat = new(new KeyViewerNoteStyle { Opacity = 80, Radius = 0 });
     mesh.Add(Track, flat, 0, 100, false, 0, 0, 1);
     Check(
-      mesh.Drawn == 1 && mesh.Positions.Count == 16,
-      "a plain note is a 4×4 grid: edges and soft edges, " + mesh.Positions.Count
+      mesh.Drawn == 1 && mesh.Positions.Count == 8,
+      "a plain note has two hard sides and four rows for its soft ends, " + mesh.Positions.Count
     );
-    Check(mesh.Triangles.Count == 9 * 6, "nine cells of two triangles");
-    // Row 1 is the near end (s = 0), column 1 the left edge (c = -25): (75, 400) → (75, -400).
-    Vector3 corner = mesh.Positions[1 * 4 + 1];
+    Check(mesh.Triangles.Count == 3 * 6, "three cells of two triangles");
+    // Row 1 is the near end (s = 0), column 0 the left edge (c = -25): (75, 400) → (75, -400).
+    Vector3 corner = mesh.Positions[2];
     Check(
       Math.Abs(corner.x - 75) < 1e-3f && Math.Abs(corner.y + 400) < 1e-3f,
       "positions follow the track, y up: " + corner
     );
-    Check(mesh.Colors[1 * 4 + 1].a == 204 && mesh.Colors[2 * 4 + 2].a == 204, "the note's edge has its opacity");
-    Check(mesh.Colors[0].a == 0 && mesh.Colors[5 * 3].a == 0, "the soft edge outside is clear");
+    Check(mesh.Colors[2].a == 204 && mesh.Colors[5].a == 204, "the note's edge has its opacity");
+    Check(mesh.Colors[0].a == 0 && mesh.Colors[7].a == 0, "the soft ends outside are clear");
+    mesh.Clear();
+    mesh.Add(Track, flat, 0, 100, false, 0, 0, 0);
+    Check(mesh.Positions.Count == 4 && mesh.Colors.All(c => c.a == 204), "no feather with AA off");
     // Culled past the track, nothing for an invisible style.
     mesh.Clear();
     mesh.Add(Track, flat, 300, 400, false, 0, 0, 1);
@@ -135,9 +138,13 @@ internal static class KeyViewerDrawingTests
     Check(mesh.Drawn == 0 && mesh.Positions.Count == 0, "notes past the track or without a body draw nothing");
     KeyViewerNotePaint rounded = new(new KeyViewerNoteStyle { Opacity = 80, Radius = 2 });
     mesh.Add(Track, rounded, 0, 100, false, 0, 0, 1);
-    Check(mesh.Positions.Count == 36, "rounded corners add lines where they end: " + mesh.Positions.Count);
-    Check(mesh.Colors[1 * 6 + 1].a < 204 / 2, "a rounded corner fades its corner point");
-    Check(mesh.Colors[2 * 6 + 1].a == 204 && mesh.Colors[1 * 6 + 2].a == 204, "and only its corner");
+    Check(mesh.Positions.Count == 48, "rounded corners add lines where they end: " + mesh.Positions.Count);
+    Check(mesh.Colors[8 + 2].a < 204 / 2, "a rounded corner fades its corner point");
+    Check(mesh.Colors[16 + 2].a == 204 && mesh.Colors[8 + 3].a == 204, "and only its corner");
+    Check(mesh.Positions[17].x == mesh.Positions[18].x && mesh.Colors[17].a == 0, "the side has no alpha ramp");
+    mesh.Clear();
+    mesh.Add(Track, rounded, 0, 100, false, 0, 0, 0);
+    Check(mesh.Colors.All(c => c.a == 204) && mesh.Positions[0].x == 77, "AA off keeps a hard rounded corner");
   }
 
   private static void NoteColorsAndFades()
@@ -155,20 +162,20 @@ internal static class KeyViewerDrawingTests
     );
     // The color runs from the far end (top) to the key (bottom) along the track, not the note.
     mesh.Add(Track, gradient, 100, 150, false, 0, 0, 1);
-    Color32 near = mesh.Colors[1 * 4 + 1];
+    Color32 near = mesh.Colors[2];
     Check(Math.Abs(near.r - 85) <= 1 && Math.Abs(near.b - 170) <= 1, "a third up the track: " + near);
     // Fades: the far end fades out over 50, its alpha reaches 0 at the track's end.
     mesh.Clear();
     mesh.Add(Track, gradient, 200, 300, false, 50, 0, 1);
-    int rows = mesh.Positions.Count / 4;
+    int rows = mesh.Positions.Count / 2;
     Check(rows == 5, "a fade adds a row where it starts: " + rows);
-    Check(mesh.Colors[(rows - 2) * 4 + 1].a == 0, "the note is clear at the track's far end");
-    Check(mesh.Colors[2 * 4 + 1].a == 255, "and whole before the fade starts");
+    Check(mesh.Colors[(rows - 2) * 2].a == 0, "the note is clear at the track's far end");
+    Check(mesh.Colors[2 * 2].a == 255, "and whole before the fade starts");
     // Reversed, the key is at the track's end: a fade at the key clears the end there.
     mesh.Clear();
     mesh.Add(Track, gradient, 250, 300, true, 0, 50, 1);
-    Check(mesh.Colors[(mesh.Positions.Count / 4 - 2) * 4 + 1].a == 0, "reversed, the key's end fades");
-    Color32 keyEnd = mesh.Colors[(mesh.Positions.Count / 4 - 2) * 4 + 1];
+    Color32 keyEnd = mesh.Colors[mesh.Positions.Count - 4];
+    Check(keyEnd.a == 0, "reversed, the key's end fades");
     Check(keyEnd.b > 250 && keyEnd.r < 5, "reversed, the key's end has the bottom color: " + keyEnd);
   }
 
@@ -190,7 +197,7 @@ internal static class KeyViewerDrawingTests
     );
     mesh.Add(Track, glow, 0, 100, false, 0, 0, 1);
     int columns = 12;
-    Check(mesh.Positions.Count % columns == 0, "glow, soft edge and border lines across: " + mesh.Positions.Count);
+    Check(mesh.Positions.Count % columns == 0, "glow, sharp edge and border lines across: " + mesh.Positions.Count);
     int row = (mesh.Positions.Count / columns) / 2;
     Color32 reach = mesh.Colors[row * columns];
     Color32 middle = mesh.Colors[row * columns + 1];

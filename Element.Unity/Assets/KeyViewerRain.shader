@@ -65,7 +65,7 @@ Shader "Hidden/Element/Key Viewer Rain"
             // One row per binding. Read it at the four corners only.
             float4 style(float column, float row)
             {
-                return tex2Dlod(_MainTex, float4((column + 0.5) / 7.0, row, 0, 0));
+                return tex2Dlod(_MainTex, float4((column + 0.5) / 7.0, abs(row), 0, 0));
             }
 
             Varyings vert(float4 position : POSITION, half4 color : COLOR, float4 uv : TEXCOORD0)
@@ -88,8 +88,20 @@ Shader "Hidden/Element/Key Viewer Rain"
                 o.shape.x = min(o.shape.x, min(o.note.z, o.note.w));
                 float remaining = track.x - uv.z;
                 o.ramp = float4(remaining / track.x, track.y > 0 ? remaining / track.y : 1,
-                    track.z > 0 ? uv.z / track.z : 1, track.w);
+                    track.z > 0 ? uv.z / track.z : 1, uv.w < 0 ? -track.w : track.w);
                 return o;
+            }
+
+            float coverage(float distance, float aa)
+            {
+                return aa > 0 ? saturate(1 - distance / max(aa, 1e-6)) : step(distance, 0);
+            }
+
+            // Include only one edge when both fall exactly on pixel centers.
+            float span(float x, float extent)
+            {
+                float w = max(extent, 0);
+                return step(-w, x) - step(w, x);
             }
 
             half4 frag(Varyings i) : SV_Target
@@ -98,14 +110,23 @@ Shader "Hidden/Element/Key Viewer Rain"
                 float2 edge = abs(i.note.xy) - i.note.zw;
                 float2 q = edge + i.shape.x;
                 float d = length(max(q, 0)) + min(max(q.x, q.y), 0) - i.shape.x;
-                float aa = i.ramp.w;
-                float outer = saturate(1 - d / aa);
+                float aa = abs(i.ramp.w);
+                float outer = coverage(d, aa);
                 float inner = outer;
                 if (i.shape.y > 0)
                 {
                     float side = i.shape.w < 1.5 ? edge.x : edge.y;
-                    inner = i.shape.w < 0.5 ? saturate(1 - (d + i.shape.y) / aa)
-                        : outer * saturate(1 - (side + i.shape.y) / aa);
+                    inner = i.shape.w < 0.5 ? coverage(d + i.shape.y, aa)
+                        : outer * coverage(side + i.shape.y, aa);
+                }
+                // Only the outward feather crosses a straight side. Clip it even at
+                // the tangent so a soft corner never protrudes past the hard edge.
+                // Local x runs across the track, including horizontal or reversed rain.
+                if (i.ramp.w <= 0)
+                {
+                    float across = i.shape.w < 1.5 ? i.shape.y : 0;
+                    outer *= span(i.note.x, i.note.z);
+                    inner *= span(i.note.x, i.note.z - across);
                 }
 
                 half ratio = saturate(i.ramp.x);

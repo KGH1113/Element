@@ -26,10 +26,10 @@ internal static class KeyViewerRainCoverTests
     KeyViewerNote note = new(0, false, 0, 60);
     Matrix4x4 matrix = Matrix4x4.Translate(new Vector3(0, 100, 0));
 
-    void Draw(bool reverse = false, float fadeTop = 0, float fadeBottom = 0)
+    void Draw(bool reverse = false, float fadeTop = 0, float fadeBottom = 0, float feather = 1)
     {
       rows.Reset(0, 0, 100, 100);
-      cover.Add(track, new KeyViewerNotePaint(style), note, reverse, fadeTop, fadeBottom, 1, matrix, 100, rows);
+      cover.Add(track, new KeyViewerNotePaint(style), note, reverse, fadeTop, fadeBottom, feather, matrix, 100, rows);
     }
 
     bool Covers(int x, int y)
@@ -44,7 +44,7 @@ internal static class KeyViewerRainCoverTests
     }
 
     Draw();
-    Check(Covers(50, 50) && Covers(30, 50) && !Covers(29, 50), "a transparent edge insets the feather");
+    Check(Covers(31, 50) && !Covers(30, 50) && !Covers(69, 50), "a transparent border leaves its full width open");
     Check(!Covers(30, 20) && Covers(34, 20), "rounded corners leave the background visible");
     style.Opacity = 0;
     style.BorderWidth = 3;
@@ -53,12 +53,19 @@ internal static class KeyViewerRainCoverTests
     style.GlowSize = 12;
     Draw();
     Check(Covers(31, 50) && Covers(50, 21) && !Covers(50, 50) && !Covers(27, 50), "only the ghost outline covers");
+    Check(!Covers(29, 50) && Covers(32, 50) && !Covers(33, 50) && Covers(50, 19), "only the moving end feathers");
+    Check(!Covers(29, 23) && Covers(30, 23), "the corner stays within the straight side");
+    Draw(feather: 0);
+    Check(Covers(30, 50) && !Covers(33, 50) && !Covers(50, 19) && Covers(50, 20), "AA off clips both axes");
+    Check(!Covers(30, 20) && Covers(34, 20), "turning AA off preserves rounded corners");
 
     style.Opacity = 100;
     style.BorderWidth = 0;
     style.GlowOpacity = 70;
     Draw();
     Check(Covers(21, 50) && !Covers(19, 50), "a 12px glow crosses the alpha cut between 9 and 10 pixels");
+    Draw(feather: 0);
+    Check(Covers(21, 50) && !Covers(19, 50), "glow survives with AA off");
     style.Glow = false;
     Draw(fadeBottom: 60);
     Check(!Covers(50, 79) && Covers(50, 77), "the key end fades");
@@ -70,6 +77,7 @@ internal static class KeyViewerRainCoverTests
     track = new KeyViewerTrack(new Vector2(10, 50), new Vector2(1, 0), 80, 40);
     Draw();
     Check(Covers(12, 50) && Covers(65, 50) && !Covers(50, 25), "the mask rotates with its track");
+    Check(Covers(50, 30) && !Covers(50, 29) && Covers(70, 50), "horizontal rain keeps only its ends soft");
   }
 
   // Compare the union of covered pixels with clipping the original triangles
@@ -102,7 +110,16 @@ internal static class KeyViewerRainCoverTests
           }
         );
         var track = new KeyViewerTrack(new Vector2(25 + j * 31, 65), axes[(i + j) % 4], 84, random.Next(2, 56));
-        mesh.Add(track, paint, random.Next(10), random.Next(11, 90), (i & 1) != 0, random.Next(40), random.Next(18), 1);
+        mesh.Add(
+          track,
+          paint,
+          random.Next(10),
+          random.Next(11, 90),
+          (i & 1) != 0,
+          random.Next(40),
+          random.Next(18),
+          (i >> 2) & 1
+        );
       }
       var matrix = Matrix4x4.Translate(new Vector3(i % 5 * .25f, 100 - i % 3 * .5f, 0));
       expected.Reset(4, 5, 94, 91);

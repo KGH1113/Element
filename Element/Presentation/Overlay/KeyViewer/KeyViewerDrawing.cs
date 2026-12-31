@@ -36,6 +36,7 @@ internal sealed class KeyViewerDrawing : IDisposable
 
   private readonly Shader _rainShader;
   private bool _rainStylesChanged;
+  private bool _rainAntialiasing;
 
   // A single mesh for rain. The CPU fallback can spill into extra meshes.
   private readonly List<KeyViewerNotesGraphic> _noteGraphics = new();
@@ -413,7 +414,15 @@ internal sealed class KeyViewerDrawing : IDisposable
     int count = live.NoteCount;
     if (count == 0 && !_notesShown)
       return;
-    float feather = 1f / Mathf.Max(.01f, _pixelsPerUnit);
+    // ADOFAI applies its sample count here even while the viewer is open.
+    // The overlay canvas supplies its own one-pixel AA when multisampling is on.
+    bool antialiasing = QualitySettings.antiAliasing > 1;
+    if (_rainAntialiasing != antialiasing)
+    {
+      _rainAntialiasing = antialiasing;
+      _rainStylesChanged = true;
+    }
+    float feather = antialiasing ? 1f / Mathf.Max(.01f, _pixelsPerUnit) : 0;
     KeyViewerNotesGraphic first = _noteGraphics[0];
     if (_rainStylesChanged)
     {
@@ -518,7 +527,7 @@ internal sealed class KeyViewerDrawing : IDisposable
     _noteGraphics.Add(graphic);
   }
 
-  // Edges stay one screen pixel soft whatever the viewer's scale.
+  // Soft edges stay one screen pixel wide whatever the viewer's scale.
   private void FollowScale()
   {
     UnityEngine.Canvas top = _canvas.rootCanvas;

@@ -8,7 +8,7 @@ namespace Element.Presentation.Overlay.KeyViewer;
 /// <summary>
 /// A native surface behind the overlay needs the visible runs, not the four transparent corners
 /// of a rain quad. Intersect upright notes with pixel rows at the same alpha cut as the other
-/// overlay elements. Keep the mesh clipper for tilted tracks and one-axis borders.
+/// overlay elements. Keep the mesh clipper for tilted tracks and soft one-axis borders.
 /// </summary>
 internal sealed class KeyViewerRainCover
 {
@@ -48,7 +48,7 @@ internal sealed class KeyViewerRainCover
     if (
       Mathf.Abs(along.x) > 1e-6f
       || Mathf.Abs(across.y) > 1e-6f
-      || (paint.Border > 0 && paint.Side != KeyViewerNoteBorderSide.All)
+      || (feather > 0 && paint.Border > 0 && paint.Side != KeyViewerNoteBorderSide.All)
     )
     {
       _fallback ??= new KeyViewerNoteMesh();
@@ -62,6 +62,7 @@ internal sealed class KeyViewerRainCover
 
     float radius = Mathf.Min(paint.Radius, Mathf.Min(w, h));
     float scale = Mathf.Abs(across.x);
+    bool aligned = track.AxisAligned;
     int first = Mathf.Max(runs.Top, FirstPixel(cy - dy, runs.Top, runs.Bottom));
     int end = Mathf.Min(runs.Bottom, FirstPixel(cy + dy, runs.Top, runs.Bottom));
     for (int row = first; row < end; row++)
@@ -73,28 +74,78 @@ internal sealed class KeyViewerRainCover
       float body = Mathf.LerpUnclamped(paint.Bottom.a, paint.Top.a, t) * fade;
       float glow = paint.Glow > 0 ? Mathf.LerpUnclamped(paint.GlowBottom.a, paint.GlowTop.a, t) * body : 0;
       float border = paint.BorderColor.a * fade;
-      float fill = body + glow;
-      float rim = fill + (border - body) * Mathf.Clamp01(paint.Border / feather);
-      if (fill <= Cut && rim <= Cut)
-        continue;
-
-      // Inside the edge, alpha interpolates from fill to rim. A border can be transparent,
-      // or can itself be the only visible part of a ghost note.
-      float reach =
-        rim <= Cut
-          ? feather * (fill - Cut) / (body - border) - paint.Border
-          : Outside(body, border, paint.Border, glow, paint.Glow, feather, rim);
-      float half = Chord(w, h, radius, Mathf.Abs(y), reach) * scale;
-      if (half <= 0)
+      float offset = Mathf.Abs(y);
+      float half,
+        gap;
+      if (feather == 0 || (aligned && (radius == 0 || offset <= h - radius)))
+      {
+        // A visible halo extends past both hard edges and fills the center.
+        if (glow > Cut)
+        {
+          float light = paint.Glow * (1 - Mathf.Sqrt(Cut / glow));
+          float extent = Chord(w, h, radius, offset, light) * scale;
+          if (extent > 0)
+          {
+            runs.Add(
+              row,
+              FirstPixel(cx - extent, runs.Left, runs.Right),
+              FirstPixel(cx + extent, runs.Left, runs.Right)
+            );
+            continue;
+          }
+        }
+        if (offset > h && glow > 0)
+        {
+          float falloff = Mathf.Max(0, 1 - (offset - h) / paint.Glow);
+          glow *= falloff * falloff;
+        }
+        var section = new KeyViewerRainSection(w, h, radius, offset, paint, feather);
+        float edge = border * section.OuterAlpha + glow;
+        float centerAlpha = edge + (body - border) * section.InnerAlpha;
+        if (centerAlpha <= Cut && edge <= Cut)
+          continue;
+        half = (edge > Cut ? section.Outer : section.Inner) * scale;
+        gap = centerAlpha > Cut ? 0 : section.Inner * scale;
+      }
+      else
+      {
+        // At soft corners, alpha interpolates from fill to rim. A border can be
+        // transparent, or can itself be the only visible part of a ghost note.
+        float fill = body + glow;
+        float rim = fill + (border - body) * Mathf.Clamp01(paint.Border / feather);
+        if (fill <= Cut && rim <= Cut)
+          continue;
+        float reach =
+          rim <= Cut
+            ? feather * (fill - Cut) / (body - border) - paint.Border
+            : Outside(body, border, paint.Border, glow, paint.Glow, feather, rim);
+        half = Chord(w, h, radius, offset, reach) * scale;
+        if (aligned)
+        {
+          // The shader clips the body and rim to their straight sides even at
+          // the corner. Only the glow can extend past that silhouette.
+          float limit = border + glow > Cut ? w : w - paint.Border;
+          if (glow > Cut)
+            limit += paint.Glow * (1 - Mathf.Sqrt(Cut / glow));
+          half = Mathf.Min(half, limit * scale);
+        }
+        gap = 0;
+        if (fill <= Cut)
+        {
+          float hole = feather * (Cut - fill) / (border - body) - paint.Border;
+          gap = Chord(w, h, radius, offset, hole) * scale;
+          if (aligned)
+            gap = Mathf.Min(gap, Mathf.Max(0, w - paint.Border) * scale);
+        }
+      }
+      if (half <= gap)
         continue;
       int left = FirstPixel(cx - half, runs.Left, runs.Right);
       int right = FirstPixel(cx + half, runs.Left, runs.Right);
-      if (fill > Cut)
+      if (gap <= 0)
         runs.Add(row, left, right);
       else
       {
-        float hole = feather * (Cut - fill) / (border - body) - paint.Border;
-        float gap = Chord(w, h, radius, Mathf.Abs(y), hole) * scale;
         runs.Add(row, left, FirstPixel(cx - gap, runs.Left, runs.Right));
         runs.Add(row, FirstPixel(cx + gap, runs.Left, runs.Right), right);
       }

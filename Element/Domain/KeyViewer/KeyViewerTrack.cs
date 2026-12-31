@@ -27,6 +27,9 @@ internal readonly struct KeyViewerTrack
   /// <summary>The unit direction notes travel: up the screen unless the key is rotated or the track reversed.</summary>
   public Vector2 Along { get; }
 
+  // A quarter turn can leave a tiny sine or cosine after conversion to radians.
+  public bool AxisAligned => Mathf.Abs(Along.x) < 1e-6f || Mathf.Abs(Along.y) < 1e-6f;
+
   /// <summary>How far notes go before they are gone: the viewer's track height.</summary>
   public float Length { get; }
 

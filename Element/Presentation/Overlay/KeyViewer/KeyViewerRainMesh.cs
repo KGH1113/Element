@@ -71,7 +71,7 @@ internal sealed class KeyViewerRainMesh : IDisposable
     }
     _paints = paints;
     _reverse = settings.Reverse;
-    _feather = Mathf.Max(1e-3f, feather);
+    _feather = feather;
     float length = settings.TrackHeight;
     _fadeTop = Mathf.Min(length, settings.ActiveFadeTop);
     _fadeBottom = Mathf.Min(length, settings.ActiveFadeBottom);
@@ -147,6 +147,9 @@ internal sealed class KeyViewerRainMesh : IDisposable
     _positions[p + 3] = new Vector3(b.x + dx, -dy - b.y);
 
     float row = (slot + .5f) / _paints.Length;
+    // Style rows are strictly positive. Carry the straight-side flag in their sign.
+    if (track.AxisAligned)
+      row = -row;
     float start = _reverse ? track.Length - lo : lo;
     float end = _reverse ? track.Length - hi : hi;
     _uv[p] = new Vector4(-x, -y, start, row);
